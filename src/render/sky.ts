@@ -115,7 +115,7 @@ void main(){
     // high, combed cirrus
     if(uCirrus > 0.){
       vec2 c = rd.xz / (rd.y + .12) * 1.6 + uWind.xy * uCloudT * .0016;
-      c = mat2(.8, .6, -.6, .8) * c;
+      c = mat2(.8, .6, -.6, .8) * c; c += vec2(1.1, .8) * (vec2(fbm(c * .22 + 9.), fbm(c * .22 + 31.)) - .5) * 5.; // combed one way here and another there
       float f = fbm(vec2(c.x * .7, c.y * 3.2) + fbm(c * 1.3) * 1.7), g = fbm(c * .8 + 4.);
       float ci = smoothstep(.42, .95, f + .32 * g) * uCirrus * smoothstep(.02, .22, rd.y);
       vec3 cc = uSunHigh * (.045 + .30 * hg(mu, .6)) + sky * .55;
@@ -201,7 +201,7 @@ void main(){
   for(int i = 0; i < 7; i++){ float a = ph + float(i) * 2.39996; vec2 q = uv + vec2(cos(a), sin(a)) * sqrt((float(i) + .5) / 7.) * tx; s += mix(textureLod(uPanoA, q, 0.), textureLod(uPanoB, q, 0.), uMix) / 7.; }
   float mu = dot(d, uSunDir);
   float r = acos(min(mu, 1.)); 
-  if(uNightSky < .5){ float disc = smoothstep(.0098, .0082, r) * (.65 + .35 * sqrt(max(0., 1. - r*r / .0000961))); float open_ = smoothstep(.22, .90, s.a); s.rgb += uSunHigh * uDisc * disc * open_ * open_ * step(0., d.y); s.rgb += uSunHigh * (.02 * exp(-r * 38.) + .002 * exp(-r * 9.)) * s.a; }
+  if(uNightSky < .5){ float disc = smoothstep(.0098, .0082, r) * (.65 + .35 * sqrt(max(0., 1. - r*r / .0000961))); float open_ = smoothstep(.22, .90, s.a); s.rgb += uSunHigh * mix(vec3(1., .50, .17), vec3(1.), smoothstep(.02, .34, uSunDir.y)) * uDisc * disc * open_ * open_ * step(0., d.y) * mix(.35, 1., smoothstep(0., .2, uSunDir.y)); s.rgb += uSunHigh * (.02 * exp(-r * 38.) + .002 * exp(-r * 9.)) * s.a; }
   else { // the moon, with its seas
     if(d.y > .01 && s.a > .02) s.rgb += stars(d, length(fwidth(d)), 1.) * smoothstep(.55, 1., s.a) * smoothstep(.01, .30, d.y) * smoothstep(.02, .16, r) * .85;
     if(r < .03){ vec3 x = normalize(cross(vec3(0,1,0), uSunDir)), y = cross(uSunDir, x); vec2 q = vec2(dot(d, x), dot(d, y)) / .0165; float l = dot(q, q); if(l < 1.){ vec3 n = vec3(q, sqrt(1. - l)); float seas = smoothstep(.35, .7, fbm(q * 2.1 + 3.)), lit = sat(dot(n, normalize(vec3(-.55, .25, .8)))); s.rgb = mix(s.rgb, vec3(1.0, .96, .88) * 1.5 * lit * mix(1., .52, seas) , smoothstep(1., .93, l) * s.a); } }

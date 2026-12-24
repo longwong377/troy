@@ -28,7 +28,7 @@ export class Crowd {
   constructor(S: Stagehand, bank: Bank) { this.S = S; this.bank = bank; }
 
   /** Prepare `k` suits for a kind of soldier. */
-  outfit(troop: string, k = 3) {
+  outfit(troop: string, k = 5) {
     if (this.byTroop.has(troop)) return this.byTroop.get(troop)!; const T = TROOPS[troop], ids: number[] = [], cast = this.S.cast, w = this.S.ward;
     for (let i = 0; i < k; i++) {
       const arms = T.arms_[i % T.arms_.length], m = muster(T, this.rng, 1, arms), kit = m.kit, wd = WEAPONS[kit.weapon ?? 'fist'], all = [...kit.gear.filter((g) => !['baldric', 'quiver', 'armRing', 'armRingR', 'beardLong'].includes(g) && PIECES[g])]; if (kit.weapon) all.push(kit.weapon); if (kit.shield && wd.hands === 1) all.push(kit.shield); if (!w.covers(kit.gear) && !all.some((g) => PIECES[g].slot === 'hair')) all.push('hairWarrior');
