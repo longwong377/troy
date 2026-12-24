@@ -55,3 +55,5 @@ input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 22p
 .legend { display: grid; gap: 10px; align-content: center; } .legend .tabs { display: grid; justify-items: start; margin: 0 0 12px -14px; } .legend h3 { margin: 6px 0 0; } .legend .tabs button.on { color: var(--mark); } .legend .todo small { display: block; color: var(--soft); font-size: 15px; } .legend .todo.done { color: var(--soft); text-decoration: line-through; } .legend .todo.lost { color: var(--soft); }
 @media (max-width: 820px), (max-aspect-ratio: 1/1) { .page.chart .col { grid-template-columns: minmax(0, 1fr); padding: 16px; align-items: start; align-content: start; gap: 14px; } .legend .tabs { grid-auto-flow: column; justify-content: start; gap: 4px; margin: 0; } }
 .hud.held { opacity: 0 !important; transition: opacity .2s; }
+@media (max-height: 620px), (max-width: 620px) { .talk { padding: 12px 16px 8px; gap: 6px; bottom: 0; } .talk p { font-size: 17px; } .talk .choice { font-size: 17px; padding: 5px 12px; } .talk b { font-size: 16px; } }
+.page.dark:has(.talk)::before { background: linear-gradient(0deg, rgba(13, 9, 7, .55) 0, rgba(13, 9, 7, 0) 45%); }
