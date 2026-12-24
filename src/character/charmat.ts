@@ -69,7 +69,7 @@ void main(){
     float g = seg == 4 ? ex.x : ex.y; if(g > 0.){ vec4 q = body(int(uGripL) + bd, id); p = mix(p, q.xyz, g); n = normalize(mix(n, unpackN(q.w), g)); }
   }
   vB = p;
-  if(kind == 0){ int hz = int(l5.z + .5); float sink = (hz >> zone & 1) == 1 ? float(ident.z >> 3u) / 31. : 0.; if(seg == 2 && (hz >> 1 & 1) == 1) sink = max(sink, smoothstep(1.690, 1.712, body(0, id).y)); p -= n * .016 * sink; if((seg == 7 || seg == 9) && (hz >> 21 & 1) == 1) p -= n * .034 * smoothstep(.60, .70, body(0, id).y); }
+  if(kind == 0){ int hz = int(l5.z + .5); float sink = (hz >> zone & 1) == 1 ? float(ident.z >> 3u) / 31. : 0.; if(seg == 2 && (hz >> 1 & 1) == 1) sink = max(sink, smoothstep(1.690, 1.712, body(0, id).y)); p -= n * (zone == 5 ? .030 : .020) * sink; if(seg >= 7 && (hz >> 21 & 1) == 1){ float y = body(0, id).y, h = (hz >> 23 & 1) == 1 ? .15 : (hz >> 22 & 1) == 1 ? .53 : .635; p -= n * (seg == 7 || seg == 9 ? .052 : .022) * smoothstep(h, h + .09, y); } if(seg == 1 && (hz >> 21 & 1) == 1) p -= n * max(0., .046 - (zone == 5 ? .030 : 0.) * sink) * (1. - smoothstep(.99, 1.06, body(0, id).y)); }
   bones(skinIndex, skinWeight);
   vec3 w = toWorld(skinM * vec4(p, 1.), l0.z);
   vP = w; vN = dirWorld(mat3(skinM) * n); vPa = paintA; vPb = paintB; vUv = uv * 4.; vI = ivec4(int(aI.w + .5), kind, bd, pr);
@@ -90,7 +90,8 @@ void main(){
   vB = p;
   bones(skinIndex, skinWeight);
   vec3 q = skinM * vec4(p, 1.); vec3 n = mat3(skinM) * normal;
-  if(gp.z > 0.){
+  int mt = int(gid.z); bool metal = (mt >= ${MAT.bronze} && mt <= ${MAT.gold}) || mt == ${MAT.iron}; // on metal this channel says how finely it is ground
+  if(gp.z > 0. && (!metal || (fl & 1) == 1)){
     vec4 sw = pose(86, pr); float s = gp.z;
     #ifdef BANK
     vec3 at = aX.xyz + q;
@@ -103,7 +104,7 @@ void main(){
       q += off * vec3(1., .25, 1.); q.y += length(off.xz) * .25 * s;
       vec3 h = uJoints[bd].xyz, k = uJoints[6 + bd].xyz, an = uJoints[12 + bd].xyz; float up = float((fl >> 1) & 1) * .012 + (bd == 2 ? .036 : bd == 1 ? .024 : .004);
       vec3 hl = boneAt(18, h), kl = boneAt(18, k), hr = boneAt(22, h * vec3(-1,1,1)), kr = boneAt(22, k * vec3(-1,1,1));
-      capsule(q, hl, kl, .098 + up, .071 + up); capsule(q, hr, kr, .098 + up, .071 + up);
+      capsule(q, hl, kl, .102 + up, .076 + up); capsule(q, hr, kr, .102 + up, .076 + up);
       if((fl & 4) == 4){ capsule(q, kl, boneAt(19, an), .070, .054); capsule(q, kr, boneAt(23, an * vec3(-1,1,1)), .070, .054); }
     } else { q += off * 1.6; q -= n * 0.; } // plumes and tassels
   }

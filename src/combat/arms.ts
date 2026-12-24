@@ -16,22 +16,22 @@ export const WEAPONS: Record<string, WeaponDef> = {
   khopesh: W('khopesh', 'sickle sword', 'sword', 1, 1.1, 0.24, 0.56, -0.07, 1.3, 0.3, 0.5, 0.36, 0.21, 0.35, 11, 0.8, 0.2, { hook: true }),
   rapier: W('rapier', 'thrusting sword', 'sword', 1, 0.9, 0.08, 0.92, -0.09, 0.7, 1.25, 0.25, 0.31, 0.19, 0.31, 9, 0.35, 1.2),
   dagger: W('dagger', 'dagger', 'sword', 1, 0.35, 0.05, 0.31, -0.06, 0.6, 1.05, 0.15, 0.17, 0.14, 0.18, 4.5, 0.15, 1.2),
-  dory: W('dory', 'spear', 'spear', 1, 1.6, 1.24, 1.455, -0.92, 0.55, 1.35, 0.55, 0.34, 0.19, 0.30, 9, 0.7, 1.4, { throw: 17 }),
+  dory: W('dory', 'spear', 'spear', 1, 1.6, 1.24, 1.455, -0.92, 0.55, 1.2, 0.55, 0.35, 0.19, 0.30, 9, 0.7, 1.4, { throw: 17 }),
   enchos: W('enchos', 'great spear', 'pole', 2, 2.4, 1.64, 1.95, -1.04, 0.8, 1.8, 0.8, 0.40, 0.21, 0.38, 12.5, 1.0, 1.4, { left: 0.62, throw: 15 }),
   javelin: W('javelin', 'javelin', 'spear', 1, 0.7, 0.70, 0.815, -0.62, 0.35, 1.05, 0.3, 0.28, 0.17, 0.26, 7, 0.5, 1.2, { throw: 23 }),
   pike: W('pike', 'ship’s pike', 'pole', 2, 4.2, 2.6, 2.84, -1.5, 0.5, 2.0, 1.1, 0.52, 0.24, 0.50, 16, 1.3, 1.4, { left: 0.75 }),
   shaft: W('shaft', 'broken spear', 'spear', 1, 0.8, -0.20, 0.45, -0.46, 0.2, 0.8, 0.6, 0.25, 0.17, 0.26, 7, 0.4, 1),
-  labrys: W('labrys', 'double axe', 'two', 2, 2.6, 0.42, 0.66, -0.44, 1.75, 0.2, 1.2, 0.48, 0.24, 0.46, 16, 1.9, 0.2, { left: -0.30, thick: 0.05, head: 0.16 }),
+  labrys: W('labrys', 'double axe', 'two', 2, 2.6, 0.42, 0.66, -0.44, 1.5, 0.2, 1.1, 0.50, 0.24, 0.54, 16, 1.9, 0.2, { left: -0.30, thick: 0.05, head: 0.16 }),
   axe: W('axe', 'axe', 'sword', 1, 1.3, 0.38, 0.50, -0.16, 1.3, 0.25, 0.8, 0.36, 0.20, 0.36, 11.5, 1.35, 0.2, { hook: true, head: 0.11, thick: 0.03 }),
   sagaris: W('sagaris', 'battle-axe', 'sword', 1, 1.15, 0.45, 0.53, -0.18, 1.1, 0.9, 0.75, 0.32, 0.19, 0.32, 10, 1.15, 0.6, { head: 0.1, thick: 0.03 }),
-  maul: W('maul', 'war hammer', 'two', 2, 4.2, 0.48, 0.62, -0.46, 0.1, 0.2, 2.5, 0.60, 0.27, 0.58, 21, 2.6, 0.3, { left: -0.32, thick: 0.07, head: 0.12 }),
-  club: W('club', 'club', 'sword', 1, 2.0, 0.24, 0.62, -0.1, 0.1, 0.15, 1.6, 0.42, 0.22, 0.42, 13, 1.5, 0.3, { thick: 0.05 }),
-  mace: W('mace', 'mace', 'sword', 1, 1.5, 0.40, 0.505, -0.14, 0.15, 0.15, 1.5, 0.36, 0.20, 0.36, 11.5, 1.3, 0.3, { thick: 0.045 }),
+  maul: W('maul', 'war hammer', 'two', 2, 4.2, 0.48, 0.62, -0.46, 0.1, 0.2, 2.1, 0.64, 0.27, 0.66, 22, 2.6, 0.3, { left: -0.32, thick: 0.07, head: 0.12 }),
+  club: W('club', 'club', 'sword', 1, 2.0, 0.24, 0.62, -0.1, 0.1, 0.15, 1.5, 0.43, 0.22, 0.48, 13.5, 1.5, 0.3, { thick: 0.05 }),
+  mace: W('mace', 'mace', 'sword', 1, 1.5, 0.40, 0.505, -0.14, 0.15, 0.15, 1.2, 0.37, 0.20, 0.42, 12, 1.3, 0.3, { thick: 0.045 }),
   falx: W('falx', 'long scythe-sword', 'two', 2, 2.2, 0.22, 0.86, -0.39, 1.85, 0.7, 0.6, 0.43, 0.23, 0.42, 14, 1.5, 0.5, { left: -0.24, hook: true }),
   torch: W('torch', 'torch', 'sword', 1, 0.8, 0.30, 0.47, -0.2, 0.05, 0.1, 0.7, 0.30, 0.19, 0.30, 7, 0.3, 0.5, { thick: 0.035 }),
   bow: W('bow', 'bow', 'bow', 2, 0.9, 0, 0.1, -0.1, 0, 0, 0.3, 0.35, 0.18, 0.35, 6, 0.1, 0),
   rock: W('rock', 'stone', 'fist', 1, 2.0, -0.08, 0.08, -0.08, 0, 0, 1.3, 0.34, 0.20, 0.34, 9, 0.9, 0.4, { throw: 12, thick: 0.08 }),
-  fist: W('fist', 'bare hands', 'fist', 1, 0.6, -0.04, 0.05, -0.05, 0, 0, 0.45, 0.18, 0.14, 0.18, 4.5, 0.1, 1, { thick: 0.05 }),
+  fist: W('fist', 'bare hands', 'fist', 1, 0.6, -0.04, 0.05, -0.05, 0, 0, 0.42, 0.20, 0.14, 0.22, 5, 0.1, 1, { thick: 0.05 }),
 };
 export interface ShieldDef { id: string; name: string; /** half width, half height */ hx: number; hy: number; round: boolean; mass: number; /** joules of punishment */ hp: number; /** slows the bearer */ drag: number }
 const S = (id: string, name: string, hx: number, hy: number, round: boolean, mass: number, hp: number, drag: number): ShieldDef => ({ id, name, hx, hy, round, mass, hp, drag });
@@ -42,8 +42,8 @@ export const SHIELDS: Record<string, ShieldDef> = {
 /** Joules a sheet of each stuff takes from a cut, a point and a crushing blow before it lets them through. */
 export type Stuff = 'none' | 'cloth' | 'leather' | 'linen' | 'scale' | 'tusk' | 'bronze';
 export const STOPS: Record<Stuff, { cut: number; stab: number; blunt: number; /** share of the shock that still arrives */ pass: number }> = {
-  none: { cut: 0, stab: 0, blunt: 0, pass: 1 }, cloth: { cut: 5, stab: 2, blunt: 3, pass: 0.95 }, leather: { cut: 42, stab: 22, blunt: 18, pass: 0.75 }, linen: { cut: 78, stab: 42, blunt: 26, pass: 0.62 },
-  scale: { cut: 120, stab: 58, blunt: 30, pass: 0.6 }, tusk: { cut: 105, stab: 56, blunt: 34, pass: 0.55 }, bronze: { cut: 190, stab: 88, blunt: 42, pass: 0.5 },
+  none: { cut: 0, stab: 0, blunt: 0, pass: 1 }, cloth: { cut: 5, stab: 2, blunt: 3, pass: 0.95 }, leather: { cut: 42, stab: 22, blunt: 25, pass: 0.75 }, linen: { cut: 78, stab: 42, blunt: 34, pass: 0.62 },
+  scale: { cut: 120, stab: 58, blunt: 48, pass: 0.6 }, tusk: { cut: 105, stab: 56, blunt: 54, pass: 0.55 }, bronze: { cut: 190, stab: 88, blunt: 70, pass: 0.5 },
 };
 /** Every wearable: what it is made of, weight, and which zones it can cover at all (coverage itself is measured on the mesh). */
 export const ARMOUR: Record<string, { stuff: Stuff; mass: number; hp: number; name: string }> = {

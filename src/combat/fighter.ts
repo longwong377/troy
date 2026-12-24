@@ -40,6 +40,7 @@ export class Fighter {
   /** Can do something about what is coming. */
   get able() { return this.s < ST.down && this.s !== ST.reel && !this.held; }
   get up() { return this.s < ST.down || this.s === ST.bound; }
+  /** his guard is broken for good reason: out of breath or off his feet, not just jostled */ beaten = false; /** how lately and how often he has been knocked about: he sets his feet, and each shock tells less */ jar = 0; /** kicks and shield-blows begun so far */ shoves = 0; /** something asked for while he was busy, done as soon as he can */ private want: { a: 'kick' | 'bash' | 'dodge' | 'jump' | 'finish'; mx: number; mz: number; sprint: boolean; t: number } | null = null;
   get open() { return this.s === ST.reel || (this.s === ST.flinch && this.hp < this.hpMax * 0.3); }
   place(x: number, z: number, yaw: number, y: number) { this.x = x; this.y = y; this.z = z; this.yaw = this.i.yaw = yaw; const c = this.a.c; c.x = x; c.y = y; c.z = z; c.yaw = yaw; }
   /** Metres from his own axis to the point of his weapon at full stretch. */
@@ -53,7 +54,8 @@ export class Fighter {
   begin(W: War, k: BlowKind, dx: number, dy: number) {
     const w = this.a.wdef, l = Math.hypot(dx, dy) || 1, b = this.blow; dx /= l; dy /= l; if (w.thrusty < 0.25 && k === 'thrust') k = 'over'; if (k === 'over' && !(w.guard === 'spear' || w.guard === 'pole' || w.thrusty >= 0.6)) { k = 'slash'; dx = 0.25 * Math.sign(dx || 1); dy = -1; } const n = Math.hypot(dx, dy); b.kind = k; b.dx = dx / n; b.dy = dy / n; b.guard = w.guard; b.hands = w.hands; b.tip = w.tip; b.left = w.left; b.power = 0; b.pitch = clamp(this.i.pitch, -0.7, 0.8); b.yaw = 0;
     // the blade starts best from where the last blow left it
-    let m = 1; if (this.chained) { const flows = b.kind !== 'slash' || this.lastKind !== 'slash' ? 0.9 : 0.80 + 0.22 * (this.lx * b.dx + this.ly * b.dy); m = (this.chained === 2 ? 0.62 : 0.86) * flows; } if (this.riposte > 0) m *= 0.55; this.windT = Math.max(0.07, w.wind * m / this.swift()) * (this.player ? 0.92 : W.diff.wind); this.released = false; this.swings++; if (this.player) W.note(b); this.set(ST.wind, this.windT); this.a.c.wind = this.windT; this.ward = false; this.chained = 0;
+    let m = 1; if (this.chained) { const flows = b.kind !== 'slash' || this.lastKind !== 'slash' ? 0.9 : 0.80 + 0.22 * (this.lx * b.dx + this.ly * b.dy); m = (this.chained === 2 ? 0.62 : 0.86) * flows; } if (this.riposte > 0) m *= 0.55; this.windT = Math.max(0.07, w.wind * m / this.swift()) * (this.player ? 0.92 : W.diff.wind); if (!this.player && this.target?.player) this.windT = Math.max(this.windT, W.diff.floor * (this.hero ? 0.93 : 1) * (this.chained ? 0.62 : this.riposte > 0 ? 0.72 : 1) / 0.72); // a blow nobody could see coming is not a hard one, only an unfair one
+    this.released = false; this.swings++; if (this.player) W.note(b); this.set(ST.wind, this.windT); this.a.c.wind = this.windT; this.ward = false; this.chained = 0;
   }
   /** A flick while the blow is held back sends it another way, for a little breath and a little time. */
   private redirect(k: BlowKind, dx: number, dy: number) { const w = this.a.wdef, b = this.blow, l = Math.hypot(dx, dy) || 1; if (k === 'thrust' && w.thrusty < 0.25) return; if (k === 'over' && w.guard !== 'spear' && w.guard !== 'pole' && w.thrusty < 0.6) { k = 'slash'; dx = 0.2; dy = -1; } else { dx /= l; dy /= l; } const far = k !== b.kind ? 1 : (1 - (b.dx * dx + b.dy * dy)) / 2; b.kind = k; b.dx = dx; b.dy = dy; const q = Math.min(this.t, this.windT * (1 - 0.45 * far)); this.t = q; this.st = Math.max(0, this.st - 2.5 * far); }
@@ -67,19 +69,21 @@ export class Fighter {
   recoverIn(T: number) { this.set(ST.recover, T); }
   /** Blade stopped by something hard. */
   rebound(k: number, T: number) { this.a.anim.rebound(k); this.a.c.phase = 3; this.recoverIn(T); this.stopped = 1; }
-  flinch(T: number) { this.mendT = 0; if (this.s >= ST.down) return; this.set(ST.flinch, T); this.queued = null; this.ward = false; this.draw = 0; }
-  reel(T: number) { if (this.s >= ST.down) return; this.set(ST.reel, T); this.queued = null; this.ward = false; this.draw = 0; this.bal = Math.max(this.bal, this.balMax * 0.25); }
+  flinch(T: number) { this.mendT = 0; if (this.s >= ST.down) return; this.set(ST.flinch, T / (1 + this.jar * 0.55)); this.jar = Math.min(3, this.jar + 1); this.queued = null; this.ward = false; this.draw = 0; }
+  reel(T: number, beaten = false) { if (this.s >= ST.down) return; this.beaten = beaten; this.set(ST.reel, T); this.queued = null; this.ward = false; this.draw = 0; this.bal = Math.max(this.bal, this.balMax * 0.25); }
 
   think(dt: number, W: War) {
-    const i = this.i, a = this.a, w = a.wdef; this.t += dt; const s = this.s; this.wardT += dt; this.wardCool -= dt; this.loose = Math.max(0, this.loose - dt); this.riposte = Math.max(0, this.riposte - dt); this.safe = Math.max(0, this.safe - dt); this.daze = Math.max(0, this.daze - dt * 0.5); this.shout = Math.max(0, this.shout - dt * 1.8); this.cheer = Math.max(0, this.cheer - dt);
+    const i = this.i, a = this.a, w = a.wdef; this.t += dt; const s = this.s; this.jar = Math.max(0, this.jar - dt * 0.55); this.wardT += dt; this.wardCool -= dt; this.loose = Math.max(0, this.loose - dt); this.riposte = Math.max(0, this.riposte - dt); this.safe = Math.max(0, this.safe - dt); this.daze = Math.max(0, this.daze - dt * 0.5); this.shout = Math.max(0, this.shout - dt * 1.8); this.cheer = Math.max(0, this.cheer - dt);
     if (this.bleed > 0 && !this.held) { this.hp = Math.max(this.floor || -9, this.hp - this.bleed * dt * W.diff.bleed); this.bleed = Math.max(0, this.bleed - dt * 0.12 * (1 + this.bleed * 0.2)); if (this.hp <= 0 && s < ST.dead) { W.kill(this, this.lastHit); return; } }
     this.stWait -= dt; if (this.stWait <= 0) this.st = Math.min(this.stMax, this.st + dt * (this.ward ? 9 : i.sprint && s === ST.free ? 0 : 27) * this.tr.wind * (0.6 + 0.4 * sat(this.hp / this.hpMax * 2))); this.bal = Math.min(this.balMax, this.bal + dt * (s === ST.free || s === ST.recover ? 24 : 10) * this.tr.poise);
     // ---- the shield or the blade comes up
-    const can = (s === ST.free || (s === ST.recover && this.t > this.T * 0.35) || s === ST.wind) && !a.c.air && w.guard !== 'bow'; if (i.block && can && this.st > 0.5) { if (s === ST.wind) { this.set(ST.free); this.spend(3); } if (!this.ward) { this.ward = true; if (this.wardCool <= 0) this.wardT = 0; else this.wardT = 0.5; this.wardCool = 0.32; } if (s === ST.recover) this.set(ST.free); } else if (this.ward && (!i.block || !can)) this.ward = false;
-    if (this.queued) { this.queued.t -= dt; if (this.queued.t <= 0) this.queued = null; }
+    const can = (s === ST.free || (s === ST.recover && this.t > this.T * 0.35) || s === ST.wind || (s === ST.flinch && this.t > this.T * 0.55)) && !a.c.air && w.guard !== 'bow'; if (i.block && can && this.st > 0.5) { if (s === ST.wind) { this.set(ST.free); this.spend(3); } if (!this.ward) { this.ward = true; if (this.wardCool <= 0) this.wardT = 0; else this.wardT = 0.5; this.wardCool = 0.32; } if (s === ST.recover || s === ST.flinch) this.set(ST.free); } else if (this.ward && (!i.block || !can)) this.ward = false;
+    if (this.queued) { this.queued.t -= dt; if (this.queued.t <= 0) this.queued = null; } if (this.player) this.remember(dt);
     switch (this.s) {
       case ST.free: this.free(dt, W); break;
       case ST.wind: {
+        if (!this.player && i.dodge && this.st > 15) { this.dodgeStart(W); break; }
+        if (this.want && !this.held && (this.want.a === 'dodge' || this.want.a === 'jump' || this.blow.power < 0.2) && this.want.a !== 'finish') { this.spend(3); this.set(ST.free); this.free(dt, W); break; } // think better of it
         const b = this.blow, k = this.t / this.windT; if (i.turn && !(b.kind === 'slash' && i.turn === 'slash' && b.dx * i.dx + b.dy * i.dy > 0.96)) this.redirect(i.turn, i.dx, i.dy); b.pitch += (clamp(i.pitch, -0.7, 0.8) - b.pitch) * damp(16, dt); b.power = sat((k - 0.72) / 1.25); if (!i.hold) this.released = true; if (b.power > 0.2 && i.hold) this.st = Math.max(0, this.st - dt * 7); if ((this.released && k >= 0.72) || this.t > this.windT + 1.25 || (i.hold && this.st <= 0)) this.strike(W); break;
       }
       case ST.strike: { this.u0 = this.u; const slow = this.stopped > 0 ? 0.25 : 1; this.u = Math.min(1, this.u + this.rate * dt * slow); if (i.atk) this.queued = { k: i.atk, dx: i.dx, dy: i.dy, t: 0.5 }; if (this.u >= 1) { this.recoverIn(w.recover / this.swift() * (this.struck.length ? 0.95 : 1.12)); this.beat = false; } break; }
@@ -87,11 +91,11 @@ export class Fighter {
         // the beat: ask for the next blow just as the last one runs out
         if (i.atk) { const e = this.t - W.diff.beat; if (Math.abs(e) < W.diff.beatW * (this.gift === 'myrmidon' ? 1.4 : 1)) { this.flow = Math.min(this.player ? 7 : Math.floor(1.4 + 5.6 * this.tr.skill), this.flow + (this.gift === 'penthesilea' ? 2 : 1)); this.chained = 2; this.beat = true; W.beat(this); this.begin(W, i.atk, i.dx, i.dy); break; } this.queued = { k: i.atk, dx: i.dx, dy: i.dy, t: 0.6 }; if (this.flow > 0 && this.player) this.flow = Math.max(0, this.flow - 2); }
         if (this.queued && this.t > Math.min(0.16, this.T * 0.45) && this.st > 2) { const q = this.queued; this.queued = null; this.chained = 1; this.begin(W, q.k, q.dx, q.dy); break; }
-        if (i.dodge && this.t > 0.08) { this.dodgeStart(W); break; } if (this.t >= this.T) this.set(ST.free); break;
+        if (i.dodge && this.t > 0.08) { this.dodgeStart(W); break; } if (this.want && this.t > (this.want.a === 'dodge' ? 0.08 : Math.min(0.2, this.T * 0.45))) { this.set(ST.free); this.free(dt, W); break; } if (this.t >= this.T) this.set(ST.free); break;
       }
-      case ST.flinch: if (this.t >= this.T) this.set(ST.free); else if (i.dodge && this.t > this.T * 0.6 && this.st > 15) this.dodgeStart(W); break;
+      case ST.flinch: if (this.t >= this.T) this.set(ST.free); else if ((i.dodge || this.want?.a === 'dodge') && this.t > this.T * 0.6 && this.st > 15) { this.recall(); this.dodgeStart(W); } break;
       case ST.reel: if (this.t >= this.T) this.set(ST.free); break;
-      case ST.dodge: if (this.t >= this.T) this.set(ST.free); else if (i.atk && this.t > 0.12) { this.chained = 1; this.begin(W, i.atk, i.dx, i.dy); } break;
+      case ST.dodge: if (this.t >= this.T) this.set(ST.free); else if ((i.atk || this.queued) && this.t > 0.12) { const q = this.queued, k = i.atk ?? q!.k; this.chained = 1; this.queued = null; if (i.atk) this.begin(W, k, i.dx, i.dy); else this.begin(W, k, q!.dx, q!.dy); } break;
       case ST.roll: if (this.t >= this.T) this.set(ST.free); break;
       case ST.kick: case ST.bash: { const u = this.t / this.T, hit = this.s === ST.kick ? 0.46 : 0.42; if (this.u0 < hit && u >= hit) W.shoveHit(this, this.s === ST.kick); this.u0 = u; if (u >= 1) this.set(ST.free); break; }
       case ST.aim: { if (this.draw < 1) this.draw = Math.min(1, this.draw + dt / (w.guard === 'bow' ? (this.gift === 'paris' ? 0.36 : 0.62) : 0.42) * this.tr.speed); if (w.guard === 'bow') this.st = Math.max(0, this.st - dt * 5); if (i.block || i.dodge) { this.draw = 0; this.set(ST.free); break; } if (!i.aim || (w.guard === 'bow' && this.st <= 0)) { if (this.draw > 0.35) { this.set(ST.throw, 0.34); W.loose(this, this.draw); } else this.set(ST.free); this.draw = 0; } break; }
@@ -103,11 +107,18 @@ export class Fighter {
     }
     if (this.s === ST.free && this.t > 1.1 && !this.queued && this.gift !== 'achilles') this.flow = Math.max(0, this.flow - (this.t > 1.1 + 1 / 30 ? dt * 2.2 : 0)); if (this.s === ST.free && this.flow < 1) this.flow = Math.floor(this.flow); i.clear();
   }
+  /** A hand that asks a moment too soon still gets what it asked for. */
+  private remember(dt: number) {
+    const i = this.i, s = this.s; if (this.want) { this.want.t -= dt; if (this.want.t <= 0) this.want = null; } if (s === ST.free || s === ST.aim || s >= ST.down && s !== ST.rise) return;
+    const a = i.jump ? 'jump' : i.dodge ? 'dodge' : i.finish ? 'finish' : i.kick ? 'kick' : i.bash ? 'bash' : null; if (a) { this.want = { a, mx: i.mx, mz: i.mz, sprint: i.sprint, t: 0.32 }; if (a !== 'finish') this.queued = null; }
+    if (i.atk && s !== ST.strike && s !== ST.recover && !(s === ST.dodge && this.t > 0.12)) { this.queued = { k: i.atk, dx: i.dx, dy: i.dy, t: 0.4 }; if (this.want && this.want.a !== 'finish') this.want = null; }
+  }
+  private recall() { const q = this.want, i = this.i; if (!q) return; this.want = null; i[q.a] = true; if (Math.hypot(i.mx, i.mz) < 0.2) { i.mx = q.mx; i.mz = q.mz; } if (q.sprint && q.a === 'jump') i.sprint = true; }
   private free(dt: number, W: War) {
-    const i = this.i, w = this.a.wdef; if (this.air) return;
+    const i = this.i, w = this.a.wdef; if (this.air) return; this.recall();
     if (i.heal && this.linen > 0 && Math.hypot(this.vx, this.vz) < 0.8 && (this.bleed > 0.2 || this.hp < this.hpMax * 0.97)) { const c = this.a.c; if (c.act !== 'bind') { c.act = 'bind'; c.actT = 0; c.actRate = 6; if (this.mendT <= 0) W.sound('strap', this, 0.4); } this.mendT += dt / 2.1; if (this.mendT >= 1) { this.mendT = 0; this.linen--; this.bleed = 0; this.hp = Math.min(this.hpMax, this.hp + this.hpMax * 0.42 * Math.max(0.35, W.diff.mend)); for (let k = 0; k < 6; k++) this.limb[k] = Math.min(1, this.limb[k] + 0.30); c.act = ''; W.h.mended?.(this); } return; } if (this.mendT > 0) { this.mendT = Math.max(0, this.mendT - dt * 2); if (this.a.c.act === 'bind') this.a.c.act = ''; }
     if (i.finish && W.finisher(this)) return; if (i.jump) { if (i.sprint && Math.hypot(this.vx, this.vz) > 3.2 && this.st > 12) { this.leap(W); return; } this.dodgeStart(W); return; }
-    if (i.dodge && this.st > 6) { this.dodgeStart(W); return; } if (i.kick && this.st > 6) { this.spend(11); this.u0 = 0; this.set(ST.kick, 0.60 / this.tr.speed); W.effort(this, 0.4); return; } if (i.bash && this.a.shield && this.st > 6) { this.spend(12); this.u0 = 0; this.set(ST.bash, 0.52 / this.tr.speed); W.effort(this, 0.4); const g = 2.6; this.kx += Math.sin(this.yaw) * g; this.kz += Math.cos(this.yaw) * g; return; }
+    if (i.dodge && this.st > 6) { this.dodgeStart(W); return; } if (i.kick && this.st > 6) { this.shoves++; this.spend(11); this.u0 = 0; this.set(ST.kick, 0.60 / this.tr.speed); W.effort(this, 0.4); return; } if (i.bash && this.a.shield && this.st > 6) { this.shoves++; this.spend(12); this.u0 = 0; this.set(ST.bash, 0.52 / this.tr.speed); W.effort(this, 0.4); const g = 2.6; this.kx += Math.sin(this.yaw) * g; this.kz += Math.cos(this.yaw) * g; return; }
     if (i.aim && (w.guard === 'bow' ? this.missiles > 0 : !!w.throw)) { this.set(ST.aim); this.draw = 0; if (w.guard === 'bow') W.sound('bow_draw', this, 0.6); return; } const q = this.queued; if (i.atk || q) { const k = i.atk ?? q!.k, dx = i.atk ? i.dx : q!.dx, dy = i.atk ? i.dy : q!.dy; this.queued = null; if (this.st > 1.5 && w.guard !== 'bow') this.begin(W, k, dx, dy); else if (w.guard === 'bow') { this.u0 = 0; this.spend(8); this.set(ST.kick, 0.6); } return; } if (i.swap && this.spare) W.swap(this);
   }
   private dodgeStart(W: War) {

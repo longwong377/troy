@@ -34,9 +34,10 @@ trojan | The Trojans | They live here. So do their mothers. From the wall one ca
 export const HOUR_NAMES: Readonly<Record<Hour, string>> = { dawn: 'First light', morning: 'Morning', noon: 'Noon', gold: 'Late sun', dusk: 'Dusk', night: 'Night', storm: 'Storm' };
 
 /** `id` as in DIFFS (combat/war.ts); from merciful to merciless. */
-export const DIFFICULTIES: readonly (Named & { id: 'rhapsode' | 'soldier' | 'hero' | 'gods'; line: string })[] = Object.entries(rows(`
+export const DIFFICULTIES: readonly (Named & { id: 'rhapsode' | 'soldier' | 'veteran' | 'hero' | 'gods'; line: string })[] = Object.entries(rows(`
 rhapsode | Rhapsode / For those who came for the song. | They come at you one at a time, and take a while to make up their minds. Your wounds close. You'll be killed all the same, now and then; it's Troy.
 soldier | Soldier / As it was for most of them. | Two at once, if you let them. Guard, breathe, bind what bleeds, and you may well see the evening.
+veteran | Veteran / You have done this before, and so have they. | Two at once, and they string their blows together. They step out of a kick, and make you pay for a miss. A tired man dies here.
 hero | Hero / They have heard of you. | Three at once, and quick. There is little time to turn a blow, and wounds are slow to mend. Stay near your friends.
 gods | The gods are against you / No marks, no mending. | Nothing is written on the air to help you, and one good blow is enough. That's how it was. Those who said otherwise had lived.`)).map(([id, r]) => { const [name, line] = r.name.split(' / '); return { id: id as 'soldier', name, line, text: r.text }; });
 
@@ -58,7 +59,7 @@ throw | Throw what's in your hand. Have something else to hold.
 swap | The other weapon.
 heal | Bind a wound. Keep holding, and hope that nobody comes.
 cry | Shout. Your own side stands up straighter.
-orders | Men near you follow. Again, and they go in ahead.
+orders | A tap: men near you follow, and again, they go in ahead. Hold it, and lean a way: push, lock shields, fall back.
 photo | Stop the sun, and walk round it.
 pause | Put it down for a moment.`)).map(([k, v]) => [k, v.name])) as Readonly<Record<Exclude<Action, 'forward' | 'back' | 'left' | 'right'> | 'move', string>>;
 

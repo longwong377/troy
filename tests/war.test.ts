@@ -7,7 +7,7 @@ import { SCRIPTS } from '../src/combat/pairs.ts';
 import { ARMOUR, SHIELDS, WEAPONS } from '../src/combat/arms.ts';
 import type { Fighter } from '../src/combat/fighter.ts';
 import { ST } from '../src/combat/fighter.ts';
-import type { War } from '../src/combat/war.ts';
+import { DIFFS, type War } from '../src/combat/war.ts';
 
 const run = (W: War, secs: number, each?: () => boolean | void) => { for (let t = 0; t < secs; t += 1 / 60) { W.update(1 / 60); if (each?.()) return; } };
 const quiet = (f: Fighter) => { f.brain = null; f.i.clear(); return f; };
@@ -40,4 +40,24 @@ test('a limb that is cut off stays off, and the rest falls', () => {
 
 test('sixteen against sixteen for half a minute stays whole', () => {
   rnd.s = 21; const { W } = bench((x, z) => Math.sin(x * 0.05) * 0.6 + Math.cos(z * 0.04) * 0.5), A = ['dory+aspis+xiphos', 'xiphos+aspis', 'labrys', 'javelin+pelta+kopis', 'bow+-+dagger']; for (let i = 0; i < 16; i++) { man(W, A[i % 5], 0, i * 1.2 - 9, -7, 0); man(W, A[(i * 3) % 5], 1, i * 1.2 - 9, 7, Math.PI); } run(W, 30); whole(W); assert.ok(W.fallen.length > 6, `only ${W.fallen.length} fell`);
+});
+
+test('a kick opens a guard but does not hand over the man', () => {
+  let given = 0; for (let k = 0; k < 6; k++) { rnd.s = 30 + k; const { W } = bench(), a = quiet(man(W, 'xiphos+aspis', 0, 0, -0.6, 0)), t = quiet(man(W, 'xiphos+aspis', 1, 0, 0.5, Math.PI)); t.i.block = t.i.guard = true; run(W, 0.4); a.i.kick = true; run(W, 0.45); assert.ok(t.s === ST.reel || t.s === ST.flinch || t.s === ST.down, 'the kick told'); if (t.s !== ST.down && W.pairs.victim(a)) given++; } assert.equal(given, 0);
+});
+
+test('a spearman with something else to hold throws on the way in', () => {
+  let threw = 0; for (let k = 0; k < 6; k++) { rnd.s = 60 + k; const { W } = bench(), a = man(W, 'dory+aspis+xiphos', 0, 0, -12, 0), t = quiet(man(W, 'xiphos+aspis', 1, 0, 2, Math.PI)); a.brain!.temper.thrower = 1; run(W, 8, () => { if (a.a.weapon !== 'dory') { threw++; return true; } }); void t; } assert.ok(threw >= 5, `${threw} of 6 threw`);
+});
+
+test('no opening blow at the player comes too fast to see', () => {
+  for (const d of DIFFS) { const { W } = bench(); W.diff = d; let least = 9, n = 0; const p = quiet(man(W, 'xiphos+aspis', 0, 0, 0, 0)); p.player = true; W.player = p; p.hp = p.hpMax = 1e6; const t = man(W, 'dagger', 1, 0, 2, Math.PI, { skill: 0.9 }); let was = 0, at = 0, first = true; run(W, 25, () => { if (t.s === ST.wind && was !== ST.wind) { at = W.time; first = was === ST.free; } if (t.s === ST.strike && was === ST.wind && first && t.riposte <= 0) { least = Math.min(least, W.time - at); n++; } was = t.s; p.s = ST.free; p.st = 100; }); assert.ok(n > 1, `${d.id}: he never struck`); assert.ok(least >= d.floor * 0.7, `${d.id}: ${least.toFixed(2)} s`); }
+});
+
+test('a press asked for a moment too soon is not lost', () => {
+  const { W } = bench(), p = quiet(man(W, 'xiphos+aspis', 0, 0, 0, 0)); p.player = true; W.player = p; run(W, 0.2); p.flinch(0.3); run(W, 0.1); p.i.atk = 'slash'; p.i.dx = 1; p.i.dy = 0; let struck = false; run(W, 0.6, () => { if (p.s === ST.wind || p.s === ST.strike) struck = true; }); assert.ok(struck, 'the blow was forgotten'); run(W, 1); p.i.kick = true; run(W, 0.1); assert.equal(p.s, ST.kick); run(W, 2, () => p.t > p.T - 0.2); p.i.dodge = true; let slipped = false; run(W, 0.9, () => { if (p.s === ST.dodge) slipped = true; }); assert.ok(slipped, 'the step was forgotten');
+});
+
+test('no arm is an answer to every other', () => {
+  const wins = (a: string, b: string) => { let n = 0; for (let k = 0; k < 14; k++) { rnd.s = 500 + k * 77; const { W } = bench(), p = man(W, a, 0, 0, -3, 0), q = man(W, b, 1, 0, 3, Math.PI); run(W, 60, () => !p.alive || !q.alive); if (p.alive && !q.alive) n++; } return n; }; const m = wins('xiphos+aspis', 'mace+aspis'), f = wins('xiphos+aspis', 'fist'); assert.ok(m >= 2 && m <= 12, `sword beat mace ${m} of 14`); assert.ok(f >= 10, `sword beat bare hands only ${f} of 14`);
 });

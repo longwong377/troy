@@ -98,6 +98,7 @@ export class Animator {
     for (let b: number = B.clavL; b <= B.farmRollR; b++) { const p = PARENT[b]; if (b === B.uarmL || b === B.uarmR) { qAxis(q3, 0, 0, 0, 1, (b === B.uarmL ? -1 : 1) * 0.16); qMul(q2, 0, q3, 0, pose.rot, b * 4); qMul(G, b * 4, G, p * 4, q2, 0); } else qMul(G, b * 4, G, p * 4, pose.rot, b * 4); qRot(v1, 0, G, p * 4, rig.off[b * 3], rig.off[b * 3 + 1], rig.off[b * 3 + 2]); for (let i = 0; i < 3; i++) P[b * 3 + i] = P[p * 3 + i] + v1[i]; }
     qMul(G, B.handR * 4, G, B.farmR * 4, pose.rot, B.handR * 4); qRot(v1, 0, G, B.farmR * 4, rig.off[B.handR * 3], rig.off[B.handR * 3 + 1], rig.off[B.handR * 3 + 2]); for (let i = 0; i < 3; i++) P[B.handR * 3 + i] = P[B.farmR * 3 + i] + v1[i];
     // ---- weapon and shield
+    { const t = Math.cos((this.phase - 0.03) * TAU), run = sat((sp - 1.4) / 3); this.swingA = (this.back ? 0.4 : 1) * mv * (1 - aw) * (0.055 + 0.13 * run) * (1 - 0.62 * c.guard * (1 - run * 0.5)) * (1 - c.ward) * (c.phase || c.draw > 0 || c.bash >= 0 ? 0 : 1); this.swing += (t * this.swingA - this.swing) * damp(18, dt); }
     this.arms(dt, c); if (aw > 0.01) for (const s of [0, 1] as const) { const w = aw * act[9 + s], o = 27 + s * 9; if (w < 0.01) continue; this.hand(s, act[o] * k, (act[o + 1] - 0.967 * 0) * k * 1 + 0, act[o + 2] * k, act[o + 3], act[o + 4], act[o + 5], act[o + 6], act[o + 7], act[o + 8], w); if (s) this.regripR(c, w); else this.regripL(c, w); }
     // ---- feet
     this.legs(dt, c, ground, mv, st, act, lw);
@@ -126,13 +127,14 @@ export class Animator {
   /** A blow is struck back: throw the weapon the other way. */
   rebound(k: number) { for (let i = 0; i < 3; i++) this.hv[i] = clamp(-this.hv[i] * k, -5, 5); this.tyaw.v = -this.tyaw.v * k * 0.7; this.tpitch.v = -this.tpitch.v * k * 0.7; this.lastPhase = 3; }
 
+  /** how far the right hand has swung ahead of the body; the left goes the other way */ private swing = 0; private swingA = 0;
   private arms(dt: number, c: Ctl) {
     const { rig, G, P, h, k } = this, bow = c.weapon === 'bow';
     // where the chest has gone compared with a man standing still: held things go with it
     qRot(v1, 0, G, B.spine3 * 4, 0, 0.25, 0); const cx = P[9] + v1[0], cy = P[10] + v1[1], cz = P[11] + v1[2]; this.shift[0] = (cx - 0) * 0.85; this.shift[1] = cy - 1.432 * k; this.shift[2] = (cz + 0.02) * 0.8;
     const sx = this.shift[0], sy = this.shift[1], sz = this.shift[2];
     if (c.weapon && !bow) {
-      const gx = h.px * k + sx * 0.6, gy = h.py * k + sy, gz = h.pz * k + sz * 0.6, any = c.weapon === 'spear' || c.weapon === 'pole'; let zx = h.zx, zy = h.zy, zz = h.zz;
+      const w0 = this.swing, gx = h.px * k + sx * 0.6 + Math.max(0, w0) * 0.25, gy = h.py * k + sy + Math.abs(w0) * 0.22, gz = h.pz * k + sz * 0.6 + w0 * lerp(1.15, 0.4, this.leftOn), any = c.weapon === 'spear' || c.weapon === 'pole'; let zx = h.zx, zy = h.zy, zz = h.zz;
       if (any) { zx = gx - P[B.uarmR * 3] * 1.1; zy = gy - P[B.uarmR * 3 + 1] + 0.1; zz = gz - P[B.uarmR * 3 + 2] + 0.12; }
       this.hand(1, gx, gy, gz, h.yx, h.yy, h.yz, zx, zy, zz, c.armR, -1, 0, c.weapon === 'fist' ? 0.8 : 0); this.gripR = 1;
       // the weapon stays in the fist even when the arm cannot reach
@@ -141,7 +143,7 @@ export class Animator {
     const L = B.uarmL * 3;
     if (c.shield) {
       const op = c.phase === 2 ? smooth(c.u * 1.5) * (c.bigShield ? 0.62 : 0.85) : c.phase === 3 ? (1 - c.u) * 0.6 : 0; const ope = Math.max(op, c.loose * 0.95); bracePose(c.guard, c.ward, c.bigShield, c.aimPitch, c.wardX, ope * (1 - c.ward), BR); const b = this.br, r = damp(c.ward > 0.5 || c.loose > 0.5 ? 20 : c.phase === 2 ? 16 : 11, dt); for (const n of KEYS) b[n] += (BR[n] - b[n]) * r;
-      let ex = b.ex, ey = b.ey, ez = b.ez, l = 1 / Math.hypot(ex, ey, ez); const ba = c.bash >= 0 ? Math.sin(sat(c.bash) * 3.1416) : 0; ez = ez * l + ba * 0.7; ex *= l; ey = ey * l + ba * 0.35; l = 1 / Math.hypot(ex, ey, ez); ex *= l; ey *= l; ez *= l; const yw = this.tyaw.x * 0.35, cw = Math.cos(yw), sw = Math.sin(yw);
+      let ex = b.ex, ey = b.ey, ez = b.ez, l = 1 / Math.hypot(ex, ey, ez); const ba = c.bash >= 0 ? Math.sin(sat(c.bash) * 3.1416) : 0; ez = ez * l + ba * 0.7 - this.swing * 1.7; ex *= l; ey = ey * l + ba * 0.35; l = 1 / Math.hypot(ex, ey, ez); ex *= l; ey *= l; ez *= l; const yw = this.tyaw.x * 0.35, cw = Math.cos(yw), sw = Math.sin(yw);
       const u = rig.uarm, tx = P[L] + (ex * cw + ez * sw) * u, ty = P[L + 1] + ey * u, tz = P[L + 2] + (-ex * sw + ez * cw) * u; let nx = b.nx * cw + b.nz * sw, ny = b.ny, nz = -b.nx * sw + b.nz * cw; l = 1 / Math.hypot(nx, ny, nz); nx *= l; ny *= l; nz *= l; let fx = b.fx * cw + b.fz * sw, fy = b.fy, fz = -b.fx * sw + b.fz * cw; const d = fx * nx + fy * ny + fz * nz; fx -= nx * d; fy -= ny * d; fz -= nz * d; l = 1 / Math.hypot(fx, fy, fz); fx *= l; fy *= l; fz *= l;
       aim(rig, G, P, B.uarmL, B.farmL, tx, ty, tz, ex * 0.3 + 0.5, -1, -0.4); P[B.farmL * 3] = tx; P[B.farmL * 3 + 1] = ty; P[B.farmL * 3 + 2] = tz; const F = rig.farm, hx = tx + fx * F, hyy = ty + fy * F, hz = tz + fz * F; aim(rig, G, P, B.farmL, B.handL, hx, hyy, hz, -nx, -ny, -nz); P[B.handL * 3] = hx; P[B.handL * 3 + 1] = hyy; P[B.handL * 3 + 2] = hz;
       // X = -f, Y = N x X

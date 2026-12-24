@@ -1,6 +1,6 @@
 // What the player may know without looking away: his own body on a small painted cup, the blow that is coming, and what is said.
 import * as THREE from 'three';
-import { clamp, damp, lerp, sat } from '../core/math.ts';
+import { clamp, damp, lerp, sat, wrapAngle } from '../core/math.ts';
 import { type Fighter, ST } from '../combat/fighter.ts';
 import type { War } from '../combat/war.ts';
 import type { Hand } from '../game/player.ts';
@@ -38,6 +38,9 @@ export class Hud {
   title(big: string, small = '', secs = 4.5) { this.card.replaceChildren(); const h = el('div', 'big', '', this.card); h.append(inscribe(big, { fill: 'currentColor', write: 1.1, label: big }) as unknown as Node); if (small) el('p', '', small, this.card); this.card.classList.add('on'); this.cardT = secs; }
   hint(text: string, secs = 6) { this.hintEl.textContent = text; this.hintEl.classList.add('on'); this.hintT = secs; }
   setGoals(g: Goal[]) { this.goals.replaceChildren(); for (const o of g) { const d = el('div', 'goal ' + (o.state ?? 'on'), '', this.goals); el('b', '', o.text, d); if (o.note && (o.state ?? 'on') === 'on') el('span', '', o.note, d); if (o.part !== undefined && (o.state ?? 'on') === 'on') { const b = el('i', 'bar', '', d); (el('i', '', '', b) as HTMLElement).style.width = `${Math.round(o.part * 100)}%`; } } }
+  private wheelEl: HTMLElement | null = null; private wheelOn: string | null = null;
+  /** The four things a man can shout down a line; null puts it away. */
+  wheel(k: string | null) { if (k === this.wheelOn) return; this.wheelOn = k; if (!this.wheelEl) { this.wheelEl = el('div', 'orders', '', this.root); for (const [id, t, n] of [['push', 'Push', 'All at once, for a few breaths'], ['wall', 'Shields', 'Lock them, and stand'], ['with', 'With me', 'The nearest follow you'], ['back', 'Back', 'Out of reach, to breathe']]) { const d = el('div', id, '', this.wheelEl); el('b', '', t, d); el('span', '', n, d); } } this.wheelEl.classList.toggle('on', k !== null); for (const d of this.wheelEl.children) d.classList.toggle('sel', d.classList.contains(k || '-')); }
   private asked = ''; /** What the use key would do now. */
   ask(key: string, text: string) { const k = key + '|' + text; if (k === this.asked) return; this.asked = k; this.askEl.replaceChildren(); if (!text) { this.askEl.classList.remove('on'); return; } if (key) el('kbd', '', key, this.askEl); el('span', '', text, this.askEl); this.askEl.classList.add('on'); }
   /** Point to something in the world. */
@@ -70,6 +73,8 @@ export class Hud {
     if (this.flash > 0) { c.globalAlpha = this.flash * 0.9; c.strokeStyle = INK.gold; c.lineWidth = 2.5; c.beginPath(); c.arc(m, m, 9 + (1 - this.flash) * 30, 0, 7); c.stroke(); c.globalAlpha = 1; }
     // the blow that is coming, on the side it comes from
     const T = hand.threat; if (!bare && T && W.diff.assist > 0.15) { const b = T.blow, left = T.s === ST.wind ? Math.max(0, T.windT * 0.9 - T.t) + 0.10 : 0.05, soon = sat(1 - left / 0.55), th = b.kind === 'thrust', sx = th ? 0 : -b.dx, sy = th ? 0 : b.kind === 'over' ? -1 : b.dy, a = Math.atan2(sy, sx), win = left < W.diff.parry + 0.02, col = win ? INK.gold : mixInk(INK.bone, '#e0452c', soon), R = 92 - 20 * soon; c.globalAlpha = 0.45 + 0.55 * soon; if (th) { c.strokeStyle = col; c.lineWidth = 3 + 3 * soon; const q = 30 - 12 * soon; for (let i = 0; i < 4; i++) { const g = i * Math.PI / 2 + Math.PI / 4; c.beginPath(); c.moveTo(m + Math.cos(g) * q, m + Math.sin(g) * q); c.lineTo(m + Math.cos(g) * (q + 13), m + Math.sin(g) * (q + 13)); c.stroke(); } } else brushArc(c, m, m, R, a - 0.5, a + 0.5, 6 + 10 * soon, col, T.id); c.globalAlpha = 1; }
+    // blows starting where you are not looking
+    if (!bare) for (const o of W.men) { if (o.s !== ST.wind || o.target !== f || !W.foes(o, f)) continue; const d = f.dist(o); if (d > o.reach + 1.4) continue; const q = wrapAngle(Math.atan2(o.x - f.x, o.z - f.z) - hand.eye.yaw); if (Math.abs(q) < 0.72) continue; const soon = sat(o.t / o.windT), a = -Math.PI / 2 - q; c.globalAlpha = 0.45 + 0.55 * soon; brushArc(c, m, m, 150 - 16 * soon, a - 0.22, a + 0.22, 8 + 12 * soon, mixInk(INK.bone, '#e0452c', 0.35 + 0.65 * soon), o.id); c.globalAlpha = 1; }
     // the point itself
     if (w.guard === 'bow' || f.s === ST.aim) { const k = f.draw, r = lerp(26, 7, k), col = k >= 1 ? INK.gold : INK.bone; c.strokeStyle = col; c.lineWidth = 1.8; for (let i = 0; i < 3; i++) { const a = i * 2.094 + Math.PI / 2; c.beginPath(); c.arc(m, m, r, a - 0.5, a + 0.5); c.stroke(); } c.fillStyle = hand.spot.foe ? '#e0452c' : col; c.beginPath(); c.arc(m, m, 2, 0, 7); c.fill(); }
     else if (near) { c.fillStyle = f.target ? INK.bone : 'rgba(234,220,194,.55)'; c.beginPath(); c.arc(m, m, 2.4, 0, 7); c.fill(); c.strokeStyle = 'rgba(10,7,5,.6)'; c.lineWidth = 1; c.stroke(); } if (this.missed > 0) { c.globalAlpha = this.missed * 0.6; c.strokeStyle = INK.madder; c.lineWidth = 2; c.beginPath(); c.arc(m, m, 12, 0.6, 2.4); c.stroke(); c.globalAlpha = 1; } void I;

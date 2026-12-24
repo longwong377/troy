@@ -47,3 +47,11 @@ kbd { font: 700 15px/1 'Neo', Georgia, serif; min-width: 28px; padding: 6px 8px;
 .b1 { right: 26px; bottom: 82px; width: 92px; height: 92px; font-size: 17px; } .b2 { right: 128px; bottom: 34px; width: 74px; height: 74px; } .b3 { right: 28px; bottom: 14px; } .b4 { right: 134px; bottom: 124px; } .b5 { right: 60px; bottom: 190px; } .b6 { right: 210px; bottom: 26px; } .b7 { right: 132px; bottom: 194px; } .b8 { right: 208px; bottom: 98px; width: 50px; height: 50px; } .b9 { right: 12px; bottom: 262px; width: 50px; height: 50px; } .b10 { right: 76px; bottom: 262px; width: 50px; height: 50px; } .b11 { right: 12px; top: 12px; width: 44px; height: 44px; } .b12 { left: 22px; bottom: 210px; width: 54px; height: 54px; }
 .stick { position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 2px solid rgba(234, 220, 194, .35); left: 110px; top: calc(100% - 120px); opacity: .55; pointer-events: none; } .stick.on { opacity: 1; } .stick > i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: rgba(234, 220, 194, .5); }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* What to shout down the line */
+.orders { position: absolute; left: 50%; top: 46%; width: min(560px, 92vw); transform: translate(-50%, -50%); display: grid; grid-template: "a p b" auto "w . m" auto "c k d" auto / 1fr 60px 1fr; gap: 6px 10px; opacity: 0; transition: opacity .14s; pointer-events: none; text-align: center; }
+.orders.on { opacity: 1; }
+.orders > div { padding: 9px 12px; background: rgba(16, 11, 8, .74); color: #eadcc2; border-radius: 3px; }
+.orders .push { grid-column: 1 / 4; grid-row: 1; justify-self: center; } .orders .back { grid-column: 1 / 4; grid-row: 3; justify-self: center; } .orders .wall { grid-column: 1; grid-row: 2; } .orders .with { grid-column: 3; grid-row: 2; }
+.orders b { display: block; font-size: 22px; font-weight: 500; } .orders span { font-size: 14px; opacity: .85; }
+.orders .sel { background: #b8572b; color: #fff6e4; }
