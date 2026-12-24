@@ -27,7 +27,10 @@ export class Eye {
   }
   /** where the eye really is, whatever moved it there */ private at = { x: 0, z: 0 };
   /** a man standing between the eye and a pair at their business */
-  blocks(f: Fighter) { const p = this.pair; if (!p || this.pairW < 0.25 || f === p.f || f === p.t || this.shot) return false; const mx = (p.f.x + p.t.x) / 2 - this.at.x, mz = (p.f.z + p.t.z) / 2 - this.at.z, l = Math.hypot(mx, mz) || 1, x = f.x - this.at.x, z = f.z - this.at.z, a = (x * mx + z * mz) / l, o = Math.abs(x * mz - z * mx) / l; return a > -1.4 && a < l - 0.55 && o < (a < 1.3 ? 1.5 /* a spear reaches into the picture from outside it */ : 0.45 + a * 0.22); }
+  private hid = new Set<Fighter>();
+  /** his own men, between the eye and him, are not drawn: nobody ever wanted to look at the back of a neck */
+  private back(f: Fighter) { const mx = this.px - this.at.x, mz = this.pz - this.at.z, l = Math.hypot(mx, mz); if (l < 1.2) return false; const x = f.x - this.at.x, z = f.z - this.at.z, a = (x * mx + z * mz) / l, o = Math.abs(x * mz - z * mx) / l, was = this.hid.has(f), on = a > (was ? -0.75 : -0.5) && a < l - (was ? 0.45 : 0.65) && o < (was ? 0.72 : 0.52); if (on !== was) { if (on) this.hid.add(f); else this.hid.delete(f); if (this.hid.size > 24) this.hid.clear(); } return on; }
+  blocks(f: Fighter, me: Fighter | null = null) { const p = this.pair; if (!p && !this.shot && me && f !== me && f.alive) return this.back(f); if (!p || this.pairW < 0.25 || f === p.f || f === p.t || this.shot) return false; const mx = (p.f.x + p.t.x) / 2 - this.at.x, mz = (p.f.z + p.t.z) / 2 - this.at.z, l = Math.hypot(mx, mz) || 1, x = f.x - this.at.x, z = f.z - this.at.z, a = (x * mx + z * mz) / l, o = Math.abs(x * mz - z * mx) / l; return a > -1.4 && a < l - 0.55 && o < (a < 1.3 ? 1.5 /* a spear reaches into the picture from outside it */ : 0.45 + a * 0.22); }
   /** true when the eye is so close that the man himself should not be drawn */ get inside() { return this.near && !this.shot && !this.pair; }
   private follow(dt: number, f: Fighter, look: { x: number; y: number }, sol: Solids) {
     const t = f.target, lock = t && t.alive && this.lockW > 0.01 ? this.lockW : 0; this.yaw = wrapAngle(this.yaw - look.x); this.pitch = clamp(this.pitch + look.y, -0.95, 1.15);

@@ -34,11 +34,11 @@ export class Hand {
     // ---- throwing and shooting
     if (bow) { i.aim = I.held('attack'); if (I.hit('kick') || I.hit('bash')) i.kick = true; } else if (w.throw) { i.aim = I.held('throw'); } if (i.aim) { f.aimAt = [S.x, S.y, S.z]; this.tossing = true; } else if (this.tossing) { this.tossing = false; } if (f.a.weapon === null && f.spare && f.s === ST.free) i.swap = true; if (I.hit('swap')) i.swap = true;
     // ---- blows
-    const fl = Math.hypot(I.flickX, I.flickY), hold = I.held('attack'); if (!bow && !this.peace) {
+    const [fx, fy] = I.cut(), fl = Math.hypot(fx, fy), hold = I.held('attack'); if (!bow && !this.peace) {
       const D = this.dir, send = (k: BlowKind, x: number, yy: number) => { const l = Math.hypot(x, yy) || 1; D.x = x / l; D.y = yy / l; D.kind = k; D.t = 0; i.dx = D.x; i.dy = D.y || -0.01; };
-      if (I.hit('attack')) { if (fl > 16) send('slash', -I.flickX, -I.flickY); else if (spear) send('thrust', 0, 0.01); else if (f.s === ST.strike || f.s === ST.recover) send('slash', f.lastKind === 'slash' ? -Math.sign(f.lx || 1) : 1, -0.22 - (f.swings % 3 === 1 ? 0.5 : 0)); else send('slash', 1, -0.30); i.atk = D.kind; this.stale = I.held('block'); this.since = 0; I.flickX = I.flickY = 0; }
+      if (I.hit('attack')) { if (spear && fl > 16) { /* a spear is a point: the hand says where, and only a wide sweep makes a staff of it */ if (Math.abs(fx) > 72 && Math.abs(fx) > 1.6 * Math.abs(fy)) send('slash', -fx, -fy); else if (fy < -18 && -fy > Math.abs(fx)) send('over', 0, -1); else send('thrust', clamp(-fx / 60, -0.8, 0.8), fy > 18 ? -0.8 : 0.2); } else if (fl > 16) send('slash', -fx, -fy); else if (spear) send('thrust', 0, 0.01); else if (f.s === ST.strike || f.s === ST.recover) send('slash', f.lastKind === 'slash' ? -Math.sign(f.lx || 1) : 1, -0.22 - (f.swings % 3 === 1 ? 0.5 : 0)); else send('slash', 1, -0.30); i.atk = D.kind; this.stale = I.held('block'); this.since = 0; I.flickX = I.flickY = 0; }
       else if (I.hit('thrust') || I.hit('over')) { const k: BlowKind = I.hit('thrust') ? 'thrust' : 'over'; if (f.s === ST.wind) { send(k, 0, k === 'over' ? -1 : 0.01); i.turn = k; } else { send(k, 0, k === 'over' ? -1 : 0.01); i.atk = k; this.stale = I.held('block'); this.since = 0; } }
-      else if (f.s === ST.wind && fl > (this.since < 0.14 ? 12 : 34)) { send('slash', -I.flickX, -I.flickY); i.turn = 'slash'; I.flickX *= 0.4; I.flickY *= 0.4; }
+      else if (f.s === ST.wind && !(spear && f.blow.kind !== 'slash' && fl < 90) && fl > (this.since < 0.14 ? 12 : 34)) { send('slash', -fx, -fy); i.turn = 'slash'; I.flickX *= 0.4; I.flickY *= 0.4; }
       i.hold = hold && f.s !== ST.strike;
     }
     if (I.hit('kick') && !bow) i.kick = true; if (I.hit('bash')) { if (f.a.shield) i.bash = true; else i.kick = true; }
