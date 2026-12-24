@@ -299,12 +299,12 @@ vec2 cell3(vec3 p){ vec3 i = floor(p), f = fract(p); float d1 = 9., id = 0.; for
 void main(){
   float fray = (vnoise3(vB * vec3(260., 90., 260.)) - .5) * .34 + (vnoise3(vB * 90. + texelFetch(uLook, ivec2(5, vI.x), 0).w * 57.) - .5) * .18, m = max(smoothstep(.26, .80, vPa.y + fray), smoothstep(.05, .80, vPa.z + fray * .7)); vec4 l2 = texelFetch(uLook, ivec2(2, vI.x), 0); if(vPa.z >= vPa.y && l2.a < .02) discard;
   float c1 = uHairK.y; vec3 q = vB + c1 * .010 * vShell * vec3(sin(vB.y * 160. + vB.z * 60.), sin(vB.x * 170. + vB.y * 40.), sin(vB.z * 150. + vB.x * 80.));
-  vec2 c = cell3(q * 330.); float cl = vnoise3(q * 75.); float dens = smoothstep(.10, .45, m);
+  const vec3 KH = vec3(340., 125., 340.); /* tufts longer than they are wide */ vec2 c = cell3(q * KH); float pale = sat(dot(l2.rgb, vec3(.3, .55, .15)) * 2.6); float cl = vnoise3(q * 75.); float dens = smoothstep(.10, .45, m);
   float r = mix(.92, .20, pow(vShell, .8)) * dens * (.65 + .7 * cl) + (vShell < .02 ? 1. : 0.) * step(.25, m);
   if(c.x > r) discard;
-  vec3 N = normalize(vN), V = normalize(uCam - vP); Surf s = newSurf(vP, normalize(N + (vec3(hash13(floor(q * 330.)), c.y, hash13(floor(q * 330.) + 5.)) - .5) * .9), V);
-  s.albedo = l2.rgb * (.45 + .9 * c.y) * mix(.45, 1.25, vShell); s.rough = .52; s.f0 = .045; s.ao = mix(.30, 1., vShell); s.sheen = .6;
-  vec3 T = normalize(N + vec3(0, -.6, 0)), H = normalize(uSunDir + V); float th = dot(T, H); float sh = shadowAt(vP, N); s.emissive = uSunCol * sh * (l2.rgb + .02) * pow(sqrt(max(0., 1. - th * th)), 40.) * .14 * vShell;
+  vec3 N = normalize(vN), V = normalize(uCam - vP); Surf s = newSurf(vP, normalize(N + (vec3(hash13(floor(q * KH)), c.y, hash13(floor(q * KH) + 5.)) - .5) * mix(.8, .30, pale)), V);
+  s.albedo = l2.rgb * mix(.45 + .9 * c.y, .82 + .28 * c.y, pale) * mix(mix(.45, .72, pale), 1.25, vShell); s.rough = .52; s.f0 = .045; s.ao = mix(.30, 1., vShell); s.sheen = mix(.6, .15, pale);
+  vec3 T = normalize(N + vec3(0, -.6, 0)), H = normalize(uSunDir + V); float th = dot(T, H); float sh = shadowAt(vP, N); s.emissive = uSunCol * sh * (l2.rgb + .02) * pow(sqrt(max(0., 1. - th * th)), 40.) * mix(.14, .03, pale) * vShell;
   float bl = texelFetch(uLook, ivec2(5, vI.x), 0).x; if(bl > 0.){ float k = smoothstep(.80 - bl * .5, .86 - bl * .5, fbm3(vB * 24.)); s.albedo = mix(s.albedo, vec3(.09, .005, .004), k); s.rough = mix(s.rough, .3, k); }
   o = vec4(applyFog(shade(s, sh) + kindly(s), vP), uMaskOut);
 }`;
