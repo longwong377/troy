@@ -15,6 +15,9 @@ import { DIFFS, War } from '../combat/war.ts';
 import { Effects } from '../combat/effects.ts';
 import { type Fighter, PLAIN, ST } from '../combat/fighter.ts';
 import { Brain } from '../ai/brain.ts';
+import { muster, musterHero, TROOPS } from '../game/troops.ts';
+import { Rng } from '../core/math.ts';
+import type { HeroId } from '../game/lore/names.ts';
 
 export const LOOKS: Record<string, Partial<Kit>> = {
   argive: { gear: ['chiton', 'lino', 'pterugesLino', 'belt', 'greaves', 'sandals', 'corinthian', 'crest'], look: { dyeA: [0.62, 0.55, 0.42], dyeB: [0.3, 0.035, 0.02], emblem: 1, pattern: 1, beard: 0.7, polish: 0.75, dirt: 0.12 } },
@@ -44,5 +47,7 @@ export default async function (lab: Lab, p: URLSearchParams) {
   const orig = lab.step; lab.step = (n = 1, dt = 1 / 60) => { sheet.style.display = 'none'; if (n > 1) run((n - 1) * dt); G2.uTime.value += dt; sim(dt); render(); }; const G2 = (window as unknown as { G: { uTime: { value: number } } }).G; void orig;
   /** one finishing move from start to end */
   const exec = (id: string, arms: string, armsB: string, from = '', look = 'myrmidon', prey = 'trojan', n = 10, cols = 5, eye = [2.7, 1.55, 0.9]) => { reset(); rnd.s = 11; const a = add(look, arms, 0, 0, -0.95, 0, { seed: 0.3, brain: false }), b = add(prey, armsB, 1, 0, 0.6, from === 'back' ? 0 : Math.PI, { seed: 0.7, brain: false }); a.i.guard = b.i.guard = true; b.i.yaw = b.yaw; a.i.yaw = a.yaw; run(0.5); b.hp = 9; if (from === 'down') { W.knock(b, 0, 0, 1, 60); run(1.1); const d = b.a.doll!; a.place(d.cx - 0.9, d.cz - 0.3, Math.atan2(0.9, 0.3), 0); a.i.yaw = a.yaw; run(0.2); } else b.reel(3); if (!W.pairs.tryStart(a, id)) return 'no start ' + id; const T = W.pairs.of(a)!.s.T; film(n, cols, T / (n - 0.8), () => { lab.look(a.x + eye[0], eye[1], a.z + eye[2], (a.x + b.x) / 2, 0.92, (a.z + b.z) / 2, 44); }); return `${id} T${T} ${log.join('; ')}`; };
-  Object.assign(lab, { exec, W, fx, add, run, film, reset, render, draw, ST, log, cast, ward, S, THREE, rnd, DIFFS, Brain });
+  /** men standing in a row for inspection */
+  const parade = (ids: string[], gap = 1.15, seed = 5, rank = 1) => { reset(); const r = new Rng(seed); return ids.map((id, i) => { const m = TROOPS[id] ? muster(TROOPS[id], r, rank) : musterHero(id as HeroId); const f = W.add(m.kit, 0, { name: id } as never, m.traits, m.voice, -(i - (ids.length - 1) / 2) * gap, 0, 0)!; f.i.guard = false; f.a.c.seed = i * 7.3; f.a.c.act = 'stand'; return m.kit.gear.join(' ') + ' | ' + m.kit.weapon + ' ' + m.kit.shield; }); };
+  Object.assign(lab, { parade, exec, W, fx, add, run, film, reset, render, draw, ST, log, cast, ward, S, THREE, rnd, DIFFS, Brain });
 }

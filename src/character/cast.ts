@@ -51,7 +51,7 @@ export class Cast {
   private poseDirty = false; private lookDirty = false;
 
   /** Mesh for a shape under a material; `cascades` counts how many shadow cascades it is drawn into. */
-  private batch(key: string, make: () => { geo: THREE.BufferGeometry; part: Part; bank?: boolean; hair?: THREE.Vector4; pivot?: THREE.Vector3; double?: boolean; shadow?: number; attrs?: [string, number][] }): Batch {
+  private batch(key: string, make: () => { geo: THREE.BufferGeometry; part: Part; bank?: boolean; hair?: THREE.Vector4; pivot?: THREE.Vector3; double?: boolean; shadow?: number; /** exactly these cascades, and nothing for the eye */ only?: number[]; attrs?: [string, number][] }): Batch {
     let b = this.batches.get(key);
     if (b) return b;
     const o = make(), cap = 16;
@@ -61,9 +61,9 @@ export class Cast {
     const names = o.attrs ?? (o.bank ? [['aI', 4], ['aX', 4]] : [['aI', 4]]) as [string, number][];
     const at = names.map(([n, s]) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; });
     const mo = { bank: o.bank, pivot: o.pivot, hair: o.hair, double: o.double };
-    const mesh = new THREE.Mesh(g, this.mats.get(o.part, mo)); mesh.frustumCulled = false; mesh.visible = false; mesh.matrixAutoUpdate = false; this.scene.add(mesh);
+    const mesh = new THREE.Mesh(g, this.mats.get(o.part, mo)); mesh.frustumCulled = false; mesh.visible = false; mesh.matrixAutoUpdate = false; if (!o.only) this.scene.add(mesh);
     let shadow: THREE.Mesh | null = null;
-    if (o.shadow) { shadow = new THREE.Mesh(g, this.mats.get(o.part, { ...mo, shadow: true })); shadow.frustumCulled = false; shadow.visible = false; shadow.matrixAutoUpdate = false; Shadows.only(shadow, ...[0, 1, 2, 3].slice(0, o.shadow)); this.shadows.casters.add(shadow); }
+    if (o.shadow || o.only) { shadow = new THREE.Mesh(g, this.mats.get(o.part, { ...mo, shadow: true })); shadow.frustumCulled = false; shadow.visible = false; shadow.matrixAutoUpdate = false; Shadows.only(shadow, ...(o.only ?? [0, 1, 2, 3].slice(0, o.shadow))); this.shadows.casters.add(shadow); }
     b = { mesh, shadow, at, n: 0, cap, geo: g, cascades: o.shadow ?? 0 };
     this.batches.set(key, b);
     return b;
@@ -79,6 +79,10 @@ export class Cast {
     if (d !== undefined) (b.at[2].array as Float32Array)[b.n] = d;
     b.n++;
   }
+
+  bodyLod(l: number): THREE.BufferGeometry { return this.bodyGeo[l]; }
+  /** The crowd's memory of motion, set once it has been taken. */
+  setBank(t: THREE.Texture) { this.mats.setBank(t); }
 
   begin() { for (const b of this.batches.values()) b.n = 0; }
   private ai = new Float32Array(4);
@@ -102,8 +106,8 @@ export class Cast {
     this.push(this.batch(`l:${g.name}:${l}`, () => ({ geo: g.lods[l], part: 'loose', pivot: g.pivot, double: true, shadow: 2, attrs: [['aP', 4], ['aQ', 4], ['aLk', 1]] })), p, q, look);
   }
   /** Crowd members, posed from the bank of baked clips. */
-  drawBank(key: string, geo: THREE.BufferGeometry, part: Part, i: ArrayLike<number>, x: ArrayLike<number>, shadow: number) {
-    this.push(this.batch(`b:${key}`, () => ({ geo, part, bank: true, double: true, shadow })), i, x);
+  drawBank(key: string, geo: THREE.BufferGeometry, part: Part, i: ArrayLike<number>, x: ArrayLike<number>, only?: number[]) {
+    this.push(this.batch(`b:${key}`, () => ({ geo, part, bank: true, double: true, shadow: 0, only })), i, x);
   }
 
   end() {

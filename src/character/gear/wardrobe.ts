@@ -4,6 +4,7 @@ import type { BodyGPU } from '../bodygpu.ts';
 import type { GearGeo } from '../cast.ts';
 import { Fit, gear, Geo, MAT, mergeGeos } from './kit.ts';
 import * as A from './armour.ts';
+import { simplify } from './simplify.ts';
 import * as H from './helmets.ts';
 import * as W from './weapons.ts';
 
@@ -45,7 +46,7 @@ export const PIECES: Record<string, PieceDef> = {
   corinthian: P('head', (_, d) => H.corinthian(d), { covers: true, hide: Z.scalp }), corinthianDark: P('head', (_, d) => H.corinthian(d, { mat: MAT.dark }), { covers: true, hide: Z.scalp }), corinthianGold: P('head', (_, d) => H.corinthian(d, { mat: MAT.gold }), { covers: true, hide: Z.scalp }),
   open: P('head', (_, d) => H.openHelm(d), { covers: true, hide: Z.scalp }), openBrim: P('head', (_, d) => H.openHelm(d, { brim: true }), { covers: true, hide: Z.scalp }), openPlain: P('head', (_, d) => H.openHelm(d, { cheek: false }), { covers: true, hide: Z.scalp }), openTall: P('head', (_, d) => H.openHelm(d, { tall: 0.09 }), { covers: true, hide: Z.scalp }),
   conical: P('head', (_, d) => H.conical(d), { covers: true, hide: Z.scalp }), conicalPlain: P('head', (_, d) => H.conical(d, { cheek: false, h: 0.075 }), { covers: true, hide: Z.scalp }), kegel: P('head', (_, d) => H.conical(d, { h: 0.13, bands: true }), { covers: true, hide: Z.scalp }),
-  tusk: P('head', (_, d) => H.boarsTusk(d), { covers: true, hide: Z.scalp }), phrygian: P('head', (_, d) => H.phrygian(d, { dye: 1 }), { covers: true, hide: Z.scalp }), felt: P('head', (_, d) => H.feltCap(d), { covers: true, hide: Z.scalp }),
+  tusk: P('head', (_, d) => H.boarsTusk(d), { covers: true, hide: Z.scalp }), phrygian: P('head', (_, d) => H.phrygian(d, { dye: 1 }), { covers: true, hide: Z.scalp }), felt: P('head', (_, d) => H.feltCap(d, { mat: MAT.wool, dye: 0.75 }), { covers: true, hide: Z.scalp }),
   diadem: P('head', (f, d) => H.diadem(f, d)), wreath: P('head', (f, d) => H.diadem(f, d, { leaves: true })), crown: P('head', (f, d) => H.diadem(f, d, { tall: 0.05 })), fillet: P('head', (f, d) => H.diadem(f, d, { band: true, mat: MAT.linen })),
   crest: P('crest', (_, d) => H.crest(d, { dye: 1 })), crestHigh: P('crest', (_, d) => H.crest(d, { stem: 0.045, h: 0.10, dye: 1, tail: 0.10, w: 0.026 })), crestFull: P('crest', (_, d) => H.crest(d, { h: 0.105, tail: 0.13, to: 2.7, w: 0.026, dye: 1 })), crestCross: P('crest', (_, d) => H.crest(d, { along: 1, from: -1.45, to: 1.45, h: 0.10, dye: 1 })), tail: P('crest', (_, d) => H.horsetail(d, [0, 1.918, 0.056], { dye: 1 })), tailLow: P('crest', (_, d) => H.horsetail(d, [0, 1.822, 0.050], { dye: 1, len: 0.36 })),
   hairWarrior: P('hair', (f, d) => H.locks(f, d, { len: 0.21, n: 210, curl: 1.1, r: 0.0085 })), hairLong: P('hair', (f, d) => H.locks(f, d, { len: 0.27, n: 230, curl: 0.9, r: 0.0085 })), hairKouros: P('hair', (f, d) => H.locks(f, d, { len: 0.27, n: 150, beads: true, curl: 0.1, r: 0.0105 })), hairWoman: P('hair', (f, d) => H.locks(f, d, { len: 0.36, n: 250, curl: 1.1, r: 0.0085, fringe: true })), hairTied: P('hair', (f, d) => H.locks(f, d, { len: 0.36, n: 220, tie: true, curl: 0.4, fringe: true })), hairCurly: P('hair', (f, d) => H.locks(f, d, { len: 0.085, n: 300, curl: 1.8, r: 0.0105, fringe: true })),
@@ -71,5 +72,13 @@ export class Wardrobe {
   shells(which: 'scalp' | 'beard', lod: 0 | 1) { const k = `${which}${lod}`; let g = this.hair.get(k); if (!g) { g = H.hairShells(this.fit, which, lod ? 7 : 14, lod); this.hair.set(k, g); } return g; }
   hidden(names: readonly string[]) { let h = 0; for (const n of names) { h |= PIECES[n]?.hide ?? 0; if (PIECES[n]?.slot === 'body') h |= 1 << 20; if (PIECES[n]?.slot === 'under') h |= 1 << 21; } return h; }
   covers(names: readonly string[]) { return names.some((n) => PIECES[n]?.covers); }
+  private thin = new Map<string, THREE.BufferGeometry>();
+  /** Lighter cuts for the crowd: 0 near, 1 middle, 2 far. Made once per piece. */
+  light(name: string, l: number): THREE.BufferGeometry { const k = `${name}${l}`; let g = this.thin.get(k); if (g) return g; const s = this.get(name).lods, a = s[Math.min(l === 0 ? 1 : 2, s.length - 1)], n = a.index!.count / 3, slim = PIECES[name].slot === 'hand'; g = simplify(a, l === 0 ? Math.min(n, 1100) : l === 1 ? Math.max(slim ? 90 : 60, n * 0.5) : Math.max(slim ? 26 : 18, n * (slim ? 0.10 : 0.16))); this.thin.set(k, g); return g; }
+  suit(names: readonly string[], l: number) {
+    const plate = names.some((n) => PIECES[n].slot === 'body' && n !== 'disc'); return mergeGeos(names.map((n) => { const g = this.light(n, l); if (!plate || PIECES[n].slot !== 'under') return g;
+      // cloth under a cuirass is not worth drawing, and from afar it would fight with it
+      const k = `${n}${l}|cut`; let c = this.thin.get(k); if (c) return c; const P = g.attributes.position, I = g.index!.array, o: number[] = []; for (let i = 0; i < I.length; i += 3) { let y = 0, x = 0; for (let q = 0; q < 3; q++) { y += P.getY(I[i + q]) / 3; x += P.getX(I[i + q]) / 3; } if (y > 1.02 && Math.abs(x) < 0.19) continue; o.push(I[i], I[i + 1], I[i + 2]); } c = new THREE.BufferGeometry(); for (const q in g.attributes) c.setAttribute(q, g.attributes[q]); c.setIndex(o); this.thin.set(k, c); return c; }));
+  }
   merged(names: readonly string[], lod: number) { return mergeGeos(names.map((n) => { const g = this.get(n); return g.lods[Math.min(lod, g.lods.length - 1)]; })); }
 }

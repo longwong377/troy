@@ -166,7 +166,7 @@ void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout 
     else s.N = bump(s.N, vP, (fold - .5) * .010 * step(.01, vPa.z) + we * .00025, 1.);
     if(l5.y > 0.) s.albedo *= 1.;
   } else if(m == ${MAT.leather} || m == ${MAT.hide}){
-    vec2 c = cell(uv * 260.); float g = smoothstep(.05, .35, c.y - c.x) * near; vec3 c0 = m == ${MAT.hide} ? vec3(.40, .26, .15) : vec3(.155, .075, .036); c0 = mix(c0, Bc, dye * .85);
+    vec2 c = cell(uv * 260.); float g = smoothstep(.05, .35, c.y - c.x) * near; vec3 c0 = m == ${MAT.hide} ? vec3(.40, .26, .15) : vec3(.155, .075, .036); c0 = mix(c0, Bc * vec3(.50, .42, .36), dye * .85);
     s.albedo = c0 * (.62 + .6 * n1) * (.85 + .3 * n2); s.albedo = mix(s.albedo, s.albedo * 1.7 + .02, wear * .55); s.rough = mix(.62, .45, wear) + .12 * n2; s.N = bump(s.N, vP, g * .0005 + n1 * .002, 1.);
   } else if(m == ${MAT.bronze} || m == ${MAT.dark} || m == ${MAT.silver} || m == ${MAT.gold} || m == ${MAT.scale} || m == ${MAT.iron}){
     hard = 1.; float pol = l6.x; vec3 c = vec3(.80, .52, .245); vec3 ta = vec3(.23, .125, .062);
@@ -317,6 +317,7 @@ export class CharMaterials {
     this.bank = { uPose: { value: bank } };
   }
   private bank: Uniforms;
+  setBank(t: THREE.Texture) { this.bank.uPose.value = t; }
   get(part: Part, o: { bank?: boolean; shadow?: boolean; pivot?: THREE.Vector3; hair?: THREE.Vector4; double?: boolean } = {}): THREE.RawShaderMaterial {
     const key = [part, o.bank ? 'b' : 'l', o.shadow ? 's' : 'c', o.double ? 'd' : '', o.pivot ? o.pivot.toArray().join() : '', o.hair ? o.hair.toArray().join() : ''].join('|');
     let m = this.cache.get(key);
