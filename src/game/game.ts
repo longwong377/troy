@@ -32,7 +32,7 @@ import { Painter } from './painter.ts';
 import { World } from './world.ts';
 import { HEROKIT, muster, musterHero, TROOPS, WORD } from './troops.ts';
 import { earned } from './honours.ts';
-import { host, loadSave, loadSettings, type Save, type Settings, storeSave, storeSettings } from './settings.ts';
+import { host, trouble, loadSave, loadSettings, type Save, type Settings, storeSave, storeSettings } from './settings.ts';
 import type { Hour, Person, Side } from './deeds.ts';
 import { fullName, type HeroId, HEROES, heroPerson, makePerson } from './lore/names.ts';
 import { TURNS } from './lore/barks.ts';
@@ -58,7 +58,7 @@ export class Game {
   tier(): keyof typeof QUALITY { const q = this.set.quality; if (q !== 'auto') return q; try { const c = document.createElement('canvas').getContext('webgl2'), e = c?.getExtension('WEBGL_debug_renderer_info'), n = String(c && e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''); c?.getExtension('WEBGL_lose_context')?.loseContext(); if (/swiftshader|llvmpipe|software|basic render/i.test(n)) return 'low'; const touch = matchMedia('(pointer: coarse)').matches; if (touch) return /apple gpu/i.test(n) ? 'medium' : 'low'; if (/intel|uhd|iris|mali|adreno|radeon\(tm\) graphics|vega \d\b/i.test(n) && !/arc/i.test(n)) return 'medium'; return 'high'; } catch { return 'medium'; } }
   async load(on: Progress, o: { parts?: string; quality?: string; bare?: boolean } = {}) {
     const step = async (l: string, k: number) => { on(l, k); await tick(); }; await step('Calling the ships', 0.01); const q = (o.quality ?? this.tier()) as keyof typeof QUALITY; const grab = async (url: string, k0: number, k1: number) => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); const n = +(r.headers.get('content-length') ?? 0), rd = r.body?.getReader(); if (!rd) return r.arrayBuffer(); const parts: Uint8Array[] = []; let got = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; if (n) on('Calling the ships', lerp(k0, k1, Math.min(1, got / n))); } const b = new Uint8Array(got); let p = 0; for (const x of parts) { b.set(x, p); p += x.length; } return b.buffer; };
-    const [body, motion] = await Promise.all([grab('assets/body.bin', 0.01, 0.06), grab('assets/motion.bin', 0.01, 0.06)]); await step('Kindling the sun', 0.07); this.view = new View(this.canvas, { ...QUALITY[q] }); this.view.q.scale *= this.set.scale; this.fit(); addEventListener('resize', () => this.fit()); this.view.setHour(HOURS.dawn, 1);
+    const [body, motion] = await Promise.all([grab('assets/body.bin', 0.01, 0.06), grab('assets/motion.bin', 0.01, 0.06)]); await step('Kindling the sun', 0.07); this.view = new View(this.canvas, { ...QUALITY[q] }); this.view.q.scale *= this.set.scale; this.guard(); this.fit(); addEventListener('resize', () => this.fit()); this.view.setHour(HOURS.dawn, 1);
     await step('Mustering bodies', 0.10); const gpu = new BodyGPU(parseBody(body as ArrayBuffer)), clips = parseMotion(motion as ArrayBuffer), sol = new Solids(() => 0); this.cast = new Cast(gpu, this.view.scene, this.view.shadows, emblemAtlas()); const ward = new Wardrobe(gpu); this.S = new Stagehand(this.cast, ward, clips, new Phys(sol));
     this.world = await World.raise(this.view, sol, (l, k) => step(l, 0.12 + k * 0.70), o.parts); this.W = new War(this.S, sol); this.W.water = this.world.depth; this.fx = new Effects(this.view); this.fx.bind(this.W); this.wire(); this.bank = new Bank(); this.cast.setBank(this.bank.tex); this.crowd = new Crowd(this.S, this.bank); this.army = new Army(this.W, this.crowd); this.colours = new Colours(this.army, this.W); { const r = new Rng(77); this.army.onFell = (x, y, z, side) => this.colours.relic(x, y, z, side, r); } this.W.litter.max = 220; await step('Beating out bronze', 0.84);
     for (const [i, c] of CLASSES.entries()) { this.bank.take(this.S, c); await step('Drilling the ranks', 0.85 + i * 0.02); }
@@ -85,7 +85,7 @@ export class Game {
   fit() { this.size(); const d = window.devicePixelRatio || 1; this.view?.resize(innerWidth, innerHeight, d); }
   /** Take the settings to heart. */
   apply() { const s = this.set, I = this.input; I.binds = s.binds; I.pad = s.pad; I.latch = new Set(LATCHES.filter((a) => s.latch.includes(a))); I.index(); document.documentElement.classList.toggle('apart', s.colours === 'apart'); document.documentElement.classList.toggle('plate', s.plate); tint(s.colours === 'apart'); this.size(); I.sens = s.sens; I.padSens = s.padSens; I.invert = s.invert; I.shaking = s.rumble; I.dead = clamp(s.dead, 0.02, 0.5); I.lefty = s.lefty; this.cap = s.cap; this.eye.base = s.fov; this.eye.shakeK = s.shake; this.eye.calm = s.calm; if (this.fx) this.fx.gore = [0, 0.5, 1][s.gore] ?? 1; if (this.W) { const d = DIFFS[clamp(s.difficulty, 0, DIFFS.length - 1)], w = clamp(s.wits, -1, 1); this.W.diff = { ...d, skill: d.skill + w * 0.3, ward: d.ward * (1 + w * 0.25), floor: d.floor * (1 - w * 0.12), toPlayer: d.toPlayer * clamp(s.harm, 0.25, 2.5) }; } this.hud.captions = s.captions; if (this.snd) this.snd.setMono(s.mono); if (this.snd) for (const b of ['master', 'sfx', 'music', 'voice', 'ambience'] as const) this.snd.setVolume(b, s[b]); storeSettings(s); }
-  keep() { this.honour(); const k = storeSave(this.save); if (k !== 'kept' && k !== this.unkept) this.hud.hint(k === 'full' ? 'The shelf is full. The oldest jars won\u2019t be there next time.' : 'This couldn\u2019t be written down. Nothing is lost while the game is open, and it will be tried again.', 9); this.unkept = k; }
+  keep() { if (this.mute) return; this.honour(); const k = storeSave(this.save); if (k !== 'kept' && k !== this.unkept) this.hud.hint(k === 'full' ? 'The shelf is full. The oldest jars won\u2019t be there next time.' : 'This couldn\u2019t be written down. Nothing is lost while the game is open, and it will be tried again.', 9); this.unkept = k; }
   private unkept = 'kept'; private cap = 0; /** time has stopped for a question */ still = false;
   /** Anything newly deserved is said, and passed on. */
   honour() { const l = earned(this.save, this.kleos?.rec ?? null); for (const h of l) { this.hud.honour(h.name, h.line); try { host?.honour?.(h.id); } catch { /* it is in the save */ } } if (l.length) storeSave(this.save); return l; }
@@ -169,12 +169,36 @@ export class Game {
   /** The black-figure world: 0 away, 1 everything. */
   vase(k: number, now = false) { this.vaseWant = k; if (now) this.vaseK = k; }
 
+  // ---- things that end the picture but must not end the game
+  /** Set once the picture cannot go on: nothing more is drawn or written until the page is opened again. */ halted = false; private bad = 0;
+  /** Stop, say why in words, and offer the one thing that mends it. */
+  halt(title: string, text: string, button: string, take = false) {
+    if (this.halted) return; this.halted = true; this.input.enabled = false; this.input.unlock(); this.input.touch.show(false); try { this.snd?.suspend(); } catch { /* silent already */ }
+    const w = document.createElement('div'); w.className = 'halt'; w.setAttribute('role', 'alertdialog'); w.setAttribute('aria-label', title); const h = document.createElement('h2'), p = document.createElement('p'), b = document.createElement('button'); h.textContent = title; p.textContent = text; b.textContent = button; b.id = 'halt-go'; b.type = 'button'; const go = () => { if (take) try { sessionStorage.setItem('kleos.take', '1'); } catch { /* asked again, then */ } location.reload(); }; b.addEventListener('click', go); w.append(h, p, b); document.body.append(w); b.focus();
+    const pad = () => { try { for (const q of navigator.getGamepads?.() ?? []) if (q?.buttons[0]?.pressed || q?.buttons[9]?.pressed) { go(); return; } } catch { /* none */ } requestAnimationFrame(pad); }; setTimeout(pad, 900);
+  }
+  /** The card can drop everything it was given (a new driver, a laptop waking up); and two windows must not write one save. */
+  private guard() {
+    this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); trouble('the graphics card dropped the game', 'picture'); this.keep(); this.halt('The picture is gone', 'The graphics card let go of the game. That can happen when a driver changes or a machine wakes up. Everything up to the start of this fight is written down.', 'Open it again'); });
+    try {
+      const c = new BroadcastChannel('kleos'); let take = false; try { take = sessionStorage.getItem('kleos.take') === '1'; sessionStorage.removeItem('kleos.take'); } catch { /* it asks politely */ } const t0 = performance.now();
+      c.onmessage = (e) => {
+        if (this.halted) return; if (e.data === 'busy') { if (performance.now() - t0 < 2500 && !take) { this.mute = true; this.halt('Already being played', 'There is another window with a fight going on in it, and only one of them may write in the book.', 'Play it here instead', true); } return; }
+        if (e.data !== 'mine' && (e.data !== 'here' || (this.kleos && !this.mode?.idle && (this.state === 'play' || this.state === 'pause')))) { if (e.data === 'here') c.postMessage('busy'); return; } this.keep(); this.mute = true; this.halt('Open in another window', 'The game was opened again somewhere else, and only one of them may write in the book.', 'Play it here instead', true);
+      }; c.postMessage(take ? 'mine' : 'here');
+    } catch { /* one window is all there is */ }
+  }
+  /** another window has the book */ private mute = false;
+
   // ---- one frame
   private frame(t: number) {
-    requestAnimationFrame((n) => this.frame(n)); if (this.cap && t - this.last < 1000 / this.cap - 2.5) return; /* not yet due */ const real = clamp((t - this.last) / 1000, 0.0005, 0.25); this.last = t; if (document.hidden) return; this.ema += (real * 1000 - this.ema) * 0.06; const dt = Math.min(real, 0.05); try { this.step(dt, !this.curtain); } catch (e) { console.error(e); } if (!this.curtain) this.tune(dt);
+    requestAnimationFrame((n) => this.frame(n)); if (this.cap && t - this.last < 1000 / this.cap - 2.5) return; /* not yet due */ const real = clamp((t - this.last) / 1000, 0.0005, 0.25); this.last = t; if (document.hidden || this.halted) return; this.ema += (real * 1000 - this.ema) * 0.06; const dt = Math.min(real, 0.05); try { this.step(dt, !this.curtain); this.bad = 0; } catch (e) { if (this.bad < 3) console.error(e); trouble(e, 'frame'); if (++this.bad > 90) { this.keep(); this.halt('Something has gone wrong', 'The game keeps tripping over the same stone. What went wrong has been written down; everything up to the start of this fight is kept.', 'Open it again'); } } if (!this.curtain) this.tune(dt);
   }
   /** Sharpness gives way before smoothness does. */
-  private tune(dt: number) { this.dynT += dt; if (!this.set.dynamic || this.dynT < 0.7 || this.state === 'load') return; this.dynT = 0; const goal = 1000 / 58; if (this.ema > goal * 1.18) this.dyn = Math.max(0.5, this.dyn - 0.08); else if (this.ema < goal * 1.02 && this.dyn < 1) this.dyn = Math.min(1, this.dyn + 0.05); this.view.setDyn(this.dyn); }
+  private fell: [number, number] | null = null; private pace0 = 0; private paceT = 0;
+  private tune(dt: number) { this.dynT += dt; if (!this.set.dynamic || this.dynT < 0.7 || this.state === 'load') return; this.dynT = 0; const goal = Math.max(1000 / 58, this.cap ? 1000 / this.cap : 0, this.pace0); /* a screen that shows forty a second, or a limit the player chose, is not a slow machine */
+    if (this.ema > goal * 1.18) { if (!this.fell) this.fell = [this.dyn, this.ema]; this.dyn = Math.max(0.5, this.dyn - 0.08); if (this.fell[0] - this.dyn > 0.2 && this.ema > this.fell[1] * 0.93) { /* a softer picture bought nothing: whatever holds it back, it is not that */ this.pace0 = this.ema; this.dyn = this.fell[0]; this.fell = null; this.paceT = 25; } } else this.fell = null; if (this.pace0 && (this.paceT -= 0.7) < 0) this.pace0 = 0; if (this.ema > goal * 1.18) { /* done above */ } else if (this.ema < goal * 1.02 && this.dyn < 1) this.dyn = Math.min(1, this.dyn + 0.05); this.view.setDyn(this.dyn);
+  }
   /** Everything, once. Also called by the tests with a clock of their own. */
   step(dt: number, draw = true) {
     if (this.stock.length && this.state === 'menu') this.prepare(9); this.time += dt; this.input.poll(dt); const play = this.state === 'play', I = this.input, p = this.hand?.f; if (play && I.hit('pause')) { this.pause(); } else if (play && this.onMap && !this.dying && (I.hit('map') || (!this.army.def && !this.taught && I.hit('orders')))) { this.pause(this.onMap); } else if (play && I.hit('photo') && !this.dying) { this.photo?.(); }

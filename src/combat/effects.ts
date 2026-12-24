@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Birds } from '../render/birds.ts';
 import { G } from '../render/globals.ts';
 import type { View } from '../render/view.ts';
-import { BIT, Bits, Blaze, Fires, PUFF, Puffs, PUFF_RES, Rain, Stains, Trails } from '../render/particles.ts';
+import { BIT, Bits, Blaze, Fires, PUFF, Puffs, PUFF_RES, Rain, Stains, Trails, Watchfires } from '../render/particles.ts';
 import { Glow, MARK, Marks } from '../render/marks.ts';
 import { RopeMesh } from '../render/ropes.ts';
 import { Rope } from '../physics/phys.ts';
@@ -16,14 +16,14 @@ const DUST: Record<number, [number, number, number]> = { [-1]: [0.42, 0.32, 0.22
 interface Spurt { f: Fighter; bone: number; p: number[]; n: number[]; k: number; t: number; T: number; ph: number }
 export class Effects {
   private dir = new THREE.Vector3();
-  readonly puffs: Puffs; readonly stains: Stains; readonly bits: Bits; readonly fires: Fires; readonly blaze: Blaze; readonly trails: Trails; readonly rain: Rain; readonly marks: Marks; readonly glow = new Glow(); readonly ropes: RopeMesh; readonly birds: Birds; /** hosts are in the field */ field = false; private spurts: Spurt[] = []; private W: War | null = null; private view: View; /** 0 none .. 1 all of it */ gore = 1; private pools = new Map<Fighter, number>(); private poolT = 0; dusty = 1; v = new Float32Array(3);
-  constructor(view: View) { this.view = view; const d = view.post.depthU; this.puffs = new Puffs(view.fx, d); this.stains = new Stains(view.scene); this.bits = new Bits(view.scene); this.blaze = new Blaze(view.fx, d); this.fires = new Fires(view.fx, d, this.puffs, this.bits); this.trails = new Trails(view.scene); this.rain = new Rain(view.scene, view.q.tier < 2 ? 1500 : 3600); this.marks = new Marks(view.q.tier < 1 ? 1024 : 2048); this.ropes = new RopeMesh(view.scene); this.birds = new Birds(view.scene); }
+  readonly puffs: Puffs; readonly stains: Stains; readonly bits: Bits; readonly fires: Fires; readonly blaze: Blaze; readonly watch: Watchfires; readonly trails: Trails; readonly rain: Rain; readonly marks: Marks; readonly glow = new Glow(); readonly ropes: RopeMesh; readonly birds: Birds; /** hosts are in the field */ field = false; private spurts: Spurt[] = []; private W: War | null = null; private view: View; /** 0 none .. 1 all of it */ gore = 1; private pools = new Map<Fighter, number>(); private poolT = 0; dusty = 1; v = new Float32Array(3);
+  constructor(view: View) { this.view = view; const d = view.post.depthU; this.puffs = new Puffs(view.fx, d); this.stains = new Stains(view.scene); this.bits = new Bits(view.scene); this.blaze = new Blaze(view.fx, d); this.watch = new Watchfires(view.fx, d); this.fires = new Fires(view.fx, d, this.puffs, this.bits); this.trails = new Trails(view.scene); this.rain = new Rain(view.scene, view.q.tier < 2 ? 1500 : 3600); this.marks = new Marks(view.q.tier < 1 ? 1024 : 2048); this.ropes = new RopeMesh(view.scene); this.birds = new Birds(view.scene); }
   bind(W: War) {
     this.W = W; const sol = W.sol; this.birds.floor = (x, z, y) => sol.floor(x, z, y); this.birds.open = (x, z, y) => !sol.push(x, z, 0.5, y + 0.3, y + 1.6); this.birds.onBurst = (x, y, z) => W.sound('wings', { x, y, z }, 0.7); this.bits.floor = (x, z, y) => sol.floor(x, z, y); this.bits.onLand = (x, y, z, vx, vy, vz, s) => { if (rnd.next() > 0.62) return; const h = Math.hypot(vx, vz); this.stains.add(x, y, z, 0, 1, 0, 0.05 + s * (5 + rnd.next() * 9) + h * 0.012, vx, vz, sat(h / 7) * (rnd.next() < 0.6 ? 1 : 0)); if (sol.surf < 0) this.marks.stamp(MARK.blood, x, z, 0.12, 0.10); };
     const H = W.h; H.blood = (x, y, z, dx, dy, dz, k, mist) => this.blood(x, y, z, dx, dy, dz, k, mist); H.spurt = (f, bone, bx, by, bz, nx, ny, nz, k, T) => { if (this.gore > 0.3) this.spurts.push({ f, bone, p: [bx, by, bz], n: [nx, ny, nz], k, t: 0, T, ph: 0 }); };
     H.sparks = (x, y, z, nx, ny, nz, n) => { const l = Math.hypot(nx, ny, nz) || 1; for (let i = 0; i < n; i++) { const v = 2 + rnd.next() * 6; this.bits.add(BIT.spark, x, y, z, (nx / l + rnd.next() * 1.6 - 0.8) * v, (ny / l + rnd.next() * 1.4 - 0.4) * v, (nz / l + rnd.next() * 1.6 - 0.8) * v, 0.0035 + rnd.next() * 0.003, 0.18 + rnd.next() * 0.45); } this.flashes.push([x, y, z, n]); };
     H.splinters = (x, y, z, n, dx, dy, dz) => { for (let i = 0; i < n; i++) { const v = 1.5 + rnd.next() * 3.5; this.bits.add(BIT.chip, x, y, z, (dx + rnd.next() * 1.6 - 0.8) * v, (dy + rnd.next()) * v, (dz + rnd.next() * 1.6 - 0.8) * v, 0.004 + rnd.next() * 0.009, 3 + rnd.next() * 5); } if (n > 8) this.puffs.add(PUFF.dust, x, y, z, dx * 0.6, 0.4, dz * 0.6, 0.9, 0.1, 0.7, 0.42, 0.36, 0.28, 0.35); };
-    H.dust = (x, y, z, k, s) => this.dust(x, y, z, k, s); H.gut = (f, x, y, z, dx, dy, dz) => this.gut(f, x, y, z, dx, dy, dz);
+    H.sheet = (x, y, z, dx, dy, dz, k) => this.sheet(x, y, z, dx, dy, dz, k); H.dust = (x, y, z, k, s) => this.dust(x, y, z, k, s); H.gut = (f, x, y, z, dx, dy, dz) => this.gut(f, x, y, z, dx, dy, dz);
   }
   private flashes: number[][] = [];
   blood(x: number, y: number, z: number, dx: number, dy: number, dz: number, k: number, mist: number) {
@@ -33,6 +33,11 @@ export class Effects {
     if (mist > 0) for (let i = 0; i < 2 + 3 * k; i++) this.puffs.add(PUFF.mist, x, y, z, dx * (1 + rnd.next() * 2.4), dy + rnd.next() * 0.8, dz * (1 + rnd.next() * 2.4), 0.22 + rnd.next() * 0.30, 0.04, 0.16 + 0.26 * k * rnd.next(), 0.15, 0.006, 0.005, 0.34 * mist * g);
     // a wall behind him keeps the shape of it
     const w = this.W?.sol.ray(x, y, z, dx, dy * 0.4, dz, 2.6, false); if (w && w.s) for (let i = 0; i < 2 + 3 * k; i++) { const q = w.t, r = 0.35 * rnd.next(); this.stains.add(x + dx * q + (rnd.next() - 0.5) * r * (1 - Math.abs(w.nx)) + w.nx * 0.004, y + dy * 0.4 * q + (rnd.next() - 0.5) * r, z + dz * q + (rnd.next() - 0.5) * r * (1 - Math.abs(w.nz)) + w.nz * 0.004, w.nx, w.ny, w.nz, 0.10 + 0.28 * k * rnd.next(), 0, 0, 0); }
+  }
+  /** Drawn out along the stroke: the first of it leaves slowly by the wound, the last of it goes with the point of the blade, and the arc of drops lies on the ground afterwards. */
+  sheet(x: number, y: number, z: number, dx: number, dy: number, dz: number, k: number) {
+    const g = this.gore; if (g <= 0.3) return; const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy = Math.max(-0.35, dy / l) + 0.16; dz /= l; const m = Math.round((9 + 13 * k) * g), w = (rnd.next() - 0.5) * 0.5;
+    for (let i = 0; i < m; i++) { const u = i / m, v = (1.1 + 6.2 * u) * (0.75 + 0.4 * k), a = w * u, c = Math.cos(a), s = Math.sin(a), hx = dx * c + dz * s, hz = dz * c - dx * s, o = 0.04 + 0.22 * u; this.bits.add(BIT.gout, x + hx * o, y + dy * o, z + hz * o, hx * v, dy * v + 0.7 * (1 - u) + 0.5, hz * v, (0.085 - 0.045 * u) * (0.7 + 0.5 * k) * (0.8 + rnd.next() * 0.4), 0.30 + 0.22 * rnd.next()); for (let j = 0; j < 3; j++) { const q = v * (0.85 + rnd.next() * 0.35); this.bits.add(BIT.blood, x + hx * o, y + dy * o, z + hz * o, (hx + (rnd.next() - 0.5) * 0.16) * q, dy * q + 0.6 + (rnd.next() - 0.5) * 0.7, (hz + (rnd.next() - 0.5) * 0.16) * q, 0.004 + rnd.next() * 0.011, 2.5); } }
   }
   dust(x: number, y: number, z: number, k: number, s: number) { if (s === SURF.water) { this.splash(x, y, z, k); return; } const c = DUST[s] ?? DUST[0], n = Math.ceil(1 + k * 5 * this.dusty), a = (s === SURF.stone || s === SURF.wood || s === SURF.mud ? 0.35 : 1) * this.dusty; if (a <= 0.02) return; for (let i = 0; i < n; i++) { const q = rnd.next() * 6.28, v = 0.4 + 1.4 * k * rnd.next(); this.puffs.add(PUFF.dust, x + Math.cos(q) * 0.12, y + 0.05, z + Math.sin(q) * 0.12, Math.cos(q) * v, 0.25 + 0.7 * k * rnd.next(), Math.sin(q) * v, 0.9 + 1.4 * k + rnd.next(), 0.07 + 0.1 * k, 0.35 + 0.85 * k, c[0], c[1], c[2], a * (0.07 + 0.22 * k)); } }
   private rollT = 0;

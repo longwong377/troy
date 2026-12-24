@@ -25,7 +25,7 @@ const seat = (s: Stance, h = 0.45) => { s.hips(h + 0.09, -0.06, -0.05); s.foot(0
 
 /** t seconds since it began; r a number that differs from one person to the next */
 export const ACTS: Record<string, (t: number, s: Stance, r: number) => void> = {
-  stand: (t, s, r) => { s.trunk(0.02, 0.05 * S(t * 0.4 + r * 9), 0.03 * S(t * 0.3 + r)); s.head(0.02, 0.35 * S(t * 0.23 + r * 7)); const q = (r * 7.31) % 1; if (q < 0.26) s.both(0.055, 0.93 + 0.004 * S(t * 1.4), 0.262, -0.6, -0.72, 0.1, 0, 0.15, -1); else if (q < 0.44) s.both(0.06, 0.95, -0.262, -0.6, -0.7, 0, 0, 0, -1); else if (q < 0.62) folded(s); else if (q < 0.86) { const a = 0.012 * S(t * 0.9 + r * 5); s.hand(0, 0.275, 0.83, 0.05 + a, -0.04, -0.98, 0.16, -0.9, 0, -0.3); s.hand(1, -0.275, 0.83, 0.07 - a, 0.04, -0.98, 0.16, 0.9, 0, -0.3); } },
+  stand: (t, s, r) => { s.trunk(0.02, 0.05 * S(t * 0.4 + r * 9), 0.03 * S(t * 0.3 + r)); s.head(0.02, 0.35 * S(t * 0.23 + r * 7)); const q = (r * 7.31) % 1; if (q < 0.26) s.both(0.055, 0.93 + 0.004 * S(t * 1.4), 0.262, -0.6, -0.72, 0.1, 0, 0.15, -1); else if (q < 0.44) s.both(0.06, 0.95, -0.262, -0.6, -0.7, 0, 0, 0, -1); else if (q < 0.62) folded(s); else if (q < 0.86) { const a = 0.012 * S(t * 0.9 + r * 5); s.both(0.262, 0.83, 0.06 + a, -0.18, -0.12, 1, -0.1, -1, 0.05); } },
   /** a soldier waiting: his weapon at rest, his weight on one leg, his eyes on the other side */
   post: (t, s, r) => { const w = 0.03 * S(t * 0.31 + r * 5); s.trunk(0.03, 0.10 * S(t * 0.27 + r * 9), w); s.head(0.01, 0.30 * S(t * 0.19 + r * 7)); s.hips(0.955, 0, 0.02); s.hand(1, -0.30, 1.13 + 0.004 * S(t * 1.5), 0.17, 0.04, 1, 0.10, -0.15, -0.1, 1); },
   /** the same with a sword: point down and forward, arm hanging */

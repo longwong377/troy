@@ -91,11 +91,11 @@ export class Crowd {
       const suit = this.suits[this.suit[i]], cl = this.bank.strips[suit.cls][this.moves[this.move[i]]], f = cl.loop ? this.phase[i] % cl.n : Math.min(cl.n - 1.001, this.phase[i]), f0 = Math.floor(f); let r0 = cl.row + f0, r1 = cl.row + (cl.loop ? (f0 + 1) % cl.n : Math.min(cl.n - 1, f0 + 1)), k = f - f0; if (this.mixT[i] < 1) { r1 = r0; r0 = this.was[i]; k = this.mixT[i]; k = k * k * (3 - 2 * k); }
       a[0] = r0; a[1] = r1; a[2] = k; a[3] = suit.looks[this.look[i]]; x[0] = this.x[i]; x[1] = this.y[i]; x[2] = this.z[i]; x[3] = this.yaw[i]; const l = d < this.near * lk ? 0 : d < this.mid * lk ? 1 : 2;
       if (seen) { cast.drawBank(`body${l + 1}`, cast.bodyLod(l + 1), 'body', a, x); cast.drawBank(`s${this.suit[i]}:${l}`, suit.geo[l], 'gear', a, x); this.drawn++; }
-      if (d < 150) { const r = d < 34 ? 0 : 1; cast.drawBank(`bsh${r}`, cast.bodyLod(3), 'body', a, x, RING[r]); cast.drawBank(`sh${this.suit[i]}:${r}`, suit.geo[2], 'gear', a, x, RING[r]); }
+      if (d < 330) { const r = d < 34 ? 0 : d < 150 ? 1 : 2; cast.drawBank(`bsh${r}`, cast.bodyLod(3), 'body', a, x, RING[r]); cast.drawBank(`sh${this.suit[i]}:${r}`, suit.geo[2], 'gear', a, x, RING[r]); }
     }
   }
   /** Living men of a side. */
   count(side: number) { let n = 0; for (let i = 0; i < this.n; i++) if (this.st[i] < DO.dying && this.side[i] === side) n++; return n; }
 }
-/** which shadow cascades reach how far */ const RING = [[0, 1, 2], [2]];
+/** which shadow cascades reach how far */ const RING = [[0, 1, 2], [2, 3], [3]];
 void lerp; void sat; void CLASSES;

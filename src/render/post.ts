@@ -19,8 +19,8 @@ void main(){
   vec3 P = viewPos(vUv);
   vec3 r = viewPos(vUv + vec2(uPx.x, 0)) - P, l = P - viewPos(vUv - vec2(uPx.x, 0)), t = viewPos(vUv + vec2(0, uPx.y)) - P, b = P - viewPos(vUv - vec2(0, uPx.y));
   vec3 N = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(t.z) < abs(b.z) ? t : b));
-  float R = uRad * (1. + sat(-P.z / 30.) * 2.5), rp = min(uProjK * R / -P.z, .22);
-  float bias = .012 + -P.z * uPx.y * .9; // multisampled depth is only known to about a pixel
+  float nigh = 1. - smoothstep(2., 9., -P.z); /* close to, a man's own nose and neck must not count as a cave */ float R = uRad * mix(1., .38, nigh) * (1. + sat(-P.z / 30.) * 2.5), rp = min(uProjK * R / -P.z, .22);
+  float bias = .010 + -P.z * uPx.y * .9; // multisampled depth is only known to about a pixel
   float a = 0., ph = ign(gl_FragCoord.xy) * TAU;
   const int K = 11;
   for(int i = 0; i < K; i++){
@@ -29,7 +29,7 @@ void main(){
     float w = max(0., R * R - vv); a += w * w * w * max(0., vn - bias) / (vv + .004);
   }
   a = max(0., 1. - a * 4.6 / (pow(R, 6.)) * R / float(K) * 1.35);
-  a = mix(a, 1., smoothstep(60., 140., -P.z));
+  a = mix(a, .42 + .58 * a, .35 + .65 * nigh); a = mix(a, 1., smoothstep(60., 140., -P.z));
   o = vec4(a, -P.z, 0., 1.);
 }`;
 const BLUR_AO = /* glsl */ `

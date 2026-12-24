@@ -57,7 +57,7 @@ export function robe(fit: Fit, d: number, o: { sleeve?: number; mat?: number } =
 
 export function belt(fit: Fit, d: number, o: { y?: number; w?: number; mat?: number; off?: number; plate?: boolean; dye?: number } = {}): Geo {
   const y = o.y ?? 1.045, w = o.w ?? 0.055, n = Math.max(12, Math.round(40 * d)), g = new Geo(); g.mat = o.mat ?? MAT.leather;
-  const ring = fit.ring([0, y, AX[2] + 0.01], [0, 1, 0], n, o.off ?? 0.0225, fit.torso); const r2 = ring.map((p, i) => mul(add(add(ring[(i + 1) % n], ring[(i - 1 + n) % n]), mul(p, 2)), 0.25));
+  const ring = fit.ring([0, y, AX[2] + 0.01], [0, 1, 0], n, o.off ?? 0.0195, fit.torso); const r2 = ring.map((p, i) => mul(add(add(ring[(i + 1) % n], ring[(i - 1 + n) % n]), mul(p, 2)), 0.25));
   const pr: [number, number][] = [[0, -0.5], [0.0045, -0.46], [0.0055, -0.38], [0.0035, -0.33], [0.0035, 0.33], [0.0055, 0.38], [0.0045, 0.46], [0, 0.5]];
   g.grid(n, pr.length - 1, (u, v) => { const k = Math.round(v * (pr.length - 1)), p = r2[Math.round(u * n) % n], o2 = norm([p[0], 0, p[2] - AX[2]]); return { p: [p[0] + o2[0] * pr[k][0], y + pr[k][1] * w, p[2] + o2[2] * pr[k][0]], uv: [u * 0.95, pr[k][1] * w], wear: k === 1 || k === 2 || k === 5 || k === 6 ? 0.8 : 0.25, ao: k === 0 || k === 7 ? 0.5 : 1, dye: o.dye ?? 0 }; });
   if (o.plate !== false && d > 0.3) { const f = r2.reduce((a, b) => (b[2] > a[2] ? b : a)); g.mat = MAT.bronze; g.lathe([[0.001, 0.010], [0.012, 0.009], [0.015, 0.006], [0.024, 0.005], [0.027, 0.0065], [0.030, 0.005], [0.031, 0]], 20, { wear: 0.8 }); g.xf((p) => [p[0], y + p[2], f[2] + p[1] + 0.004], g.count - 21 * 7); }

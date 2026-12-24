@@ -28,17 +28,18 @@ export interface Hole { x0: number; x1: number; y0: number; y1: number; /** dept
 export interface FaceO { foot?: number; eave?: number; /** painted band along the bottom: height, paint */ dado?: readonly [number, Paint]; rev?: Paint }
 const FRONT: P3 = [0, 0, 1];
 /** Piece of wall face at z = 0; its lower edge may slope from ya to yb. */
-export function pane(b: Builder, x0: number, x1: number, ya: number, yb: number, y1: number, ao0 = 1, ao1 = 1, z = 0) { const i = b.reserve(4, 6); b.vert([x0, ya, z], FRONT, x0, ya, ao0); b.vert([x1, yb, z], FRONT, x1, yb, ao0); b.vert([x1, y1, z], FRONT, x1, y1, ao1); b.vert([x0, y1, z], FRONT, x0, y1, ao1); b.idx(i, i + 1, i + 2); b.idx(i, i + 2, i + 3); }
+export function pane(b: Builder, x0: number, x1: number, ya: number, yb: number, y1: number, ao0 = 1, ao1 = 1, z = 0, v = 0) { const i = b.reserve(4, 6); b.vert([x0, ya, z], FRONT, x0, ya - v, ao0); b.vert([x1, yb, z], FRONT, x1, yb - v, ao0); b.vert([x1, y1, z], FRONT, x1, y1 - v, ao1); b.vert([x0, y1, z], FRONT, x0, y1 - v, ao1); b.idx(i, i + 1, i + 2); b.idx(i, i + 2, i + 3); }
+const OVER: Paint = ['plaster', [1.16, 1.14, 1.12]], LINE: Paint = ['plaster', [0.95, 0.30, 0.20]];
 /** Wall face in the plane z = 0 looking to +z, with real openings, darker at the foot and under the eaves. */
 export function face(b: Builder, p: Paint, x0: number, x1: number, y0: number, y1: number, holes: readonly Hole[] = [], o: FaceO = {}) {
   const foot = o.foot ?? 0.55, eave = o.eave ?? 0.8, H = y1 - y0; if (H < 0.01 || x1 - x0 < 0.01) return;
   const ao = (y: number) => Math.min(foot + (1 - foot) * Math.min(1, (y - y0) / 0.9), eave + (1 - eave) * Math.min(1, (y1 - y) / 0.5)), ys = [y0, y1], cut = (y: number) => { if (y > y0 + 0.02 && y < y1 - 0.02 && !ys.some((q) => Math.abs(q - y) < 0.02)) ys.push(y); };
-  for (const h of holes) { cut(h.y0); cut(h.y1); } if (o.dado) cut(y0 + o.dado[0]); if (H > 1.5) { if (foot < 1) cut(y0 + 0.9); if (eave < 1) cut(y1 - 0.5); } ys.sort((a, c) => a - c);
-  const hs = holes.length > 1 ? [...holes].sort((a, c) => a.x0 - c.x0) : holes; lay(b, p); let low = false;
+  for (const h of holes) { cut(h.y0); cut(h.y1); } if (o.dado) cut(y0 + o.dado[0]); if (H > 1.5) { if (foot < 1) cut(y0 + 0.9); if (eave < 1) cut(y1 - 0.5); } const top = p[0] === 'fresco' && H > 3.3 ? y0 + Math.min(3.86, H) : 1e9, up = top < 1e9 ? y0 : 0; cut(top); cut(top + 0.16); /* a painting is as high as it was painted; over it a red line, and plain wall */ ys.sort((a, c) => a - c);
+  const hs = holes.length > 1 ? [...holes].sort((a, c) => a.x0 - c.x0) : holes; lay(b, p); let last = p;
   for (let j = 0; j < ys.length - 1; j++) {
-    const a = ys[j], c = ys[j + 1], m = (a + c) / 2, A = ao(a), B = ao(c), d = !!o.dado && m < y0 + o.dado[0]; if (d !== low) { lay(b, d ? o.dado![1] : p); low = d; } let x = x0;
-    for (const h of hs) { if (h.y0 > m || h.y1 < m) continue; if (h.x0 > x + 0.005) pane(b, x, h.x0, a, a, c, A, B); x = Math.max(x, h.x1); }
-    if (x1 > x + 0.005) pane(b, x, x1, a, a, c, A, B);
+    const a = ys[j], c = ys[j + 1], m = (a + c) / 2, A = ao(a), B = ao(c), q = o.dado && m < y0 + o.dado[0] ? o.dado[1] : m > top + 0.16 ? OVER : m > top ? LINE : p; if (q !== last) { lay(b, q); last = q; } let x = x0;
+    for (const h of hs) { if (h.y0 > m || h.y1 < m) continue; if (h.x0 > x + 0.005) pane(b, x, h.x0, a, a, c, A, B, 0, up); x = Math.max(x, h.x1); }
+    if (x1 > x + 0.005) pane(b, x, x1, a, a, c, A, B, 0, up);
   }
   for (const h of holes) reveal(b, o.rev ?? p, h);
 }

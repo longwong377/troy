@@ -24,7 +24,7 @@ It needs Node 22.18 or later, and a graphics card from the last eight years or s
 ## The fight in ten lines
 
 - **Strike** with the left button; the cut goes the way your hand is moving. Hold it back for weight, and flick while holding to change its line.
-- **Wheel up** thrusts, **wheel down** comes over the top.
+- **Wheel up** thrusts, **wheel down** comes over the top. So do **2** and **3**, and the two side buttons.
 - **Guard** with the right button, and lean it with the mouse. Raise it at the last moment and his arm is thrown wide; answer at once.
 - Strikes let go **on the beat** of the last one come faster and cost less.
 - Bronze stops what it covers. Look for the throat, the armpit and the thigh.
@@ -33,6 +33,7 @@ It needs Node 22.18 or later, and a graphics card from the last eight years or s
 - **Hold H** to bind a wound. **Tab** gathers the men near you; again, and they go in. **T** is a shout.
 - What dead men wore, you can wear.
 - **M** opens the map; in a battle it shows both hosts.
+- **W A S D** walk, and the **arrow keys** look, for a hand without a mouse. A pad works everywhere.
 - All keys can be changed. Pads and touch screens work.
 
 ## What there is

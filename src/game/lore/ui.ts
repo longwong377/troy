@@ -54,6 +54,10 @@ bash | Your shield, in his face. He can't strike while he's blinking.
 sprint | Run. You pay for it in breath.
 dodge | A step aside. A roll, if you're moving; a leap, if you are running.
 crouch | Go low. There are feet under every shield.
+lookLeft | Turn your head to the left, for a hand without a mouse.
+lookRight | Turn your head to the right.
+lookUp | Look up. There are archers on most walls.
+lookDown | Look down. Mind what you're standing in.
 lock | Look at one man. The others won't stop.
 use | Talk, take, look closer. Over a beaten man, it ends him. Walk away, and it doesn't.
 throw | Throw what's in your hand. Have something else to hold.
@@ -121,7 +125,7 @@ export const LESSON: { friend: string; place: string; open: string[]; steps: Les
   friend: 'Arneus', place: 'A house by the river, without a roof',
   open: [`Here will do. Nobody comes here. There's bread, for after; I've brought two sticks for before.`, `I've had nine years of this, and I know perhaps ten things. They won't take long.`].map(q),
   steps: `
-walk | forward left right | Walk round me. Round. Keep the wall behind you, and me in front. | Move with {forward} {left} {back} {right}, and look about you. | Good. You'd be surprised how many never learn that. | You've got your back to me. It's a nice back. Turn round.
+walk | forward left right | Walk round me. Round. Keep the wall behind you, and me in front. | Walk round him with {forward} {left} {back} {right}. | Good. You'd be surprised how many never learn that. | You've got your back to me. It's a nice back. Turn round.
 sides | attack | Hit me. From the right; now from the left. Let your hand go across, and the stick goes after it. | Flick your hand sideways and strike: {attack}. | There. One, and the other. Like cutting barley. | You're hitting me where I'm wood. Go round it.
 heavy | attack | Now hold it back until it wants to go. Then let it. | Hold {attack}, and let go. | That would have gone through a door. So would I. | Too soon. You're spending it before you've saved it.
 point | thrust | Edges are for people you're angry with. The point's quicker. | Thrust: {thrust}. | Yes. In and out. Don't leave it there to be admired. | Straight. It's a stick, not a spoon.

@@ -875,6 +875,8 @@ export const isRole = (s: string): s is Role => s in ROLES;
 /** The answers open to you here. */
 export const repliesFor = (n: TalkNode, s: TalkState): Reply[] => n.replies.filter((r) => r.if.every((c) => holds(c, s)));
 /** Something for this person to say to you now: first what fits the day best and you haven't heard. Never empty-handed. */
+/** Has anybody of this kind something to say that has not been said? */
+export const unheard = (role: Role, s: TalkState): boolean => TALKS.some((t) => t.role === role && !s.seen?.has(t.id) && t.if.every((c) => holds(c, s)));
 export function pickTalk(role: Role, s: TalkState, rng: Rng): Talk {
   const mine = TALKS.filter((t) => t.role === role), fit = mine.filter((t) => t.if.every((c) => holds(c, s))), pool = fit.length ? fit : mine.filter((t) => !t.if.some((c) => c.flag === 'hero' && c.op === 'is')), fresh = pool.filter((t) => !s.seen?.has(t.id));
   return rng.weighted((fresh.length ? fresh : pool).map((t) => [t, 1 + t.if.filter((c) => c.op !== 'not').length * 1.5] as const));

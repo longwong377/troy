@@ -90,18 +90,18 @@ export class Animator {
       case 'thigh': case 'shin': oDrop = 0.17 * e; oR = -o.s * 0.42 * e; oP = 0.34 * e; oY = -o.s * 0.3 * e; oH = 0.2 * e; break;
       default: { const tw = clamp(o.s * -o.z * 1.2 + o.x * 0.6, -1.05, 1.05); oY = tw * e; oP = o.z * 0.42 * e; oR = -o.x * 0.36 * e - o.s * 0.20 * e; oH = -o.z * 0.48 * e; oHy = -tw * 0.45 * e; oDrop = 0.05 * e; } } } else o.e = 0;
     // leaning into speed and turns
-    const ax = (lx - this.vlx) / Math.max(dt, 1e-3), az = (lz - this.vlz) / Math.max(dt, 1e-3); this.vlx = lx; this.vlz = lz; this.leanZ.to(clamp(az * 0.012 + (sp * 0.008 + 0.016 * Math.max(0, sp - 2.4)) * (this.back ? -1 : 1), -0.16, 0.30), 8, dt); this.leanX.to(clamp(ax * 0.012, -0.16, 0.16), 8, dt);
+    const ax = (lx - this.vlx) / Math.max(dt, 1e-3), az = (lz - this.vlz) / Math.max(dt, 1e-3); this.vlx = lx; this.vlz = lz; this.leanZ.to(clamp(az * 0.012 + (sp * 0.005 + 0.013 * Math.max(0, sp - 2.4) * (1 - 0.5 * c.ward)) * (this.back ? -1 : 1), -0.16, 0.34), 8, dt); this.leanX.to(clamp(ax * 0.012, -0.16, 0.16), 8, dt);
     const act = this.actStep(dt, c), aw = this.actW, lw = aw * act[8], crouch = clamp(c.crouch, 0, 1), dropTo = (0.045 * c.guard + 0.30 * crouch + (c.phase === 2 ? 0.085 : c.phase === 1 ? 0.05 : 0) + 0.05 * c.tired + s[4].x * 0.05 + oDrop * 1.3 + 0.02 * c.ward) * k; this.drop.to(dropTo, 13, dt);
     fk(rig, pose.rot, pose.pos, G0, P0);
     // ---- pelvis
     const py = this.hip - 0.30 * st * (1 - aw) + ty * 0.44 * (1 - mv * 0.6) + act[4] * aw * 0.4, pp = this.leanZ.x * 0.55 + tp * 0.22 + crouch * 0.25 + act[2] * lw, pr = -this.leanX.x * 0.6 + tr * 0.3; qEuler(q1, 0, pp, py, pr); qMul(G, 0, q1, 0, G0, 0); const bend = clamp(crouch, 0, 1);
     this.lunge.to(c.phase === 2 ? 0.17 * smooth(c.u * 1.8) : c.phase === 1 ? -0.075 : c.phase === 3 ? 0.10 * (1 - c.u) : 0, c.phase === 2 ? 26 : 11, dt); const shz = this.lunge.x; P[0] = P0[0] * (1 - 0.5 * c.guard) + (attack ? ty * 0.02 : 0); P[1] = lerp(P0[1] - this.drop.x, act[0] * (rig.hipY / 0.967) + (P0[1] - rig.hipY) * 0.4, lw); P[2] = P0[2] + (shz + oZ + tp * -0.10 - bend * 0.10) * k * (1 - mv) + act[1] * k * lw;
     // ---- spine: rotations about the man's own upright axes, shared out along the back
-    const Y = ty + oY + s[1].x * 0.35 + act[4] * aw, PT = tp + 0.03 * c.guard + this.leanZ.x + s[0].x * 0.35 + oP + 0.10 * c.tired + crouch * 0.30 + c.lean + act[3] * aw, RL = tr - this.leanX.x * 0.5 + s[2].x * 0.35 + oR + act[5] * aw; const damping = 1 - 0.55 * Math.max(c.guard, 0) * mv;
+    const Y = ty + oY + s[1].x * 0.35 + act[4] * aw, PT = tp + 0.03 * c.guard + this.leanZ.x + s[0].x * 0.35 + oP + 0.10 * c.tired + crouch * 0.30 + c.lean + act[3] * aw, RL = tr - this.leanX.x * 0.5 + s[2].x * 0.35 + oR + act[5] * aw; const runs = sat((sp - 2.6) / 1.6) * mv, damping = 1 - 0.55 * Math.max(c.guard, 0) * mv * (1 - 0.85 * runs), /* hips and shoulders wind against each other at every stride, more the faster he goes */ wind = Math.cos((this.phase - 0.03) * TAU) * (0.05 * mv + 0.11 * runs) * (this.back ? 0.4 : 1) * (c.phase ? 0.3 : 1) * (1 - aw), bob = Math.sin((this.phase - 0.03) * TAU) * (0.02 * mv + 0.045 * runs);
     for (let i = 1; i <= 3; i++) {
       const f = i === 1 ? 0.35 : i === 2 ? 0.7 : 1, o = PARENT[i] * 3; qRot(v1, 0, G, PARENT[i] * 4, rig.off[i * 3], rig.off[i * 3 + 1], rig.off[i * 3 + 2]); P[i * 3] = P[o] + v1[0]; P[i * 3 + 1] = P[o + 1] + v1[1]; P[i * 3 + 2] = P[o + 2] + v1[2];
       // captured sway, calmed when on guard, then ours on top
-      qNlerp(q2, 0, ID, 0, G0, i * 4, damping); qEuler(q1, 0, lerp(pp, PT, f), lerp(py, Y, f), lerp(pr, RL, f)); qMul(G, i * 4, q1, 0, q2, 0);
+      qNlerp(q2, 0, ID, 0, G0, i * 4, damping); qEuler(q1, 0, lerp(pp, PT, f), lerp(py, Y, f) + wind * f, lerp(pr, RL, f) + bob * f); qMul(G, i * 4, q1, 0, q2, 0);
     }
     // ---- head: looks where the man looks
     let hy = Y * 0.35, hp = PT * 0.25; if (c.look > 0) { const dx = c.lookX - c.x, dz = c.lookZ - c.z, dy = c.lookY - (c.y + 1.62 * S), a = wrapAngle(Math.atan2(dx, dz) - c.yaw), e = -Math.atan2(dy, Math.hypot(dx, dz)); hy = lerp(hy, clamp(a, Y - 1.15, Y + 1.15), c.look); hp = lerp(hp, clamp(e, -0.7, 0.75), c.look); } else hp += c.aimPitch * 0.5; hp += s[3].x * 0.5 + 0.12 * c.tired; if (aw > 0) { hy = lerp(hy, Y + act[7], aw * (1 - 0.6 * c.look)); hp = lerp(hp, PT + act[6], aw * (1 - 0.6 * c.look)); } hy += oHy; hp += oH; { const q = o.e > 0.02 ? 70 : 13; this.hy += (hy - this.hy) * damp(q, dt); this.hpz += (hp - this.hpz) * damp(q, dt); }
@@ -140,7 +140,7 @@ export class Animator {
   /** A blow is struck back: throw the weapon the other way. */
   rebound(k: number) { for (let i = 0; i < 3; i++) this.hv[i] = clamp(-this.hv[i] * k, -5, 5); this.tyaw.v = -this.tyaw.v * k * 0.7; this.tpitch.v = -this.tpitch.v * k * 0.7; this.lastPhase = 3; }
 
-  /** how far the right hand has swung ahead of the body; the left goes the other way */ private swing = 0; private swingA = 0;
+  /** how far the right hand has swung ahead of the body; the left goes the other way */ private swing = 0; private swingA = 0; /** where the shield thinks the shoulder still is */ private sag = 0;
   private arms(dt: number, c: Ctl) {
     const { rig, G, P, h, k } = this, bow = c.weapon === 'bow';
     // where the chest has gone compared with a man standing still: held things go with it
@@ -152,11 +152,11 @@ export class Animator {
       this.hand(1, gx, gy, gz, h.yx, h.yy, h.yz, zx, zy, zz, c.armR, -1, 0, c.weapon === 'fist' ? 0.8 : 0); this.gripR = 1;
       // the weapon stays in the fist even when the arm cannot reach
       this.wp[0] = this.gp[0]; this.wp[1] = this.gp[1]; this.wp[2] = this.gp[2]; this.wq.set(this.hq); if (c.armR < 0.99) { qMulConjB(q1, 0, G, B.handR * 4, this.basis(1), 0); qNlerp(this.wq, 0, q1, 0, this.hq, 0, c.armR); }
-    } else if (c.weapon === null) this.gripR = 0.25;
+    } else if (c.weapon === null) { this.gripR = 0.42; this.hang(1, c); }
     const L = B.uarmL * 3;
     if (c.shield) {
       const op = c.phase === 2 ? smooth(c.u * 1.5) * (c.bigShield ? 0.62 : 0.85) : c.phase === 3 ? (1 - c.u) * 0.6 : 0; const ope = Math.max(op, c.loose * 0.95); const at = c.act === 'charge' || c.act === 'bear' ? this.actW : 0; /* running at them, the shield goes first */ bracePose(Math.max(c.guard, at), Math.max(c.ward, at * (c.act === 'bear' ? 0.5 : 0.12)), c.bigShield, c.aimPitch, c.wardX, ope * (1 - c.ward), BR); const b = this.br, r = damp(c.ward > 0.5 || c.loose > 0.5 ? 20 : c.phase === 2 ? 16 : 11, dt); for (const n of KEYS) b[n] += (BR[n] - b[n]) * r;
-      let ex = b.ex, ey = b.ey, ez = b.ez, l = 1 / Math.hypot(ex, ey, ez); const ba = c.bash >= 0 ? Math.sin(sat(c.bash) * 3.1416) : 0; ez = ez * l + ba * 0.7 - this.swing * 1.7; ex *= l; ey = ey * l + ba * 0.35; l = 1 / Math.hypot(ex, ey, ez); ex *= l; ey *= l; ez *= l; const yw = this.tyaw.x * 0.35, cw = Math.cos(yw), sw = Math.sin(yw);
+      let ex = b.ex, ey = b.ey, ez = b.ez, l = 1 / Math.hypot(ex, ey, ez); const ba = c.bash >= 0 ? Math.sin(sat(c.bash) * 3.1416) : 0; this.sag += (sy - this.sag) * damp(c.bigShield ? 9 : 13, dt); const late = clamp((this.sag - sy) * (c.bigShield ? 5 : 3.4), -0.3, 0.3); /* it is heavy: the shoulder drops and it comes after */ ez = ez * l + ba * 0.7 - this.swing * 1.7; ex *= l; ey = ey * l + ba * 0.35 + late; l = 1 / Math.hypot(ex, ey, ez); ex *= l; ey *= l; ez *= l; const yw = this.tyaw.x * 0.35, cw = Math.cos(yw), sw = Math.sin(yw);
       const u = rig.uarm, tx = P[L] + (ex * cw + ez * sw) * u, ty = P[L + 1] + ey * u, tz = P[L + 2] + (-ex * sw + ez * cw) * u; let nx = b.nx * cw + b.nz * sw, ny = b.ny, nz = -b.nx * sw + b.nz * cw; l = 1 / Math.hypot(nx, ny, nz); nx *= l; ny *= l; nz *= l; let fx = b.fx * cw + b.fz * sw, fy = b.fy, fz = -b.fx * sw + b.fz * cw; const d = fx * nx + fy * ny + fz * nz; fx -= nx * d; fy -= ny * d; fz -= nz * d; l = 1 / Math.hypot(fx, fy, fz); fx *= l; fy *= l; fz *= l;
       aim(rig, G, P, B.uarmL, B.farmL, tx, ty, tz, ex * 0.3 + 0.5, -1, -0.4); P[B.farmL * 3] = tx; P[B.farmL * 3 + 1] = ty; P[B.farmL * 3 + 2] = tz; const F = rig.farm, hx = tx + fx * F, hyy = ty + fy * F, hz = tz + fz * F; aim(rig, G, P, B.farmL, B.handL, hx, hyy, hz, -nx, -ny, -nz); P[B.handL * 3] = hx; P[B.handL * 3 + 1] = hyy; P[B.handL * 3 + 2] = hz;
       // X = -f, Y = N x X
@@ -172,7 +172,7 @@ export class Animator {
     } else {
       // a free arm: loose when walking, held ready when fighting
       const w = c.guard * c.armL; this.gripL = 0.3 + 0.6 * w; if (w > 0.02) { const fist = c.weapon === null || c.weapon === 'fist'; const ro = this.tyaw.x * 0.5, gx = (fist ? 0.13 : 0.25 + 0.10 * Math.sin(ro)) * k + sx, gy = (fist ? 1.40 : 1.13) * k + sy + 0.10 * c.ward, gz = (fist ? 0.40 : 0.33 - 0.16 * Math.max(0, ro)) * k + sz; const hx = P[B.farmL * 3] + (G[0] * 0), a = w; void hx; qRot(v1, 0, G, B.farmL * 4, rig.off[B.handL * 3], rig.off[B.handL * 3 + 1], rig.off[B.handL * 3 + 2]); this.hand(0, lerp(P[B.farmL * 3] + v1[0], gx, a), lerp(P[B.farmL * 3 + 1] + v1[1], gy, a), lerp(P[B.farmL * 3 + 2] + v1[2], gz, a), -0.35, 0.92, -0.1, -0.22, fist ? 0.75 : 0.30, 0.92, 1, 1, 0, 1); }
-      else { qMul(G, B.handL * 4, G, B.farmL * 4, this.pose.rot, B.handL * 4); qRot(v1, 0, G, B.farmL * 4, rig.off[B.handL * 3], rig.off[B.handL * 3 + 1], rig.off[B.handL * 3 + 2]); for (let i = 0; i < 3; i++) P[B.handL * 3 + i] = P[B.farmL * 3 + i] + v1[i]; }
+      else { qMul(G, B.handL * 4, G, B.farmL * 4, this.pose.rot, B.handL * 4); qRot(v1, 0, G, B.farmL * 4, rig.off[B.handL * 3], rig.off[B.handL * 3 + 1], rig.off[B.handL * 3 + 2]); for (let i = 0; i < 3; i++) P[B.handL * 3 + i] = P[B.farmL * 3 + i] + v1[i]; this.gripL = 0.42; this.hang(0, c); }
     }
   }
   private bas: (Float32Array | null)[] = [null, null];
@@ -180,6 +180,8 @@ export class Animator {
   private basis(s: 0 | 1): Float32Array { let b = this.bas[s]; if (b) return b; const g = this.rig.grip[s], y = [g[3], g[4], g[5]], z = [g[6], g[7], g[8]], x = [y[1] * z[2] - y[2] * z[1], y[2] * z[0] - y[0] * z[2], y[0] * z[1] - y[1] * z[0]]; b = new Float32Array(4); qFromBasis(b, 0, x[0], x[1], x[2], y[0], y[1], y[2], z[0], z[1], z[2]); qNormalize(b, 0); this.bas[s] = b; return b; }
   private gp = new Float32Array(3);
   /** Close a fist at a point, the haft along y and the knuckles towards z, and bring the arm there. */
+  /** An empty hand hangs with its thumb to the front and its palm to the thigh, fingers half closed; and it hangs by the side, not out from it. */
+  private hang(s: 0 | 1, c: Ctl) { const P = this.P, H = (s ? B.handR : B.handL) * 3, d = s ? -1 : 1, still = 1 - this.mv, stout = c.scale * this.k; this.hand(s, lerp(P[H], d * 0.255 * stout, 0.65 * still) + 0, P[H + 1] - 0.075, P[H + 2] + 0.02, -d * 0.16, -0.12, 1, -d * 0.10, -1, 0.05, 1); }
   /** how far each hand is turned on its forearm */ readonly turn = [0, 0]; readonly sw = [0, 0];
   private hand(s: 0 | 1, gx: number, gy: number, gz: number, yx: number, yy: number, yz: number, zx: number, zy: number, zz: number, w: number, side = s ? -1 : 1, lift = 0, tuck = 0) {
     const { rig, G, P } = this, U = s ? B.uarmR : B.uarmL, F = s ? B.farmR : B.farmL, H = s ? B.handR : B.handL, Cl = s ? B.clavR : B.clavL, g = rig.grip[s]; q4.set(G.subarray(H * 4, H * 4 + 4)); let l = 1 / Math.hypot(yx, yy, yz); yx *= l; yy *= l; yz *= l; const d = zx * yx + zy * yy + zz * yz; zx -= yx * d; zy -= yy * d; zz -= yz * d; l = Math.hypot(zx, zy, zz); if (l < 1e-3) { zx = 0; zy = -yz; zz = yy; l = Math.hypot(zy, zz) || 1; } l = 1 / l; zx *= l; zy *= l; zz *= l;

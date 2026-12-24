@@ -225,7 +225,7 @@ vec3 shade(Surf s, float shadow){
   }
   if(uGlowRect.w > 0.){
     vec2 g = (s.P.xz - uGlowRect.xy) * uGlowRect.z;
-    if(max(abs(g.x), abs(g.y)) < .5){ vec3 gl = texture(uGlow, g + .5).rgb * uGlowRect.w; col += gl * (diff + f0 * .4 * (1. - s.rough)) * mix(.55, 1., s.ao) * (.75 - .25 * s.N.y); }
+    if(max(abs(g.x), abs(g.y)) < .5){ vec3 gl = texture(uGlow, g + .5).rgb * uGlowRect.w * smoothstep(.5, .40, max(abs(g.x), abs(g.y))); col += gl * (diff + f0 * .4 * (1. - s.rough)) * mix(.55, 1., s.ao) * (.75 - .25 * s.N.y); }
   }
   return col + s.emissive;
 }

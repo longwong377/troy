@@ -53,7 +53,7 @@ export class World {
 
   // ---- light and weather
   setHour(h: Hour, fx: Effects) {
-    this.hour = h; const dark = h === 'night' || h === 'dusk' || h === 'dawn' || h === 'storm', L = fx.fires; for (const q of this.fires) L.remove(q.f); this.fires.length = 0; for (const l of this.lights) { const small = l.kind === 'torch' || l.kind === 'lamp'; if (small && !dark) continue; this.fires.push({ l, f: l.kind === 'hearth' ? L.add(l.x, l.y, l.z, 'camp', 0.6) : L.add(l.x, l.y, l.z, l.kind === 'fire' ? 'camp' : l.kind, 1) }); } L.gain = h === 'night' ? 1 : h === 'dusk' || h === 'storm' ? 0.8 : h === 'dawn' || h === 'gold' ? 0.6 : 0.42;
+    this.hour = h; fx.watch.light(h === 'night' ? 1 : h === 'dusk' ? 0.4 : h === 'dawn' ? 0.25 : 0, (x, z) => this.y(x, z)); const dark = h === 'night' || h === 'dusk' || h === 'dawn' || h === 'storm', L = fx.fires; for (const q of this.fires) L.remove(q.f); this.fires.length = 0; for (const l of this.lights) { const small = l.kind === 'torch' || l.kind === 'lamp'; if (small && !dark) continue; this.fires.push({ l, f: l.kind === 'hearth' ? L.add(l.x, l.y, l.z, 'camp', 0.6) : L.add(l.x, l.y, l.z, l.kind === 'fire' ? 'camp' : l.kind, 1) }); } L.gain = h === 'night' ? 1 : h === 'dusk' || h === 'storm' ? 0.8 : h === 'dawn' || h === 'gold' ? 0.6 : 0.42;
     this.storm = h === 'storm' ? 1 : 0; G.uWind.value.set(1, 0.15, 0.4, h === 'storm' ? 2.3 : h === 'noon' ? 0.8 : h === 'night' ? 0.7 : 1); G.uWet.value = h === 'storm' ? 0.8 : 0; fx.rain.set(h === 'storm' ? 1 : 0); fx.dusty = h === 'storm' ? 0.1 : h === 'noon' ? 1.25 : 1;
   }
 

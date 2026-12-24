@@ -131,7 +131,7 @@ add(0.5, 0.55, 0.4); add(1, 1.5, 0.5); add(1.5, 1.1, 0.26); add(2, 1.75, 0.55); 
   },
   block_hide(r, sr) {
     const b = bench(0.55, sr, r); b.hit(0, 0.0016, skinModes(r, r.range(84, 118), r.range(0.20, 0.30)), 1.0); b.hit(0.0004, 0.0011, timber(r, r.range(170, 230), 9), 0.14); b.thump(0, r.range(56, 74), 1.9, 0.19, 1.05); // a drum that somebody lives behind
-    b.air(0, 0.034, r.range(420, 760), 0.8, 0.7, { att: 0.0007 }); b.air(0.001, 0.010, 1700, 0.9, 0.16); b.creak(0.03, 0.09, [0, 190, 1, 90], timber(r, 420, 9, 5), 0.18, [0, 1, 1, 0]); return drive(scale(b.o, 0.9 / peak(b.o)), 1.7);
+    b.air(0, 0.034, r.range(420, 760), 0.8, 0.7, { att: 0.0007 }); b.air(0.0006, 0.016, r.range(1500, 2100), 0.8, 0.62, { att: 0.0002 }); b.air(0, 0.006, r.range(2800, 3500), 0.9, 0.34, { att: 0.0001 }); b.hit(0.0003, 0.0006, timber(r, r.range(620, 840), 12, 5), 0.24); b.creak(0.03, 0.09, [0, 190, 1, 90], timber(r, 420, 9, 5), 0.18, [0, 1, 1, 0]); return drive(scale(b.o, 0.9 / peak(b.o)), 1.7);
   },
   block_wood(r, sr) {
     const b = bench(0.5, sr, r); b.hit(0, 0.0005, timber(r, r.range(280, 380), 26), 0.9, r.int(0, 2), 0.016); b.hit(0.0002, 0.0003, timber(r, r.range(760, 1080), 22, 6), 0.6); b.thump(0, r.range(96, 120), 1.3, 0.05, 0.4); // a door knocked on with an axe
@@ -180,7 +180,7 @@ add(0.5, 0.55, 0.4); add(1, 1.5, 0.5); add(1.5, 1.1, 0.26); add(2, 1.75, 0.55); 
   bodyfall(r, sr) {
     const b = bench(1, sr, r), t1 = r.range(0.07, 0.14), t2 = t1 + r.range(0.09, 0.17); b.thump(0, r.range(78, 95), 1.5, 0.12, 0.55); b.air(0, 0.05, 420, 0.7, 0.5, { kind: 'lp', att: 0.004 });
     b.thump(t1, r.range(46, 56), 1.8, 0.24, 1.1, 0.004); b.air(t1, 0.08, 360, 0.7, 1, { kind: 'lp', att: 0.003 }); b.air(t1 + 0.002, 0.045, 950, 0.7, 0.4, { att: 0.002 }); b.thump(t2, r.range(95, 120), 1.4, 0.08, 0.4); b.air(t2, 0.03, 1100, 0.8, 0.3, { att: 0.001 });
-    tear(b, 0.02, 0.36, 1500, 700, 0.7, 0.24, 160, [0, 0, 0.25, 1, 1, 0]); b.grit(t1, 0.45, 40, 900, 5200, 0.006, 0.12, 1.6); return drive(scale(b.o, 0.9 / peak(b.o)), 1.7);
+    b.air(t1 + 0.001, 0.018, r.range(1500, 2200), 0.8, 0.42, { att: 0.0004 }); b.air(t2, 0.014, 2400, 0.8, 0.22, { att: 0.0004 }); /* cloth and skin slapping the ground: without it a small speaker hears nothing at all */ tear(b, 0.02, 0.36, 1500, 700, 0.7, 0.24, 160, [0, 0, 0.25, 1, 1, 0]); b.grit(t1, 0.45, 40, 900, 5200, 0.006, 0.12, 1.6); return drive(scale(b.o, 0.9 / peak(b.o)), 1.7);
   },
   /** First the thud, then the rattle: the man, his plates, his helmet, and the shield settling on its rim. */
   *armourfall(r, sr, i) {
