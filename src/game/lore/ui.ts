@@ -58,7 +58,7 @@ throw | Throw what's in your hand. Have something else to hold.
 swap | The other weapon.
 heal | Bind a wound. Keep holding, and hope that nobody comes.
 cry | Shout. Your own side stands up straighter.
-orders | What there is to do, and where.
+orders | Men near you follow. Again, and they go in ahead.
 photo | Stop the sun, and walk round it.
 pause | Put it down for a moment.`)).map(([k, v]) => [k, v.name])) as Readonly<Record<Exclude<Action, 'forward' | 'back' | 'left' | 'right'> | 'move', string>>;
 

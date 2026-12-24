@@ -1,6 +1,6 @@
 {
   "name": "kleos",
-  "version": "0.1.0",
+  "version": "0.9.0",
   "private": true,
   "description": "KLEOS - The Siege of Troy. A browser-native action game of bronze, dust and memory.",
   "type": "module",
@@ -9,7 +9,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "check": "tsc --noEmit",
-    "test": "node --test tests/*.test.ts"
+    "test": "node --test tests/*.test.ts",
+    "desktop": "vite build && electron .",
+    "package": "vite build && electron-builder --dir --linux --win"
   },
   "engines": {
     "node": ">=22.18"
@@ -20,7 +22,31 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.5"
+  },
+  "main": "desktop/main.cjs",
+  "build": {
+    "appId": "game.kleos.troy",
+    "productName": "KLEOS",
+    "files": [
+      "dist/**",
+      "desktop/**",
+      "!node_modules/**"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "linux": {
+      "target": "dir",
+      "category": "Game"
+    },
+    "win": {
+      "target": "dir",
+      "signAndEditExecutable": false
+    },
+    "npmRebuild": false
   }
 }
