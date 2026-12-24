@@ -72,7 +72,7 @@ export class Battle implements Mode {
     if (this.result === null && this.phase === 'fight') { const need = this.tasks.filter((t) => !t.aside); if (need.length && need.every((t) => t.state === 'done')) this.finish(true); else if (need.some((t) => t.state === 'lost')) this.finish(false); }
     if (this.fateT > 0 && this.phase === 'fight' && this.rear[0] + this.rear[1] > 0) { this.fateT -= dt; if (this.fateT <= 0) { this.fateT = 30 + this.rng.next() * 20; const s = A.heart[0] < A.heart[1] ? 0 : 1, q = this.rear[s] > 0 ? s : 1 - s; if (this.rear[q] > 0 && this.result === null) { this.rear[q]--; this.fresh(q); } } }
     if (this.result !== null) { this.endT += dt; if (this.endT > (this.o.calm ? 2 : 9) && this.phase !== 'done' && !g.dying) this.close(); }
-    if (this.errand && this.phase === 'fight' && this.errand.state === 'on' && this.t < 260) for (const b of A.bands) if (b.morale < 0.9 && b.state !== 'rout' && b.state !== 'gone') b.morale += dt * (b.side === this.me ? 0.018 : 0.014); // while something else is being decided, the lines hold each other
+    if (this.errand) g.army.endless = this.phase === 'fight' && this.errand.state === 'on' && this.t < 300; // while something else is being decided, the lines hold each other
     while (this.later.length) { const f = this.later.pop()!; if (!f.gone && !f.player) W.remove(f); }
     this.show(); void W; void p;
   }
