@@ -67,7 +67,7 @@ export class BodyGPU {
     for (let b = 0; b < nb; b++) {
       let d = new Float32Array(n * 3), e = new Float32Array(n * 3);
       for (let i = 0; i < n * 3; i++) d[i] = this.pos[b][i] - this.pos[0][i];
-      if (b) for (let it = 0; it < 8; it++) {
+      if (b) for (let it = 0; it < (/wom|fem/.test(a.bodies[b].name) ? 34 : 8); it++) {
         for (let i = 0; i < n; i++) {
           const s = adj.start[i], t = adj.start[i + 1]; let x = d[i * 3], y = d[i * 3 + 1], z = d[i * 3 + 2], w = 1;
           for (let k = s; k < t; k++) { const j = adj.list[k] * 3; x += d[j]; y += d[j + 1]; z += d[j + 2]; w++; }

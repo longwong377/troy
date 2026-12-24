@@ -14,7 +14,7 @@ function hull(fit: Fit, y: number, n: number): number[] {
   for (let it = 0; it < 14; it++) for (let i = 0; i < n; i++) r[i] = Math.max(r[i], (r[(i + 1) % n] + r[(i - 1 + n) % n]) / 2 * 0.992); return r;
 }
 const legWeights = (p: V3, v: number, long: boolean): [number, number][] => {
-  const L = smooth((p[0] + 0.075) / 0.15), k = sat(v * 1.25) * 0.78, c = long ? sat((0.62 - p[1]) / 0.25) * 0.75 : 0;
+  const L = smooth((p[0] + 0.075) / 0.15), k = long ? sat(v * 1.9) * 0.94 : sat(v * 1.25) * 0.78, c = long ? sat((0.62 - p[1]) / 0.25) * 0.75 : 0;
   return [[B.pelvis, 1 - k], [B.thighL, k * L * (1 - c)], [B.thighR, k * (1 - L) * (1 - c)], ...(c > 0 ? ([[B.calfL, k * L * c], [B.calfR, k * (1 - L) * c]] as [number, number][]) : [])];
 };
 export interface SkirtO { top: number; hem: number; flare: number; folds: number; depth: number; mat: number; gap?: number; dye?: number; hemF?: (a: number) => number; nu?: number; nv?: number; layer?: number; open?: number }
