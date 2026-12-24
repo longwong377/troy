@@ -42,7 +42,10 @@ export function chiton(fit: Fit, d: number, o: { hem?: number; sleeve?: number; 
     c: (p) => { const t = ang(p), w = Math.sin(t * 17 + 1.7 * Math.sin(t * 5 + 1) + p[1] * 5) * 0.5 + 0.5, low = smooth((1.27 - p[1]) / 0.16); return { ao: 1 - (0.10 + 0.34 * low) * (1 - w) }; },
   });
   // blouse over the belt, and a few honest creases
-  g.normals(); g.each((i, p) => { const t = ang(p), low = smooth((1.27 - p[1]) / 0.16), in_ = Math.exp(-(((p[1] - 1.036) / 0.020) ** 2)), fold = Math.sin(t * 17 + 1.7 * Math.sin(t * 5 + 1) + p[1] * 5) * 0.6 + Math.sin(t * 29 + 2 * Math.sin(t * 7)) * 0.4, s = fold * (0.0012 + 0.0052 * low) * (1 - in_) + Math.exp(-(((p[1] - 1.098) / 0.024) ** 2)) * 0.009 * (1 + 0.5 * Math.sin(t * 9 + 2)) - in_ * 0.004; const q = mad(p, g.N(i), s); g.p[i * 3] = q[0]; g.p[i * 3 + 1] = q[1]; g.p[i * 3 + 2] = q[2]; });
+  g.normals(); g.each((i, p) => { const t = ang(p), low = smooth((1.27 - p[1]) / 0.16), in_ = Math.exp(-(((p[1] - 1.036) / 0.020) ** 2)), fold = Math.sin(t * 17 + 1.7 * Math.sin(t * 5 + 1) + p[1] * 5) * 0.6 + Math.sin(t * 29 + 2 * Math.sin(t * 7)) * 0.4, s = fold * (0.0012 + 0.0052 * low) * (1 - in_) + Math.exp(-(((p[1] - 1.098) / 0.024) ** 2)) * 0.009 * (1 + 0.5 * Math.sin(t * 9 + 2)) - in_ * 0.004; const q = mad(p, g.N(i), s);
+    // the sleeve lies on the shoulder, falls away from the arm below it, and is creased toward the armpit
+    const x = Math.abs(p[0]); if (x > 0.150 && !o.oneShoulder) { const side = Math.sign(p[0]), r = sub([x, p[1], p[2]], a), ta = sat(dot(r, ax) / Math.max(0.06, sl * fit.gpu.rigs[0].uarm)), away = sub(r, mad([0, 0, 0], ax, dot(r, ax))), l = Math.max(1e-4, Math.hypot(...away)), n: V3 = [away[0] / l, away[1] / l, away[2] / l], th = Math.atan2(n[2], n[1]), k = smooth((x - 0.150) / 0.03), f = Math.sin(th * 4 + 1.2 * Math.sin(th * 2 + 1)) * 0.6 + Math.sin(th * 9 + ta * 3) * 0.4, d = k * (-0.0045 + 0.0062 * f * (0.35 + 0.65 * ta) + 0.010 * ta * sat(0.3 - n[1])); q[0] += n[0] * d * side; q[1] += n[1] * d - k * 0.010 * ta * sat(0.2 - n[1]); q[2] += n[2] * d; }
+    g.p[i * 3] = q[0]; g.p[i * 3 + 1] = q[1]; g.p[i * 3 + 2] = q[2]; });
   g.tf.fill(16); if (!o.top) { const s = skirt(fit, d, { top: 1.045, hem, flare: 0.09, folds: 15, depth: 0.014, mat: m, hemF: (t) => hem + 0.012 * Math.sin(t * 2 + 0.6) }); for (let i = 0; i < s.tf.length; i++) s.tf[i] |= 32; g.add(s); }
   return g;
 }

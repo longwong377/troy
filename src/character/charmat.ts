@@ -167,14 +167,14 @@ void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout 
       if(y > .021 && y < .051){ vec2 q = vec2(uv.x / .030, (y - .021) / .030); float p = 0.; if(pat == 1) p = key8(q); else if(pat == 2) p = step(length(fract(q) - .5), .30) * step(.12, length(fract(q) - .5)); else if(pat == 3) p = step(abs(fract(q.x) - .5) * 2., 1. - abs(q.y - .5) * 2.); else p = step(.5, fract(q.x * .5 + sin(q.y * TAU) * .12)); c = mix(c, b2, p); }
       if(pat >= 3 && y > .10){ vec2 q = vec2(uv.x, y) / .09, f = fract(q) - .5; float r = length(f), a = atan(f.y, f.x); if(r < .13 + .05 * cos(a * 6.)) c = mix(c, b2, .85); }
     }
-    float fold = fbm(vec2(uv.x * 26., uv.y * 3.5 + l5.w * 9.)); { float g = dot(c, vec3(.30, .55, .15)), sat_ = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)); c = mix(vec3(g), c, 1. - .34 * smoothstep(.10, .40, sat_)); c = mix(c, vec3(g) * vec3(1.16, 1.04, .84) + .02, (.10 + .22 * smoothstep(.45, .75, n1)) * smoothstep(-.2, .9, vN.y)); } // madder and woad, and years of sun
+    float fold = fbm(vec2(uv.x * 26., uv.y * 3.5 + l5.w * 9.)); { float g = dot(c, vec3(.30, .55, .15)), sat_ = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)); c = mix(vec3(g), c, 1. - .14 - .30 * smoothstep(.08, .36, sat_)); c = mix(c, vec3(g) * vec3(1.16, 1.04, .84) + .02, (.10 + .22 * smoothstep(.45, .75, n1)) * smoothstep(-.2, .9, vN.y)); } // madder and woad, and years of sun
     s.albedo = c * (.70 + .42 * n1) * (.82 + .25 * we) * (.86 + .28 * n2); s.albedo = mix(s.albedo, s.albedo * .55, wear * smoothstep(.35, .7, n1));
     s.rough = .92; s.sheen = 1.; s.f0 = .03;
     if(m == ${MAT.lino}){ float q = abs(fract(uv.x / .042) - .5) + abs(fract(uv.y / .042) - .5); float st = smoothstep(.06, .02, abs(q - .5)); s.N = bump(s.N, vP, -st * .0011 + we * .0003, 1.); s.albedo *= 1. - .35 * st; s.rough = .8; }
     else { float drape = 0., yb = vB.y; if(yb > 1. && yb < 1.6){ /* over the chest it hangs in shallow swags from the pins; toward the belt it is all gathers */
         float lw = smoothstep(1.34, 1.10, yb), a = uv.x * 4., gt = 1. - abs(2. * fbm(vec2(a * 6. + .9 * vnoise(vec2(a * 3., yb * 7.)), yb * 3.6 + l5.w * 9.)) - 1.), sw = 1. - abs(2. * fbm(vec2(a * 1.3 + 4., (yb - .055 * cos(a * 3.)) * 9. + l5.w * 5.)) - 1.);
         float in_ = smoothstep(1.0, 1.07, yb) * smoothstep(1.6, 1.5, yb); drape = in_ * (smoothstep(.05, .95, gt) * .0095 * lw + smoothstep(.0, 1., sw) * .0105 * (1. - .75 * lw)); s.albedo *= mix(1., .74 + .33 * (gt * lw + sw * (1. - lw)), .8 * in_); }
-      s.N = bump(s.N, vP, (fold - .5) * .010 * smoothstep(.0, .04, vPa.z) + drape + we * .00025, 1.); }
+      s.albedo *= mix(1., .66 + .62 * fold, .7 * smoothstep(.0, .05, vPa.z)); s.N = bump(s.N, vP, (fold - .5) * .017 * smoothstep(.0, .04, vPa.z) + drape + we * .00025, 1.); }
     if(l5.y > 0.) s.albedo *= 1.;
   } else if(m == ${MAT.leather} || m == ${MAT.hide}){
     vec2 c = cell(uv * 260.); float g = smoothstep(.05, .35, c.y - c.x) * near, fold = 1. - abs(2. * vnoise(uv * vec2(17., 26.) + 1.6 * vec2(vnoise(uv * 9.), vnoise(uv * 9. + 5.))) - 1.), crease = pow(fold, 7.), scuff = smoothstep(.56, .74, fbm(uv * 21. + 4.)); vec3 c0 = m == ${MAT.hide} ? vec3(.40, .26, .15) : vec3(.155, .075, .036); c0 = mix(c0, Bc * vec3(.50, .42, .36), dye * .85);
