@@ -11,7 +11,7 @@ import { cityR, FORDS, GATES, LAYERS, riverDist, RIVER_Y, roadDist } from './lay
 import { riverX } from './sea.ts';
 import { type Solids, SURF } from './solids.ts';
 import { TEX } from './stone.ts';
-import { GLSL_HAZE, GLSL_LAND, LAND, landNoise, shoreS, TRACKS } from './terrain.ts';
+import { GLSL_FARM, GLSL_HAZE, GLSL_LAND, LAND, landNoise, shoreS, TRACKS } from './terrain.ts';
 
 type P3 = [number, number, number];
 const add = (a: P3, b: P3, k = 1): P3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a: P3, b: P3): P3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a: P3, b: P3): P3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = (a: P3) => Math.hypot(a[0], a[1], a[2]), unit = (a: P3): P3 => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, mix3 = (a: P3, b: P3, t: number): P3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -158,9 +158,10 @@ export function plantTrees(ground: Lay): Tree[] {
   const open = (x: number, z: number) => !(x > -222 && x < 285 && Math.abs(z) < 134); // where armies meet
   const orchard = (cx: number, cz: number, nx: number, nz: number, a: number, gap: number, kind: TreeKind, miss: number) => { for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const u = (i - (nx - 1) / 2 + (j % 2) * 0.5) * gap + r.range(-1, 1), v = (j - (nz - 1) / 2) * gap * 0.94 + r.range(-1, 1), x = cx + u * Math.cos(a) - v * Math.sin(a), z = cz + u * Math.sin(a) + v * Math.cos(a); if (r.chance(miss) || !clear(x, z, 2) || !open(x, z) || !far(x, z, 5)) continue; put(kind, x, z, r.range(0.78, 1.18)); } };
   orchard(392, 268, 12, 6, 0.20, 9, 'olive', 0.12); orchard(210, 206, 8, 6, -0.32, 9.5, 'olive', 0.18); orchard(560, 262, 6, 4, -0.45, 9, 'olive', 0.2); orchard(268, 330, 5, 4, 0.5, 7.5, 'fig', 0.3); // under the southern wall
+  orchard(96, -212, 7, 5, 0.24, 9.5, 'olive', 0.2); orchard(-10, -232, 6, 5, -0.18, 9, 'olive', 0.22); orchard(214, -262, 7, 4, 0.12, 9.5, 'olive', 0.2); orchard(66, 236, 6, 5, 0.22, 8, 'fig', 0.3); orchard(-150, 226, 6, 4, 0.2, 9, 'olive', 0.22); // and among the fields
   const bank = (z0: number, z1: number): (() => [number, number]) => () => { const z = r.range(z0, z1); return [riverX(z) + r.sign() * r.range(16.5, 27), z]; };
   some(46, (i) => (i % 3 === 0 ? 'willow' : 'tamarisk'), bank(-440, 460), 5, 0.75, 1.25); some(12, (i) => (i % 4 ? 'plane' : 'oak'), bank(-430, 450), 16, 0.75, 1.05, (_, z) => Math.abs(z) > 110);
-  some(38, () => 'olive', () => [r.range(-215, 300), r.range(-330, 330)], 17, 0.8, 1.3, open); some(12, () => 'oak', () => [r.range(-200, 300), r.range(-330, 330)], 26, 0.75, 1.1, open);
+  some(64, () => 'olive', () => [r.range(-215, 300), r.range(-330, 330)], 17, 0.8, 1.3, open); some(12, () => 'oak', () => [r.range(-200, 300), r.range(-330, 330)], 26, 0.75, 1.1, open);
   some(92, (i) => (i % 9 === 8 ? 'cypress' : 'pine'), () => [r.range(-330, 660), -330 - 290 * r.next() ** 1.5], 7.5, 0.8, 1.3); some(13, () => 'pine', () => [r.range(-362, -236), r.sign() * r.range(348, 412)], 8, 0.95, 1.3); // the ships' timber came from here
   some(52, (i) => (i % 5 === 4 ? 'pine' : 'oak'), () => [r.range(-300, 690), 345 + 270 * r.next() ** 1.5], 8.5, 0.7, 1.15); const groves: P3[] = [[655, 0, -178], [470, 0, -236], [684, 0, 120], [238, 0, -196], [148, 0, 262]]; for (const [x, , z] of groves) some(5, () => 'cypress', () => [x + r.range(-11, 11), z + r.range(-11, 11)], 3.4, 0.8, 1.2);
   some(16, () => 'olive', () => [r.range(645, 735), r.range(-300, 300)], 11, 0.8, 1.2); return T;
@@ -200,7 +201,7 @@ void main(){
 const TREE_CAST = /* glsl */ `in vec2 vUv; flat in int vL; uniform sampler2DArray uFol; layout(location=0) out vec4 o; void main(){ if(vL >= 0 && texture(uFol, vec3(vUv, float(vL))).a < .36) discard; o = vec4(1); }`;
 
 /** Grass finds its place by itself: every blade belongs to a tile that repeats around the eye, and asks the ground whether it may grow there. */
-const RING = GLSL_LAND + /* glsl */ `
+const RING = GLSL_LAND + GLSL_FARM + /* glsl */ `
 in vec4 inst, lean; uniform mat4 projectionMatrix, viewMatrix; uniform vec4 uRing; uniform float uFoot, uInner; uniform sampler2D uFlat, uMark; uniform vec4 uMarkRect; uniform vec2 uFlatC; // uRing: tile, reach, width, height
 vec2 rootXZ(out float r, out bool gone){ vec2 b = inst.xy * uRing.x; b += uRing.x * floor((uCam.xz - b) / uRing.x + .5); r = length(b - uCam.xz); vec4 c = projectionMatrix * viewMatrix * vec4(b.x, uFoot, b.y, 1.); gone = r > uRing.y || c.w < -1.2 || abs(c.x) > c.w * 1.12 + 1.6; return b; }
 struct Site { float grass, bare, green, trod, char_, blood, rich, bank, tone, s; vec4 L, n1, n2; };
@@ -208,7 +209,8 @@ Site siteAt(vec2 b, float y){ Site q; vec2 uv = landUV(b); float in_ = landIn(b)
   vec4 mk = vec4(0); if(uMarkRect.w > 0.){ vec2 g = (b - uMarkRect.xy) * uMarkRect.z; if(max(abs(g.x), abs(g.y)) < .48) mk = textureLod(uMark, g + .5, 0.); } vec2 fc = abs(b - uFlatC); q.trod = max(max(mk.g, min(1., fieldTrod(b) * 1.15)), textureLod(uFlat, b / 64., 0.).r * step(max(fc.x, fc.y), 30.)); q.char_ = mk.b; q.blood = mk.r;
   vec2 e = abs(b - vec2(474, 0)) / vec2(170, 200); float city = pow(pow(e.x, 2.4) + pow(e.y, 2.4), 1. / 2.4), camp = smoothstep(.25, .75, pl.g + jag * .5); q.bare = bareAt(n0, q.n1, q.n2); float way = smoothstep(4.6, 2.9, abs(q.L.w) + jag * 2.2) * step(-318., b.x);
   q.bank = smoothstep(21., 15.5, q.L.z + jag * 7.) * smoothstep(1.7, .8, y - riverY(b.y) + jag); float beach = smoothstep(62., 44., q.s + jag * 20.); float dune = smoothstep(26., 40., q.s) * smoothstep(.52, .74, q.n2.g) * .55; float open_ = (1. - camp) * (1. - way) * smoothstep(1.02, 1.05, city) * (1. - q.bank);
-  q.grass = open_ * mix(1. - q.bare * .93, dune, beach) * smoothstep(.36, .24, 1. - sqrt(max(0., 1. - dot(q.L.xy, q.L.xy)))); q.rich = sat(.35 + .9 * (q.n1.g - .3) + .35 * jag); q.green = greenAt(q.L.z, b.y, n0, q.n1, q.n2); q.tone = n0.r * .30 + q.n1.r * .42 + q.n2.r * .28; return q; }
+  q.grass = open_ * mix(1. - q.bare * .93, dune, beach) * smoothstep(.36, .24, 1. - sqrt(max(0., 1. - dot(q.L.xy, q.L.xy)))); vec4 fm = farmAt(b, n0); q.grass *= 1. - fm.x * (fm.y < 1.5 ? .30 : fm.y < 2.5 ? .97 : .86) * open_; q.rich = sat(.35 + .9 * (q.n1.g - .3) + .35 * jag); q.green = greenAt(q.L.z, b.y, n0, q.n1, q.n2); q.tone = n0.r * .30 + q.n1.r * .42 + q.n2.r * .28;
+  if(fm.y > 2.5 && fm.x > .3){ float on = smoothstep(.45, .8, .5 + .5 * cos(fm.z / (fm.y < 3.5 ? 2.1 : .9) * 6.2832)) * fm.x * open_; q.grass = max(q.grass, on); q.green = max(q.green, on); q.rich = max(q.rich, on * (fm.y < 3.5 ? 1.5 : 1.1)); } return q; }
 vec3 countryTint(Site q){ return mix(vec3(.76, .72, .66), vec3(1.20, 1.15, 1.06), q.tone); }
 `;
 const GRASS_VERT = RING + /* glsl */ `

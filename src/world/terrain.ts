@@ -163,6 +163,15 @@ vec3 swash(float s, float z){
   float q = s < R ? .5 * sqrt(1. - max(s, -9.) / R) : -1., dry = 99.; if(q >= 0. && f > .5 - q) dry = max(0., f - .5 - q); else if(s < Q) dry = f + .5 - .5 * sqrt(1. - max(s, -9.) / Q); return vec3(R * 4. * f * (1. - f), dry * uSwell.y, R); }
 `;
 
+export const GLSL_FARM = /* glsl */ `
+/** Fields on the flat land away from where armies meet. x: how much of one; y: 1 stubble, 2 ploughed, 3 vines, 4 beans; z: metres across the rows; w: metres to the baulk */
+vec4 farmAt(vec2 p, vec4 n0){
+  float mid = 1. - smoothstep(660., 700., p.x), m = smoothstep(142., 156., abs(p.y) + (n0.r - .5) * 30.) * mid + 1. - mid; m *= smoothstep(-206., -190., p.x) * smoothstep(1500., 1100., p.x) * mix(smoothstep(330., 306., abs(p.y)), smoothstep(620., 480., abs(p.y)), 1. - mid); if(m <= 0.) return vec4(0);
+  vec2 e = abs(p - vec2(474, 0)) / vec2(170, 200); m *= smoothstep(1.16, 1.22, pow(pow(e.x, 2.4) + pow(e.y, 2.4), 1. / 2.4)); vec2 w = p + 9. * vec2(sin(p.y * .021), sin(p.x * .017)); w = mat2(.978, .208, -.208, .978) * w;
+  float r = floor(w.y / 41.), o = hash11(r + 40.) * 63., c = floor((w.x + o) / 63.); vec2 f = vec2(w.x + o - c * 63., w.y - r * 41.), h = hash22(vec2(c, r) + 7.); float b = min(min(f.x, 63. - f.x), min(f.y, 41. - f.y)), k = h.x < .30 ? 1. : h.x < .54 ? 2. : h.x < .68 ? 3. : h.x < .80 ? 4. : 0.;
+  return k == 0. ? vec4(0) : vec4(m * smoothstep(.6, 1.8, b), k, h.y < .5 ? w.x : w.y, b); }
+`;
+
 // ------------------------------------------------------------------------------------------
 // Ground in tiles, finer near the eye
 // ------------------------------------------------------------------------------------------
@@ -257,12 +266,12 @@ Lay layTwo(int id, vec2 p, vec2 gx, vec2 gy, float slow, float base, float spin)
 `;
 /** Air between the eye and the far hills. The shared fog lies low, this does not. */
 export const GLSL_HAZE = /* glsl */ `
-vec3 haze(vec3 c, vec3 P, float dist){ if(dist < 500.) return c; vec3 rd = (P - uCam) / dist; float k = (dist - 500.) * 1.55e-4; return c * exp(-k * vec3(.62, .85, 1.25)) + fogColor(rd) * (1. - exp(-k * vec3(.62, .85, 1.25))) * vec3(.88, .95, 1.06); }
+vec3 haze(vec3 c, vec3 P, float dist){ if(dist < 500.) return c; vec3 rd = (P - uCam) / dist; float k = (dist - 500.) * 1.15e-4; return c * exp(-k * vec3(.62, .85, 1.25)) + fogColor(rd) * (1. - exp(-k * vec3(.62, .85, 1.25))) * vec3(.88, .95, 1.06); }
 float lum(vec3 c){ return dot(c, vec3(.30, .55, .15)); }
 `;
 const FRAG = /* glsl */ `
 in vec3 vP; in vec2 vC; layout(location=0) out vec4 o; uniform sampler2D uWide, uMark; uniform vec4 uMarkRect;
-${GLSL_LIGHT}${GLSL_HAZE}${GLSL_LAND}${GLSL_LAY}
+${GLSL_LIGHT}${GLSL_HAZE}${GLSL_LAND}${GLSL_FARM}${GLSL_LAY}
 const int NW = 8; const int ID[NW] = int[NW](${(['drygrass', 'dirt', 'sand', 'shingle', 'mud', 'rock', 'paving', 'cobble'] as const).map(id).join(', ')});
 float W[NW]; void over(float k){ for(int i = 0; i < NW; i++) W[i] *= 1. - k; }
 void main(){
@@ -298,6 +307,9 @@ void main(){
   alb = mix(alb, mix(vec3(.200, .160, .095), vec3(.305, .252, .158), tone) * (.8 + .4 * col.a), graze * .8); // past the drawn blades the field is still made of them
   alb *= mix(vec3(1), mix(vec3(.76, .72, .66), vec3(1.20, 1.15, 1.06), tone), grass + .45 * earth + .3 * sand); alb = mix(alb, lum(alb) * vec3(.86, 1.08, .46), green * .80); alb *= 1. + (.5 - n2.a) * (.16 + .40 * grass * away) + (n3.b - .5) * .16;
   alb = mix(alb, alb * vec3(1.12, .90, .70), .32 * earth * (1. - way) * smoothstep(.45, .85, n0.a * .3 + n0.b * .7)); // red earth in places
+  // what has been sown: rows of stubble, turned earth, vines, beans
+  vec4 fm = farmAt(p, n0); fm.x *= (1. - way) * (1. - camp) * (1. - steep) * smoothstep(17., 24., rd) * (1. - city); if(fm.x > .01){ float pit = fm.y < 1.5 ? .42 : fm.y < 2.5 ? .62 : fm.y < 3.5 ? 2.1 : .9, z = fm.z + (n3.g - .5) * .16 * pit, fw = max(length(gx), length(gy)) / pit, row = .5 + .5 * cos(z / pit * 6.2832), seen = smoothstep(.55, .15, fw); row = mix(.5, row, seen);
+    vec3 earth_ = vec3(.165, .108, .066) * (.8 + .5 * n2.r), c = fm.y < 1.5 ? mix(vec3(.29, .215, .115), vec3(.42, .325, .16), smoothstep(.1, .9, row + (n3.r - .5) * .8)) : fm.y < 2.5 ? earth_ * mix(.62, 1.25, row) : mix(vec3(.25, .185, .115), fm.y < 3.5 ? vec3(.085, .118, .040) : vec3(.120, .150, .060), smoothstep(.42, .78, row + (n3.r - .5) * .7 + (n2.g - .5) * .3)); alb = mix(alb, c * (.72 + .56 * col.a), fm.x * .88); grass *= 1. - fm.x * (fm.y < 1.5 ? .4 : 1.); graze *= 1. - fm.x * .7; }
   // the road: pale dust and two ruts
   float rut = 0., u = 0.; if(way > .01){ u = off + .30 * (n2.g - .5); rut = exp(-pow((abs(u) - .76) / .19, 2.)) * (.45 + .55 * n1.r) * way; alb = mix(alb, lum(alb) * vec3(1.62, 1.34, 1.00), .70 * way); alb *= 1. - .30 * rut; } float path = camp * (1. - yard) * (1. - city) * (1. - sat(mk.g * 1.5)); alb = mix(alb, lum(alb) * vec3(1.42, 1.18, .88), .6 * path);
   alb = mix(alb, alb * vec3(.78, .75, .73), camp * yard * (.35 + .5 * n1.r)); // ash and dung
