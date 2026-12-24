@@ -11,6 +11,9 @@ export const POSE_W = 88;
 export const LOOK_W = 28;
 export const MAX_WOUNDS = 8;
 
+/** the lattice for cloth: size, first corner, spacing */
+export const FN = [48, 52, 18], FO = [-0.846, -0.02, -0.31], FS = 0.036;
+
 function oct(x: number, y: number, z: number): [number, number] {
   const l = 1 / (Math.abs(x) + Math.abs(y) + Math.abs(z) || 1); x *= l; y *= l; z *= l;
   if (z < 0) { const ox = (1 - Math.abs(y)) * (x >= 0 ? 1 : -1), oy = (1 - Math.abs(x)) * (y >= 0 ? 1 : -1); x = ox; y = oy; }
@@ -28,6 +31,8 @@ export class BodyGPU {
   readonly asset: BodyAsset;
   readonly rigs: Rig[];
   readonly tex: THREE.DataArrayTexture;
+  /** The same differences between bodies as an even field in the air around them, which cloth reads by where it hangs and not by the skin beneath: a hem that is a smooth line on one man is one on all. */
+  readonly field: THREE.Data3DTexture;
   readonly n: number;
   /** first layer of each group */
   readonly L: { body: number; delta: number; face: number; expr: number; grip: number };
@@ -46,6 +51,7 @@ export class BodyGPU {
     const n = a.verts, H = Math.ceil(n / TW), nb = a.bodies.length, nf = a.faces.length, ne = a.expressions.length;
     this.rigs = a.bodies.map((_, i) => new Rig(a, i));
     this.L = { body: 0, delta: nb, face: nb * 2, expr: nb * 2 + nf, grip: nb * 2 + nf + ne };
+    const FD = new Uint16Array(FN[0] * FN[1] * FN[2] * nb * 4);
     const layers = nb * 3 + nf + ne, data = new Float32Array(TW * H * 4 * layers), stride = TW * H * 4;
     const O = a.origin, S = a.posScale, D = a.deltaScale;
     for (let b = 0; b < nb; b++) {
@@ -75,6 +81,7 @@ export class BodyGPU {
         }
         const t = d; d = e; e = t;
       }
+      if (b) this.spread(d, FD, b);
       const o = (this.L.delta + b) * stride;
       for (let i = 0; i < n; i++) { data[o + i * 4] = d[i * 3]; data[o + i * 4 + 1] = d[i * 3 + 1]; data[o + i * 4 + 2] = d[i * 3 + 2]; }
     }
@@ -97,6 +104,8 @@ export class BodyGPU {
     this.tex = new THREE.DataArrayTexture(data, TW, H, layers);
     this.tex.format = THREE.RGBAFormat; this.tex.type = THREE.FloatType; this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.tex.generateMipmaps = false; this.tex.needsUpdate = true;
 
+    this.field = new THREE.Data3DTexture(FD, FN[0], FN[1], FN[2] * nb); this.field.format = THREE.RGBAFormat; this.field.type = THREE.HalfFloatType; this.field.minFilter = this.field.magFilter = THREE.LinearFilter; this.field.needsUpdate = true;
+
     this.packInterior(adj);
     const at = (arr: THREE.TypedArray, k: number, norm: boolean) => new THREE.BufferAttribute(arr, k, norm);
     this.attrs = {
@@ -111,6 +120,17 @@ export class BodyGPU {
     this.uJoints = { value: J };
   }
 
+  /** Scatter the differences at the skin into the lattice, then let them run out into the empty part. */
+  private spread(d: Float32Array, out: Uint16Array, b: number) {
+    const [X, Y, Z] = FN, P = this.pos[0], m = X * Y * Z, w = new Float32Array(m), a = new Float32Array(m * 3), id = this.ident, R = 2;
+    for (let i = 0; i < this.n; i++) {
+      if (id[i * 4 + 2]) continue; const x = (P[i * 3] - FO[0]) / FS, y = (P[i * 3 + 1] - FO[1]) / FS, z = (P[i * 3 + 2] - FO[2]) / FS, x0 = Math.round(x), y0 = Math.round(y), z0 = Math.round(z);
+      for (let k = Math.max(0, z0 - R); k <= Math.min(Z - 1, z0 + R); k++) for (let j = Math.max(0, y0 - R); j <= Math.min(Y - 1, y0 + R); j++) for (let h = Math.max(0, x0 - R); h <= Math.min(X - 1, x0 + R); h++) { const q = Math.exp(-((h - x) ** 2 + (j - y) ** 2 + (k - z) ** 2) * 1.5), e = h + X * (j + Y * k); w[e] += q; for (let c = 0; c < 3; c++) a[e * 3 + c] += q * d[i * 3 + c]; }
+    }
+    let todo: number[] = []; for (let e = 0; e < m; e++) if (w[e] > 0.02) { for (let c = 0; c < 3; c++) a[e * 3 + c] /= w[e]; w[e] = 1; } else { w[e] = 0; todo.push(e); }
+    while (todo.length) { const left: number[] = [], got: number[] = []; for (const e of todo) { const h = e % X, j = ((e / X) | 0) % Y, k = (e / (X * Y)) | 0; let n = 0, s0 = 0, s1 = 0, s2 = 0; for (const [q, ok] of [[e - 1, h > 0], [e + 1, h < X - 1], [e - X, j > 0], [e + X, j < Y - 1], [e - X * Y, k > 0], [e + X * Y, k < Z - 1]] as [number, boolean][]) if (ok && w[q] === 1) { n++; s0 += a[q * 3]; s1 += a[q * 3 + 1]; s2 += a[q * 3 + 2]; } if (n) { a[e * 3] = s0 / n; a[e * 3 + 1] = s1 / n; a[e * 3 + 2] = s2 / n; got.push(e); } else left.push(e); } if (!got.length) break; for (const e of got) w[e] = 1; todo = left; }
+    for (let e = 0; e < m; e++) for (let c = 0; c < 3; c++) out[(b * m + e) * 4 + c] = THREE.DataUtils.toHalfFloat(a[e * 3 + c]);
+  }
   neighbours() {
     const n = this.n, ix = this.index[0], cnt = new Uint32Array(n + 1);
     for (let i = 0; i < ix.length; i++) cnt[ix[i] + 1] += 2;

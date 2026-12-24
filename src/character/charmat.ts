@@ -2,7 +2,7 @@
 // each of them is made of, and what has been done to it: blood, dust, cuts, dents.
 import * as THREE from 'three';
 import { GLSL_LIGHT, lit, material, type Uniforms } from '../render/globals.ts';
-import { type BodyGPU, LOOK_W, MAX_WOUNDS, TW } from './bodygpu.ts';
+import { type BodyGPU, LOOK_W, MAX_WOUNDS, FN, FO, FS, TW } from './bodygpu.ts';
 
 /** Materials a gear vertex can be made of. */
 export const MAT = {
@@ -83,6 +83,7 @@ void main(){
 
 /** Gear follows the man wearing it: `gid.x` is the skin vertex under it. */
 const VERT_GEAR = /* glsl */ `
+uniform highp sampler3D uFit; uniform vec3 uFitN;
 in vec3 position, normal; in vec2 uv; in uvec4 gid; in vec4 gp; // gid: skin vertex, segment, material, flags   gp: occlusion, wear, sway, dye
 void capsule(inout vec3 p, vec3 a, vec3 b, float ra, float rb){ vec3 d = b - a; float t = clamp(dot(p - a, d) / dot(d, d), 0., 1.12); vec3 c = a + d * t, q = p - c; float r = mix(ra, rb, min(t, 1.)), l = length(q); if(l < r) p = c + q / max(l, 1e-4) * r; }
 void main(){
@@ -90,7 +91,7 @@ void main(){
   int seg = int(gid.y), fl = int(gid.w);
   if(seg < 32 && (mask >> seg & 1) == 0){ gl_Position = GONE; return; }
   vec3 p = position;
-  if(bd > 0 && gid.x < 60000u) p += body(int(uL.y) + bd, int(gid.x)).xyz;
+  if(bd > 0 && gid.x < 60000u){ if((fl & 49) != 0){ vec3 u = clamp((p - vec3(${FO.map((v) => v.toFixed(3)).join(',')})) / ${FS}, vec3(0.), vec3(${FN.map((v) => `${v - 1}.`).join(',')})) + .5; u.z += float(bd) * ${FN[2]}.; p += texture(uFit, u / vec3(uFitN)).xyz; } else p += body(int(uL.y) + bd, int(gid.x)).xyz; }
   int hz = int(L(5).z + .5); if((fl & 16) == 16 && (hz >> 20 & 1) == 1 && seg < 2) p -= normal * (.0065 + .0175 * smoothstep(1.32, 1.14, p.y) + .034 * smoothstep(1.028, 1.055, p.y) * smoothstep(1.27, 1.17, p.y)); // the tunic is pressed flat under armour
   if((fl & 32) == 32 && (hz & 1) == 1){ vec2 c = p.xz; float l = length(c); p.xz -= c / max(l, 1e-3) * min(.030, l * .2) * smoothstep(1.06, .98, p.y); } // and hangs close under the strips
   vB = p;
@@ -418,7 +419,7 @@ export class CharMaterials {
   private cache = new Map<string, THREE.RawShaderMaterial>();
   constructor(b: BodyGPU, pose: THREE.Texture, bank: THREE.Texture | null, look: THREE.Texture, emblem: THREE.Texture) {
     this.u = {
-      uBody: { value: b.tex }, uPose: { value: pose }, uLook: { value: look }, uJoints: b.uJoints, uEmblem: { value: emblem }, uDust: { value: new THREE.Vector3(0.36, 0.28, 0.18) },
+      uBody: { value: b.tex }, uFit: { value: b.field }, uFitN: { value: new THREE.Vector3(FN[0], FN[1], FN[2] * b.asset.bodies.length) }, uPose: { value: pose }, uLook: { value: look }, uJoints: b.uJoints, uEmblem: { value: emblem }, uDust: { value: new THREE.Vector3(0.36, 0.28, 0.18) },
       uL: { value: new THREE.Vector4(b.L.body, b.L.delta, b.L.face, b.L.expr) }, uGripL: { value: b.L.grip }, uMaskOut: { value: 1 }, uHeat: { value: 0 },
     };
     this.bank = { uPose: { value: bank } };

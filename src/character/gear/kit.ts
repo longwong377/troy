@@ -107,6 +107,16 @@ export class Geo {
     }
     return this.compact();
   }
+  /** Cut every edge that lies where `ok` says in two, and lift the new points on to the curve that the normals describe: a sleeve with twelve sides becomes one with twenty-four, and round. */
+  rounder(ok: (p: V3) => boolean, k = 0.72): this {
+    this.normals(); const w = this.weld(), in_ = Array.from({ length: this.count }, (_, i) => ok(this.P(i))), T = this.t, M = this.tm, S = this.ts, F = this.tf, cut = new Map<number, number>(); this.t = []; this.tm = []; this.ts = []; this.tf = [];
+    const mid = (a: number, b: number): number => { if (!in_[a] || !in_[b]) return -1; const q = a < b ? a * 4194304 + b : b * 4194304 + a; let r = cut.get(q); if (r !== undefined) return r; const A = this.P(a), D = this.P(b), m = mix3(A, D, 0.5), x = w[a] < w[b] ? a : b, y = x === a ? b : a, na = this.N(x), nb = this.N(y), pa = mad(m, na, -dot(sub(m, this.P(x)), na)), pb = mad(m, nb, -dot(sub(m, this.P(y)), nb)), p = mix3(m, mix3(pa, pb, 0.5), k); r = this.lerpVert(x, y, 0.49); this.p.splice(r * 3, 3, ...p); cut.set(q, r); return r; };
+    for (let i = 0; i < M.length; i++) { this.mat = M[i]; this.seg = S[i]; this.flag = F[i]; const v = [T[i * 3], T[i * 3 + 1], T[i * 3 + 2]], e = [mid(v[0], v[1]), mid(v[1], v[2]), mid(v[2], v[0])], n = e.filter((q) => q >= 0).length;
+      if (!n) this.tri(v[0], v[1], v[2]); else if (n === 3) { this.tri(v[0], e[0], e[2]); this.tri(e[0], v[1], e[1]); this.tri(e[2], e[1], v[2]); this.tri(e[0], e[1], e[2]); }
+      else if (n === 1) { const j = e.findIndex((q) => q >= 0); this.tri(v[j], e[j], v[(j + 2) % 3]); this.tri(e[j], v[(j + 1) % 3], v[(j + 2) % 3]); }
+      else { const j = e.findIndex((q) => q < 0), a = v[j], b = v[(j + 1) % 3], c = v[(j + 2) % 3], x = e[(j + 1) % 3], y = e[(j + 2) % 3]; this.tri(c, y, x); this.tri(a, b, x); this.tri(a, x, y); } }
+    return this;
+  }
   /** Turn in the open edges of a cloth: each is drawn out into a smooth line, and a narrow rolled seam is sewn along it. */
   hem(ok: (p: V3) => boolean, r: number, near: (p: V3) => number, o: VOpt & { sides?: number; flat?: number } = {}): this {
     const T = this.t, use = new Map<number, number>(), next = new Map<number, number>(), key = (a: number, b: number) => a * 4194304 + b; for (let i = 0; i < T.length; i += 3) for (let k = 0; k < 3; k++) use.set(key(T[i + k], T[i + ((k + 1) % 3)]), 1);
