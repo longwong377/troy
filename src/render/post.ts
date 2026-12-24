@@ -75,7 +75,7 @@ vec4 upsample(sampler2D t, vec2 uv, float z){ // depth aware: compare against th
 void main(){
   vec4 c = textureLod(uColor, vUv, 0.); float z = linZ(textureLod(uDepth, vUv, 0.).r);
   if(uAOk > 0. && z < uNF.y * .9){ float a = mix(1., upsample(uAO, vUv, z).r, uAOk); float lum = dot(c.rgb, vec3(.3, .6, .1)); a = mix(a, 1., sat(lum * .06)); c.rgb *= mix(vec3(a), sqrt(vec3(a)), vec3(.35, .18, .1)); }
-  if(uVolOn > 0.){ vec4 v = textureLod(uVol, vUv, 0.); c.rgb = c.rgb * v.a + v.rgb; }
+  if(uVolOn > 0.){ vec4 v = vec4(0); float vw = 0., zc = min(z, 95.); /* few steps, each pixel starting elsewhere: neighbours make up the rest */ for(int j = -1; j <= 1; j++) for(int i = -1; i <= 1; i++){ vec2 q = vUv + vec2(i, j) * uHalf * 1.55; float zz = min(linZ(textureLod(uDepth, q, 0.).r), 95.), k = (i == 0 && j == 0 ? 1.2 : i == 0 || j == 0 ? 1. : .8) / (.04 + abs(zz - zc) / zc); v += textureLod(uVol, q, 0.) * k; vw += k; } v /= vw; c.rgb = c.rgb * v.a + v.rgb; }
   if(uFxOn > 0.){ vec4 f = upsample(uFx, vUv, z); c.rgb = c.rgb * f.a + f.rgb; }
   o = vec4(min(c.rgb, vec3(400.)), c.a);
 }`;
@@ -117,6 +117,7 @@ vec3 look(vec2 uv){
   c = mix(c, textureLod(uBloom, uv, 0.).rgb, uBloomK);
   c *= uExposure;
   float L = lumi(c); c = mix(c, vec3(L), sat((L - 2.2) * .07)); // film gives up colour in the brightest light
+  { float m = max(c.r, max(c.g, c.b)), h = max(m - .62, 0.); c *= m > .62 ? (.62 + h / (1. + h * .30)) / m : 1.; } // skies and white walls keep their modelling
   c = curve(max(c, 0.));
   c = pow(max(c * uGain + uLift * (1. - c), 0.), 1. / uGamma);
   c = mix(vec3(.18), c, uContrast); c = max(c, 0.);
