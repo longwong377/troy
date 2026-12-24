@@ -55,3 +55,11 @@ export const ARMOUR: Record<string, { stuff: Stuff; mass: number; hp: number; na
   conical: { stuff: 'bronze', mass: 1.4, hp: 520, name: 'pointed helmet' }, conicalPlain: { stuff: 'bronze', mass: 1.1, hp: 440, name: 'pointed cap' }, kegel: { stuff: 'bronze', mass: 1.6, hp: 560, name: 'high helmet' }, tusk: { stuff: 'tusk', mass: 1.0, hp: 420, name: 'boar’s-tusk helmet' }, phrygian: { stuff: 'leather', mass: 0.5, hp: 220, name: 'soft cap' }, felt: { stuff: 'cloth', mass: 0.2, hp: 90, name: 'felt cap' },
 };
 export const massOf = (g: readonly string[]) => g.reduce((m, k) => m + (ARMOUR[k]?.mass ?? 0) + (SHIELDS[k]?.mass ?? 0) + (WEAPONS[k]?.mass ?? 0), 0);
+
+/** What each arm does, and no other, when the blow is held back a moment and then let go. */
+export const HELD: Record<string, string> = {
+  xiphos: 'Held back and thrust from close in, it goes round the rim of a shield.', dagger: 'Held back and thrust from close in, it goes round the rim of a shield.', longsword: 'A held cut doesn’t stop at the first man.',
+  kopis: 'A held cut bites the shield itself, and takes a piece away.', khopesh: 'A held cut hooks the rim and pulls the shield down.', axe: 'A held cut hooks the rim and pulls the shield down.',
+  labrys: 'Held back, it goes through a guard as if nobody had raised one, and on.', club: 'Held back, it breaks a guard open and staggers whoever is near.', mace: 'Held back, it breaks a guard open and staggers whoever is near.',
+  dory: 'A held thrust drives a man off his ground.', enchos: 'A held thrust drives a man off his ground, and the man behind him.', shaft: 'A held blow of the stump knocks the wind out of him.', javelin: 'Light enough to throw, and to be back on guard before it lands.', bow: 'Drawn to the ear it goes through leather. Drawn halfway it goes nowhere.',
+};
