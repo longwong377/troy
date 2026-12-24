@@ -173,7 +173,11 @@ void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout 
     if(m == ${MAT.lino}){ float q = abs(fract(uv.x / .042) - .5) + abs(fract(uv.y / .042) - .5); float st = smoothstep(.06, .02, abs(q - .5)); s.N = bump(s.N, vP, -st * .0011 + we * .0003, 1.); s.albedo *= 1. - .35 * st; s.rough = .8; }
     else { float drape = 0., yb = vB.y; if(yb > 1. && yb < 1.6){ /* over the chest it hangs in shallow swags from the pins; toward the belt it is all gathers */
         float lw = smoothstep(1.34, 1.10, yb), a = uv.x * 4., gt = 1. - abs(2. * fbm(vec2(a * 6. + .9 * vnoise(vec2(a * 3., yb * 7.)), yb * 3.6 + l5.w * 9.)) - 1.), sw = 1. - abs(2. * fbm(vec2(a * 1.3 + 4., (yb - .055 * cos(a * 3.)) * 9. + l5.w * 5.)) - 1.);
-        float in_ = smoothstep(1.0, 1.07, yb) * smoothstep(1.6, 1.5, yb); drape = in_ * (smoothstep(.05, .95, gt) * .0095 * lw + smoothstep(.0, 1., sw) * .0105 * (1. - .75 * lw)); s.albedo *= mix(1., .74 + .33 * (gt * lw + sw * (1. - lw)), .8 * in_); }
+        float in_ = smoothstep(1.0, 1.07, yb) * smoothstep(1.6, 1.5, yb); drape = in_ * (smoothstep(.05, .95, gt) * .0095 * lw + smoothstep(.0, 1., sw) * .0105 * (1. - .75 * lw)); s.albedo *= mix(1., .74 + .33 * (gt * lw + sw * (1. - lw)), .8 * in_);
+        /* cloth pinned at two shoulders hangs between them in chains, each deeper than the last, no two of a width, a little to one side */
+        float lean = (hash12(vec2(l5.w * 13., 2.)) - .5) * .05, cx = vB.x - lean + .018 * (vnoise(vec2(yb * 9., l5.w * 7.)) - .5), qq = 1. - pow(cx / .165, 2.), sag = (1.485 - yb) / max(qq, .16), ph = sag * 15. + 1.1 * vnoise(vec2(sag * 11., l5.w * 9. + step(0., vB.z) * 3.)) + .5 * vnoise(vec2(cx * 14., sag * 6.)), id_ = floor(ph), fr = fract(ph), am = .35 + .65 * hash12(vec2(id_, l5.w * 17. + step(0., vB.z) * 5.));
+        float ch = (fr < .62 ? smoothstep(0., .62, fr) : smoothstep(1., .62, fr)) * am * smoothstep(.10, .45, qq) * smoothstep(.10, .17, sag) * smoothstep(.62, .34, sag) * step(abs(vB.x), .2);
+        drape += ch * .0125; s.albedo *= 1. - .20 * (1. - ch) * smoothstep(.10, .17, sag) * smoothstep(.62, .34, sag) * smoothstep(.10, .45, qq) * am; }
       s.albedo *= mix(1., .66 + .62 * fold, .7 * smoothstep(.0, .05, vPa.z)); s.N = bump(s.N, vP, (fold - .5) * .021 * smoothstep(.0, .04, vPa.z) + drape + we * .00025, 1.); }
     if(l5.y > 0.) s.albedo *= 1.;
   } else if(m == ${MAT.leather} || m == ${MAT.hide}){
