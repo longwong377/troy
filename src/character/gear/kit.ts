@@ -107,6 +107,19 @@ export class Geo {
     }
     return this.compact();
   }
+  /** Turn in the open edges of a cloth: each is drawn out into a smooth line, and a narrow rolled seam is sewn along it. */
+  hem(ok: (p: V3) => boolean, r: number, near: (p: V3) => number, o: VOpt & { sides?: number; flat?: number } = {}): this {
+    const T = this.t, use = new Map<number, number>(), next = new Map<number, number>(), key = (a: number, b: number) => a * 4194304 + b; for (let i = 0; i < T.length; i += 3) for (let k = 0; k < 3; k++) use.set(key(T[i + k], T[i + ((k + 1) % 3)]), 1);
+    for (const k of use.keys()) { const a = Math.floor(k / 4194304), b = k % 4194304; if (!use.has(key(b, a)) && ok(this.P(a)) && ok(this.P(b))) next.set(a, b); }
+    let follow = NOBIND; const seen = new Set<number>(); for (const s of [...next.keys()]) {
+      if (seen.has(s)) continue; const L: number[] = []; let v: number | undefined = s; while (v !== undefined && !seen.has(v)) { seen.add(v); L.push(v); v = next.get(v); } if (v !== s || L.length < 9) continue;
+      const n = L.length; let q = L.map((i) => this.P(i)); for (let it = 0; it < 26; it++) q = q.map((c, i) => { const m = mix3(q[(i + n - 1) % n], q[(i + 1) % n], 0.5); return mix3(c, m, it > 13 && it % 2 ? -0.52 : 0.5); }); /* smoothed, first freely, then without drawing it in further */ L.forEach((i, j) => { this.p.splice(i * 3, 3, ...q[j]); this.bind[i] = near(q[j]); }); /* each follows the skin right under it, or the line would jog on another build */
+      // close neighbours are one point; then the line is run through the rest as a curve
+      const pick: number[] = [0]; for (let j = 1; j < n; j++) if (len(sub(q[j], q[pick[pick.length - 1]])) > 0.007 && len(sub(q[j], q[0])) > 0.004) pick.push(j); if (pick.length < 6) continue; const path = spline(pick.map((j) => q[j]), true, 0.009), b = this.count, S = o.sides ?? 5; this.tube(path, r, S, { ...o, closed: true });
+      for (let i = b; i < this.count; i++) { const f = Math.floor((i - b) / (S + 1)) % path.length, p = path[f]; if ((i - b) % (S + 1) === 0) follow = near(p); let w = 0, bd = 9; for (let j = 0; j < n; j++) { const d = len(sub(q[j], p)); if (d < bd) { bd = d; w = L[j]; } } for (let c = 0; c < 4; c++) { this.si[i * 4 + c] = this.si[w * 4 + c]; this.sw[i * 4 + c] = this.sw[w * 4 + c]; } this.bind[i] = follow; }
+    }
+    return this;
+  }
   lerpVert(a: number, b: number, t: number): number {
     const r = this.count, m = (A: number[], k: number) => { for (let c = 0; c < k; c++) A.push(lerp(A[a * k + c], A[b * k + c], t)); };
     m(this.p, 3); m(this.n, 3); m(this.uv, 2); m(this.c, 4);
@@ -264,6 +277,10 @@ export class Fit {
     const nt = g.tm.length; for (let i = 0; i < nt; i++) { const v = g.t[i * 3]; if ((o.from ?? 0) > v) continue; g.ts[i] = o.seg ?? (g.bind[v] < this.gpu.n ? id[g.bind[v] * 4] : 255); }
     return g;
   }
+  /** The skin vertex nearest a point, out of all there are. */
+  nearest(p: V3): number { const P = this.gpu.pos[0], id = this.gpu.ident; let b = 0, bd = 9; for (let i = 0; i < P.length / 3; i++) { const dy = P[i * 3 + 1] - p[1]; if (dy > 0.05 || dy < -0.05 || id[i * 4 + 2] & 7) continue; const dx = P[i * 3] - p[0], dz = P[i * 3 + 2] - p[2], d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; b = i; } } return b; }
+  /** Keeps the bones it has, but moves in and out with whatever skin is under it, so that it sits as close on a small head as on a large one. */
+  ride(g: Geo): Geo { for (let i = 0; i < g.count; i++) { const p = g.P(i), r = this.bvh.near(p[0], Math.max(p[1], 1.62), p[2]), k = r.u > 0.5 ? 1 : r.v > 0.5 ? 2 : 0; if (r.tri >= 0) g.bind[i] = this.bvh.I[r.tri * 3 + k]; } return g; }
   private near = new Map<string, BVH>();
   private zone(name: 'head' | 'legs' | 'all'): BVH {
     if (name === 'all') return this.bvh; let b = this.near.get(name); if (b) return b;

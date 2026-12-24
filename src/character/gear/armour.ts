@@ -46,6 +46,7 @@ export function chiton(fit: Fit, d: number, o: { hem?: number; sleeve?: number; 
     // the sleeve lies on the shoulder, falls away from the arm below it, and is creased toward the armpit
     const x = Math.abs(p[0]); if (x > 0.150 && !o.oneShoulder) { const side = Math.sign(p[0]), r = sub([x, p[1], p[2]], a), ta = sat(dot(r, ax) / Math.max(0.06, sl * fit.gpu.rigs[0].uarm)), away = sub(r, mad([0, 0, 0], ax, dot(r, ax))), l = Math.max(1e-4, Math.hypot(...away)), n: V3 = [away[0] / l, away[1] / l, away[2] / l], th = Math.atan2(n[2], n[1]), k = smooth((x - 0.150) / 0.03), f = Math.sin(th * 4 + 1.2 * Math.sin(th * 2 + 1)) * 0.6 + Math.sin(th * 9 + ta * 3) * 0.4, d = k * (-0.0045 + 0.0062 * f * (0.35 + 0.65 * ta) + 0.010 * ta * sat(0.3 - n[1])); q[0] += n[0] * d * side; q[1] += n[1] * d - k * 0.010 * ta * sat(0.2 - n[1]); q[2] += n[2] * d; }
     g.p[i * 3] = q[0]; g.p[i * 3 + 1] = q[1]; g.p[i * 3 + 2] = q[2]; });
+  if (d > 0.3) { g.seg = SEG.chest; g.hem((p) => p[1] > 1.10, d > 0.6 ? 0.0032 : 0.0046, (p) => fit.nearest(p), { sides: d > 0.6 ? 6 : 4, flat: 0.8, ao: 0.92, dye: 0.65, wear: 0.2 }); }
   g.tf.fill(16); if (!o.top) { const s = skirt(fit, d, { top: 1.045, hem, flare: 0.09, folds: 15, depth: 0.014, mat: m, hemF: (t) => hem + 0.012 * Math.sin(t * 2 + 0.6) }); for (let i = 0; i < s.tf.length; i++) s.tf[i] |= 32; g.add(s); }
   return g;
 }

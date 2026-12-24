@@ -38,6 +38,7 @@ export const G = {
   uMarkRect: v4(0, 0, 1, 0),
   /** ground two hosts have been walking on: middle and axis, then half along, half across, how badly */ uField: v4(0, 0, 1, 0), uFieldS: v4(1, 1, 0, 0),
   uWet: { value: 0 },
+  /** how much of the sky is seen from each cell round the eye */ uSky: { value: null as THREE.Texture | null }, uSkyC: v4(), uSkyK: v4(1, 1, 0, 0),
 };
 export type Uniforms = Record<string, THREE.IUniform>;
 
@@ -117,7 +118,7 @@ uniform vec4 uFog;
 uniform vec4 uPL[${MAX_LIGHTS}], uPLc[${MAX_LIGHTS}];
 uniform int uPLn; uniform vec4 uBlaze;
 uniform sampler2D uGlow;
-uniform vec4 uGlowRect;
+uniform vec4 uGlowRect; uniform highp sampler3D uSky; uniform vec4 uSkyC, uSkyK;
 
 struct Surf { vec3 P, N, V, albedo; float rough, metal, ao, sss, sheen, f0; vec3 emissive; };
 Surf newSurf(vec3 P, vec3 N, vec3 V){ Surf s; s.P=P; s.N=N; s.V=V; s.albedo=vec3(.5); s.rough=.8; s.metal=0.; s.ao=1.; s.sss=0.; s.sheen=0.; s.f0=.04; s.emissive=vec3(0); return s; }
@@ -127,6 +128,9 @@ vec3 irradiance(vec3 n){
     + uSH[6]*(3.*n.z*n.z-1.) + uSH[7]*(n.x*n.z) + uSH[8]*(n.x*n.x-n.y*n.y));
 }
 
+/** Daylight that gets here at all: 1 under the open sky, little at the back of a room. */
+float skyAt(vec3 P, vec3 N){ if(uSkyC.w <= 0.) return 1.; vec3 q = P + N * .95, d = abs(q - uSkyC.xyz) * uSkyK.xyx * 2.; float e = max(d.x, max(d.y, d.z)); if(e > 1.) return 1.; return mix(texture(uSky, q * uSkyK.xyx).r, 1., smoothstep(.80, .97, e)); }
+vec3 dayIn(float k){ return mix(min(vec3(.170, .148, .120) * uSkyK.w, vec3(.75)), vec3(1), k); }
 const vec2 VOGEL[16] = vec2[16](vec2(0.177,0.000),vec2(-0.226,0.207),vec2(0.035,-0.394),vec2(0.285,0.371),vec2(-0.522,-0.092),vec2(0.495,-0.315),vec2(-0.165,0.616),vec2(-0.316,-0.608),vec2(0.685,0.250),vec2(-0.712,0.294),vec2(0.343,-0.734),vec2(0.254,0.809),vec2(-0.765,-0.443),vec2(0.897,-0.197),vec2(-0.548,0.779),vec2(-0.126,-0.976));
 float shadowAt(vec3 P, vec3 N){
   float ndl = dot(N, uSunDir);
@@ -139,7 +143,7 @@ float shadowAt(vec3 P, vec3 N){
     if(d > .97) continue;
     float texel = inf.w * 2. * uShadowPx * 2.;
     vec3 q = P + N * texel * (1.2 + 1.6 * (1. - sat(ndl))) + uSunDir * texel * .8;
-    vec4 h = uShadowM[c] * vec4(q, 1.);
+    vec4 h = uShadowM[c] * vec4(q, 1.); if(h.z >= 1. || h.z <= 0.) continue; /* past the end of this one: the next reaches further */
     #ifdef IN_VERTEX
     float a = hash12(P.xz * 7.3) * TAU, s = sin(a), co = cos(a);
     #else
@@ -152,6 +156,8 @@ float shadowAt(vec3 P, vec3 N){
       for(int i = 0; i < 4; i++) sum += texture(uShadow, vec3(h.xy + R * VOGEL[i*4+3] * r, h.z));
       sum *= .25;
     #else
+      // the further off the thing that throws it, the softer its edge: a rooftop's shadow is a hand wide where a spear's is a line
+      if(c < 2){ float w = 0.; vec4 t = uShadowM[c] * vec4(q + uSunDir * 2.6, 1.); for(int i = 12; i < 16; i++) w += 1. - texture(uShadow, vec3(h.xy + R * VOGEL[i] * r * (c == 0 ? 4. : 2.2), t.z)); vec4 u = uShadowM[c] * vec4(q + uSunDir * 7., 1.); w += (1. - texture(uShadow, vec3(h.xy, u.z))) * 2.; r *= 1. + min(w, 4.) * (c == 0 ? .8 : .32); }
       // the rim first: only where that disagrees is there an edge worth the other twelve
       for(int i = 12; i < 16; i++) sum += texture(uShadow, vec3(h.xy + R * VOGEL[i] * r, h.z));
       if(sum > .01 && sum < 3.99){ for(int i = 0; i < 12; i++) sum += texture(uShadow, vec3(h.xy + R * VOGEL[i] * r, h.z)); sum *= .0625; } else sum *= .25;
@@ -209,8 +215,8 @@ vec3 shade(Surf s, float shadow){
   R = mix(R, s.N, a * .6);
   vec2 ab = envBRDF(nv, s.rough);
   vec3 multi = 1. + f0 * (1. / max(ab.x + ab.y, .05) - 1.); // give rough metal its lost energy back
-  col += irradiance(s.N) * diff * s.ao;
-  col += envSpec(R, s.rough) * (f0 * ab.x + ab.y) * multi * spao * mix(1., mix(.26, .52, shadow), smoothstep(.15, -.55, R.y));
+  vec3 day = dayIn(skyAt(s.P, s.N)); col += (irradiance(s.N) * day + vec3(.85, .95, 1.15) * uSkyK.z * (1. - day)) * diff * s.ao;
+  col += day * envSpec(R, s.rough) * (f0 * ab.x + ab.y) * multi * spao * mix(1., mix(.26, .52, shadow), smoothstep(.15, -.55, R.y));
   // Fires
   for(int i = 0; i < uPLn; i++){
     vec3 d = uPL[i].xyz - s.P; float l2 = dot(d, d), rr = uPL[i].w;
@@ -233,7 +239,7 @@ vec3 shade(Surf s, float shadow){
 /** What men get back from the ground, the crowd and the sky behind whoever is looking, so that nobody is ever a hole in the picture. */
 vec3 kindly(Surf s){
   float nv = max(dot(s.N, s.V), 0.); vec3 E = max(irradiance(vec3(0, 1, 0)), vec3(0)), f0 = mix(vec3(s.f0), s.albedo, s.metal);
-  return E * s.ao * ((s.albedo * (1. - s.metal) + f0 * .30 * s.metal) * uFill.x * (.35 + .65 * nv) + uFill.y * pow(1. - nv, 3.5) * sat(.45 + .55 * s.N.y) * (.05 + .10 * s.rough));
+  return dayIn(skyAt(s.P, vec3(0))) * E * s.ao * ((s.albedo * (1. - s.metal) + f0 * .30 * s.metal) * uFill.x * (.35 + .65 * nv) + uFill.y * pow(1. - nv, 3.5) * sat(.45 + .55 * s.N.y) * (.05 + .10 * s.rough));
 }
 
 #ifndef IN_VERTEX

@@ -56,6 +56,8 @@ export class Solids {
     this.px = x; this.pz = z; return any;
   }
   private h: Hit = { t: 0, nx: 0, ny: 1, nz: 0, s: null };
+  /** In the thickness of something. */
+  inside(x: number, y: number, z: number) { const l = this.grid.get((Math.floor(x / CELL) + K) * 8192 + Math.floor(z / CELL) + K); if (l) for (const b of l) { if (y < b.y0 || y > b.y1) continue; const px = x - b.x, pz = z - b.z; if (b.round ? px * px + pz * pz < b.hx * b.hx : Math.abs(px * b.c - pz * b.s) < b.hx && Math.abs(px * b.s + pz * b.c) < b.hz) return true; } return false; }
   /** Nearest hit along a ray. Terrain is marched, solids are exact. The result object is reused. */
   ray(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, max: number, ground = true): Hit | null {
     const h = this.h; h.t = max; h.s = null; let found = false;

@@ -1,5 +1,6 @@
 // The whole Troad in one piece: land, water, growing things, ships and camp, the city, and what burns, opens and stands about in them.
 import * as THREE from 'three';
+import { Skylight } from '../world/skylight.ts';
 import { clamp, damp, lerp, Rng, sat, smooth } from '../core/math.ts';
 import type { Ambience } from '../audio/api.ts';
 import { G } from '../render/globals.ts';
@@ -22,21 +23,21 @@ export interface Gate { id: GateId; open: number; want: number; leaves: { m: THR
 type Step = (label: string, k: number) => Promise<void>;
 
 export class World {
-  readonly view: View; readonly sol: Solids; readonly land: Terrain; readonly sea: Sea; readonly flora: Flora; readonly stage: Stage; readonly marks: Mark[] = []; readonly lights: Light[] = []; readonly gates = new Map<GateId, Gate>(); private fires: { f: Fire; l: Light }[] = []; hour: Hour = 'morning'; storm = 0; /** extra stages that come and go: the Horse, siege ladders, wreckage */ private extras = new Map<string, { st: Stage; solids: Solid[]; marks: Mark[]; lights: Light[] }>(); private amb: Partial<Ambience> = {};
-  private constructor(view: View, sol: Solids) { this.view = view; this.sol = sol; this.land = new Terrain(view, sol); this.sea = new Sea(view); this.flora = new Flora(view, this.land, sol, view.q.grass); this.stage = new Stage(view); }
+  readonly view: View; readonly sol: Solids; readonly land: Terrain; readonly sea: Sea; readonly flora: Flora; readonly stage: Stage; readonly sky: Skylight; readonly marks: Mark[] = []; readonly lights: Light[] = []; readonly gates = new Map<GateId, Gate>(); private fires: { f: Fire; l: Light }[] = []; hour: Hour = 'morning'; storm = 0; /** extra stages that come and go: the Horse, siege ladders, wreckage */ private extras = new Map<string, { st: Stage; solids: Solid[]; marks: Mark[]; lights: Light[] }>(); private amb: Partial<Ambience> = {};
+  private constructor(view: View, sol: Solids) { this.view = view; this.sol = sol; this.land = new Terrain(view, sol); this.sea = new Sea(view); this.flora = new Flora(view, this.land, sol, view.q.grass); this.stage = new Stage(view); this.sky = new Skylight(sol); }
 
   static async raise(view: View, sol: Solids, step: Step, parts = 'camp,plain,troy'): Promise<World> {
     await step('Grinding pigments', 0.02); await bakeTextures(view.gl, view.q.tier === 0 ? 256 : 512); await step('Laying out the plain', 0.12); const w = new World(view, sol);
-    if (parts.includes('camp')) { await step('Drawing up the ships', 0.30); const { buildCamp, CAMP_LANES } = await import('../world/camp.ts'); w.land.pave(CAMP_LANES.map((l) => ({ ...l, kind: 'track' }))); w.build('camp', 7, buildCamp, true); }
+    if (parts.includes('camp')) { await step('Drawing up the ships', 0.30); const { buildCamp, CAMP_LANES, CAMP_YARDS } = await import('../world/camp.ts'); w.land.pave(CAMP_LANES.map((l) => ({ ...l, kind: 'track' }))); w.build('camp', 7, buildCamp, true); w.land.pave(CAMP_YARDS); }
     if (parts.includes('plain')) { await step('Setting stones on the plain', 0.48); const P = import.meta.glob('../world/plain.ts'); const l = Object.values(P)[0]; if (l) { const m = (await l()) as { buildPlain?: (b: Builder) => void }; if (m.buildPlain) w.build('plain', 9, m.buildPlain); } }
     if (parts.includes('troy')) { await step('Raising the walls of Troy', 0.56); const { buildTroy, layGateLeaf } = await import('../world/troy.ts'); w.build('troy', 11, buildTroy); for (const id of Object.keys(GATES) as GateId[]) w.hang(id, layGateLeaf); } return w;
   }
   /** Run a builder and put what it makes on stage; a name lets it be taken away again. */
   build(name: string, seed: number, f: (b: Builder) => void, extra = false) {
     if (extra) this.raze(name);
-    const n0 = this.sol.list.length, b = new Builder(this.sol, new Rng(seed)); try { f(b); } catch (e) { console.error(`building ${name}:`, e); } const st = extra ? new Stage(this.view) : this.stage; st.add(b.build()); this.marks.push(...b.marks); this.lights.push(...b.lights); if (extra) this.extras.set(name, { st, solids: this.sol.list.slice(n0), marks: b.marks, lights: b.lights }); this.view.shadows.invalidate(); return b;
+    const n0 = this.sol.list.length, b = new Builder(this.sol, new Rng(seed)); try { f(b); } catch (e) { console.error(`building ${name}:`, e); } const st = extra ? new Stage(this.view) : this.stage; st.add(b.build()); this.marks.push(...b.marks); this.lights.push(...b.lights); this.sky.stale(); if (extra) this.extras.set(name, { st, solids: this.sol.list.slice(n0), marks: b.marks, lights: b.lights }); this.view.shadows.invalidate(); return b;
   }
-  raze(name: string) { const e = this.extras.get(name); if (!e) return; e.st.clear(); for (const s of e.solids) this.sol.remove(s); for (const m of e.marks) { const i = this.marks.indexOf(m); if (i >= 0) this.marks.splice(i, 1); } for (const l of e.lights) { const i = this.lights.indexOf(l); if (i >= 0) this.lights.splice(i, 1); } this.extras.delete(name); this.view.shadows.invalidate(); }
+  raze(name: string) { const e = this.extras.get(name); if (!e) return; e.st.clear(); for (const s of e.solids) this.sol.remove(s); for (const m of e.marks) { const i = this.marks.indexOf(m); if (i >= 0) this.marks.splice(i, 1); } for (const l of e.lights) { const i = this.lights.indexOf(l); if (i >= 0) this.lights.splice(i, 1); } this.extras.delete(name); this.sky.stale(); this.view.shadows.invalidate(); }
   /** The tenth year, or the first morning. */
   async era(first: boolean) { if (first === this.has('landing')) return; const M = await import('../world/camp.ts'); if (first) { this.raze('camp'); this.build('landing', 5, M.buildLanding, true); } else { this.raze('landing'); this.build('camp', 7, M.buildCamp, true); } }
   has(name: string) { return this.extras.has(name); }
@@ -53,7 +54,7 @@ export class World {
 
   // ---- light and weather
   setHour(h: Hour, fx: Effects) {
-    this.hour = h; fx.watch.light(h === 'night' ? 1 : h === 'dusk' ? 0.4 : h === 'dawn' ? 0.25 : 0, (x, z) => this.y(x, z)); const dark = h === 'night' || h === 'dusk' || h === 'dawn' || h === 'storm', L = fx.fires; for (const q of this.fires) L.remove(q.f); this.fires.length = 0; for (const l of this.lights) { const small = l.kind === 'torch' || l.kind === 'lamp'; if (small && !dark) continue; this.fires.push({ l, f: l.kind === 'hearth' ? L.add(l.x, l.y, l.z, 'camp', 0.6) : L.add(l.x, l.y, l.z, l.kind === 'fire' ? 'camp' : l.kind, 1) }); } L.gain = h === 'night' ? 1 : h === 'dusk' || h === 'storm' ? 0.8 : h === 'dawn' || h === 'gold' ? 0.6 : 0.42;
+    this.hour = h; fx.watch.light(h === 'night' ? 1 : h === 'dusk' ? 0.4 : h === 'dawn' ? 0.25 : 0, (x, z) => this.y(x, z)); const dark = h === 'night' || h === 'dusk' || h === 'dawn' || h === 'storm', L = fx.fires; for (const q of this.fires) L.remove(q.f); this.fires.length = 0; for (const l of this.lights) { const small = l.kind === 'torch' || l.kind === 'lamp', roof = !dark && !!this.sol.ray(l.x, l.y + 0.6, l.z, 0, 1, 0, 12, false); if (small && !dark && !roof) continue; this.fires.push({ l, f: l.kind === 'hearth' ? L.add(l.x, l.y, l.z, 'camp', roof ? 1.5 : 0.6) : L.add(l.x, l.y, l.z, l.kind === 'fire' ? 'camp' : l.kind, roof ? 1.7 : 1) }); } L.gain = h === 'night' ? 1 : h === 'dusk' || h === 'storm' ? 0.8 : h === 'dawn' || h === 'gold' ? 0.6 : 0.42;
     this.storm = h === 'storm' ? 1 : 0; G.uWind.value.set(1, 0.15, 0.4, h === 'storm' ? 2.3 : h === 'noon' ? 0.8 : h === 'night' ? 0.7 : 1); G.uWet.value = h === 'storm' ? 0.8 : 0; fx.rain.set(h === 'storm' ? 1 : 0); fx.dusty = h === 'storm' ? 0.1 : h === 'noon' ? 1.25 : 1;
   }
 
@@ -77,6 +78,7 @@ export class World {
 
   update(dt: number, focus: THREE.Vector3) {
     this.land.update(focus); this.sea.update(dt, focus); this.flora.update(focus); this.stage.update(focus.x, focus.z, this.view.q.tier === 0 ? 0.44 : 1); for (const e of this.extras.values()) e.st.update(focus.x, focus.z);
+    { const c = this.view.cam.position; this.sky.update(c.x, c.y, c.z); G.uSkyK.value.z = this.hour === 'night' ? 0.03 : 0; G.uSkyK.value.w = this.hour === 'night' ? 3.6 : this.hour === 'dusk' || this.hour === 'storm' ? 1.5 : 1; const dark = this.hour === 'night' ? 0.55 : this.hour === 'dusk' || this.hour === 'storm' ? 0.6 : 1, want = 1 + 1.7 * dark * (1 - this.sky.here) ** 1.5; this.view.post.inside += ((this.hour === 'night' ? 0 : 1 - this.sky.here) - this.view.post.inside) * Math.min(1, dt * 1.5); this.view.post.iris += (want - this.view.post.iris) * Math.min(1, dt * (want > this.view.post.iris ? 1.6 : 3)); }
     for (const g of this.gates.values()) if (g.open !== g.want) { g.open = clamp(g.open + Math.sign(g.want - g.open) * dt * g.speed, 0, 1); if (Math.abs(g.want - g.open) < dt * g.speed) g.open = g.want; this.shut(g); this.turn(g); } void damp; void CITADEL;
   }
 }

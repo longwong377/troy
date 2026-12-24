@@ -20,10 +20,16 @@ const VERT = /* glsl */ `
 in vec3 position; in vec4 normal; in vec2 uv; in uvec4 mat; in vec4 tint;
 uniform mat4 projectionMatrix, viewMatrix, modelMatrix;
 out vec3 vP, vN; out vec2 vUv; out vec4 vT; flat out ivec2 vM;
+#ifdef CASTER
+uniform float uShadowPx;
+#endif
 void main(){
   vec4 w = modelMatrix * vec4(position, 1.); vN = mat3(modelMatrix) * normal.xyz; int fl = int(mat.y);
   if((fl & ${FLAG.cloth | FLAG.foliage}) != 0){ float k = float(mat.z) / 255.; vec3 wd = windAt(w.xyz); float ph = dot(w.xyz, vec3(1.7, .9, 1.3));
     w.xyz += k * (wd * .22 + normalize(vN + 1e-4) * (sin(uTime * 5.3 + ph) * .5 + sin(uTime * 8.1 + ph * 1.7) * .5) * length(wd) * ((fl & ${FLAG.cloth}) != 0 ? .06 : .03)); }
+  #ifdef CASTER
+  w.xyz += normalize(vN + 1e-5) * min(.05, uShadowPx * 2.2 / projectionMatrix[0][0]); /* a pole no wider than a grain of the shadow still has one */
+  #endif
   vP = w.xyz; vUv = uv; vT = tint; vM = ivec2(mat.xy); gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const FRAG = /* glsl */ `
@@ -35,6 +41,10 @@ void main(){
   if(vM.x == ${LAYERS.plaster[0]}){ // no two walls came by the same scars: the sheet is laid down again somewhere else every few metres, and the seams follow a noise
     vec2 dx = dFdx(uv), dy = dFdy(uv); float l = (vnoise(vP.xz * .43 + vP.y * .37) * .7 + vnoise(vP.zx * 1.3 + vP.y * 1.1) * .3) * 9., k = floor(l), f = smoothstep(.38, .62, fract(l)); vec2 oa = vec2(hash12(vec2(k, 3.1)), hash12(vec2(k, 7.7))), ob = vec2(hash12(vec2(k + 1., 3.1)), hash12(vec2(k + 1., 7.7))); float L = float(vM.x);
     a = mix(textureGrad(uAlb, vec3(uv + oa, L), dx, dy), textureGrad(uAlb, vec3(uv + ob, L), dx, dy), f); q = mix(textureGrad(uNrm, vec3(uv + oa, L), dx, dy), textureGrad(uNrm, vec3(uv + ob, L), dx, dy), f); }
+  else if(vM.x == ${LAYERS.rubble[0]} || vM.x == ${LAYERS.ashlar[0]}){ // masonry too, but a stone is never faded into another: where two layings meet, whichever stands further out of the wall covers the other. Squared courses only slide along their beds
+    vec2 dx = dFdx(uv), dy = dFdy(uv); bool sq = vM.x == ${LAYERS.ashlar[0]}; float l = (vnoise(vP.xz * .31 + vP.y * .29) * .72 + vnoise(vP.zx * .9 + vP.y * .8) * .28) * 7., k = floor(l), L = float(vM.x); vec2 oa = vec2(hash12(vec2(k, 13.1)), sq ? 0. : hash12(vec2(k, 17.7))), ob = vec2(hash12(vec2(k + 1., 13.1)), sq ? 0. : hash12(vec2(k + 1., 17.7)));
+    vec4 a1 = textureGrad(uAlb, vec3(uv + oa, L), dx, dy), a2 = textureGrad(uAlb, vec3(uv + ob, L), dx, dy); float f = smoothstep(-.06, .06, (a2.a - a1.a) * .5 + (fract(l) - .5) * 1.6);
+    a = mix(a1, a2, f); q = mix(textureGrad(uNrm, vec3(uv + oa, L), dx, dy), textureGrad(uNrm, vec3(uv + ob, L), dx, dy), f); }
   if((fl & ${FLAG.foliage}) != 0 && a.a < .42) discard;
   vec3 V = normalize(uCam - vP), N0 = normalize(vN); if(dot(N0, V) < 0. && (fl & ${FLAG.cloth | FLAG.foliage}) != 0) N0 = -N0;
   vec3 nt = vec3(q.xy * 2. - 1., 0.); nt.z = sqrt(max(.05, 1. - dot(nt.xy, nt.xy))); vec3 N = normalize(cotangent(N0, vP, uv) * nt);
@@ -56,7 +66,7 @@ void main(){
 let mats: { main: THREE.Material; cloth: THREE.Material; cast: THREE.Material } | null = null;
 export function worldMaterials() {
   if (mats) return mats; const u = lit(TEX as never);
-  const cast = material({ vertex: VERT, fragment: `in vec2 vUv; flat in ivec2 vM; uniform sampler2DArray uAlb; uniform float uSize[${NLAYER}]; layout(location=0) out vec4 o; void main(){ if((vM.y & ${FLAG.foliage}) != 0 && texture(uAlb, vec3(vUv * uSize[vM.x], float(vM.x))).a < .42) discard; o = vec4(1); }`, uniforms: u, side: THREE.DoubleSide, polygonOffset: 2, name: 'world-shadow' });
+  const cast = material({ vertex: VERT, fragment: `in vec2 vUv; flat in ivec2 vM; uniform sampler2DArray uAlb; uniform float uSize[${NLAYER}]; layout(location=0) out vec4 o; void main(){ if((vM.y & ${FLAG.foliage}) != 0 && texture(uAlb, vec3(vUv * uSize[vM.x], float(vM.x))).a < .42) discard; o = vec4(1); }`, uniforms: u, side: THREE.DoubleSide, polygonOffset: 2, name: 'world-shadow', defines: { CASTER: 1 } });
   return (mats = { main: material({ vertex: VERT, fragment: FRAG, uniforms: u, name: 'world', side: THREE.DoubleSide }), cloth: material({ vertex: VERT, fragment: FRAG, uniforms: u, side: THREE.DoubleSide, name: 'world-cloth' }), cast });
 }
 

@@ -214,6 +214,7 @@ export interface PostState {
 }
 
 export class Post {
+  /** the eye opening in a dark room */ iris = 1; /** 0..1 how shut in the eye is: motes show in the light from a window */ inside = 0;
   s: PostState = { exposure: 1, bloom: 0.055, vignette: 0.32, grain: 0.014, ca: 0, hurt: 0, vase: 0, vaseX: 0.5, vaseY: 0.5, fade: 0, fadeColor: new THREE.Vector3(), desat: 0, dim: 0, tint: new THREE.Vector3(1, 1, 1), focus: 5, aperture: 0, ao: 0.85, shafts: 0.5, dust: 0.3, sharpen: 0.5 };
   main!: THREE.WebGLRenderTarget;
   fx!: THREE.WebGLRenderTarget;
@@ -297,7 +298,7 @@ export class Post {
       m.aoBlur.uniforms.uT.value = this.ao2.texture; m.aoBlur.uniforms.uDir.value.set(0, 1 / hh); blit(r, m.aoBlur, this.ao);
     }
     if (this.opt.vol) {
-      m.vol.uniforms.uShaft.value = s.shafts; m.vol.uniforms.uDust.value = s.dust; m.vol.uniforms.uFrame.value = frame % 64;
+      m.vol.uniforms.uShaft.value = s.shafts * (1 + 1.6 * this.inside); m.vol.uniforms.uDust.value = s.dust * (1 + 2.4 * this.inside); m.vol.uniforms.uFrame.value = frame % 64;
       blit(r, m.vol, this.vol);
       // the march is jittered; two small blurs hide it
       m.up.uniforms.uK.value = 1;
@@ -319,7 +320,7 @@ export class Post {
     if (s.aperture > 0.01) { const d = m.dof.uniforms; d.uT.value = shot.texture; d.uPx.value.set(1 / hw, 1 / hh); d.uFocus.value = s.focus; d.uAperture.value = s.aperture; blit(r, m.dof, this.dof); }
     const f = m.final.uniforms;
     f.uColor.value = shot.texture; f.uBloom.value = this.up[0].texture; f.uDofT.value = this.dof.texture; f.uDofOn.value = s.aperture > 0.01 ? 1 : 0;
-    f.uExposure.value = s.exposure; f.uBloomK.value = this.opt.bloom ? s.bloom : 0; f.uVig.value = s.vignette; f.uGrain.value = s.grain; f.uCA.value = s.ca; f.uHurt.value = s.hurt;
+    f.uExposure.value = s.exposure * this.iris; f.uBloomK.value = this.opt.bloom ? s.bloom : 0; f.uVig.value = s.vignette; f.uGrain.value = s.grain; f.uCA.value = s.ca; f.uHurt.value = s.hurt;
     f.uVase.value = s.vase; f.uVaseInk.value.set(s.vaseX, s.vaseY, 0, 0); f.uFade.value = s.fade; f.uDesat.value = s.desat; f.uDim.value = s.dim; f.uRes.value.set(w, h);
     blit(r, m.final, this.ldr);
     const x = m.fxaa.uniforms; x.uT.value = this.ldr.texture; x.uPx.value.set(1 / w, 1 / h); x.uSharp.value = s.sharpen; x.uAA.value = this.opt.fxaa ? 1 : 0;
