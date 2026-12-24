@@ -10,6 +10,7 @@ export interface Script { id: string; /** for the poem and the jar */ deed: stri
 const CAP = { head: 0, neck: 1, shoulder: 2, chest: 3, belly: 4, groin: 5, armL: 6, armR: 8, thighL: 10, thighR: 12 } as const;
 
 export class Pair {
+  /** the player has been told how to get out of it */ taught = false;
   readonly f: Fighter; readonly t: Fighter; readonly s: Script; time = 0; was = 0; dt = 0; yaw: number; dead = false; over = false; readonly fx: number; readonly fz: number; private readonly tx: number; private readonly tz: number; private readonly fy: number; private readonly ty: number; /** where the victim is brought to */ cx: number; cz: number; seed = rnd.next(); step = 0; /** how far he can be driven back */ room = 0;
   constructor(f: Fighter, t: Fighter, s: Script) { this.f = f; this.t = t; this.s = s; this.fx = f.x; this.fz = f.z; this.tx = t.x; this.tz = t.z; this.fy = f.yaw; this.ty = t.yaw; let x = t.x, z = t.z; if (s.from === 'down' && t.a.doll) { x = t.a.doll.cx; z = t.a.doll.cz; } this.yaw = Math.atan2(x - f.x, z - f.z); this.cx = x; this.cz = z; }
   at(x: number) { return this.was < x && this.time >= x; }

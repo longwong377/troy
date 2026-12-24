@@ -90,6 +90,12 @@ export function shoulderPteruges(fit: Fit, d: number, o: { mat?: number; dye?: n
 }
 
 const cuirassKeep = (low: (p: V3) => number, nx = 0.097, nz = 0.078) => (p: V3) => Math.min(neckHole(p, nx, nz, 0.032), armHole(p, 0.098, 0.088, 0.158, 1.375), p[1] - low(p));
+/** Plate doesn't bend: what the arms ask of it goes to the ribs instead, `k` of the way; the arm moves in its hole. */
+function stiff(g: Geo, k: number): Geo {
+  const arm: Record<number, number> = { [B.uarmL]: B.clavL, [B.uarmRollL]: B.clavL, [B.farmL]: B.clavL, [B.uarmR]: B.clavR, [B.uarmRollR]: B.clavR, [B.farmR]: B.clavR };
+  for (let i = 0; i < g.count; i++) { const w = new Map<number, number>(), put = (b: number, v: number) => w.set(b, (w.get(b) ?? 0) + v); for (let c = 0; c < 4; c++) { const b = g.si[i * 4 + c], v = g.sw[i * 4 + c]; if (v <= 0) continue; const cl = arm[b]; if (cl !== undefined) { put(b, v * (1 - k)); put(cl, v * k * 0.4); put(B.spine3, v * k * 0.6); } else if (b === B.clavL || b === B.clavR) { put(b, v * (1 - k * 0.45)); put(B.spine3, v * k * 0.45); } else put(b, v); } setWeights(g, i, [...w]); }
+  return g;
+}
 /** Bronze shaped like the man inside it, only better. */
 export function muscleCuirass(fit: Fit, d: number, o: { mat?: number; rim?: number } = {}): Geo {
   const low = (p: V3) => 1.012 - 0.030 * smooth(1 - Math.abs(p[0]) / 0.10) * (p[2] > 0 ? 1 : 0.2) + 0.020 * smooth((Math.abs(p[0]) - 0.09) / 0.05), m = o.mat ?? MAT.bronze;
@@ -99,7 +105,7 @@ export function muscleCuirass(fit: Fit, d: number, o: { mat?: number; rim?: numb
   if (d > 0.4) g.thicken(0.004, { mat: MAT.leather, ao: 0.4 }); g.add(r);
   if (d > 0.6) for (const s of [-1, 1]) { // shoulder clasps and side buckles
     const h = fit.touch([0.128 * s, 1.49, 0.045]), k = new Geo(); k.mat = MAT.gold; k.sphere(mad(h.p, h.n, 0.018), [0.013, 0.008, 0.013], 10, 6, { wear: 0.8 }); for (const y of [1.10, 1.20]) { const q = fit.touch([0.17 * s, y, 0.02]); k.mat = MAT.leather; k.box(mad(q.p, q.n, 0.019), [0.004, 0.009, 0.034]); k.mat = MAT.gold; k.box(mad(q.p, q.n, 0.022), [0.004, 0.013, 0.008], { wear: 0.8 }); } fit.bind(k, { bvh: fit.torso }); g.add(k); }
-  return g;
+  return stiff(g, 0.88);
 }
 /** Layers of glued linen, stiff as a board and half the weight of bronze. */
 export function linothorax(fit: Fit, d: number, o: { scales?: boolean } = {}): Geo {
@@ -108,7 +114,7 @@ export function linothorax(fit: Fit, d: number, o: { scales?: boolean } = {}): G
   const r = d > 0.4 ? rims(g, 0.0042, MAT.lino, { sides: 4, dye: 1, smooth: 3 }) : new Geo(); g.add(r);
   for (const s of [-1, 1]) { const y = fit.strap([[0.075 * s, 1.36, -0.09], [0.095 * s, 1.45, -0.075], [0.112 * s, 1.50, -0.01], [0.110 * s, 1.485, 0.055], [0.095 * s, 1.42, 0.10], [0.080 * s, 1.345, 0.14]], { w: 0.078, t: 0.006, off: 0.019, mat: MAT.lino, dye: 1, bvh: fit.torso, step: d > 0.6 ? 0.02 : 0.05 }); g.add(y); if (d > 0.6) { const h = fit.touch([0.078 * s, 1.35, 0.14]), k = new Geo(); k.mat = MAT.gold; k.sphere(mad(h.p, h.n, 0.026), 0.0085, 8, 6, { wear: 0.8 }); fit.bind(k, { bvh: fit.torso }); g.add(k); } }
   if (d > 0.6) { const h = [fit.touch([-0.078, 1.35, 0.14]), fit.touch([0, 1.285, 0.14]), fit.touch([0.078, 1.35, 0.14])].map((q) => mad(q.p, q.n, 0.027)), k = new Geo(); k.mat = MAT.cord; k.tube(spline(h, false, 0.012), 0.0032, 5, { dye: 0 }); fit.bind(k, { bvh: fit.torso }); g.add(k); }
-  return g;
+  return stiff(g, 0.7);
 }
 /** Hoops of plate: the suit of a man who means to stand still. */
 export function panoply(fit: Fit, d: number): Geo {
@@ -146,7 +152,7 @@ export function baldric(fit: Fit, d: number, o: { flip?: boolean; w?: number; of
 export function greaves(fit: Fit, d: number, o: { mat?: number; one?: boolean; short?: boolean } = {}): Geo {
   const k = fit.J(B.calfL), a = fit.J(B.footL), ax = norm(sub(a, k)), L = Math.hypot(...sub(a, k)), m = o.mat ?? MAT.bronze, top = o.short ? 0.10 : -0.075;
   const g = fit.shell({ mat: m, relax: 4, boost: d > 0.4 ? [2, 10, 0.6] : undefined, off: 0.008, segs: [SEG.shinL, SEG.thighL], uv: (p) => [Math.atan2(p[0] - k[0], p[2]) * 0.06, p[1]], keep: (p) => { const t = dot(sub(p, k), ax), c = mad(k, ax, t), an = Math.atan2(p[0] - c[0] - 0.004, p[2] - c[2] + 0.012); const lim = 2.35 - 0.55 * smooth(1 - t / (L * 0.3)) * (t < 0.12 ? 1 : 0); return Math.min(t - top - 0.045 * (1 - Math.cos(an)) * (t < 0.1 ? 1 : 0), L * 0.90 - t + 0.03 * (1 - Math.cos(an)) * -0.6, (lim - Math.abs(an)) * 0.05); }, c: (p) => ({ wear: 0.2 + 0.5 * sat(1 - Math.abs(p[0] - k[0]) / 0.02), ao: 0.95 }) });
-  // knee boss
+  g.each((i) => { const p = g.P(i), t = dot(sub(p, k), ax), q = smooth((0.05 - t) / 0.11) * 0.017; if (q > 0) { const c = mad(k, ax, t), n = norm(sub(p, c)); for (let e = 0; e < 3; e++) g.p[i * 3 + e] += (n[e] * 0.6 + (e === 2 ? 0.6 : 0)) * q; } }); // it stands off the knee, or no one could bend one
   g.normals(); if (d > 0.4) { const r = rims(g, 0.0040, m, { smooth: 3, sides: 5 }); g.thicken(0.003, { mat: MAT.leather, ao: 0.4 }); g.add(r); }
   g.ts.fill(SEG.shinL); if (o.one) return g; return g.add(fit.mirror(g));
 }
