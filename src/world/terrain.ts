@@ -151,7 +151,7 @@ float coast(vec2 p, float bed){ return mix(shoreS(p), clamp(bed * 17., -200., 20
 float riverY(float z){ return 2.35 + .0011 * (z + 520.); }
 /** share of naked earth; n0, n1, n2: the noise at 2900, 260 and 37 m */
 float lush(vec4 n0, vec4 n1, vec4 n2){ return n1.r * .5 + n2.r * .5 + (n0.g - .5) * .16; }
-float bareAt(vec4 n0, vec4 n1, vec4 n2){ return smoothstep(.44, .19, lush(n0, n1, n2)); }
+float bareAt(vec4 n0, vec4 n1, vec4 n2){ return smoothstep(.37, .13, lush(n0, n1, n2)); }
 /** Old beds of the river: bands that bend with it, damp enough to stay green. rd: metres to the river */
 float scarAt(float rd, vec4 n0, vec4 n1){ return smoothstep(.35, .95, sin(rd * .083 + n1.g * 7. + n0.r * 6.)) * smoothstep(20., 44., rd) * smoothstep(176., 100., rd); }
 float greenAt(float rd, float z, vec4 n0, vec4 n1, vec4 n2){ return sat(exp(-max(rd - 13., 0.) / 24.) * 1.1 + scarAt(rd, n0, n1) * .34 + smoothstep(.76, .97, n1.g) * .32 + smoothstep(300., 380., abs(z)) * .12) * (.45 + .55 * n2.r); }
@@ -307,7 +307,7 @@ void main(){
 
   // water has been here
   vec3 sw = swash(s, p.y); float damp_ = smoothstep(sw.z + 3.5 + jag * 3., uSwell.z * .35, s) * smoothstep(1.4, .6, P.y), film = exp(-sw.y / 2.4) * step(P.y, 1.6);
-  float wet = max(damp_ * .8, film); if(rd < 24.) wet = max(wet, smoothstep(.40, .03, hw + fine * .16) * smoothstep(24., 19., rd)); wet = max(wet, W[4] * soak * .45); wet = max(wet, mk.a);
+  float wet = max(damp_ * .8, film); if(rd < 24.) wet = max(wet, smoothstep(.78, .22, hw + fine * .22 + jag * .30) * smoothstep(24., 19., rd)); wet = max(wet, W[4] * soak * .45); wet = max(wet, mk.a);
   float rain = uWet * (.55 + .45 * N.y); wet = max(wet, rain * .85); float pool = rain * smoothstep(.74, .90, camp * mix(.20, .30, yard) + rut * .44 + n2.g * .38 + n2.r * .20 + (1. - col.a) * .22) * smoothstep(.97, .995, N.y) * (1. - city * .4); if(uWet > 0. && dist < 260.){ float hol = texture(uNoi, p / 23. + .31).r * .72 + texture(uNoi, p / 6.1).g * .20 + n2.g * .10; pool = max(pool, rain * smoothstep(.565, .605, hol) * smoothstep(.985, .997, N.y) * (1. - city) * (1. - .55 * camp)); } // standing water in every hollow of the plain
   float porous = sat(1. - q.z * .2); alb *= mix(1., .46, wet * porous); float rough = mix(q.z, mix(.42, .13, film), wet * .85);
 
