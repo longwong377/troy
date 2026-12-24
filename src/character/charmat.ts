@@ -271,7 +271,7 @@ void main(){
   if(uWet > 0.){ s.rough = mix(s.rough, .25, uWet * .6); s.albedo *= 1. - .25 * uWet * (1. - s.metal); }
   if(uHeat > 0.) s.emissive += vec3(4., .6, .05) * uHeat * smoothstep(.1, .5, vPa.y);
   float sh = shadowAt(vP, normalize(vN));
-  vec3 col = shade(s, sh);
+  vec3 col = shade(s, sh) + kindly(s);
   if(living){ float back = pow(sat(dot(-V, uSunDir)), 3.) * pow(1. - sat(dot(s.N, V)), 2.); col += uSunCol * sh * back * s.albedo * vec3(1.6, .5, .3) * .35; }
   col = applyFog(col, vP);
   o = vec4(col, uMaskOut);
@@ -303,7 +303,7 @@ void main(){
   s.albedo = l2.rgb * (.45 + .9 * c.y) * mix(.45, 1.25, vShell); s.rough = .52; s.f0 = .045; s.ao = mix(.30, 1., vShell); s.sheen = .6;
   vec3 T = normalize(N + vec3(0, -.6, 0)), H = normalize(uSunDir + V); float th = dot(T, H); float sh = shadowAt(vP, N); s.emissive = uSunCol * sh * (l2.rgb + .02) * pow(sqrt(max(0., 1. - th * th)), 40.) * .14 * vShell;
   float bl = texelFetch(uLook, ivec2(5, vI.x), 0).x; if(bl > 0.){ float k = smoothstep(.80 - bl * .5, .86 - bl * .5, fbm3(vB * 24.)); s.albedo = mix(s.albedo, vec3(.09, .005, .004), k); s.rough = mix(s.rough, .3, k); }
-  o = vec4(applyFog(shade(s, sh), vP), uMaskOut);
+  o = vec4(applyFog(shade(s, sh) + kindly(s), vP), uMaskOut);
 }`;
 
 const FRAG_SHADOW = 'layout(location = 0) out vec4 o; void main(){ o = vec4(1.); }';

@@ -155,7 +155,7 @@ void main(){
   float v = length((uv - .5) * vec2(uRes.x / uRes.y * .72, 1.)); c *= 1. - uVig * smoothstep(.32, 1.05, v);
   if(uHurt > 0.){ float b = smoothstep(.95 - uHurt * .55, 1.15, v + .22 * fbm(uv * 7. + uTime * .15)); c = mix(c, vec3(.17, .008, .006) * (.4 + c), b * sat(uHurt * 1.2)); }
   c = mix(c, uFadeCol, uFade) * (1. - uDim);
-  float g = hash12(gl_FragCoord.xy + fract(uTime) * 311.) - .5; c += g * uGrain * (1.1 - lumi(c));
+  float g = hash12(gl_FragCoord.xy + fract(uTime) * 311.) - .5; { float lg = lumi(c); c += g * uGrain * (1.1 - lg) * smoothstep(0., .22, lg); }
   c = mix(c * 12.92, 1.055 * pow(max(c, 1e-5), vec3(1. / 2.4)) - .055, step(.0031308, c));
   c += (hash12(gl_FragCoord.xy * 1.7) - .5) / 255.;
   o = vec4(sat(c), 1.);

@@ -21,6 +21,7 @@ export const G = {
   uShadowInfo: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, // centre xyz, radius
   uShadowPx: { value: 1 / 4096 },
   uShadowSoft: { value: 1.6 },
+  /** light given back to people by everything round them: from the front, and along the edge */ uFill: { value: new THREE.Vector2(0.4, 0.3) },
   /** density, height falloff, base height, sun glow */
   uFog: v4(0.0006, 0.02, 0, 0.6),
   uFogTint: v3(1, 1, 1),
@@ -107,7 +108,7 @@ uniform vec3 uSH[9];
 uniform highp sampler2DShadow uShadow;
 uniform mat4 uShadowM[4];
 uniform vec4 uShadowInfo[4];
-uniform float uShadowPx, uShadowSoft, uWet;
+uniform float uShadowPx, uShadowSoft, uWet; uniform vec2 uFill;
 uniform vec4 uFog;
 uniform vec4 uPL[${MAX_LIGHTS}], uPLc[${MAX_LIGHTS}];
 uniform int uPLn;
@@ -122,7 +123,7 @@ vec3 irradiance(vec3 n){
     + uSH[6]*(3.*n.z*n.z-1.) + uSH[7]*(n.x*n.z) + uSH[8]*(n.x*n.x-n.y*n.y));
 }
 
-const vec2 VOGEL[8] = vec2[8](vec2(.25,0.),vec2(-.319,.292),vec2(.049,-.557),vec2(.402,.524),vec2(-.738,-.130),vec2(.700,-.445),vec2(-.234,.870),vec2(-.447,-.859));
+const vec2 VOGEL[16] = vec2[16](vec2(0.177,0.000),vec2(-0.226,0.207),vec2(0.035,-0.394),vec2(0.285,0.371),vec2(-0.522,-0.092),vec2(0.495,-0.315),vec2(-0.165,0.616),vec2(-0.316,-0.608),vec2(0.685,0.250),vec2(-0.712,0.294),vec2(0.343,-0.734),vec2(0.254,0.809),vec2(-0.765,-0.443),vec2(0.897,-0.197),vec2(-0.548,0.779),vec2(-0.126,-0.976));
 float shadowAt(vec3 P, vec3 N){
   float ndl = dot(N, uSunDir);
   for(int c = 0; c < 4; c++){
@@ -138,17 +139,18 @@ float shadowAt(vec3 P, vec3 N){
     #ifdef IN_VERTEX
     float a = hash12(P.xz * 7.3) * TAU, s = sin(a), co = cos(a);
     #else
-    float a = ign(gl_FragCoord.xy + float(c) * 17.) * TAU, s = sin(a), co = cos(a);
+    float a = (ign(gl_FragCoord.xy + float(c) * 17.) - .5) * .9, s = sin(a), co = cos(a);
     #endif
     mat2 R = mat2(co, s, -s, co);
     float r = uShadowSoft * uShadowPx * (c == 0 ? 1.5 : 1.);
     float sum = 0.;
     #ifdef SHADOW_CHEAP
-      for(int i = 0; i < 3; i++) sum += texture(uShadow, vec3(h.xy + R * VOGEL[i*2] * r, h.z));
-      sum /= 3.;
+      for(int i = 0; i < 4; i++) sum += texture(uShadow, vec3(h.xy + R * VOGEL[i*4+3] * r, h.z));
+      sum *= .25;
     #else
-      for(int i = 0; i < 8; i++) sum += texture(uShadow, vec3(h.xy + R * VOGEL[i] * r, h.z));
-      sum *= .125;
+      // the rim first: only where that disagrees is there an edge worth the other twelve
+      for(int i = 12; i < 16; i++) sum += texture(uShadow, vec3(h.xy + R * VOGEL[i] * r, h.z));
+      if(sum > .01 && sum < 3.99){ for(int i = 0; i < 12; i++) sum += texture(uShadow, vec3(h.xy + R * VOGEL[i] * r, h.z)); sum *= .0625; } else sum *= .25;
     #endif
     // fade the outermost cascade instead of cutting it
     if(c == 3 || uShadowInfo[min(c + 1, 3)].w <= 0.) sum = mix(sum, 1., smoothstep(.8, .97, d));
@@ -218,6 +220,12 @@ vec3 shade(Surf s, float shadow){
     if(max(abs(g.x), abs(g.y)) < .5){ vec3 gl = texture(uGlow, g + .5).rgb * uGlowRect.w; col += gl * (diff + f0 * .4 * (1. - s.rough)) * mix(.55, 1., s.ao) * (.75 - .25 * s.N.y); }
   }
   return col + s.emissive;
+}
+
+/** What men get back from the ground, the crowd and the sky behind whoever is looking, so that nobody is ever a hole in the picture. */
+vec3 kindly(Surf s){
+  float nv = max(dot(s.N, s.V), 0.); vec3 E = max(irradiance(vec3(0, 1, 0)), vec3(0)), f0 = mix(vec3(s.f0), s.albedo, s.metal);
+  return E * s.ao * ((s.albedo * (1. - s.metal) + f0 * .30 * s.metal) * uFill.x * (.35 + .65 * nv) + uFill.y * pow(1. - nv, 3.5) * sat(.45 + .55 * s.N.y) * (.05 + .10 * s.rough));
 }
 
 #ifndef IN_VERTEX

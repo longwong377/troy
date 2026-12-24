@@ -10,7 +10,7 @@ export interface Hour {
   name: string;
   /** degrees; azimuth is clockwise from north, so 90 is over Troy and 270 over the sea */
   az: number; el: number;
-  night: number;
+  night: number; /** how much people are lit by what is round them, and along the edge */ fill: number; rim: number; /** how soft shadows are */ soft: number;
   /** 0 clear, 1 the light of a day under Zeus' anger */
   gloom: number;
   haze: number;
@@ -23,7 +23,7 @@ export interface Hour {
 }
 
 const H = (o: Partial<Hour> & { name: string }): Hour => ({
-  az: 200, el: 45, night: 0, gloom: 0, haze: 1, cover: 0.45, cloud: 1, cirrus: 0.5, sun: 1, exposure: 1, fog: 0.00055, fogFall: 0.012, fogTint: [1, 1, 1],
+  az: 200, el: 45, night: 0, fill: 0.42, rim: 0.5, soft: 1.6, gloom: 0, haze: 1, cover: 0.45, cloud: 1, cirrus: 0.5, sun: 1, exposure: 1, fog: 0.00055, fogFall: 0.012, fogTint: [1, 1, 1],
   glow: 0.6, shafts: 0.5, dust: 0.4, lift: [0, 0, 0], gamma: [1, 1, 1], gain: [1, 1, 1], sat: 1, contrast: 1, ...o,
 });
 
@@ -33,8 +33,8 @@ export const HOURS: Record<string, Hour> = {
   noon: H({ name: 'White noon', az: 185, el: 61, haze: 1.2, cover: 0.36, cirrus: 0.35, exposure: 0.52, fog: 0.0008, fogTint: [1.04, 1.0, 0.94], glow: 0.35, shafts: 0.35, dust: 0.8, lift: [0.004, 0.003, 0.0], gamma: [1.02, 1.0, 0.95], gain: [1.05, 1.0, 0.92], sat: 0.93, contrast: 1.09 }),
   gold: H({ name: 'The golden hour', az: 262, el: 14, haze: 1.25, cover: 0.46, cirrus: 0.9, exposure: 0.66, fog: 0.0011, fogFall: 0.018, fogTint: [1.06, 1.0, 0.9], glow: 0.55, shafts: 1, dust: 0.9, lift: [0.004, 0.002, 0.005], gamma: [1.03, 1, 0.95], gain: [1.08, 0.99, 0.88], sat: 1.05, contrast: 1.07 }),
   dusk: H({ name: 'Wine-dark dusk', az: 276, el: 2.2, haze: 1.7, cover: 0.5, cirrus: 1.1, exposure: 1.3, fog: 0.0014, fogFall: 0.02, fogTint: [1.05, 0.95, 1.0], glow: 0.7, shafts: 0.9, dust: 0.5, lift: [0.004, 0.003, 0.016], gamma: [0.98, 0.99, 1.04], gain: [1.0, 0.98, 1.04], sat: 0.98, contrast: 1.05 }),
-  night: H({ name: 'Ambrosial night', az: 150, el: 38, night: 1, haze: 1, cover: 0.42, cirrus: 0.3, sun: 0.035, exposure: 2.6, fog: 0.0012, fogFall: 0.03, fogTint: [0.9, 0.95, 1.1], glow: 0.2, shafts: 0.35, dust: 0.3, lift: [0.0, 0.002, 0.008], gamma: [0.97, 0.99, 1.05], gain: [0.96, 0.98, 1.06], sat: 0.9, contrast: 1.08 }),
-  storm: H({ name: 'Zeus of the dark clouds', gloom: 0.85, az: 235, el: 30, haze: 1.8, cover: 0.93, cloud: 1.6, cirrus: 0, sun: 0.5, exposure: 1.05, fog: 0.0017, fogFall: 0.012, fogTint: [0.94, 0.98, 1.03], glow: 0.35, shafts: 0.9, dust: 0.15, gamma: [0.98, 1, 1.02], gain: [0.98, 1, 1.02], sat: 0.8, contrast: 1.1 }),
+  night: H({ name: 'Ambrosial night', az: 150, el: 38, night: 1, fill: 1.9, rim: 7, soft: 2, haze: 1, cover: 0.42, cirrus: 0.3, sun: 0.05, exposure: 2.6, fog: 0.0012, fogFall: 0.03, fogTint: [0.9, 0.95, 1.1], glow: 0.2, shafts: 0.35, dust: 0.3, lift: [0.0, 0.002, 0.008], gamma: [0.97, 0.99, 1.05], gain: [0.96, 0.98, 1.06], sat: 0.62, contrast: 1.08 }),
+  storm: H({ name: 'Zeus of the dark clouds', gloom: 0.85, fill: 0.6, rim: 0.5, soft: 7, az: 235, el: 38, haze: 1.8, cover: 0.93, cloud: 1.6, cirrus: 0, sun: 0.26, exposure: 1.38, fog: 0.0017, fogFall: 0.012, fogTint: [0.94, 0.98, 1.03], glow: 0.35, shafts: 0.9, dust: 0.15, gamma: [0.98, 1, 1.02], gain: [0.98, 1, 1.02], sat: 0.8, contrast: 1.1 }),
 };
 
 export function sunVector(az: number, el: number, out = new THREE.Vector3()) {
@@ -303,7 +303,7 @@ export class Sky {
     u.uHaze.value = h.haze; u.uNight.value = h.night; u.uGloom.value = h.gloom; u.uCover.value = h.cover; u.uDense.value = h.cloud; u.uCirrus.value = h.cirrus;
     this.domeMat.uniforms.uNightSky.value = h.night;
     G.uFog.value.set(h.fog, h.fogFall, 0, h.glow);
-    G.uFogTint.value.set(...h.fogTint);
+    G.uFogTint.value.set(...h.fogTint); G.uFill.value.set(h.fill, h.rim); G.uShadowSoft.value = h.soft;
   }
 
   private renderStrips(which: number, from: number, to: number) {
