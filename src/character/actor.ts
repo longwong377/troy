@@ -12,7 +12,7 @@ import { type Phys, type Prop, propShape, type Ragdoll, type Shape } from '../ph
 
 export interface Kit { body: number; face: number; gear: string[]; weapon: string | null; shield: string | null; /** worn at the hip, for later */ spare?: string | null; look: Partial<Look>; scale?: number }
 /** A corpse or limb still being drawn from its own row of bones. */
-export interface Piece { mask: number; row: number; look: number }
+export interface Piece { mask: number; row: number; look: number; /** its own body in the physics, when the man it came from is still on his feet */ doll?: Ragdoll; frozen?: boolean }
 export interface Stuck { gear: GearGeo; name: string; /** -1: in his shield */ bone: number; /** in the frame of the bone */ p: Float32Array; q: Float32Array; look: number; len: number }
 
 /** Shared tools every actor needs. */
@@ -52,7 +52,7 @@ export class Actor {
     const row = S.cast.allocRow(), look = S.cast.allocLook(); this.pieces.push({ mask: ALL_SEGS, row, look }); this.arm(kit.weapon); this.carry(kit.shield); this.dress();
   }
   get ok() { return this.pieces[0].row >= 0 && this.pieces[0].look >= 0; }
-  dispose() { for (const p of this.pieces) { this.S.cast.releaseRow(p.row); this.S.cast.releaseLook(p.look); } this.pieces.length = 0; if (this.doll) { this.S.phys.removeDoll(this.doll); this.doll = null; } }
+  dispose() { for (const p of this.pieces) { this.S.cast.releaseRow(p.row); this.S.cast.releaseLook(p.look); } for (const p of this.pieces) if (p.doll) this.S.phys.removeDoll(p.doll); this.pieces.length = 0; if (this.doll) { this.S.phys.removeDoll(this.doll); this.doll = null; } }
   arm(name: string | null) { this.weapon = name; this.wdef = WEAPONS[name ?? 'fist']; this.wg = name && PIECES[name] ? this.S.ward.get(name) : null; const c = this.c; c.weapon = name ? this.wdef.guard : null; c.hands = this.wdef.hands; c.left = this.wdef.left; if (this.shield && this.wdef.hands === 2 && this.wdef.guard !== 'pole') this.carry(null); }
   carry(name: string | null) { this.shield = name; this.sdef = name ? SHIELDS[name] : null; this.sg = name ? this.S.ward.get(name) : null; this.c.shield = !!name; this.c.centre = name === 'buckler'; this.c.bigShield = !!name && SHIELDS[name].hy > 0.5; }
   dress() { const w = this.S.ward; this.gear = this.worn.map((n) => w.get(n)); this.look.hidden = w.hidden(this.worn); this.hair = !w.covers(this.worn); this.locks = this.worn.some((n) => PIECES[n]?.slot === 'hair'); this.beard = this.look.beard > 0.1; this.lookDirty = true; }
@@ -79,14 +79,15 @@ export class Actor {
   }
   /** Let go of the bones: from here on the physics carries him. */
   fall(tone = 0.6, fade = 2.4, lift = 0.25): Ragdoll | null {
-    if (this.doll) return this.doll; const a = this.anim, d = this.S.phys.ragdoll(this.rig, this.c.scale, a.wG, a.wP, this.pG, this.pP, this.dt); if (!d) return null; d.tone = tone; d.toneFade = fade; d.lift = lift; this.doll = d; for (const s of this.stuck) if (s.bone >= 0) this.weigh(s); return d;
+    if (this.doll) return this.doll; const a = this.anim, d = this.S.phys.ragdoll(this.rig, this.c.scale, a.wG, a.wP, this.pG, this.pP, this.dt); if (!d) return null; for (let i = 1; i < this.pieces.length; i++) { const e = this.S.phys.split(d, this.pieces[i].mask); this.S.phys.removeDoll(e); } /* what he has already lost does not fall with him */ d.tone = tone; d.toneFade = fade; d.lift = lift; this.doll = d; for (const s of this.stuck) if (s.bone >= 0) this.weigh(s); return d;
   }
   private weigh(s: Stuck) { if (!this.doll || s.len <= 0) return; const seg = BONE_SEG[s.bone], b = this.doll.b[seg]; const out: number[] = []; for (const y of [-s.len * 0.5, s.len * 0.5]) { qRot(v1, 0, s.q, 0, 0, y, 0); const J = this.rig.joint, com = this.doll.shapes.com, k = this.c.scale; out.push(s.p[0] + v1[0] + (J[s.bone * 3] - com[seg * 3]) * k, s.p[1] + v1[1] + (J[s.bone * 3 + 1] - com[seg * 3 + 1]) * k, s.p[2] + v1[2] + (J[s.bone * 3 + 2] - com[seg * 3 + 2]) * k, 0.012); } this.S.phys.attach(b, out); }
   /** Get the bones back from the physics (to stand up again). */
-  recover() { if (this.doll) { this.S.phys.removeDoll(this.doll); this.doll = null; } }
+  recover() { if (this.doll) { for (let i = 1; i < this.pieces.length; i++) { const p = this.pieces[i]; if (!p.doll) p.doll = this.S.phys.split(this.doll, p.mask); } this.S.phys.removeDoll(this.doll); this.doll = null; } }
   /** Part a segment and everything beyond it from the rest. Returns the new piece. */
   sever(seg: number): Piece | null {
-    const S = this.S, host = this.pieces.find((p) => p.mask >> seg & 1); if (!host) return null; const m = segSubtree(seg) & host.mask, rest = host.mask & ~m; if (!m || !rest) return null; const row = S.cast.allocRow(), look = S.cast.allocLook(); if (row < 0 || look < 0) { S.cast.releaseRow(row); S.cast.releaseLook(look); return null; } host.mask = rest; const p: Piece = { mask: m, row, look }; this.pieces.push(p); if (this.doll) S.phys.sever(this.doll, seg); this.lookDirty = true; return p;
+    const S = this.S, host = this.pieces.find((p) => p.mask >> seg & 1); if (!host) return null; const m = segSubtree(seg) & host.mask, rest = host.mask & ~m; if (!m || !rest) return null; const row = S.cast.allocRow(), look = S.cast.allocLook(); if (row < 0 || look < 0) { S.cast.releaseRow(row); S.cast.releaseLook(look); return null; } host.mask = rest; const p: Piece = { mask: m, row, look }; this.pieces.push(p); if (this.doll) S.phys.sever(this.doll, seg); else { /* he is standing: only the limb is given to gravity */ const a = this.anim, d = S.phys.ragdoll(this.rig, this.c.scale, a.wG, a.wP, this.pG, this.pP, this.dt); if (d) { p.doll = S.phys.split(d, m); p.doll.tone = 0.25; p.doll.toneFade = 2; S.phys.removeDoll(d); } }
+    this.lookDirty = true; return p;
   }
   /** World rotation and position arrays of the bones, whoever moves them. */
   get bonesG(): Float32Array { return this.doll ? this.doll.wG : this.anim.wG; }
@@ -110,7 +111,8 @@ export class Actor {
     if (this.hidden || !this.ok) return; const { cast, ward } = this.S, d = this.doll; this.lod = lod;
     if (this.lookDirty) { this.lookDirty = false; for (const p of this.pieces) { const v = this.look.vis; this.look.vis = p.mask; writeLook(cast, p.look, this.look); this.look.vis = v; } }
     for (let i = 0; i < this.pieces.length; i++) {
-      const p = this.pieces[i], o = p.row * POSE_W * 4;
+      const p = this.pieces[i], o = p.row * POSE_W * 4, e = p.doll;
+      if (e) { if (!e.asleep || !p.frozen) { this.S.phys.pose(e, p.mask, tG, tP, rot); skin(this.rig, rot, tG, tP, cast.pose, o, this.c.scale); this.anim.writeExtras(cast.pose, o, true); cast.touchPose(p.row); } p.frozen = e.asleep; } else
       if (!d || !d.asleep || !this.frozen) {
         if (d) { if (i) this.S.phys.pose(d, p.mask, tG, tP, rot); else this.sync(); const G = i ? tG : d.wG, P = i ? tP : d.wP; skin(this.rig, i ? rot : d.rot, G, P, cast.pose, o, this.c.scale); this.held(cast.pose, o, G, P); this.anim.writeExtras(cast.pose, o, i > 0); } else if (i === 0) this.anim.write(cast.pose, o, this.c.scale); else continue; cast.touchPose(p.row);
       }
