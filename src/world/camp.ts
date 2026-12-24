@@ -507,6 +507,7 @@ export const CAMP_LANES: readonly { pts: readonly (readonly [number, number])[];
   return [{ pts: zs.map((z) => [shoreX(z) + 61, z] as const), w: 4 }, { pts: zs.map((z) => [-311.5 + 2 * Math.sin(z * 0.034), z] as const), w: 3 }, { pts: wall, w: 3 }, ...cross4.map((z, i) => ({ pts: [0, 1, 2, 3, 4, 5].map((k) => [lerp(shoreX(z) + 60, -246, k / 5), z + 1.2 * Math.sin(k * 1.9 + i * 2.3) * (k % 5 ? 1 : 0)] as const), w: 2.6 })), { pts: [[-228, 0], [-246, 0.6], [-272, 2.4], [-300, 4], [-322, 3]], w: 7.2 }];
 })();
 export function buildCamp(b: Builder): void {
+  { const x = -386.5, z = -5.4; b.at(x, b.ground(x, z), z, 1, () => b.detail(1, () => Q.oar(b, [0.34, 0.12, -1.5], [0.02, 0.09, 2.5], { up: [0, 1, 0], tint: [1.1, 1, 0.9] }))); } // an old man sleeps with his arms round this
   CAMP_YARDS.length = 0;
   const r = new Rng(b.rng.int(1, 1e9)), P: Put = { P: new Plan(), r }, G = P.P, claim = (x: number, z: number, hx: number, hz: number, yaw = 0) => G.take(x, z, yaw, hx, hz); for (const l of CAMP_LANES) G.lane(l.pts, l.w); G.rim([...RAMP_N].reverse().concat([...RAMP_S].reverse()), 4.2);
   const place = (x: number, z: number, yaw: number, hx: number, hz: number, f: () => void) => { claim(x, z, hx, hz, yaw); set(b, x, z, yaw, f); };
