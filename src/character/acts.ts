@@ -56,6 +56,10 @@ export const ACTS: Record<string, (t: number, s: Stance, r: number) => void> = {
   cower: (t, s, r) => { s.hips(0.42, -0.08, 0.45); s.foot(0, 0.13, 0.074, 0.10, 0.1, 0.2, 0.3, 0.4, 1); s.foot(1, -0.14, 0.12, -0.16, 0.6, -0.2, -0.3, -0.2, 1); s.trunk(0.75 + 0.02 * S(t * 11 + r)); s.head(0.5); s.both(0.10, 1.02, 0.24, -0.5, 0.8, 0, -0.5, 0.2, -0.6); },
   pray: (t, s, r) => { s.trunk(-0.12 + 0.02 * S(t * 0.7 + r)); s.head(-0.40); s.both(0.46, 1.84 + 0.02 * S(t * 0.9), 0.24, 0.25, 0.95, 0.1, -0.3, 0.2, 0.9); },
   hail: (_, s) => { s.hand(1, 0.03, 1.29, 0.20, 0.9, 0.35, 0, 0.1, 0.1, -1); s.head(0.10); s.trunk(0.03); },
+  /** running at them with the weapon up and the shield before the face, yelling */
+  charge: (t, s, r) => { const a = S(t * 9.4 + r * 6); s.trunk(0.20, 0.12 * S(t * 9.4), 0); s.head(-0.20, 0); s.hand(1, -0.32, 1.66 + 0.06 * a, 0.06 + 0.05 * a, 0.05, 0.62, 0.78, 0, -0.1, 1); },
+  /** running bent low behind it, point first */
+  bear: (t, s, r) => { const a = S(t * 9.4 + r * 6); s.trunk(0.34, -0.10, 0.03 * a); s.head(-0.30, 0.08); s.hand(1, -0.30, 1.04 + 0.03 * a, 0.12 + 0.04 * a, 0.1, 0.16, 0.98, 0.2, 0.9, 0); },
   cheer: (t, s, r) => { const a = Math.abs(S(t * 4.6 + r * 6)); s.trunk(-0.06, 0.1 * S(t * 2.3 + r)); s.head(-0.22); s.hand(1, -0.27, 1.76 + 0.17 * a, 0.13, 0.03, 1, 0.12, 0, -0.1, 1); s.hand(0, 0.36, 1.32 + 0.10 * a, 0.22, 0.2, 0.9, 0.2, 0, 0, 1, 0.8); },
   beat: (t, s, r) => { const c = (t * 1.55 + r * 0.06) % 1, u = c < 0.5 ? smooth(c / 0.5) : 1 - smooth((c - 0.5) / 0.18); s.trunk(0.06, -0.24 * u + 0.05); s.hand(1, -0.20 - 0.12 * u, 1.17 + 0.05 * u, 0.42 - 0.14 * u, 0.45, 0.88, 0.15, 0.4, 0, 0.9); },
   shout: (t, s, r) => { s.trunk(0.16 + 0.04 * S(t * 7 + r)); s.head(-0.12); s.both(0.40, 1.02, 0.12, 0.2, 0.4, 0.9, 0.6, -0.6, 0.2, 0.8); },

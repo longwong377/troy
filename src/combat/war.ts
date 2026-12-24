@@ -104,7 +104,7 @@ export class War {
         const c = this.touch(t, blade[0], blade[1], blade[2], blade[3], blade[4], blade[5], thick), hx = this.hx, hy = this.hy, hz = this.hz, at = this.at; if (!on && c < 0) continue;
         if (on && c >= 0) { const ds = Math.hypot(bx - f.x, bz - f.z), dh = Math.hypot(hx - f.x, hz - f.z); if (dh < ds - 0.12) on = false; }
         // ---- a weapon held up in the way
-        if (!on && !t.a.sdef && t.ward && t.wardT > 0.02 && f.facing(t) < 1.6 && t.facing(f) < 1.25 && (!t.player || b.kind !== 'slash' || Math.abs(b.dx) < 0.4 || t.i.wx * Math.sign(b.dx) > -0.35)) { on = true; bx = hx; by = hy; bz = hz; L = at; }
+        if (!on && !t.a.sdef && t.ward && t.wardT > 0.02 && f.facing(t) < 1.6 && t.facing(f) < 1.25 && (!t.player || b.kind !== 'slash' || Math.abs(b.dx) < 0.4 || t.i.wx * Math.sign(b.dx) > (this.diff.assist >= 0.6 ? -0.35 : 0.12))) { on = true; bx = hx; by = hy; bz = hz; L = at; }
         if (on && t.a.sdef && b.kind !== 'slash' && b.power > 0.45 && (w.id === 'xiphos' || w.id === 'dagger') && c >= 0 && t.wardT > 0.3 && f.dist(t) < 1.35) on = false; // round the rim
         const q = on ? L : at, vx = (lerp(blade[0], blade[3], q) - lerp(prev[0], prev[3], q)) / h, vy = (lerp(blade[1], blade[4], q) - lerp(prev[1], prev[4], q)) / h, vz = (lerp(blade[2], blade[5], q) - lerp(prev[2], prev[5], q)) / h; f.struck.push(t.id);
         if (t.safe > 0) { this.slipped(t, f); continue; }

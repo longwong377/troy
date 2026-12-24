@@ -16,6 +16,7 @@ export const MAXC = 4096;
 /** What one of them is doing. */
 export const DO = { stand: 0, go: 1, melee: 2, shoot: 3, brace: 4, cheer: 5, flee: 6, dying: 7, corpse: 8, gone: 9 } as const;
 const LOOKS_PER = 10;
+/** and how each of them runs at the enemy */ const CHARGE: Move[] = ['run', 'runB', 'runC', 'runB', 'run', 'runC', 'runB'];
 /** how each of them waits */ const WAIT: Move[] = ['ready', 'readyB', 'readyC', 'ready', 'readyC'];
 /** One way of being dressed: a merged suit of gear shared by many, and a handful of colourings. */
 interface Suit { troop: string; cls: ClassId; kit: Kit; geo: THREE.BufferGeometry[]; looks: number[]; faces: Partial<Look>[]; traits: Traits; voice: Voice; missiles: number; shieldless: boolean }
@@ -24,7 +25,7 @@ export class Crowd {
   readonly S: Stagehand; readonly bank: Bank; readonly suits: Suit[] = []; private byTroop = new Map<string, number[]>(); private rng = new Rng(9); n = 0;
   readonly x = new Float32Array(MAXC); readonly y = new Float32Array(MAXC); readonly z = new Float32Array(MAXC); readonly yaw = new Float32Array(MAXC); readonly side = new Uint8Array(MAXC); readonly suit = new Uint8Array(MAXC); readonly look = new Uint16Array(MAXC); readonly st = new Uint8Array(MAXC); readonly t = new Float32Array(MAXC); readonly move = new Uint8Array(MAXC); private phase = new Float32Array(MAXC); private rate = new Float32Array(MAXC); private was = new Uint16Array(MAXC); private wasF = new Float32Array(MAXC); private mixT = new Float32Array(MAXC);
   /** where he should be, and who he belongs to */ readonly gx = new Float32Array(MAXC); readonly gz = new Float32Array(MAXC); readonly gyaw = new Float32Array(MAXC); readonly band = new Int16Array(MAXC); readonly slot = new Int16Array(MAXC); readonly v = new Float32Array(MAXC); private next = new Float32Array(MAXC); private free: number[] = []; /** who is this man, once he has been given a name */ readonly tag = new Int32Array(MAXC).fill(-1); drawn = 0;
-  private moves: Move[] = ['ready', 'readyB', 'readyC', 'stand', 'walk', 'run', 'press', 'hitA', 'hitB', 'hitC', 'ward', 'cheer', 'beat', 'shoot', 'kneel', 'die0', 'die1', 'die2', 'die3', 'die4'];
+  private moves: Move[] = ['ready', 'readyB', 'readyC', 'stand', 'walk', 'run', 'runB', 'runC', 'press', 'hitA', 'hitB', 'hitC', 'ward', 'cheer', 'beat', 'shoot', 'kneel', 'die0', 'die1', 'die2', 'die3', 'die4'];
   constructor(S: Stagehand, bank: Bank) { this.S = S; this.bank = bank; }
 
   /** Prepare `k` suits for a kind of soldier. */
@@ -65,7 +66,7 @@ export class Crowd {
       const dx = this.gx[i] - this.x[i], dz = this.gz[i] - this.z[i], d = Math.hypot(dx, dz); let want = 0; if (this.y[i] < -90) this.y[i] = ground(this.x[i], this.z[i], 60);
       if (s === DO.dying) { if (this.phase[i] >= cls[this.moves[this.move[i]]].n - 1) { this.st[i] = DO.corpse; this.t[i] = 0; } }
       else {
-        const flee = s === DO.flee, top = flee ? 5.0 : this.v[i] > 0.1 || d > 0.55 ? (d > 6 || s === DO.go && this.band[i] >= 0 && this.runs[this.band[i]] ? 4.6 : 1.6) : 0; want = d > (this.v[i] > 0.2 ? 0.16 : 0.5) ? Math.min(top, d * 2.4 + 0.25) : 0; const v = (this.v[i] += (want - this.v[i]) * damp(5, dt)); if (v > 0.05 && d > 0.01) { const k = Math.min(1, (v * dt) / d); this.x[i] += dx * k; this.z[i] += dz * k; const run = v > 2.6; const face = s === DO.melee && !run ? this.gyaw[i] : Math.atan2(dx, dz); this.yaw[i] += wrapAngle(face - this.yaw[i]) * damp(run ? 9 : 7, dt); const m: Move = run ? 'run' : s === DO.melee ? 'press' : 'walk'; if (v > 0.35) { this.go(i, m); } this.y[i] += (ground(this.x[i], this.z[i], this.y[i] + 1) - this.y[i]) * damp(12, dt); }
+        const flee = s === DO.flee, top = flee ? 5.0 : this.v[i] > 0.1 || d > 0.55 ? (d > 6 || s === DO.go && this.band[i] >= 0 && this.runs[this.band[i]] ? 4.6 : 1.6) : 0; want = d > (this.v[i] > 0.2 ? 0.16 : 0.5) ? Math.min(top, d * 2.4 + 0.25) : 0; const v = (this.v[i] += (want - this.v[i]) * damp(5, dt)); if (v > 0.05 && d > 0.01) { const k = Math.min(1, (v * dt) / d); this.x[i] += dx * k; this.z[i] += dz * k; const run = v > 2.6; const face = s === DO.melee && !run ? this.gyaw[i] : Math.atan2(dx, dz); this.yaw[i] += wrapAngle(face - this.yaw[i]) * damp(run ? 9 : 7, dt); const m: Move = run ? (flee ? 'run' : CHARGE[(i * 5) % 7]) : s === DO.melee ? 'press' : 'walk'; if (v > 0.35) { this.go(i, m); } this.y[i] += (ground(this.x[i], this.z[i], this.y[i] + 1) - this.y[i]) * damp(12, dt); }
         else this.yaw[i] += wrapAngle(this.gyaw[i] - this.yaw[i]) * damp(6, dt);
         if (v <= 0.35) this.rest(i, s, dt, near);
       }
