@@ -34,6 +34,11 @@ export const BEASTS = {
     for (let i = 0; i < k; i++) { const L = i === 0 ? r.range(0.4, 0.6) : r.range(0.2, 0.3), g = f * r.range(0.94, 1.06) * (1 + 0.05 * Math.sin(i)); call(o, sr, t, L, [0, g * 0.72, L * 0.18, g * 1.42, L * 0.5, g * 1.3, L, g * 0.78], [0, 0, L * 0.12, 0.9, L * 0.55, 1, L, 0], [1, 0.9, 0.7, 0.5, 0.32, 0.2, 0.12], 0.4 * (1 - i / (k + 4)), r, { noise: 0.22, am: 48, amd: 0.25, jit: 0.02 }); t += Math.max(L + 0.03, gap); gap *= 0.88; }
     filt(o, sr, 'peak', 2300, 1, 5); return o;
   },
+  /** A flock going up: a dozen pairs of wings, each clapping at its own rate and slowing as it finds the air. */
+  wings(r: Rng, sr: number): F32 {
+    const o = sec(1.7, sr), n = new Noise(seedOf(r)), s = new Svf(1000, 1.2, sr); for (let k = 0; k < 11; k++) { let t = r.range(0, 0.28), g = r.range(0.4, 1), T = 1 / r.range(9, 13); const f = r.range(520, 1500); while (t < 1.55) { const i0 = Math.round(t * sr), N = Math.round(r.range(0.018, 0.034) * sr); s.set(f * r.range(0.9, 1.15), 1.3, sr); for (let i = 0; i < N && i0 + i < o.length; i++) { s.tick(n.white()); o[i0 + i] += g * s.bp * Math.sin(PI * i / N) ** 1.6; } t += T * r.range(0.93, 1.08); T *= 1.02; g *= 0.87; } }
+    return scale(o, 0.9 / peak(o));
+  },
   /** Athene noctua: one mellow note bending up. */
   owl(r: Rng, sr: number): F32 {
     const o = sec(1.6, sr), k = r.int(1, 2), f = r.range(760, 900); for (let i = 0; i < k; i++) { const L = r.range(0.42, 0.55); call(o, sr, i * r.range(0.85, 1), L, [0, f, L * 0.6, f * 1.1, L * 0.9, f * 1.42, L, f * 1.3], [0, 0, L * 0.25, 0.6, L * 0.75, 1, L, 0], [1, 0.16, 0.06, 0.02], 0.7, r, { noise: 0.08, jit: 0.004 }); } return o;

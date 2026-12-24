@@ -31,7 +31,7 @@ export const BANK: Record<Name, Family> = {
   st_water: f(5, MID, 1, -26), st_mud: f(5, MID, 1, -28), splash: f(4, MID, 1, -18), drum: f(4, LO, 1, -13), heartbeat: f(3, LO, 1, -17), darkness: f(1, LO, 1, -17), glory: f(1, MID, 1, -14), horn: f(4, LO, 1, -14),
   // colour
   pickup: f(3, MID, 2, -26), strap: f(3, MID, 2, -27), verse: f(2, LO, 2, -20), omen: f(2, LO, 2, -15), beat: f(3, LO, 2, -13), chant_a: f(2, LO, 2, -15), chant_e: f(2, LO, 2, -15), chant_h: f(2, LO, 2, -15),
-  whet: f(2, MID, 2, -25), hammer: f(4, HI, 2, -17), coins: f(3, HI, 2, -26), dice: f(3, MID, 2, -25), pour: f(2, MID, 2, -28), door: f(3, LO, 2, -22), fire_flare: f(2, LO, 2, -18), dog: f(5, MID, 2, -17), horse: f(4, MID, 2, -17), gull: f(4, LO, 2, -22), owl: f(2, LO, 2, -23), cicada: f(1, LO, 2, -21), wave: f(3, LO, 2, -21),
+  whet: f(2, MID, 2, -25), hammer: f(4, HI, 2, -17), coins: f(3, HI, 2, -26), dice: f(3, MID, 2, -25), pour: f(2, MID, 2, -28), door: f(3, LO, 2, -22), fire_flare: f(2, LO, 2, -18), dog: f(5, MID, 2, -17), horse: f(4, MID, 2, -17), gull: f(4, LO, 2, -22), wings: f(4, MID, 2, -23), owl: f(2, LO, 2, -23), cicada: f(1, LO, 2, -21), wave: f(3, LO, 2, -21),
   gate_creak: f(2, LO, 3, -15), gate_boom: f(2, 16000, 3, -9), bell: f(1, MID, 3, -14), thunder: f(4, 16000, 3, -11),
 };
 /** Ground that rings on is worth a new roll of the dice each time it was used: these are re-rendered with fresh seeds while the worker idles. */
