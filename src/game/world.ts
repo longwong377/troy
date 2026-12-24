@@ -27,7 +27,7 @@ export class World {
 
   static async raise(view: View, sol: Solids, step: Step, parts = 'camp,plain,troy'): Promise<World> {
     await step('Grinding pigments', 0.02); await bakeTextures(view.gl, view.q.tier === 0 ? 256 : 512); await step('Laying out the plain', 0.12); const w = new World(view, sol);
-    if (parts.includes('camp')) { await step('Drawing up the ships', 0.30); const { buildCamp } = await import('../world/camp.ts'); w.build('camp', 7, buildCamp, true); }
+    if (parts.includes('camp')) { await step('Drawing up the ships', 0.30); const { buildCamp, CAMP_LANES } = await import('../world/camp.ts'); w.land.pave(CAMP_LANES.map((l) => ({ ...l, kind: 'track' }))); w.build('camp', 7, buildCamp, true); }
     if (parts.includes('plain')) { await step('Setting stones on the plain', 0.48); const P = import.meta.glob('../world/plain.ts'); const l = Object.values(P)[0]; if (l) { const m = (await l()) as { buildPlain?: (b: Builder) => void }; if (m.buildPlain) w.build('plain', 9, m.buildPlain); } }
     if (parts.includes('troy')) { await step('Raising the walls of Troy', 0.56); const { buildTroy, layGateLeaf } = await import('../world/troy.ts'); w.build('troy', 11, buildTroy); for (const id of Object.keys(GATES) as GateId[]) w.hang(id, layGateLeaf); } return w;
   }

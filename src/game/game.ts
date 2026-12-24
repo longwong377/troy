@@ -8,7 +8,7 @@ import { QUALITY, View } from '../render/view.ts';
 import { BodyGPU } from '../character/bodygpu.ts';
 import { Cast } from '../character/cast.ts';
 import { type Kit, Stagehand } from '../character/actor.ts';
-import { Wardrobe } from '../character/gear/wardrobe.ts';
+import { PIECES, Wardrobe } from '../character/gear/wardrobe.ts';
 import { emblemAtlas } from '../character/gear/emblems.ts';
 import { Solids } from '../world/solids.ts';
 import { Phys } from '../physics/phys.ts';
@@ -55,8 +55,13 @@ export class Game {
     await step('Mustering bodies', 0.10); const gpu = new BodyGPU(parseBody(body as ArrayBuffer)), clips = parseMotion(motion as ArrayBuffer), sol = new Solids(() => 0); this.cast = new Cast(gpu, this.view.scene, this.view.shadows, emblemAtlas()); const ward = new Wardrobe(gpu); this.S = new Stagehand(this.cast, ward, clips, new Phys(sol));
     this.world = await World.raise(this.view, sol, (l, k) => step(l, 0.12 + k * 0.70), o.parts); this.W = new War(this.S, sol); this.W.water = this.world.depth; this.fx = new Effects(this.view); this.fx.bind(this.W); this.wire(); this.bank = new Bank(); this.cast.setBank(this.bank.tex); this.crowd = new Crowd(this.S, this.bank); this.army = new Army(this.W, this.crowd); await step('Beating out bronze', 0.84);
     for (const [i, c] of CLASSES.entries()) { this.bank.take(this.S, c); await step('Drilling the ranks', 0.85 + i * 0.02); }
-    this.W.snd = this.snd; this.apply(); this.setHour('dawn'); await step('Pouring wine for the gods', 0.96); this.state = 'menu'; this.last = performance.now(); requestAnimationFrame((t) => this.frame(t));
+    this.W.snd = this.snd; this.apply(); this.setHour('dawn'); await step('Pouring wine for the gods', 0.95); this.world.land.surf(-300, 0); await this.compile(); for (const n of Object.keys(PIECES)) this.stock.push(() => { this.S.ward.get(n); }, () => { this.S.cover(n); this.S.shape(n); }, () => { for (let l = 0; l < 3; l++) this.S.ward.light(n, l); }); this.state = 'menu'; this.last = performance.now(); requestAnimationFrame((t) => this.frame(t));
   }
+  /** Everything that can be made ready before anybody needs it: a little each frame while nobody is fighting. */
+  private stock: (() => void)[] = [];
+  private prepare(ms: number) { const t = performance.now(); while (this.stock.length && performance.now() - t < ms) { try { this.stock.shift()!(); } catch { /* it will be made when it is worn */ } } }
+  /** Have the graphics card learn every trick now, and not in the middle of a fight. */
+  private async compile() { const v = this.view, all: THREE.Object3D[] = []; for (const s of [v.scene, v.fx, v.shadows.casters]) s.traverse((o) => { if (!o.visible) { o.visible = true; all.push(o); } }); try { await Promise.race([Promise.all([v.gl.compileAsync(v.scene, v.cam), v.gl.compileAsync(v.fx, v.cam)]), new Promise((r) => setTimeout(r, 12000))]); } catch (e) { console.warn('no early shaders', e); } for (const o of all) o.visible = false; }
   fit() { const d = window.devicePixelRatio || 1; this.view?.resize(innerWidth, innerHeight, d); }
   /** Take the settings to heart. */
   apply() { const s = this.set, I = this.input; I.binds = s.binds; I.index(); I.sens = s.sens; I.padSens = s.padSens; I.invert = s.invert; this.eye.base = s.fov; this.eye.shakeK = s.shake; if (this.fx) this.fx.gore = [0, 0.5, 1][s.gore] ?? 1; if (this.W) this.W.diff = DIFFS[clamp(s.difficulty, 0, 3)]; this.hud.captions = s.captions; if (this.snd) for (const b of ['master', 'sfx', 'music', 'voice', 'ambience'] as const) this.snd.setVolume(b, s[b]); storeSettings(s); }
@@ -122,7 +127,7 @@ export class Game {
   private tune(dt: number) { this.dynT += dt; if (!this.set.dynamic || this.dynT < 0.7 || this.state === 'load') return; this.dynT = 0; const goal = 1000 / 58; if (this.ema > goal * 1.18) this.dyn = Math.max(0.5, this.dyn - 0.08); else if (this.ema < goal * 1.02 && this.dyn < 1) this.dyn = Math.min(1, this.dyn + 0.05); this.view.setDyn(this.dyn); }
   /** Everything, once. Also called by the tests with a clock of their own. */
   step(dt: number, draw = true) {
-    this.time += dt; this.input.poll(dt); const play = this.state === 'play', I = this.input, p = this.hand?.f; if (play && I.hit('pause')) { this.pause(); }
+    if (this.stock.length && this.state === 'menu') this.prepare(5); this.time += dt; this.input.poll(dt); const play = this.state === 'play', I = this.input, p = this.hand?.f; if (play && I.hit('pause')) { this.pause(); }
     let g = 0; if (play || (this.state === 'menu' && this.mode)) {
       this.slowT -= dt; const want = this.slowT > 0 ? this.slowK : 1; this.hold += (want - this.hold) * damp(want < this.hold ? 30 : 7, dt); const blaze = this.kleos && this.kleos.blaze > 0 ? 0.62 : 1; this.pace += (blaze - this.pace) * damp(5, dt); g = dt * this.hold * this.pace; if (p && p.alive) { p.haste = blaze < 1 ? 1.42 : 1; p.might = blaze < 1 ? 1.5 : 1; }
       if (play && this.hand && !this.falling) { this.context(dt); this.hand.update(dt); } if (this.falling) this.passing(dt);
