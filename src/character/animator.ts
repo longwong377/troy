@@ -28,6 +28,7 @@ export function sampleClip(c: Clip, f: number, o: Pose, wrap: boolean) {
 export function mixPose(a: Pose, b: Pose, t: number, o: Pose) { if (t <= 0) { if (o !== a) o.copy(a); return o; } if (t >= 1) { if (o !== b) o.copy(b); return o; } for (let i = 0; i < NB; i++) qNlerp(o.rot, i * 4, a.rot, i * 4, b.rot, i * 4, t); for (let k = 0; k < 3; k++) o.pos[k] = lerp(a.pos[k], b.pos[k], t); return o; }
 const gaits = ['walk', 'walk2', 'jog', 'run', 'sprint'] as const, gaitV = [1.36, 1.66, 3.3, 4.3, 5.6];
 
+const SWING = 1.5, HB = new Float32Array(4);
 export class Animator {
   readonly rig: Rig; readonly clips: Record<string, Clip>; readonly k: number;
   readonly pose = new Pose();
@@ -178,15 +179,20 @@ export class Animator {
   private basis(s: 0 | 1): Float32Array { let b = this.bas[s]; if (b) return b; const g = this.rig.grip[s], y = [g[3], g[4], g[5]], z = [g[6], g[7], g[8]], x = [y[1] * z[2] - y[2] * z[1], y[2] * z[0] - y[0] * z[2], y[0] * z[1] - y[1] * z[0]]; b = new Float32Array(4); qFromBasis(b, 0, x[0], x[1], x[2], y[0], y[1], y[2], z[0], z[1], z[2]); qNormalize(b, 0); this.bas[s] = b; return b; }
   private gp = new Float32Array(3);
   /** Close a fist at a point, the haft along y and the knuckles towards z, and bring the arm there. */
+  /** how far each hand is turned on its forearm */ readonly turn = [0, 0]; readonly sw = [0, 0];
   private hand(s: 0 | 1, gx: number, gy: number, gz: number, yx: number, yy: number, yz: number, zx: number, zy: number, zz: number, w: number, side = s ? -1 : 1, lift = 0, tuck = 0) {
     const { rig, G, P } = this, U = s ? B.uarmR : B.uarmL, F = s ? B.farmR : B.farmL, H = s ? B.handR : B.handL, Cl = s ? B.clavR : B.clavL, g = rig.grip[s]; q4.set(G.subarray(H * 4, H * 4 + 4)); let l = 1 / Math.hypot(yx, yy, yz); yx *= l; yy *= l; yz *= l; const d = zx * yx + zy * yy + zz * yz; zx -= yx * d; zy -= yy * d; zz -= yz * d; l = Math.hypot(zx, zy, zz); if (l < 1e-3) { zx = 0; zy = -yz; zz = yy; l = Math.hypot(zy, zz) || 1; } l = 1 / l; zx *= l; zy *= l; zz *= l;
     const xx = yy * zz - yz * zy, xy = yz * zx - yx * zz, xz = yx * zy - yy * zx; qFromBasis(q1, 0, xx, xy, xz, yx, yy, yz, zx, zy, zz); qMulConjB(q2, 0, q1, 0, this.basis(s), 0); qRot(v1, 0, q2, 0, g[0], g[1], g[2]); let tx = gx - v1[0], ty = gy - v1[1], tz = gz - v1[2];
     // the shoulder goes with the arm
     const dx = tx - P[U * 3], dy = ty - P[U * 3 + 1], dz = tz - P[U * 3 + 2], up = clamp(dy * 0.9 + 0.12, -0.12, 0.45) * w, fw = clamp(dz * 0.55, -0.22, 0.42) * w; if (Math.abs(up) + Math.abs(fw) > 0.01) { qEuler(q3, 0, 0, side * -fw, side * up); qMul(v4, 0, q3, 0, G, Cl * 4); G.set(v4, Cl * 4); qRot(v2, 0, G, Cl * 4, rig.off[U * 3], rig.off[U * 3 + 1], rig.off[U * 3 + 2]); for (let i = 0; i < 3; i++) P[U * 3 + i] = P[Cl * 3 + i] + v2[i]; } void dx;
     if (w < 1) { tx = lerp(P[H * 3], tx, w); ty = lerp(P[H * 3 + 1], ty, w); tz = lerp(P[H * 3 + 2], tz, w); }
-    const hi = clamp((ty - P[U * 3 + 1]) * 2.2 + lift, -0.3, 1); limbIK(rig, G, P, U, F, H, tx, ty, tz, side * lerp(0.85 + 0.2 * hi, 0.22, tuck), lerp(-0.75 + 0.85 * hi, -1, tuck), lerp(-0.45 + 0.1 * hi, -0.6, tuck));
-    // the wrist bends only so far
-    const fx = P[H * 3] - P[F * 3], fy = P[H * 3 + 1] - P[F * 3 + 1], fz = P[H * 3 + 2] - P[F * 3 + 2], fl = 1 / (Math.hypot(fx, fy, fz) || 1); qRot(v2, 0, q2, 0, g[6], g[7], g[8]); const co = clamp((fx * v2[0] + fy * v2[1] + fz * v2[2]) * fl, -1, 1), a = Math.acos(co), lim = 1.05; if (a > lim) { qFromTo(q3, 0, v2[0], v2[1], v2[2], fx * fl, fy * fl, fz * fl); qLog(v3, 0, q3, 0); const r = (a - lim) / a; qExp(q3, 0, v3[0] * r, v3[1] * r, v3[2] * r); qMul(v4, 0, q3, 0, q2, 0); q2.set(v4); }
+    const hi = clamp((ty - P[U * 3 + 1]) * 2.2 + lift, -0.3, 1); let ox = side * lerp(0.85 + 0.2 * hi, 0.22, tuck), oy = lerp(-0.75 + 0.85 * hi, -1, tuck), oz = lerp(-0.45 + 0.1 * hi, -0.6, tuck); limbIK(rig, G, P, U, F, H, tx, ty, tz, ox, oy, oz);
+    HB.set(q2); // the wrist bends only so far;
+    // the forearm turns only so far: past that the elbow swings to help, and past that the hand gives up some of its angle
+    const T = this.turn, off = rig.off, il = 1 / Math.hypot(off[H * 3], off[H * 3 + 1], off[H * 3 + 2]), bx = off[H * 3] * il, by = off[H * 3 + 1] * il, bz = off[H * 3 + 2] * il, roll = () => { q2.set(HB); { const fx = P[H * 3] - P[F * 3], fy = P[H * 3 + 1] - P[F * 3 + 1], fz = P[H * 3 + 2] - P[F * 3 + 2], fl = 1 / (Math.hypot(fx, fy, fz) || 1); qRot(v2, 0, q2, 0, g[6], g[7], g[8]); const co = clamp((fx * v2[0] + fy * v2[1] + fz * v2[2]) * fl, -1, 1), a = Math.acos(co), lim = 1.05; if (a > lim) { qFromTo(q3, 0, v2[0], v2[1], v2[2], fx * fl, fy * fl, fz * fl); qLog(v3, 0, q3, 0); const r = (a - lim) / a; qExp(q3, 0, v3[0] * r, v3[1] * r, v3[2] * r); qMul(v4, 0, q3, 0, q2, 0); q2.set(v4); } } const i = F * 4, ax = -G[i], ay = -G[i + 1], az = -G[i + 2], aw = G[i + 3], X = q2[0], Y = q2[1], Z = q2[2], W = q2[3]; const rx = aw * X + ax * W + ay * Z - az * Y, ry = aw * Y - ax * Z + ay * W + az * X, rz = aw * Z + ax * Y - ay * X + az * W, rw = aw * W - ax * X - ay * Y - az * Z; let t = 2 * Math.atan2(rx * bx + ry * by + rz * bz, rw); t = wrapAngle(t); const near = t + Math.round((T[s] - t) / 6.2832) * 6.2832; return Math.abs(t) > 2.8 && Math.abs(near) < 3.5 ? near : t; };
+    let t = roll(), sw = 0; if (Math.abs(t) > 1.2) { let ux = P[H * 3] - P[U * 3], uy = P[H * 3 + 1] - P[U * 3 + 1], uz = P[H * 3 + 2] - P[U * 3 + 2]; const n = 1 / (Math.hypot(ux, uy, uz) || 1); ux *= n; uy *= n; uz *= n; const t0 = t, at = (v: number) => { sw = v; qAxis(q3, 0, ux, uy, uz, v); qRot(v3, 0, q3, 0, ox, oy, oz); limbIK(rig, G, P, U, F, H, tx, ty, tz, v3[0], v3[1], v3[2]); T[s] = t; t = roll(); };
+      for (let it = 0; it < 3 && Math.abs(t) > 1.25; it++) { const v = clamp(sw + t - Math.sign(t) * 1.2, -SWING, SWING); if (v === sw) break; at(v); } if (Math.abs(t) > 1.9) { const v = sw, r = Math.abs(t); T[s] = t = t0; at(clamp(Math.sign(t0) * 1.2 - t0, -SWING, SWING)); if (Math.abs(t) > r) at(v); if (Math.abs(t) > Math.abs(t0)) at(0); } } T[s] = t; this.sw[s] = sw;
+    if (Math.abs(t) > 1.75) { const n = 1 / (Math.hypot(P[H * 3] - P[F * 3], P[H * 3 + 1] - P[F * 3 + 1], P[H * 3 + 2] - P[F * 3 + 2]) || 1); qAxis(q3, 0, (P[H * 3] - P[F * 3]) * n, (P[H * 3 + 1] - P[F * 3 + 1]) * n, (P[H * 3 + 2] - P[F * 3 + 2]) * n, Math.sign(t) * 1.75 - t); qMul(v4, 0, q3, 0, q2, 0); q2.set(v4); }
     G.set(q2, H * 4); if (w < 1) qNlerp(G, H * 4, q4, 0, q2, 0, w); qRot(v1, 0, G, H * 4, g[0], g[1], g[2]); for (let i = 0; i < 3; i++) this.gp[i] = P[H * 3 + i] + v1[i];
   }
 
@@ -242,7 +248,7 @@ export class Animator {
   }
   /** To the world. */
   private finish(c: Ctl) {
-    const { G, P, wG, wP } = this, S = c.scale; qAxis(q1, 0, 0, 1, 0, c.yaw);
+    const { G, P, wG, wP } = this, S = c.scale; for (const b of [B.uarmL, B.uarmR, B.farmL, B.farmR]) { for (let i = 0; i < 3; i++) P[b * 3 + 3 + i] = P[b * 3 + i]; for (let i = 0; i < 4; i++) G[b * 4 + 4 + i] = G[b * 4 + i]; } /* the turning half of a limb goes wherever the limb was sent */ qAxis(q1, 0, 0, 1, 0, c.yaw);
     const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), pt = (o: Float32Array, i: number, a: Float32Array, j: number) => { const x = a[j] * S, y = a[j + 1] * S, z = a[j + 2] * S; o[i] = c.x + x * cs + z * sn; o[i + 1] = c.y + y; o[i + 2] = c.z - x * sn + z * cs; };
     for (let b = 0; b < NB; b++) { qMul(wG, b * 4, q1, 0, G, b * 4); pt(wP, b * 3, P, b * 3); } v1.set(this.wp); pt(this.wp, 0, v1, 0); v1.set(this.sp); pt(this.sp, 0, v1, 0); q2.set(this.wq); qMul(this.wq, 0, q1, 0, q2, 0); q2.set(this.sq); qMul(this.sq, 0, q1, 0, q2, 0);
   }

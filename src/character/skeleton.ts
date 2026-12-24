@@ -129,7 +129,7 @@ export function limbIK(rig: Rig, G: Float32Array, P: Float32Array, up: number, l
   const ax = P[up * 3], ay = P[up * 3 + 1], az = P[up * 3 + 2];
   let dx = tx - ax, dy = ty - ay, dz = tz - az, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-5;
   dx /= d; dy /= d; dz /= d;
-  const max = (l1 + l2) * stretch, min = Math.abs(l1 - l2) * 1.05 + 0.02;
+  const max = (l1 + l2) * stretch, min = up === B.thighL || up === B.thighR ? Math.abs(l1 - l2) * 1.05 + 0.02 : Math.sqrt(l1 * l1 + l2 * l2 - 1.60 * l1 * l2); // an elbow shuts to about 143 degrees, and there is flesh in the way
   d = d > max ? max : d < min ? min : d;
   // pole made perpendicular to the reach
   const k = px * dx + py * dy + pz * dz; px -= dx * k; py -= dy * k; pz -= dz * k;

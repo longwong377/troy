@@ -112,7 +112,7 @@ export function lampStand(b: Builder, h = 1.25) { lay(b, C.bronze); b.lathe([[0.
 /** Ring or square hearth with embers and a few logs. */
 export function hearth(b: Builder, r: number, h = 0.22, o: { rim?: Paint; band?: Paint; n?: number; pot?: boolean } = {}) {
   const n = o.n ?? 16; lay(b, o.rim ?? C.cream); b.lathe([[r, 0], [r, h * 0.7]], n); if (o.band) lay(b, o.band); b.lathe([[r, h * 0.7], [r * 0.97, h], [r * 0.76, h], [r * 0.72, h * 0.45]], n); b.use('charred', [1.8, 1.7, 1.6]); disc(b, r * 0.74, h * 0.5, n); embers(b, r * 0.45, h * 0.55);
-  b.use('charred', [2, 1.6, 1.3]); for (let i = 0; i < 4; i++) { const a = i * 1.7 + 0.4, s = Math.sin(a) * r * 0.55, c = Math.cos(a) * r * 0.55; b.tube([[s, h * 0.6, c], [-s * 0.4, h * 0.6 + 0.12, -c * 0.4]], 0.05, 5); } b.post(0, 0, r, 0, h); fire(b, 'hearth', 0, h + 0.25, 0);
+  b.use('charred', [2, 1.6, 1.3]); for (let i = 0; i < 4; i++) { const a = i * 1.7 + 0.4, s = Math.sin(a) * r * 0.55, c = Math.cos(a) * r * 0.55; b.tube([[s, h * 0.6, c], [-s * 0.4, h * 0.6 + 0.12, -c * 0.4]], 0.05, 5); } b.post(0, 0, r, 0, h); fire(b, 'hearth', 0, h + 0.06, 0);
   if (o.pot) { lay(b, C.dull); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; strut(b, [Math.sin(a) * r * 0.6, h * 0.5, Math.cos(a) * r * 0.6], [Math.sin(a) * 0.16, h + 0.42, Math.cos(a) * 0.16], 0.025); } b.use('bronze', [0.6, 0.5, 0.45]); b.at(0, h + 0.36, 0, 0, () => { b.lathe([[0.05, 0], [0.2, 0.08], [0.24, 0.22], [0.2, 0.32], [0.23, 0.35], [0.19, 0.35]], 9); b.use('mud', [1.2, 1, 0.8]); disc(b, 0.19, 0.3, 8); }); }
 }
 
