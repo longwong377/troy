@@ -19,6 +19,8 @@ export class Brain {
 
   think(dt: number, W: War) {
     const f = this.f, i = f.i; i.mx = i.mz = 0; i.sprint = false; i.block = false; i.hold = false; i.aim = false; i.crouch = false; this.modeT -= dt; if (this.duck > 0) { this.duck -= dt; if (!f.target || f.dist(f.target) > 4) { i.crouch = true; i.block = true; i.wy = 1; i.guard = true; return; } } this.kickCd -= dt; this.shot -= dt; if (this.stunned > 0) { this.stunned -= dt; return; } if (f.s === ST.dead || f.s === ST.bound) return; if (f.s === ST.down || f.s === ST.rise) { this.react = null; W.endTurn(f); return; }
+    // nobody walks into the middle of an ending: they give it room and look at it
+    if (!f.hero && f.s === ST.free && W.player) { const p = W.pairs.of(W.player); if (p && p.f !== f && p.t !== f) { const mx = (p.f.x + p.t.x) / 2, mz = (p.f.z + p.t.z) / 2, d = Math.hypot(f.x - mx, f.z - mz); if (d < 3.4) { W.endTurn(f); i.guard = true; i.yaw = Math.atan2(mx - f.x, mz - f.z); if (d < 2.7) { i.mx = (f.x - mx) / (d || 1) * 0.7; i.mz = (f.z - mz) / (d || 1) * 0.7; } return; } } }
     if (f.yielded) { this.beg(dt, W); return; } if (this.will) { this.will(dt, W); return; } const sk = this.skill(W); this.look -= dt; if (this.look <= 0) { this.look = 0.25 + rnd.next() * 0.3; this.choose(W); }
     if (f.side === 1 && !f.hero) for (const m of W.men) if (m.gift === 'patroclus' && m.up && f.dist(m) < 13 && m.a.worn.some((n) => n.startsWith('corinth'))) f.fear = Math.min(1, f.fear + W.dt * 0.05 * (1.2 - f.tr.nerve)); // it is Achilles, they think
     if (f.fear > 0.62 + 0.5 * f.tr.nerve && this.duty !== 'flee' && !f.hero && this.duty !== 'duel' && !W.steady(f)) { this.brave = 6 + rnd.next() * 8; this.duty = 'flee'; W.endTurn(f); f.target = null; }

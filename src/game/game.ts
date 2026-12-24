@@ -192,7 +192,7 @@ export class Game {
   }
   private draw() {
     const cam = this.view.cam, c = cam.position, C = this.cast, T = this.view.q.tier, me = this.hand?.f; cam.updateMatrixWorld(); this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.frus.setFromProjectionMatrix(this.pm); C.begin(); this.drawnMen = 0; const near = [4, 5.5, 8, 11][T], mid = [13, 20, 26, 30][T];
-    for (const l of [this.W.men, this.W.fallen]) for (const f of l) { const d = Math.hypot(f.x - c.x, f.z - c.z); if (f === me && this.eye.inside && !this.freeCam) continue; if (d > 240) continue; this.ball.center.set(f.x, f.y + 0.9, f.z); if (d > 22 && !this.frus.intersectsSphere(this.ball)) continue; f.a.draw(f === me || d < near ? 0 : d < mid ? 1 : d < 60 ? 2 : 3, d < near * 0.55 ? 0 : 1); this.drawnMen++; }
+    for (const l of [this.W.men, this.W.fallen]) for (const f of l) { const d = Math.hypot(f.x - c.x, f.z - c.z); if ((f === me && this.eye.inside || this.eye.blocks(f)) && !this.freeCam) continue; if (d > 240) continue; this.ball.center.set(f.x, f.y + 0.9, f.z); if (d > 22 && !this.frus.intersectsSphere(this.ball)) continue; f.a.draw(f === me || d < near ? 0 : d < mid ? 1 : d < 60 ? 2 : 3, d < near * 0.55 ? 0 : 1); this.drawnMen++; }
     this.crowd.draw(cam, T); this.colours.draw(c.x, c.y, c.z); for (const x of this.extras) x(cam); this.W.litter.draw(c.x, c.y, c.z, T === 0 ? 40 : 80); this.W.missiles.draw(c.x, c.y, c.z, T === 0 ? 90 : 160); C.end();
   }
   private hearT = 0; private hearKey = '';
