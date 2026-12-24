@@ -134,6 +134,14 @@ export class Game {
   play() { this.state = 'play'; this.input.enabled = true; this.hud.show(true); this.canvas.focus?.({ preventScroll: true }); if (this.input.device === 'touch' || matchMedia('(pointer: coarse)').matches) { this.input.touch.show(true); } else this.input.lock(); this.snd?.resume(); }
   pause(show = this.onPause) { if (this.state !== 'play') return; this.state = 'pause'; this.input.enabled = false; this.input.touch.show(false); this.input.unlock(); this.snd?.suspend(); this.hud.root.classList.add('held'); show?.(); }
   /** Sweep the stage. */
+  private farT = 0;
+  /** The song goes no further than this. In a battle it is the field and a little over; first he is told, then his feet turn round. */
+  private limit(dt: number) {
+    const p = this.hand.f, d = this.army.def; if (!p.alive) return; let nx = 0, nz = 0, o = Math.max(p.x - 720, -446 - p.x, Math.abs(p.z) - 370); if (o === p.x - 720) nx = 1; else if (o === -446 - p.x) nx = -1; else nz = Math.sign(p.z);
+    if (d) { const [cx, cz] = [d.x, d.z], w = (d.lanes * d.width + (d.lanes - 1) * d.gap) / 2 + 80, q = Math.hypot(p.x - cx, p.z - cz) - Math.max(w, 190); if (q > o) { o = q; const h = Math.hypot(p.x - cx, p.z - cz) || 1; nx = (p.x - cx) / h; nz = (p.z - cz) / h; } }
+    this.farT -= dt; if (o < -14) return; if (this.farT <= 0) { this.farT = 9; this.hud.verse(d ? 'The noise is behind you now. No one is singing about this part of the field.' : 'There is nothing out there but barley, and people who have not heard of you.', true); }
+    if (o > 0) { p.x -= nx * o; p.z -= nz * o; const v = p.vx * nx + p.vz * nz; if (v > 0) { p.vx -= nx * v; p.vz -= nz * v; } }
+  }
   clear() { this.army.clear(); for (const f of [...this.W.men, ...this.W.fallen]) this.W.remove(f); this.W.player = null; this.W.litter.clear(); this.W.missiles.clear(); this.W.pairs.list.length = 0; this.fx.clear(); this.fx.marks.clear(this.view.gl); this.heroes.length = 0; this.how.clear(); this.W.h.finished = undefined; this.W.feud = false; this.W.luck = null; this.W.nav = null; this.paths = null; this.world.flood = 0; this.eye.pair = null; this.ticks.length = 0; }
   setHour(h: Hour, seed = 1) { this.hour = h; this.dawnson(); this.view.setHour(HOURS[h], seed); this.world.setHour(h, this.fx); this.W.light = h === 'night' ? 0.35 : h === 'dusk' || h === 'dawn' ? 0.7 : h === 'storm' ? 0.6 : 1; }
   /** Memnon is his mother's son: she is the dawn, and she looks after him at both ends of the day. */
@@ -153,7 +161,7 @@ export class Game {
     if (this.stock.length && this.state === 'menu') this.prepare(9); this.time += dt; this.input.poll(dt); const play = this.state === 'play', I = this.input, p = this.hand?.f; if (play && I.hit('pause')) { this.pause(); } else if (play && this.onMap && !this.dying && (I.hit('map') || (!this.army.def && I.hit('orders')))) { this.pause(this.onMap); } else if (play && I.hit('photo') && !this.dying) { this.photo?.(); }
     let g = 0; if (play || (this.state === 'menu' && this.mode)) {
       this.slowT -= dt; const want = this.slowT > 0 ? this.slowK : 1; this.hold += (want - this.hold) * damp(want < this.hold ? 30 : 7, dt); const blaze = this.kleos && this.kleos.blaze > 0 ? 0.62 : 1; this.pace += (blaze - this.pace) * damp(5, dt); g = dt * this.hold * this.pace; if (p && p.alive) { p.haste = blaze < 1 ? 1.42 : 1; p.might = blaze < 1 ? 1.5 : 1; }
-      if (play && this.hand && !this.falling) { this.context(dt); this.hand.update(dt); } if (this.falling) this.passing(dt);
+      if (play && this.hand && !this.falling) { this.context(dt); this.hand.update(dt); this.limit(dt); } if (this.falling) this.passing(dt);
       const n = Math.max(1, Math.ceil(g / 0.021)), h = g / n; for (let i = 0; i < n; i++) { this.leaping = !!p && p.s === ST.leap; this.countering = p && p.riposte > 0 ? 0.5 : Math.max(0, this.countering - h); this.W.update(h); G.uTime.value += h; } for (const f of this.W.fallen) if (f.mark > 0 && !f.hero && this.W.time - f.diedT > 26 && this.W.fallen.length > 42 && f.a.doll?.asleep && p && f.dist(p) > 13 && !f.a.look.wounds.length) { this.crowd.inter(f); this.W.remove(f); break; }
       this.army.update(g); this.crowd.update(g, this.floor, () => false); for (const q of this.ticks) q(g); this.kleos?.update(g); this.mode?.update?.(g); this.fx.update(g, this.view.gl);
     } else G.uTime.value += this.state === 'pause' ? 0 : dt;

@@ -56,6 +56,8 @@ export class Telling extends Teller {
   *then(): Script { if (this.last) yield* this.read('', [this.last]); this.last = ''; }
 
   // ---- useful things
+  /** Where the fighting is, once he has strayed from it. */
+  fray = () => (this.g.mode instanceof Battle ? this.g.mode.fray() : null);
   mean(k: number) { const n = this.g.kleos!.rec.kills; return () => (this.g.kleos!.rec.kills - n) / k; }
   /** Put some of them there, and set them on. */
   foes(ids: string[], x: number, z: number, o: { spread?: number; skill?: number; y?: number } = {}): Fighter[] { const p = this.p, l = ids.map((id, i) => { const a = (i / ids.length) * 6.283, r = ids.length > 1 ? o.spread ?? 1.3 : 0, fx = x + Math.cos(a) * r, fz = z + Math.sin(a) * r, f = this.man(id, 1 - this.side, fx, fz, Math.atan2(p.x - x, p.z - z), o.skill === undefined ? {} : { traits: { skill: o.skill } }); this.hunt(f); return f; }); return l; }
