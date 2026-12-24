@@ -1,0 +1,138 @@
+// Everyone on screen. Rows of pose and look data go to the GPU; instance lists are rebuilt each frame,
+// so equipping a helmet or losing an arm is only a matter of which lists a man is in.
+import * as THREE from 'three';
+import { BodyGPU, LOOK_W, MAX_WOUNDS, POSE_W } from './bodygpu.ts';
+import { CharMaterials, type Part } from './charmat.ts';
+import { ALL_SEGS } from './skeleton.ts';
+import { Shadows } from '../render/shadows.ts';
+
+export const LIVE_ROWS = 256;
+export const LOOK_ROWS = 4096;
+
+export interface GearGeo {
+  /** geometry per level of detail, nearest first */
+  lods: THREE.BufferGeometry[];
+  /** rest position of the centre of mass, for loose drawing */
+  pivot: THREE.Vector3;
+  double?: boolean;
+  name: string;
+}
+
+interface Batch { mesh: THREE.Mesh; shadow: THREE.Mesh | null; at: THREE.InstancedBufferAttribute[]; n: number; cap: number; geo: THREE.InstancedBufferGeometry; cascades: number }
+
+export class Cast {
+  readonly gpu: BodyGPU;
+  readonly mats: CharMaterials;
+  readonly pose = new Float32Array(POSE_W * 4 * LIVE_ROWS);
+  readonly look = new Float32Array(LOOK_W * 4 * LOOK_ROWS);
+  readonly poseTex: THREE.DataTexture; readonly lookTex: THREE.DataTexture;
+  private freeRow: number[] = []; private freeLook: number[] = [];
+  private batches = new Map<string, Batch>();
+  private scene: THREE.Scene; private shadows: Shadows;
+  private bodyGeo: THREE.InstancedBufferGeometry[] = [];
+
+  constructor(gpu: BodyGPU, scene: THREE.Scene, shadows: Shadows, emblem: THREE.Texture, bank: THREE.Texture | null = null) {
+    this.gpu = gpu; this.scene = scene; this.shadows = shadows;
+    const t = (d: Float32Array, w: number, h: number) => { const x = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.FloatType); x.minFilter = x.magFilter = THREE.NearestFilter; x.generateMipmaps = false; x.needsUpdate = true; return x; };
+    this.poseTex = t(this.pose, POSE_W, LIVE_ROWS); this.lookTex = t(this.look, LOOK_W, LOOK_ROWS);
+    this.mats = new CharMaterials(gpu, this.poseTex, bank, this.lookTex, emblem);
+    for (let i = LIVE_ROWS - 1; i >= 0; i--) this.freeRow.push(i);
+    for (let i = LOOK_ROWS - 1; i >= 0; i--) this.freeLook.push(i);
+    for (let l = 0; l < 4; l++) this.bodyGeo.push(gpu.geometry(l));
+  }
+
+  allocRow() { const r = this.freeRow.pop(); return r === undefined ? -1 : r; }
+  releaseRow(r: number) { if (r >= 0) this.freeRow.push(r); }
+  get rowsFree() { return this.freeRow.length; }
+  allocLook() { const r = this.freeLook.pop(); return r === undefined ? -1 : r; }
+  releaseLook(r: number) { if (r >= 0) this.freeLook.push(r); }
+  touchPose(row: number) { this.poseTex.addUpdateRange(row * POSE_W * 4, POSE_W * 4); this.poseDirty = true; }
+  touchLook(row: number) { this.lookTex.addUpdateRange(row * LOOK_W * 4, LOOK_W * 4); this.lookDirty = true; }
+  private poseDirty = false; private lookDirty = false;
+
+  /** Mesh for a shape under a material; `cascades` counts how many shadow cascades it is drawn into. */
+  private batch(key: string, make: () => { geo: THREE.BufferGeometry; part: Part; bank?: boolean; hair?: THREE.Vector4; pivot?: THREE.Vector3; double?: boolean; shadow?: number; attrs?: [string, number][] }): Batch {
+    let b = this.batches.get(key);
+    if (b) return b;
+    const o = make(), cap = 16;
+    const g = new THREE.InstancedBufferGeometry();
+    for (const k in o.geo.attributes) g.setAttribute(k, o.geo.attributes[k]);
+    g.setIndex(o.geo.index); g.instanceCount = 0;
+    const names = o.attrs ?? (o.bank ? [['aI', 4], ['aX', 4]] : [['aI', 4]]) as [string, number][];
+    const at = names.map(([n, s]) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; });
+    const mo = { bank: o.bank, pivot: o.pivot, hair: o.hair, double: o.double };
+    const mesh = new THREE.Mesh(g, this.mats.get(o.part, mo)); mesh.frustumCulled = false; mesh.visible = false; mesh.matrixAutoUpdate = false; this.scene.add(mesh);
+    let shadow: THREE.Mesh | null = null;
+    if (o.shadow) { shadow = new THREE.Mesh(g, this.mats.get(o.part, { ...mo, shadow: true })); shadow.frustumCulled = false; shadow.visible = false; shadow.matrixAutoUpdate = false; Shadows.only(shadow, ...[0, 1, 2, 3].slice(0, o.shadow)); this.shadows.casters.add(shadow); }
+    b = { mesh, shadow, at, n: 0, cap, geo: g, cascades: o.shadow ?? 0 };
+    this.batches.set(key, b);
+    return b;
+  }
+  private push(b: Batch, a: ArrayLike<number>, c?: ArrayLike<number>, d?: number) {
+    if (b.n >= b.cap) {
+      b.cap *= 2;
+      b.at = b.at.map((x, i) => { const n = new THREE.InstancedBufferAttribute(new Float32Array(b.cap * x.itemSize), x.itemSize); (n.array as Float32Array).set(x.array as Float32Array); n.setUsage(THREE.DynamicDrawUsage); const name = Object.keys(b.geo.attributes).find((k) => b.geo.attributes[k] === x)!; b.geo.setAttribute(name, n); void i; return n; });
+      (b.geo as unknown as { _maxInstanceCount?: number })._maxInstanceCount = undefined;
+    }
+    (b.at[0].array as Float32Array).set(a as Float32Array, b.n * 4);
+    if (c) (b.at[1].array as Float32Array).set(c as Float32Array, b.n * 4);
+    if (d !== undefined) (b.at[2].array as Float32Array)[b.n] = d;
+    b.n++;
+  }
+
+  begin() { for (const b of this.batches.values()) b.n = 0; }
+  private ai = new Float32Array(4);
+
+  /** One posed person: body, then every piece of gear. */
+  drawBody(row: number, look: number, lod: number, shadow = true) {
+    const a = this.ai; a[0] = a[1] = row; a[2] = 0; a[3] = look;
+    this.push(this.batch(`body${lod}`, () => ({ geo: this.bodyGeo[lod], part: 'body', shadow: shadow ? 3 : 0 })), a);
+  }
+  drawGear(g: GearGeo, row: number, look: number, lod: number) {
+    const a = this.ai, l = Math.min(lod, g.lods.length - 1); a[0] = a[1] = row; a[2] = 0; a[3] = look;
+    this.push(this.batch(`g:${g.name}:${l}`, () => ({ geo: g.lods[l], part: 'gear', double: true, shadow: 3 })), a);
+  }
+  drawHair(key: string, geo: THREE.BufferGeometry, k: THREE.Vector4, row: number, look: number) {
+    const a = this.ai; a[0] = a[1] = row; a[2] = 0; a[3] = look;
+    this.push(this.batch(`h:${key}`, () => ({ geo, part: 'hair', hair: k })), a);
+  }
+  /** Loose things: helmets rolling away, spears in the ground, dropped shields. p = xyz + scale */
+  drawLoose(g: GearGeo, lod: number, p: ArrayLike<number>, q: ArrayLike<number>, look: number) {
+    const l = Math.min(lod, g.lods.length - 1);
+    this.push(this.batch(`l:${g.name}:${l}`, () => ({ geo: g.lods[l], part: 'loose', pivot: g.pivot, double: true, shadow: 2, attrs: [['aP', 4], ['aQ', 4], ['aLk', 1]] })), p, q, look);
+  }
+  /** Crowd members, posed from the bank of baked clips. */
+  drawBank(key: string, geo: THREE.BufferGeometry, part: Part, i: ArrayLike<number>, x: ArrayLike<number>, shadow: number) {
+    this.push(this.batch(`b:${key}`, () => ({ geo, part, bank: true, double: true, shadow })), i, x);
+  }
+
+  end() {
+    for (const b of this.batches.values()) {
+      b.geo.instanceCount = b.n; b.mesh.visible = b.n > 0; if (b.shadow) b.shadow.visible = b.n > 0;
+      if (b.n) for (const a of b.at) { a.clearUpdateRanges(); a.addUpdateRange(0, b.n * a.itemSize); a.needsUpdate = true; }
+    }
+    if (this.poseDirty) { this.poseTex.needsUpdate = true; this.poseDirty = false; }
+    if (this.lookDirty) { this.lookTex.needsUpdate = true; this.lookDirty = false; }
+  }
+}
+
+/** What a person looks like, in the layout the shader reads. */
+export interface Look {
+  body: number; face: number; scale: number; vis: number;
+  skin: [number, number, number]; sweat: number;
+  hair: [number, number, number]; beard: number;
+  dyeA: [number, number, number]; emblem: number;
+  dyeB: [number, number, number]; pattern: number;
+  blood: number; dirt: number; hidden: number; seed: number;
+  polish: number; burn: number; ember: number;
+  gloss: number;
+  /** ax ay az halfwidth bx by bz kind+age */
+  wounds: number[][];
+}
+export const newLook = (o: Partial<Look> = {}): Look => ({ body: 0, face: 0, scale: 1, vis: ALL_SEGS, skin: [0.42, 0.24, 0.145], sweat: 0.3, hair: [0.03, 0.018, 0.01], beard: 0.6, dyeA: [0.5, 0.45, 0.36], emblem: 0, dyeB: [0.25, 0.03, 0.02], pattern: 1, blood: 0, dirt: 0.15, hidden: 0, seed: 0.5, polish: 0.7, burn: 0, ember: 0, gloss: 0.5, wounds: [], ...o });
+export function writeLook(c: Cast, row: number, k: Look) {
+  const d = c.look, o = row * LOOK_W * 4;
+  d.set([k.body, k.face, k.scale, k.vis, ...k.skin, k.sweat, ...k.hair, k.beard, ...k.dyeA, k.emblem, ...k.dyeB, k.pattern, k.blood, k.dirt, k.hidden, k.seed, k.polish, k.burn, k.ember, 0, Math.min(MAX_WOUNDS, k.wounds.length), k.gloss, 0, 0], o);
+  for (let i = 0; i < Math.min(MAX_WOUNDS, k.wounds.length); i++) d.set(k.wounds[i], o + 32 + i * 8);
+  c.touchLook(row);
+}

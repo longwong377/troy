@@ -1,0 +1,260 @@
+// The one light model of the world. Every material splices GLSL_LIGHT in and shares these uniform objects,
+// so changing the hour of the day changes bronze, skin, sand and sea together.
+import * as THREE from 'three';
+
+export const MAX_LIGHTS = 12;
+
+const v3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) });
+const v4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) });
+
+/** Uniform objects shared by reference between all materials. */
+export const G = {
+  uTime: { value: 0 },
+  uCam: v3(),
+  uSunDir: v3(0.4, 0.6, 0.3),
+  uSunCol: v3(10, 9, 8),
+  uSH: { value: Array.from({ length: 9 }, () => new THREE.Vector3()) },
+  uEnv: { value: null as THREE.Texture | null },
+  uEnvInt: { value: 1 },
+  uShadow: { value: null as THREE.Texture | null },
+  uShadowM: { value: [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()] },
+  uShadowInfo: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, // centre xyz, radius
+  uShadowPx: { value: 1 / 4096 },
+  uShadowSoft: { value: 1.6 },
+  /** density, height falloff, base height, sun glow */
+  uFog: v4(0.0006, 0.02, 0, 0.6),
+  uFogTint: v3(1, 1, 1),
+  uWind: v4(1, 0, 0.3, 1), // xz direction, gustiness, strength
+  uPL: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4()) },
+  uPLc: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4()) },
+  uPLn: { value: 0 },
+  /** low resolution top-down map of light from fires: rgb irradiance */
+  uGlow: { value: null as THREE.Texture | null },
+  uGlowRect: v4(0, 0, 1, 0), // centre xz, 1/size, strength
+  /** trampling, blood and char on the ground around the player */
+  uMark: { value: null as THREE.Texture | null },
+  uMarkRect: v4(0, 0, 1, 0),
+  uWet: { value: 0 },
+};
+export type Uniforms = Record<string, THREE.IUniform>;
+
+export const GLSL_COMMON = /* glsl */ `
+precision highp float;
+precision highp int;
+precision highp sampler2DArray;
+#define PI 3.14159265359
+#define TAU 6.28318530718
+#define sat(x) clamp(x, 0.0, 1.0)
+uniform float uTime;
+uniform vec3 uCam;
+uniform vec4 uWind;
+
+float hash11(float p){ p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
+float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+vec2 hash22(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
+float hash13(vec3 p3){ p3 = fract(p3 * .1031); p3 += dot(p3, p3.zyx + 31.32); return fract((p3.x + p3.y) * p3.z); }
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+  return mix(mix(hash12(i), hash12(i+vec2(1,0)), f.x), mix(hash12(i+vec2(0,1)), hash12(i+vec2(1,1)), f.x), f.y); }
+float vnoise3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+  return mix(mix(mix(hash13(i),hash13(i+vec3(1,0,0)),f.x),mix(hash13(i+vec3(0,1,0)),hash13(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(hash13(i+vec3(0,0,1)),hash13(i+vec3(1,0,1)),f.x),mix(hash13(i+vec3(0,1,1)),hash13(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float fbm(vec2 p){ float s=0., a=.5; for(int i=0;i<4;i++){ s+=a*vnoise(p); p=mat2(1.6,1.2,-1.2,1.6)*p+7.3; a*=.5; } return s; }
+float fbm3(vec3 p){ float s=0., a=.5; for(int i=0;i<3;i++){ s+=a*vnoise3(p); p=p*2.03+7.3; a*=.5; } return s; }
+float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+vec3 octDecode(vec2 e){ vec3 n = vec3(e, 1. - abs(e.x) - abs(e.y)); if(n.z < 0.) n.xy = (1. - abs(n.yx)) * vec2(n.x >= 0. ? 1. : -1., n.y >= 0. ? 1. : -1.); return normalize(n); }
+/** wind at a world position: slow gust fronts travelling over the plain, plus flutter */
+vec3 windAt(vec3 p){
+  float g = vnoise((p.xz - uWind.xy * uTime * 7.) * 0.045);
+  float f = vnoise(p.xz * 0.6 - uWind.xy * uTime * 3.1 + p.y);
+  return vec3(uWind.x, 0., uWind.y) * uWind.w * (0.35 + 1.3 * g * g * (0.6 + uWind.z) + 0.35 * (f - .5));
+}
+`;
+
+export const GLSL_PANO = /* glsl */ `
+// The sky panorama spends most of its rows near the horizon, where eyes are.
+vec2 panoUV(vec3 d){
+  float e = asin(clamp(d.y, -1., 1.)) / (PI * .5);
+  return vec2(atan(d.x, d.z) / TAU + .5, e >= 0. ? .2 + .8 * sqrt(e) : .2 - .2 * sqrt(-e));
+}
+vec3 panoDir(vec2 uv){
+  float a = (uv.x - .5) * TAU, e = uv.y >= .2 ? pow((uv.y - .2) / .8, 2.) : -pow((.2 - uv.y) / .2, 2.);
+  float y = sin(e * PI * .5), r = sqrt(max(0., 1. - y * y));
+  return vec3(sin(a) * r, y, cos(a) * r);
+}
+`;
+
+export const GLSL_ENV = /* glsl */ `
+uniform sampler2D uEnv;
+uniform float uEnvInt;
+#define ENV_LEVELS 6.
+// Six equirectangular tiles of increasing roughness stacked in one texture.
+vec3 envTile(vec3 d, float level){
+  vec2 uv = vec2(atan(d.x, d.z) / TAU + .5, asin(clamp(d.y, -1., 1.)) / PI + .5);
+  uv.y = (clamp(uv.y, .5 / 128., 1. - .5 / 128.) + level) / ENV_LEVELS;
+  return textureLod(uEnv, uv, 0.).rgb;
+}
+vec3 envSpec(vec3 d, float rough){
+  float l = clamp(rough, 0., 1.) * (ENV_LEVELS - 1.), f = floor(l);
+  return mix(envTile(d, f), envTile(d, min(f + 1., ENV_LEVELS - 1.)), l - f) * uEnvInt;
+}
+`;
+
+export const GLSL_LIGHT = /* glsl */ `
+${GLSL_ENV}
+uniform vec3 uSunDir, uSunCol, uFogTint;
+uniform vec3 uSH[9];
+uniform highp sampler2DShadow uShadow;
+uniform mat4 uShadowM[4];
+uniform vec4 uShadowInfo[4];
+uniform float uShadowPx, uShadowSoft, uWet;
+uniform vec4 uFog;
+uniform vec4 uPL[${MAX_LIGHTS}], uPLc[${MAX_LIGHTS}];
+uniform int uPLn;
+uniform sampler2D uGlow;
+uniform vec4 uGlowRect;
+
+struct Surf { vec3 P, N, V, albedo; float rough, metal, ao, sss, sheen, f0; vec3 emissive; };
+Surf newSurf(vec3 P, vec3 N, vec3 V){ Surf s; s.P=P; s.N=N; s.V=V; s.albedo=vec3(.5); s.rough=.8; s.metal=0.; s.ao=1.; s.sss=0.; s.sheen=0.; s.f0=.04; s.emissive=vec3(0); return s; }
+
+vec3 irradiance(vec3 n){
+  return max(vec3(0), uSH[0] + uSH[1]*n.y + uSH[2]*n.z + uSH[3]*n.x + uSH[4]*(n.x*n.y) + uSH[5]*(n.y*n.z)
+    + uSH[6]*(3.*n.z*n.z-1.) + uSH[7]*(n.x*n.z) + uSH[8]*(n.x*n.x-n.y*n.y));
+}
+
+const vec2 VOGEL[8] = vec2[8](vec2(.25,0.),vec2(-.319,.292),vec2(.049,-.557),vec2(.402,.524),vec2(-.738,-.130),vec2(.700,-.445),vec2(-.234,.870),vec2(-.447,-.859));
+float shadowAt(vec3 P, vec3 N){
+  float ndl = dot(N, uSunDir);
+  for(int c = 0; c < 4; c++){
+    vec4 inf = uShadowInfo[c];
+    if(inf.w <= 0.) continue;
+    vec3 off = P - inf.xyz;
+    off -= uSunDir * dot(off, uSunDir);
+    float d = length(off) / inf.w;
+    if(d > .97) continue;
+    float texel = inf.w * 2. * uShadowPx * 2.;
+    vec3 q = P + N * texel * (1.2 + 1.6 * (1. - sat(ndl))) + uSunDir * texel * .8;
+    vec4 h = uShadowM[c] * vec4(q, 1.);
+    float a = ign(gl_FragCoord.xy + float(c) * 17.) * TAU, s = sin(a), co = cos(a);
+    mat2 R = mat2(co, s, -s, co);
+    float r = uShadowSoft * uShadowPx * (c == 0 ? 1.5 : 1.);
+    float sum = 0.;
+    #ifdef SHADOW_CHEAP
+      for(int i = 0; i < 3; i++) sum += texture(uShadow, vec3(h.xy + R * VOGEL[i*2] * r, h.z));
+      sum /= 3.;
+    #else
+      for(int i = 0; i < 8; i++) sum += texture(uShadow, vec3(h.xy + R * VOGEL[i] * r, h.z));
+      sum *= .125;
+    #endif
+    // fade the outermost cascade instead of cutting it
+    if(c == 3 || uShadowInfo[min(c + 1, 3)].w <= 0.) sum = mix(sum, 1., smoothstep(.8, .97, d));
+    return sum;
+  }
+  return 1.;
+}
+
+float D_GGX(float nh, float a){ float a2 = a*a, d = nh*nh*(a2-1.)+1.; return a2 / (PI*d*d + 1e-7); }
+float V_Smith(float nv, float nl, float a){ return .5 / (mix(2.*nl*nv, nl+nv, a) + 1e-5); }
+vec3 F_Schlick(vec3 f0, float u){ float f = pow(1. - u, 5.); return f0 + (max(vec3(sat(f0.g * 50.)), f0) - f0) * f; }
+vec2 envBRDF(float nv, float r){ // Karis' analytic fit
+  vec4 c0 = vec4(-1,-.0275,-.572,.022), c1 = vec4(1,.0425,1.04,-.04), q = r*c0 + c1;
+  float a = min(q.x*q.x, exp2(-9.28*nv))*q.x + q.y;
+  return vec2(-1.04, 1.04)*a + q.zw;
+}
+vec3 fogColor(vec3 rd){
+  vec3 h = normalize(vec3(rd.x, max(rd.y, .015), rd.z));
+  vec3 c = envTile(h, 3.);
+  float m = max(dot(rd, uSunDir), 0.);
+  return (c + uSunCol * uFog.w * (.012 * pow(m, 6.) + .05 * pow(m, 48.))) * uFogTint;
+}
+float fogAmount(vec3 P){
+  vec3 d = P - uCam; float L = length(d);
+  float dy = d.y, k = uFog.y, b = uCam.y - uFog.z;
+  float t = abs(dy * k) > 1e-4 ? (1. - exp(-dy * k)) / (dy * k) : 1.;
+  return 1. - exp(-uFog.x * exp(-max(b, 0.) * k) * t * L);
+}
+vec3 applyFog(vec3 col, vec3 P){
+  vec3 rd = normalize(P - uCam);
+  return mix(col, fogColor(rd), fogAmount(P));
+}
+
+/** direct in rgb; ambient returned separately so occlusion can be applied where it belongs */
+vec3 shade(Surf s, float shadow){
+  float nv = max(dot(s.N, s.V), 1e-3);
+  float a = max(s.rough * s.rough, .0025);
+  vec3 f0 = mix(vec3(s.f0), s.albedo, s.metal), diff = s.albedo * (1. - s.metal);
+  vec3 L = uSunDir, H = normalize(L + s.V);
+  float nlr = dot(s.N, L), nl = sat(nlr), nh = sat(dot(s.N, H)), vh = sat(dot(s.V, H));
+  vec3 sun = uSunCol * shadow;
+  vec3 spec = F_Schlick(f0, vh) * D_GGX(nh, a) * V_Smith(nv, nl, a);
+  vec3 wrap = vec3(nl);
+  if(s.sss > 0.){ // light bleeding red through skin at the terminator
+    vec3 w = vec3(.30, .135, .085) * s.sss; wrap = sat((vec3(nlr) + w) / ((1. + w) * (1. + w)));
+  }
+  vec3 col = sun * (diff * wrap / PI + min(spec, vec3(60.)) * nl);
+  if(s.sheen > 0.) col += sun * s.sheen * s.albedo * pow(1. - nv, 3.) * sat(nlr * .5 + .5) * .12;
+  // Sky and bounce
+  float spao = sat(pow(nv + s.ao, exp2(-16. * a - 1.)) - 1. + s.ao);
+  vec3 R = reflect(-s.V, s.N);
+  R = mix(R, s.N, a * .6);
+  vec2 ab = envBRDF(nv, s.rough);
+  vec3 multi = 1. + f0 * (1. / max(ab.x + ab.y, .05) - 1.); // give rough metal its lost energy back
+  col += irradiance(s.N) * diff * s.ao;
+  col += envSpec(R, s.rough) * (f0 * ab.x + ab.y) * multi * spao * mix(1., mix(.26, .52, shadow), smoothstep(.15, -.55, R.y));
+  // Fires
+  for(int i = 0; i < uPLn; i++){
+    vec3 d = uPL[i].xyz - s.P; float l2 = dot(d, d), rr = uPL[i].w;
+    if(l2 > rr * rr) continue;
+    float l = sqrt(l2), w = sat(1. - l2 / (rr * rr)); vec3 lc = uPLc[i].rgb * (w * w / (l2 + .35));
+    vec3 l3 = d / l, h3 = normalize(l3 + s.V); float nl3 = sat(dot(s.N, l3) * (1. - .3 * s.sss) + .3 * s.sss);
+    col += lc * nl3 * (diff / PI + F_Schlick(f0, sat(dot(s.V, h3))) * min(D_GGX(sat(dot(s.N, h3)), max(a, .02)) * V_Smith(nv, nl3, a), 20.));
+  }
+  if(uGlowRect.w > 0.){
+    vec2 g = (s.P.xz - uGlowRect.xy) * uGlowRect.z;
+    if(max(abs(g.x), abs(g.y)) < .5){ vec3 gl = texture(uGlow, g + .5).rgb * uGlowRect.w; col += gl * (diff + f0 * .4 * (1. - s.rough)) * mix(.55, 1., s.ao) * (.75 - .25 * s.N.y); }
+  }
+  return col + s.emissive;
+}
+
+/** cotangent frame from derivatives, for tangent space detail without stored tangents */
+mat3 cotangent(vec3 N, vec3 p, vec2 uv){
+  vec3 dp1 = dFdx(p), dp2 = dFdy(p); vec2 du1 = dFdx(uv), du2 = dFdy(uv);
+  vec3 dp2p = cross(dp2, N), dp1p = cross(N, dp1);
+  vec3 T = dp2p * du1.x + dp1p * du2.x, B = dp2p * du1.y + dp1p * du2.y;
+  float inv = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20));
+  return mat3(T * inv, B * inv, N);
+}
+/** bend a normal by a height field, using screen space derivatives */
+vec3 bump(vec3 N, vec3 P, float h, float k){
+  vec3 dpx = dFdx(P), dpy = dFdy(P); float hx = dFdx(h), hy = dFdy(h);
+  vec3 r1 = cross(dpy, N), r2 = cross(N, dpx); float det = dot(dpx, r1);
+  vec3 g = sign(det) * (hx * r1 + hy * r2) * k;
+  return normalize(abs(det) * N - g + N * 1e-9);
+}
+`;
+
+/** Sampler types three.js should treat specially, plus every shared uniform. */
+export function lit(extra: Uniforms = {}): Uniforms { return { ...(G as unknown as Uniforms), ...extra }; }
+
+export function material(o: {
+  vertex: string; fragment: string; uniforms?: Uniforms; defines?: Record<string, string | number | boolean>;
+  side?: THREE.Side; transparent?: boolean; depthWrite?: boolean; depthTest?: boolean; blending?: THREE.Blending; name?: string;
+  alphaToCoverage?: boolean; polygonOffset?: number;
+}): THREE.RawShaderMaterial {
+  const m = new THREE.RawShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    vertexShader: GLSL_COMMON + o.vertex,
+    fragmentShader: GLSL_COMMON + o.fragment,
+    uniforms: o.uniforms ?? lit(),
+    defines: (o.defines ?? {}) as Record<string, unknown>,
+    side: o.side ?? THREE.FrontSide,
+    transparent: o.transparent ?? false,
+    depthWrite: o.depthWrite ?? true,
+    depthTest: o.depthTest ?? true,
+    blending: o.blending ?? THREE.NoBlending,
+  });
+  if (o.transparent && o.blending === undefined) m.blending = THREE.NormalBlending;
+  if (o.alphaToCoverage) m.alphaToCoverage = true;
+  if (o.polygonOffset) { m.polygonOffset = true; m.polygonOffsetFactor = o.polygonOffset; m.polygonOffsetUnits = o.polygonOffset; }
+  if (o.name) m.name = o.name;
+  return m;
+}

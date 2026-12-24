@@ -1,0 +1,131 @@
+// Helmets, crests and hair.
+import * as THREE from 'three';
+import { add, B, clamp, cross, dot, Fit, Geo, lerp, mad, MAT, mix3, mul, norm, rims, sat, SEG, setWeights, smooth, spline, sub, type V3 } from './kit.ts';
+
+const C: V3 = [0, 1.688, 0.056];
+/** Skull-shaped surface. s 0..0.5 covers the dome, 0.5..1 the skirt below; returns a point for azimuth a (0 = front). */
+interface Shape { ax: number; ay: number; azF: number; azB: number; drop: number; cone?: number; coneP?: number; jaw?: number; flareB?: number; flareS?: number; brow?: number }
+const surf = (o: Shape) => (a: number, s: number): V3 => {
+  const sa = Math.sin(a), ca = Math.cos(a), az = ca > 0 ? o.azF : o.azB;
+  if (s < 0.5) { const f = (s / 0.5) * Math.PI / 2, r = Math.sin(f); let y = Math.cos(f) * o.ay; if (o.cone) { const k = 1 - r; y = lerp(y, o.ay + o.cone * Math.pow(k, o.coneP ?? 1.6) - o.ay * (1 - Math.cos(f)) * 0.9, sat(1.2 * k + 0.1)); } return [o.ax * r * sa, C[1] + y, C[2] + az * r * ca]; }
+  const t = (s - 0.5) / 0.5, side = Math.abs(sa), front = sat(ca), back = sat(-ca);
+  const rx = o.ax * (1 - (o.jaw ?? 0.16) * t * t) + (o.flareS ?? 0) * t * t, rz = az * (1 - front * 0.08 * t * t) + (o.flareB ?? 0) * back * t * t * t;
+  return [rx * sa + 0 * side, C[1] - t * o.drop, C[2] + rz * ca - 0.004 * front * t];
+};
+type Keep = (p: V3, a: number, s: number) => number;
+function shellOf(f: (a: number, s: number) => V3, d: number, keep: Keep, o: { mat: number; nu?: number; nv?: number; rim?: number; rimMat?: number; th?: number; s0?: number; s1?: number; bump?: (a: number, s: number, p: V3) => number; dye?: number; wear?: number; ao?: (a: number, s: number) => number } ): Geo {
+  const nu = Math.max(14, Math.round((o.nu ?? 66) * d)), nv = Math.max(8, Math.round((o.nv ?? 32) * d)), g = new Geo(), A: number[] = [], S: number[] = []; g.mat = o.mat;
+  g.grid(nu, nv, (u, v) => { const a = (u - 0.5) * Math.PI * 2 + Math.PI, s = lerp(o.s0 ?? 0.004, o.s1 ?? 1, v), p = f(a, s); A.push(a); S.push(s); return { p, uv: [a * 0.1, s * 0.32], wear: o.wear ?? 0.15, dye: o.dye ?? 0, ao: o.ao?.(a, s) ?? 1 }; });
+  g.normals(); if (o.bump) { const N = g.n.slice(); g.each((i, p) => { const h = o.bump!(A[i], S[i], p); const q = mad(p, [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]], -h); g.p[i * 3] = q[0]; g.p[i * 3 + 1] = q[1]; g.p[i * 3 + 2] = q[2]; }); }
+  const wrapA = (x: number) => { x = (x + Math.PI * 3) % (Math.PI * 2); return x - Math.PI; };
+  const k = A.map((a, i) => keep(g.P(i), wrapA(a), S[i])); g.flip(); g.clip((_, i) => k[i]);
+  if (d > 0.3 && o.rim !== 0) { const r = rims(g, o.rim ?? 0.0036, o.rimMat ?? o.mat, { smooth: 3, sides: d > 0.7 ? 6 : 4, min: 10 }); if (o.th !== 0) g.thicken(o.th ?? 0.004, { mat: MAT.leather, ao: 0.35 }); g.add(r); }
+  return g;
+}
+const fin = (g: Geo, seg = SEG.head as number) => { for (let i = 0; i < g.count; i++) setWeights(g, i, [[B.head, 1]]); g.ts.fill(seg); return g; };
+
+/** Horsehair comb over the crown. `along` 0 runs front to back, 1 from ear to ear. */
+export function crest(d: number, o: { h?: number; w?: number; along?: 0 | 1; from?: number; to?: number; base?: number; tail?: number; r?: (t: number) => number; stem?: number; dye?: number; box?: number } = {}): Geo {
+  const n = Math.max(8, Math.round(34 * d)), m = d > 0.6 ? 5 : d > 0.3 ? 3 : 2, H = o.h ?? 0.085, W = o.w ?? 0.020, f0 = o.from ?? -0.62, f1 = o.to ?? 2.35, g = new Geo(), base = o.base ?? 0.128, stem = o.stem ?? 0;
+  const at = (t: number, h: number): V3 => { const a = lerp(f0, f1, t), over = sat((t - 0.72) / 0.28), rr = (o.r ? o.r(t) : base) + stem + h, y = Math.cos(a) * rr, z = -Math.sin(a) * rr * 1.02 - over * over * (o.tail ?? 0) * (0.4 + h * 3); return o.along ? [z, C[1] + y, C[2] - 0.01] : [0, C[1] + y - over * over * (o.tail ?? 0), C[2] + z]; };
+  const side = (t: number, h: number, x: number): V3 => { const p = at(t, h); return o.along ? [p[0], p[1], p[2] + x] : [p[0] + x, p[1], p[2]]; };
+  g.mat = MAT.crest;
+  for (const s of [-1, 1]) { const b = g.count; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const t = i / n, v = j / m, env = Math.pow(Math.sin(sat(t * 1.02 + 0.03) * Math.PI), 0.35), jag = d > 0.3 ? 0.0035 * Math.sin(i * 2.7) * v : 0, h = v * H * env + jag; g.vert(side(t, h, s * W * 0.5 * (0.75 + 0.7 * Math.sin(v * 2.6)) * (1 - 0.75 * v * v * v)), t * 0.55, v * H, { sway: v * v * 0.55, ao: 0.55 + 0.45 * v, dye: o.dye ?? 0 }); } for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = b + i * (m + 1) + j; s * (o.along ? -1 : 1) > 0 ? g.quad(a, a + m + 1, a + m + 2, a + 1) : g.quad(a, a + 1, a + m + 2, a + m + 1); } }
+  { const b = g.count; for (let i = 0; i <= n; i++) { const t = i / n, env = Math.pow(Math.sin(sat(t * 1.02 + 0.03) * Math.PI), 0.35), h = H * env + (d > 0.3 ? 0.0035 * Math.sin(i * 2.7) : 0); for (const x of [-1, 1]) g.vert(side(t, h, x * W * 0.14), t * 0.55, H, { sway: 0.55, dye: o.dye ?? 0 }); } for (let i = 0; i < n; i++) { const a = b + i * 2; g.quad(a, a + 1, a + 3, a + 2); } }
+  // the holder
+  g.mat = MAT.bronze; const box = o.box ?? 0.012, path = Array.from({ length: n + 1 }, (_, i) => at(i / n, -0.006)); g.loft(path.map((p, i) => { const q = at(i / n, box - 0.006); const x = W * 0.62; return o.along ? [[p[0], p[1], p[2] - x], [q[0], q[1], q[2] - x * 0.8], [q[0], q[1], q[2] + x * 0.8], [p[0], p[1], p[2] + x]] as V3[] : [[p[0] - x, p[1], p[2]], [q[0] - x * 0.8, q[1], q[2]], [q[0] + x * 0.8, q[1], q[2]], [p[0] + x, p[1], p[2]]] as V3[]; }), { capA: true, capB: true, wear: 0.6 });
+  if (stem > 0.02) for (const t of [0.12, 0.34, 0.56]) { const a = at(t, -0.004), b = at(t, -stem - 0.004); g.tube([b, a], 0.0055, 6, { wear: 0.6 }); }
+  return fin(g);
+}
+/** A single long tail of hair from the crown. */
+export function horsetail(d: number, top: V3, o: { len?: number; back?: number; dye?: number } = {}): Geo {
+  const g = new Geo(), L = o.len ?? 0.46, n = d > 0.6 ? 10 : 5, k = d > 0.6 ? 7 : d > 0.3 ? 3 : 2; g.mat = MAT.crest;
+  for (let q = 0; q < k; q++) { const a = (q / Math.max(1, k - 1) - 0.5) * 1.5, rings: V3[][] = []; const sw: number[] = []; for (let i = 0; i <= n; i++) { const t = i / n, z = -Math.sin(Math.min(1, t * 2.2) * 1.57) * (o.back ?? 0.13) - t * 0.03, y = 0.035 * Math.sin(Math.min(1, t * 3.2) * 2.6) - t * t * L * 1.05, x = a * 0.045 * smooth(t * 2.5), r = 0.016 * (0.55 + 1.1 * Math.sin(Math.min(1, t * 1.2 + 0.1) * 2.6)) * (t > 0.95 ? 0.35 : 1); const c: V3 = [top[0] + x, top[1] + y, top[2] + z]; rings.push([0, 1, 2, 3, 4, 5].map((e) => { const b = (e / 6) * 6.2832; return [c[0] + Math.cos(b) * r, c[1] + Math.sin(b) * r * 0.5, c[2] + Math.sin(b) * r * 0.8] as V3; })); sw.push(t); } const b0 = g.count; g.loft(rings, { capB: true, uv: (j, e) => [e / 6 * 0.12 + q * 0.05, (j / n) * L], dye: o.dye ?? 0 }); for (let i = b0; i < g.count; i++) { const j = Math.min(n, Math.floor((i - b0) / 7)); g.c[i * 4 + 2] = sw[j] * sw[j] * 0.95; g.c[i * 4] = 0.7 + 0.3 * sw[j]; } }
+  return fin(g);
+}
+const cheeks = (d: number, f: (a: number, s: number) => V3, mat: number, o: { front?: number; back?: number; low?: number } = {}): Geo => shellOf((a, s) => mad(f(a, s), norm(sub(f(a, s), [0, f(a, s)[1], C[2]])), 0.004), d, (p, a) => {
+  const x = Math.abs(a), y = p[1], t = sat((1.70 - y) / 0.14), fr = (o.front ?? 0.62) + 0.20 * Math.sin(t * 3.1), bk = lerp(o.back ?? 1.62, 1.02, t * t); return Math.min((x - fr) * 0.08, (bk - x) * 0.08, y - (o.low ?? 1.556) - 0.10 * Math.max(0, x - 0.95), 1.722 - y);
+}, { mat, s0: 0.42, s1: 1, nu: 96, nv: 30, rim: 0.0030, th: 0.0025 });
+
+const eyes = (p: V3, w = 0.034, h = 0.0155, y0 = 1.678, tilt = 0.20) => { const x = Math.abs(p[0]) - 0.037, y = p[1] - y0 - x * tilt; return Math.hypot(x / w, y / h) - 1; };
+
+/** The closed helm: nothing of the man but eyes and mouth. */
+export function corinthian(d: number, o: { mat?: number } = {}): Geo {
+  const f = surf({ ax: 0.100, ay: 0.126, azF: 0.121, azB: 0.121, drop: 0.165, jaw: 0.20, flareB: 0.030 }), m = o.mat ?? MAT.bronze;
+  return fin(shellOf(f, d, (p, a) => {
+    const front = Math.abs(a) < 1.3; let k = 1;
+    if (front) { const slit = Math.max(Math.abs(p[0]) - (0.0125 + 0.10 * Math.max(0, 1.62 - p[1])), p[1] - 1.660), e = eyes(p) * 0.016, open = Math.min(e, slit), nose = Math.max(Math.abs(p[0]) - 0.0078 - 0.02 * Math.max(0, p[1] - 1.66), 1.628 - p[1]); k = Math.min(k, Math.max(open, -nose)); }
+    const x = Math.abs(a), low = x < 1.25 ? 1.540 + 0.030 * smooth(x / 1.25) * 0.6 + 0.012 * sat(1 - x / 0.18) : lerp(1.560, 1.578, smooth((x - 1.25) / 0.5)) - 0.018 * smooth((x - 2.1) / 0.8); const notch = 0.030 * Math.exp(-(((x - 1.42) / 0.13) ** 2));
+    return Math.min(k, p[1] - low - notch);
+  }, { mat: m, bump: (a, s, p) => { const x = Math.abs(((a + Math.PI * 3) % (Math.PI * 2)) - Math.PI), br = Math.exp(-(((p[1] - 1.705 - 0.010 * Math.cos(x * 3)) / 0.0075) ** 2)) * smooth((1.35 - x) / 0.35), ridge = Math.exp(-((p[0] / 0.007) ** 2)) * sat((p[1] - 1.63) * 14) * (x < 1 ? 1 : 0); return 0.0055 * br + 0.006 * ridge; }, ao: (a, s) => 1 - 0.0 * s * a }));
+}
+/** Open-faced helm with brow band, hinged cheeks and neck guard: the Trojan pattern. */
+export function openHelm(d: number, o: { mat?: number; cheek?: boolean; tall?: number; brim?: boolean } = {}): Geo {
+  const m = o.mat ?? MAT.bronze, sh: Shape = { ax: 0.099, ay: 0.128, azF: 0.121, azB: 0.120, drop: 0.150, jaw: 0.10, flareB: 0.040, cone: o.tall ?? 0, coneP: 1.3 }, f = surf(sh);
+  const g = shellOf(f, d, (p, a) => { const x = Math.abs(a), low = x < 1.15 ? 1.712 + 0.010 * Math.cos(x * 2.4) - 0.006 * sat(1 - x / 0.12) : lerp(1.700, 1.575, smooth((x - 1.15) / 0.55)); return p[1] - low; }, { mat: m, bump: (a, s, p) => { const x = Math.abs(((a + Math.PI * 3) % (Math.PI * 2)) - Math.PI); return 0.0045 * Math.exp(-(((p[1] - 1.735) / 0.006) ** 2)) * smooth((1.9 - x) / 0.4) + 0.0030 * Math.exp(-(((((a + Math.PI * 3) % (Math.PI * 2)) - Math.PI) / 0.05) ** 2)) * sat((p[1] - 1.72) * 10); } });
+  if (o.cheek !== false) g.add(cheeks(d, f, m)); if (o.brim) { const b = shellOf((a, s) => { const q = f(a, 0.5 - 0.02), k = (s - 0.4) / 0.2; return [q[0] * (1 + k * 0.12), 1.715 - k * 0.012, C[2] + (q[2] - C[2]) * (1 + k * 0.20)]; }, d, (_, a) => (1.05 - Math.abs(a)) * 0.1, { mat: m, s0: 0.4, s1: 0.6, nv: 5, th: 0.003 }); g.add(b); }
+  return fin(g);
+}
+/** Tall cone with a rolled brim. */
+export function conical(d: number, o: { mat?: number; cheek?: boolean; h?: number; bands?: boolean } = {}): Geo {
+  const m = o.mat ?? MAT.bronze, f = surf({ ax: 0.099, ay: 0.105, azF: 0.121, azB: 0.119, drop: 0.140, cone: o.h ?? 0.115, coneP: 1.15, jaw: 0.10 });
+  const g = shellOf(f, d, (p) => p[1] - 1.698, { mat: m, rim: 0.0055, bump: o.bands ? (a, s) => 0.0025 * Math.max(0, Math.sin(s * 40)) : undefined }); if (o.cheek !== false) g.add(cheeks(d, f, m)); g.mat = MAT.bronze; g.sphere([0, C[1] + 0.105 + (o.h ?? 0.115) + 0.008, C[2]], 0.011, 10, 7, { wear: 0.8 }); return fin(g);
+}
+/** Rows of split tusks sewn on a leather cap: an heirloom, already old at Troy. */
+export function boarsTusk(d: number): Geo {
+  const f = surf({ ax: 0.094, ay: 0.130, azF: 0.116, azB: 0.114, drop: 0.150, cone: 0.035, coneP: 1.4, jaw: 0.08 }), g = shellOf(f, d, (p, a) => p[1] - (Math.abs(a) < 1.2 ? 1.706 : 1.650), { mat: MAT.leather, th: 0.003 });
+  if (d < 0.3) { g.tm.fill(MAT.ivory); g.add(cheeks(d, f, MAT.ivory)); return fin(g); }
+  const rows = 5; for (let r = 0; r < rows; r++) { const s0 = lerp(0.12, 0.415, r / (rows - 1)), n = Math.round(lerp(13, 34, Math.pow(r / (rows - 1), 0.8))), flip = r % 2 ? 1 : -1; for (let i = 0; i < n; i++) { const a = ((i + (r % 2) * 0.5) / n) * 6.2832, w = (3.1416 / n) * 0.96, rings: V3[][] = []; for (let j = 0; j <= 4; j++) { const t = j / 4, s = s0 + t * 0.088, bend = flip * 0.55 * w * Math.sin(t * 3.14), wd = w * (0.95 - 0.45 * Math.abs(t - 0.5)), h = 0.004 + 0.0055 * Math.sin(t * 3.14 * 0.9 + 0.2), c0 = f(a + bend - wd, s), c1 = f(a + bend, s), c2 = f(a + bend + wd, s), nn = norm(sub(c1, [0, C[1] - 0.02, C[2]])); rings.push([mad(c0, nn, 0.001), mad(mix3(c0, c1, 0.5), nn, h), mad(c1, nn, h * 1.35), mad(mix3(c1, c2, 0.5), nn, h), mad(c2, nn, 0.001)]); } const b = g.count; g.mat = MAT.ivory; rings.forEach((q, j) => q.forEach((p, k) => g.vert(p, k * 0.004, j * 0.012, { ao: k === 0 || k === 4 ? 0.35 : 1 }))); for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) { const v = b + j * 5 + k; g.quad(v, v + 5, v + 6, v + 1); } } }
+  g.add(cheeks(d, f, MAT.ivory)); g.mat = MAT.bronze; g.lathe([[0.022, 0], [0.017, 0.012], [0.007, 0.022], [0.009, 0.032], [0.001, 0.038]], 14, { wear: 0.8, center: [0, C[1] + 0.155, C[2]] }); return fin(g);
+}
+/** Soft cap with its peak folded forward. */
+export function phrygian(d: number, o: { mat?: number; dye?: number; flaps?: boolean } = {}): Geo {
+  const f0 = surf({ ax: 0.093, ay: 0.115, azF: 0.115, azB: 0.114, drop: 0.150, cone: 0.105, coneP: 1.05, jaw: 0.04 }), f = (a: number, s: number): V3 => { const p = f0(a, s), k = smooth((p[1] - 1.775) / 0.13); return [p[0], p[1] - 0.035 * k * k, p[2] + 0.075 * k * k]; }, m = o.mat ?? MAT.wool;
+  const g = shellOf(f, d, (p, a) => { const x = Math.abs(a); return p[1] - (x < 1.0 ? 1.722 : o.flaps === false ? 1.680 : lerp(1.715, 1.575, smooth((x - 1.0) / 0.35)) + 0.030 * smooth((x - 1.6) / 0.5)); }, { mat: m, rim: 0.004, rimMat: m, th: 0.004, dye: o.dye ?? 0, bump: (a, s) => 0.003 * Math.sin(a * 5) * sat(1 - s * 1.6) }); return fin(g);
+}
+export function feltCap(d: number, o: { mat?: number; dye?: number } = {}): Geo { const f = surf({ ax: 0.092, ay: 0.118, azF: 0.114, azB: 0.112, drop: 0.14, cone: 0.018 }); return fin(shellOf(f, d, (p, a) => p[1] - (1.722 - 0.030 * smooth((Math.abs(a) - 0.8) / 0.8)), { mat: o.mat ?? MAT.leather, rim: 0.0045, rimMat: o.mat ?? MAT.leather, dye: o.dye ?? 0 })); }
+/** Head ring for princes, priestesses and winners. */
+export function diadem(fit: Fit, d: number, o: { mat?: number; leaves?: boolean; tall?: number; band?: boolean } = {}): Geo {
+  const g = new Geo(), n = Math.max(14, Math.round(40 * d)), y0 = 1.728, ring = Array.from({ length: n }, (_, i) => { const a = (i / n) * 6.2832, dd: V3 = [Math.sin(a), 0.10 * -Math.cos(a), Math.cos(a)], c: V3 = [0, y0, 0.056]; return mad(c, dd, fit.radius(c, norm(dd)) + 0.013); });
+  g.mat = o.mat ?? MAT.gold; if (o.band) { g.grid(n, 3, (u, v) => { const p = ring[Math.round(u * n) % n], q = norm(sub(p, [0, p[1], 0.056])); const k = Math.round(v * 3); return { p: add(mad(p, q, k === 0 || k === 3 ? -0.004 : 0.0005), [0, [-0.013, -0.011, 0.011, 0.013][k], 0]), uv: [u * 0.6, v * 0.026], wear: 0.3, dye: 1 }; }); }
+  else { g.tube(ring, 0.0042, 6, { closed: true, wear: 0.8 }); g.tube(ring.map((p) => add(p, [0, 0.008, 0])), 0.0026, 5, { closed: true, wear: 0.8 }); }
+  if (o.tall) for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832, h = o.tall * (0.35 + 0.65 * sat(Math.cos(a) * 1.1)); const p = ring[i], q = ring[(i + 1) % n], b = g.vert(p, 0, 0, { wear: 0.4 }); g.vert(q, 0.02, 0, { wear: 0.4 }); g.vert(add(mul(add(p, q), 0.5), [0, h, 0]), 0.01, h, { wear: 0.8 }); g.tri(b, b + 1, b + 2); }
+  if (o.leaves && d > 0.3) for (let i = 0; i < 30; i++) { const s = i % 2 ? 1 : -1, a = s * (0.10 + (i >> 1) * 0.185), k = Math.round(((a + 6.2832) % 6.2832) / 6.2832 * n) % n, p = ring[k], out = norm(sub(p, [0, p[1], 0.056])), al = norm(cross([0, 1, 0], out)), dr = norm(add(add(mul(al, -s), mul(out, 0.35)), [0, 0.45 * (i % 3 - 0.6), 0])), w = norm(cross(dr, out)), b = g.vert(p, 0, 0, { wear: 0.2 }); g.vert(mad(mad(p, dr, 0.018), w, 0.0065), 0.005, 0.02, { wear: 0.6 }); g.vert(mad(mad(p, dr, 0.020), out, 0.003), 0, 0.02, { wear: 0.9 }); g.vert(mad(mad(p, dr, 0.018), w, -0.0065), -0.005, 0.02, { wear: 0.6 }); g.vert(mad(p, dr, 0.040), 0, 0.04, { wear: 0.6 }); g.quad(b, b + 1, b + 4, b + 2); g.quad(b, b + 2, b + 4, b + 3); }
+  return fin(g);
+}
+export const CROWN: V3 = [0, C[1] + 0.225, C[2]];
+
+/** Layers of scalp or beard for the shell hair shader. */
+export function hairShells(fit: Fit, which: 'scalp' | 'beard' | 'both', layers: number, lod: 0 | 1): THREE.BufferGeometry {
+  const gpu = fit.gpu, ix = gpu.index[lod], pa = gpu.attrs.paintA.array as Uint8Array, T: number[] = [], ch = which === 'scalp' ? [1] : which === 'beard' ? [2] : [1, 2], id = gpu.ident;
+  for (let i = 0; i < ix.length; i += 3) { if (id[ix[i] * 4] !== SEG.head || id[ix[i] * 4 + 2] & 7) continue; if (ch.some((c) => Math.max(pa[ix[i] * 4 + c], pa[ix[i + 1] * 4 + c], pa[ix[i + 2] * 4 + c]) > 40)) T.push(ix[i], ix[i + 1], ix[i + 2]); }
+  // gl_VertexID must stay the skin vertex, so layers are drawn as separate index ranges over a repeated layer attribute: fold the layer into the id instead
+  const used = [...new Set(T)], at = new Map(used.map((v, i) => [v, i])), n = used.length, g = new THREE.BufferGeometry();
+  const sh = new Float32Array(n * layers), vid = new Float32Array(n * layers), si = new Uint8Array(n * layers * 4), sw = new Uint8Array(n * layers * 4), idn = new Uint8Array(n * layers * 4), pA = new Uint8Array(n * layers * 4), I = new Uint32Array(T.length * layers);
+  for (let l = 0; l < layers; l++) { for (let i = 0; i < n; i++) { const o = l * n + i, v = used[i]; sh[o] = l / Math.max(1, layers - 1); vid[o] = v; for (let c = 0; c < 4; c++) { si[o * 4 + c] = gpu.skinIndex[v * 4 + c]; sw[o * 4 + c] = gpu.skinWeight[v * 4 + c]; idn[o * 4 + c] = id[v * 4 + c]; pA[o * 4 + c] = pa[v * 4 + c]; } } for (let k = 0; k < T.length; k++) I[l * T.length + k] = l * n + at.get(T[k])!; }
+  const A = (k: string, a: THREE.TypedArray, s: number, nm = false, int = false) => { const b = new THREE.BufferAttribute(a, s, nm); if (int) b.gpuType = THREE.IntType; g.setAttribute(k, b); };
+  A('aShell', sh, 1); A('aVid', vid, 1); A('skinIndex', si, 4, false, true); A('skinWeight', sw, 4, true); A('ident', idn, 4, false, true); A('paintA', pA, 4, true); g.setIndex(new THREE.BufferAttribute(I, 1)); return g;
+}
+
+/** Long hair as falling locks. style: 'warrior' loose to the shoulder, 'kouros' beaded, 'woman' long, 'short' cropped waves, 'beard' for elders */
+export function locks(fit: Fit, d: number, o: { len?: number; beads?: boolean; n?: number; from?: number; curl?: number; r?: number; tie?: boolean; fringe?: boolean } = {}): Geo {
+  const g = new Geo(), N = Math.round((o.n ?? 110) * (d > 0.6 ? 2 : d > 0.3 ? 0.7 : 0.28)), L = o.len ?? 0.30, seg = d > 0.6 ? 8 : 5, R = (o.r ?? 0.0095) * (d > 0.6 ? 0.74 : d > 0.3 ? 1.3 : 2.1), sides = 3, c0: V3 = [0, 1.69, 0.045]; g.mat = MAT.locks;
+  let s1 = 7; const rnd = () => { s1 = (s1 * 16807) % 2147483647; return s1 / 2147483647; };
+  for (let i = 0; i < N; i++) {
+    // even spread over the scalp, hairline to nape
+    const k = (i + 0.5) / N, a = i * 2.39996, ph = Math.acos(1 - k * 1.25), dir: V3 = [Math.sin(ph) * Math.sin(a), Math.cos(ph), Math.sin(ph) * Math.cos(a)], face = dir[2] > 0.12 && dir[1] < 0.62; if (face && !(o.fringe && dir[1] > 0.45)) continue; if (dir[2] > 0.05 && dir[1] < 0.35) continue;
+    const root = mad(c0, dir, fit.radius(c0, dir) - 0.002), part = Math.sign(root[0] || 1), len = L * (0.80 + 0.35 * rnd()) * (dir[1] > 0.5 ? 1.12 : 1), pts: V3[] = [root]; let p = mad(root, dir, 0.012), back = smooth(0.5 - dir[2] * 1.6), v = norm([dir[0] * lerp(0.8, 0.45, back) + part * 0.35 * (1 - back) + (rnd() - 0.5) * 0.22, dir[1] * 0.4 - 0.1, dir[2] * 0.6 - 0.55]); const step = len / seg, cz = (rnd() - 0.5) * 2, w0 = rnd() * 6.28;
+    for (let j = 0; j < seg; j++) { v = norm([v[0] * 0.75, v[1] * 0.75 - 0.42, v[2] * 0.75 - 0.03]); p = mad(p, v, step); const h = fit.bvh.near(p[0], p[1], p[2], 0.2); if (h.tri >= 0) { const q = fit.touch(p, fit.bvh), below = dot(sub(p, q.p), q.n), min = 0.010 + 0.010 * rnd() * (j / seg) + (d < 0.6 ? 0.006 : 0); if (below < min) { p = mad(q.p, q.n, min); if (p[1] < 1.50 && Math.abs(p[0]) > 0.055) { v = norm([v[0] * 0.2 - Math.sign(p[0]) * 0.25, v[1], v[2] * 0.4 + (p[2] > 0.03 ? 0.35 : -0.35)]); p[0] *= 0.94; } } } const cu = (o.curl ?? 0.5) * 0.010 * (0.4 + 0.9 * rnd()); pts.push([p[0] + Math.sin(j * 1.9 + w0) * cu, p[1], p[2] + Math.cos(j * 1.7 + w0) * cu * 0.7 + cz * 0.002]); }
+    if (o.tie) for (let j = 2; j < pts.length; j++) { const t = smooth((j - 1) / 3), tz = -0.085 - 0.02 * Math.sin(j), ty = 1.60 - (j - 2) * step * 0.95; pts[j] = mix3(pts[j], [pts[j][0] * 0.16, Math.min(pts[j][1], ty), tz - 0.01 * rnd()], t); }
+    const b = g.count, path = d > 0.6 && !o.beads ? spline(pts, false, step * 0.62) : pts, thin = 0.65 + 0.6 * rnd(); g.tube(path, (q) => { const t = q / (path.length - 1); return R * thin * (0.70 + 0.45 * Math.sin(Math.min(1, t * 1.6 + 0.2) * 3)) * (1 - 0.8 * sat((t - 0.72) / 0.28)) * (o.beads ? 0.72 + 0.40 * Math.abs(Math.sin(t * 13)) : 1); }, sides, { flat: o.beads ? 0.7 : 0.42, ao: 0.9 });
+    const shade = 0.72 + 0.28 * rnd(), top = root[1], bottom = path[path.length - 1][1]; for (let q = b; q < g.count; q++) { const t = sat((top - g.p[q * 3 + 1]) / Math.max(0.05, top - bottom)); g.c[q * 4] = shade * (0.65 + 0.35 * t); g.c[q * 4 + 2] = t * t * 0.42; const y = g.p[q * 3 + 1], h = smooth((y - 1.475) / 0.10); setWeights(g, q, [[B.head, h], [B.neck, (1 - h) * 0.45], [B.spine3, (1 - h) * 0.55]]); }
+  }
+  g.ts.fill(SEG.head); return g;
+}
+export function longBeard(fit: Fit, d: number, len = 0.13): Geo {
+  const g = new Geo(), N = d > 0.6 ? 46 : 16; g.mat = MAT.locks; let s1 = 11; const rnd = () => { s1 = (s1 * 16807) % 2147483647; return s1 / 2147483647; };
+  for (let i = 0; i < N; i++) { const u = ((i + 0.5) / N - 0.5) * 2, row = i % 3, a = u * 1.05, c: V3 = [0, 1.60 - row * 0.012, 0.060], dd: V3 = norm([Math.sin(a), -0.10 - row * 0.12, Math.cos(a)]), r = mad(c, dd, fit.radius(c, dd) - 0.003), L = len * (1 - 0.45 * u * u) * (0.8 + 0.4 * rnd()), pts: V3[] = [r]; let p = r; for (let j = 1; j <= 4; j++) { p = add(p, [dd[0] * 0.006 * (1 - j / 6) - r[0] * 0.05, -L / 4, dd[2] * 0.012 * (1.6 - j / 3) + 0.004 * Math.sin(j * 2 + i)]); pts.push(p); } g.tube(d > 0.6 ? spline(pts, false, L / 7) : pts, (q) => 0.0085 * (1 - 0.65 * q / (d > 0.6 ? 7 : 4)) * (d > 0.6 ? 1 : 1.6), d > 0.6 ? 5 : 3, { flat: 0.7, ao: 0.7 + 0.3 * rnd() }); }
+  for (let q = 0; q < g.count; q++) g.c[q * 4 + 2] = sat((1.58 - g.p[q * 3 + 1]) / len) ** 2 * 0.25;
+  return fin(g);
+}
+export { clamp };

@@ -1,0 +1,329 @@
+// The character shader. One vertex program poses skin, armour, cloth and hair; one fragment program knows what
+// each of them is made of, and what has been done to it: blood, dust, cuts, dents.
+import * as THREE from 'three';
+import { GLSL_LIGHT, lit, material, type Uniforms } from '../render/globals.ts';
+import { type BodyGPU, LOOK_W, MAX_WOUNDS, TW } from './bodygpu.ts';
+
+/** Materials a gear vertex can be made of. */
+export const MAT = {
+  linen: 0, wool: 1, leather: 2, bronze: 3, dark: 4, silver: 5, gold: 6, wood: 7, hide: 8, ivory: 9, crest: 10, cord: 11, fur: 12, lino: 13, scale: 14, locks: 15, emblem: 16, feather: 17, flesh: 18, iron: 19, clay: 20, flame: 21,
+} as const;
+
+const VERT_HEAD = /* glsl */ `
+uniform mat4 projectionMatrix, viewMatrix;
+uniform highp sampler2DArray uBody; uniform highp sampler2D uPose, uLook; uniform vec4 uJoints[24]; uniform vec4 uL; uniform float uGripL;
+in vec4 aI; // pose row A, pose row B, blend, look row
+#ifdef BANK
+in vec4 aX; // position and heading
+#endif
+in uvec4 skinIndex; in vec4 skinWeight;
+flat out ivec4 vI; // look row, material or kind, body, pose row
+out vec3 vP, vN, vB; out vec4 vPa, vPb; out vec2 vUv;
+vec4 L(int i){ return texelFetch(uLook, ivec2(i, int(aI.w + .5)), 0); }
+vec4 pose(int i, int r){ return texelFetch(uPose, ivec2(i, r), 0); }
+ivec2 vt(int id){ return ivec2(id & ${TW - 1}, id >> 8); }
+vec4 body(int layer, int id){ return texelFetch(uBody, ivec3(vt(id), layer), 0); }
+vec3 unpackN(float w){ float a = floor(w / 4096.); return octDecode(vec2(a, w - a * 4096.) / 2047.5 - 1.); }
+mat4x3 skinM; 
+void bones(uvec4 ix, vec4 w){
+  vec4 a = vec4(0), b = vec4(0), c = vec4(0); int ra = int(aI.x + .5);
+  for(int k = 0; k < 4; k++){ if(w[k] <= 0.) continue; int t = int(ix[k]) * 3; a += w[k] * pose(t, ra); b += w[k] * pose(t + 1, ra); c += w[k] * pose(t + 2, ra); }
+  #ifdef BANK
+  if(aI.z > 0.){ vec4 a2 = vec4(0), b2 = vec4(0), c2 = vec4(0); int rb = int(aI.y + .5);
+    for(int k = 0; k < 4; k++){ if(w[k] <= 0.) continue; int t = int(ix[k]) * 3; a2 += w[k] * pose(t, rb); b2 += w[k] * pose(t + 1, rb); c2 += w[k] * pose(t + 2, rb); }
+    a = mix(a, a2, aI.z); b = mix(b, b2, aI.z); c = mix(c, c2, aI.z); }
+  #endif
+  skinM = mat4x3(a.x, b.x, c.x, a.y, b.y, c.y, a.z, b.z, c.z, a.w, b.w, c.w);
+}
+vec3 toWorld(vec3 p, float s){
+  #ifdef BANK
+  float c = cos(aX.w), n = sin(aX.w); p *= s; return vec3(p.x * c + p.z * n, p.y, -p.x * n + p.z * c) + aX.xyz;
+  #else
+  return p;
+  #endif
+}
+vec3 dirWorld(vec3 p){
+  #ifdef BANK
+  float c = cos(aX.w), n = sin(aX.w); return vec3(p.x * c + p.z * n, p.y, -p.x * n + p.z * c);
+  #else
+  return p;
+  #endif
+}
+vec3 boneAt(int b, vec3 p){ int t = b * 3, r = int(aI.x + .5); vec4 q = vec4(p, 1.); return vec3(dot(pose(t, r), q), dot(pose(t + 1, r), q), dot(pose(t + 2, r), q)); }
+const vec4 GONE = vec4(0., 0., -2., 1.);
+void project(vec3 w){ gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }
+`;
+
+const VERT_BODY = /* glsl */ `
+in uvec4 ident; in vec4 paintA, paintB; in vec2 uv;
+void main(){
+  int id = gl_VertexID; vec4 l0 = L(0), l5 = L(5); int bd = int(l0.x + .5), mask = int(l0.w + .5);
+  int seg = int(ident.x), cap = int(ident.y), kind = int(ident.z & 7u), zone = int(ident.w);
+  if((mask >> seg & 1) == 0 || (cap < 32 && (mask >> cap & 1) == 1)){ gl_Position = GONE; return; }
+  vec4 t = body(bd, id); vec3 p = t.xyz, n = unpackN(t.w); int pr = int(aI.x + .5);
+  vec4 ex = pose(84, pr);
+  if(seg == 2){
+    vec4 f = body(int(uL.z) + int(l0.y + .5), id); if(f.w > 0.){ p += f.xyz; n = unpackN(f.w); }
+    p += body(int(uL.w), id).xyz * ex.z + body(int(uL.w) + 1, id).xyz * ex.w + body(int(uL.w) + 2, id).xyz * pose(85, pr).w;
+  } else if(seg == 4 || seg == 6){
+    float g = seg == 4 ? ex.x : ex.y; if(g > 0.){ vec4 q = body(int(uGripL) + bd, id); p = mix(p, q.xyz, g); n = normalize(mix(n, unpackN(q.w), g)); }
+  }
+  vB = p;
+  if(kind == 0){ int hz = int(l5.z + .5); float sink = (hz >> zone & 1) == 1 ? float(ident.z >> 3u) / 31. : 0.; if(seg == 2 && (hz >> 1 & 1) == 1) sink = max(sink, smoothstep(1.690, 1.712, body(0, id).y)); p -= n * .016 * sink; }
+  bones(skinIndex, skinWeight);
+  vec3 w = toWorld(skinM * vec4(p, 1.), l0.z);
+  vP = w; vN = dirWorld(mat3(skinM) * n); vPa = paintA; vPb = paintB; vUv = uv * 4.; vI = ivec4(int(aI.w + .5), kind, bd, pr);
+  project(w);
+}`;
+
+/** Gear follows the man wearing it: `gid.x` is the skin vertex under it. */
+const VERT_GEAR = /* glsl */ `
+in vec3 position, normal; in vec2 uv; in uvec4 gid; in vec4 gp; // gid: skin vertex, segment, material, flags   gp: occlusion, wear, sway, dye
+void capsule(inout vec3 p, vec3 a, vec3 b, float ra, float rb){ vec3 d = b - a; float t = clamp(dot(p - a, d) / dot(d, d), 0., 1.12); vec3 c = a + d * t, q = p - c; float r = mix(ra, rb, min(t, 1.)), l = length(q); if(l < r) p = c + q / max(l, 1e-4) * r; }
+void main(){
+  vec4 l0 = L(0); int bd = int(l0.x + .5), mask = int(l0.w + .5), pr = int(aI.x + .5);
+  int seg = int(gid.y), fl = int(gid.w);
+  if(seg < 32 && (mask >> seg & 1) == 0){ gl_Position = GONE; return; }
+  vec3 p = position;
+  if(bd > 0 && gid.x < 60000u) p += body(int(uL.y) + bd, int(gid.x)).xyz;
+  if((fl & 16) == 16 && (int(L(5).z + .5) >> 20 & 1) == 1) p -= normal * .0065; // the tunic is pressed flat under armour
+  vB = p;
+  bones(skinIndex, skinWeight);
+  vec3 q = skinM * vec4(p, 1.); vec3 n = mat3(skinM) * normal;
+  if(gp.z > 0.){
+    vec4 sw = pose(86, pr); float s = gp.z;
+    #ifdef BANK
+    vec3 at = aX.xyz + q;
+    #else
+    vec3 at = q;
+    #endif
+    vec3 wi = windAt(at); float flut = vnoise(at.xz * 3. + vec2(at.y * 4. - uTime * 5., uTime * 3.)) - .5;
+    vec3 off = (-sw.xyz * .085 + wi * (.028 + .05 * abs(flut))) * s;
+    if((fl & 1) == 1){ // skirts: hang, lag, and never pass through a thigh
+      q += off * vec3(1., .25, 1.); q.y += length(off.xz) * .25 * s;
+      vec3 h = uJoints[bd].xyz, k = uJoints[6 + bd].xyz, an = uJoints[12 + bd].xyz; float up = float((fl >> 1) & 1) * .012;
+      vec3 hl = boneAt(18, h), kl = boneAt(18, k), hr = boneAt(22, h * vec3(-1,1,1)), kr = boneAt(22, k * vec3(-1,1,1));
+      capsule(q, hl, kl, .098 + up, .071 + up); capsule(q, hr, kr, .098 + up, .071 + up);
+      if((fl & 4) == 4){ capsule(q, kl, boneAt(19, an), .070, .054); capsule(q, kr, boneAt(23, an * vec3(-1,1,1)), .070, .054); }
+    } else { q += off * 1.6; q -= n * 0.; } // plumes and tassels
+  }
+  vec3 w = toWorld(q, l0.z);
+  vP = w; vN = dirWorld(n); vPa = gp; vPb = vec4(0); vUv = uv; vI = ivec4(int(aI.w + .5), int(gid.z), bd, pr);
+  project(w);
+}`;
+
+/** Things on the ground or in the air: one rigid transform per instance. */
+const VERT_LOOSE = /* glsl */ `
+in vec3 position, normal; in vec2 uv; in uvec4 gid; in vec4 gp; in vec4 aP, aQ; in float aLk; // position+scale, rotation, look row
+uniform mat4 projectionMatrix, viewMatrix; uniform vec3 uPivot;
+flat out ivec4 vI; out vec3 vP, vN, vB; out vec4 vPa, vPb; out vec2 vUv;
+vec3 rot(vec4 q, vec3 v){ return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+void main(){ vec3 p = position - uPivot; vB = position; vec3 w = rot(aQ, p) * aP.w + aP.xyz; vP = w; vN = rot(aQ, normal); vPa = gp; vPb = vec4(0); vUv = uv; vI = ivec4(int(aLk + .5), int(gid.z), 0, -1); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
+
+export const FRAG_CHAR = /* glsl */ `
+flat in ivec4 vI; in vec3 vP, vN, vB; in vec4 vPa, vPb; in vec2 vUv; layout(location = 0) out vec4 o;
+uniform highp sampler2D uLook, uPose; uniform vec4 uJoints[24]; uniform sampler2D uEmblem; uniform float uMaskOut, uHeat;
+${GLSL_LIGHT}
+vec4 lk(int i){ return texelFetch(uLook, ivec2(i, vI.x), 0); }
+float footprint(vec3 p){ return max(length(dFdx(p)), length(dFdy(p))); }
+float key8(vec2 p){ p.x = fract(p.x) * 8.; p.y *= 8.; int x = int(p.x), y = int(floor(p.y)); if(y < 0 || y > 7) return 0.; if(y == 0 || y == 7) return 1.; if(x == 0) return 1.; if(y == 6 && x < 6) return 1.; if(x == 5 && y > 2) return 1.; if(y == 3 && x > 2 && x < 6) return 1.; if(x == 3 && y > 2 && y < 5) return 1.; return 0.; }
+vec2 cell(vec2 p){ vec2 i = floor(p), f = fract(p); float d1 = 9., d2 = 9.; for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ vec2 g = vec2(x, y), r = g + hash22(i + g) - f; float d = dot(r, r); if(d < d1){ d2 = d1; d1 = d; } else d2 = min(d2, d); } return sqrt(vec2(d1, d2)); }
+
+void eyeBall(inout Surf s, vec4 l5){
+  vec4 e = uJoints[18 + vI.z]; vec3 c = vec3(vB.x > 0. ? e.x : -e.x, e.yz), d = normalize(vB - c);
+  vec4 g = vI.w >= 0 ? texelFetch(uPose, ivec2(85, vI.w), 0) : vec4(0);
+  vec3 gz = normalize(vec3(g.xy, 1.)); float a = acos(clamp(dot(d, gz), -1., 1.));
+  float ir = smoothstep(.50, .47, a), pu = smoothstep(.20, .17, a);
+  vec3 side = d - gz * dot(d, gz); float an = atan(side.y, side.x), fib = vnoise(vec2(an * 9., a * 5. + l5.w * 9.)) * .6 + vnoise(vec2(an * 24., 3.)) * .4;
+  float h = fract(l5.w * 7.31); vec3 icol = h < .55 ? vec3(.115, .052, .02) : h < .78 ? vec3(.20, .13, .045) : h < .92 ? vec3(.10, .17, .10) : vec3(.12, .22, .30);
+  vec3 iris = icol * (.55 + 1.1 * fib) * smoothstep(.52, .40, a) * (1. + .8 * smoothstep(.34, .22, a));
+  vec3 scl = vec3(.70, .64, .58) * (1. - .28 * smoothstep(.7, 1.3, a)); scl = mix(scl, vec3(.62, .22, .17), .25 * smoothstep(.55, .75, fbm(d.xy * 26. + l5.w)) * smoothstep(.5, 1.1, a));
+  s.albedo = mix(scl, mix(iris, vec3(.004), pu), ir); s.albedo *= mix(.45, 1., smoothstep(.75, .10, d.y - g.y * .5)) * mix(1., .5, g.w);
+  s.rough = .07; s.f0 = .03; s.sss = .3; s.ao = .75; // wet
+}
+void gore(inout Surf s, float r, vec2 q){ // a cross section: bone, marrow, muscle, fat, skin
+  float n = fbm(q * 7.), f = fbm(q * 23.); vec3 mu = mix(vec3(.24, .012, .010), vec3(.44, .05, .035), f) * (.6 + .7 * n);
+  vec3 c = mix(mu, vec3(.62, .43, .20), smoothstep(.86, .93, r + .05 * n)); float b = smoothstep(.27, .23, r + .03 * n); c = mix(c, vec3(.74, .66, .52), b); c = mix(c, vec3(.30, .05, .04), smoothstep(.13, .10, r));
+  s.albedo = c; s.rough = mix(.22, .5, b); s.f0 = .045; s.sss = .5; s.N = bump(s.N, vP, (n * .6 + f * .4) * .02, 1.);
+}
+#ifdef GEAR
+void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout float hard){
+  int m = vI.y; vec2 uv = vUv; float wear = vPa.y, n1 = fbm3(vB * 14. + l5.w * 31.), n2 = vnoise3(vB * 70. + l5.w * 17.); float near = smoothstep(.0022, .0006, fp);
+  vec3 A = l3.rgb, Bc = l4.rgb; float dye = vPa.w;
+  hard = 0.;
+  if(m == ${MAT.linen} || m == ${MAT.wool} || m == ${MAT.lino}){
+    float k = m == ${MAT.wool} ? 620. : 1100.; vec2 w = uv * k; float we = (sin(w.x) * .5 + .5) * (sin(w.y) * .5 + .5) * smoothstep(.0016, .0004, fp);
+    vec3 c = mix(A, Bc, step(.5, dye)); int pat = int(l4.w + .5);
+    if(dye < .25 && pat > 0 && uv.y > -.5){ // woven borders: v is metres above the hem
+      float y = uv.y; vec3 b2 = Bc; if(y > .012 && y < .017) c = b2; if(y > .055 && y < .060) c = b2;
+      if(y > .021 && y < .051){ vec2 q = vec2(uv.x / .030, (y - .021) / .030); float p = 0.; if(pat == 1) p = key8(q); else if(pat == 2) p = step(length(fract(q) - .5), .30) * step(.12, length(fract(q) - .5)); else if(pat == 3) p = step(abs(fract(q.x) - .5) * 2., 1. - abs(q.y - .5) * 2.); else p = step(.5, fract(q.x * .5 + sin(q.y * TAU) * .12)); c = mix(c, b2, p); }
+      if(pat >= 3 && y > .10){ vec2 q = vec2(uv.x, y) / .09, f = fract(q) - .5; float r = length(f), a = atan(f.y, f.x); if(r < .13 + .05 * cos(a * 6.)) c = mix(c, b2, .85); }
+    }
+    float fold = fbm(vec2(uv.x * 26., uv.y * 3.5 + l5.w * 9.));
+    s.albedo = c * (.70 + .42 * n1) * (.82 + .25 * we) * (.86 + .28 * n2); s.albedo = mix(s.albedo, s.albedo * .55, wear * smoothstep(.35, .7, n1));
+    s.rough = .92; s.sheen = 1.; s.f0 = .03;
+    if(m == ${MAT.lino}){ float q = abs(fract(uv.x / .042) - .5) + abs(fract(uv.y / .042) - .5); float st = smoothstep(.06, .02, abs(q - .5)); s.N = bump(s.N, vP, -st * .0011 + we * .0003, 1.); s.albedo *= 1. - .35 * st; s.rough = .8; }
+    else s.N = bump(s.N, vP, (fold - .5) * .010 * step(.01, vPa.z) + we * .00025, 1.);
+    if(l5.y > 0.) s.albedo *= 1.;
+  } else if(m == ${MAT.leather} || m == ${MAT.hide}){
+    vec2 c = cell(uv * 260.); float g = smoothstep(.05, .35, c.y - c.x) * near; vec3 c0 = m == ${MAT.hide} ? vec3(.40, .26, .15) : vec3(.155, .075, .036); c0 = mix(c0, Bc, dye * .85);
+    s.albedo = c0 * (.62 + .6 * n1) * (.85 + .3 * n2); s.albedo = mix(s.albedo, s.albedo * 1.7 + .02, wear * .55); s.rough = mix(.62, .45, wear) + .12 * n2; s.N = bump(s.N, vP, g * .0005 + n1 * .002, 1.);
+  } else if(m == ${MAT.bronze} || m == ${MAT.dark} || m == ${MAT.silver} || m == ${MAT.gold} || m == ${MAT.scale} || m == ${MAT.iron}){
+    hard = 1.; float pol = l6.x; vec3 c = vec3(.80, .52, .245); vec3 ta = vec3(.23, .125, .062);
+    if(m == ${MAT.dark}){ c = vec3(.105, .088, .082); ta = vec3(.035, .03, .03); } if(m == ${MAT.silver}){ c = vec3(.72, .69, .63); ta = vec3(.18, .17, .16); } if(m == ${MAT.gold}){ c = vec3(1., .72, .29); ta = vec3(.5, .29, .10); pol = min(1., pol + .3); } if(m == ${MAT.iron}){ c = vec3(.38, .36, .35); ta = vec3(.10, .07, .055); }
+    float gr = 1. - vPa.x; float t = sat(gr * 1.35 + (n1 - .40) * 1.15 + (.62 - pol) - wear * .75);
+    float scr = vnoise(vec2(vUv.x * 900., vUv.y * 40.)) * .6 + vnoise(vec2(vUv.x * 60. + 9., vUv.y * 1100.)) * .4;
+    s.albedo = mix(c, ta, t * .88); s.metal = mix(1., .55, t * t); s.rough = mix(.20, .56, sat(t * .9 + (1. - pol) * .3)) + (scr - .5) * .12 * near + (n2 - .5) * .10;
+    if(m == ${MAT.bronze}) s.albedo = mix(s.albedo, vec3(.11, .19, .14), smoothstep(.84, 1., t) * .30 * smoothstep(.5, .72, n2));
+    // the mark of the hammer
+    vec2 d = cell(vUv * 52.); float dent = smoothstep(.0, .62, d.x); s.N = bump(s.N, vP, dent * .00085 * (m == ${MAT.gold} ? .4 : 1.) + n1 * .0022 + scr * .00006 * near, 1.);
+    if(m == ${MAT.scale}){ vec2 q = vUv / vec2(.021, .019); float r = floor(q.y); q.x += .5 * mod(r, 2.); vec2 f = vec2(fract(q.x) - .5, fract(q.y)); float ed = length(vec2(f.x, max(0., .55 - f.y) * .9)); float lip = smoothstep(.5, .42, ed); s.ao *= mix(.45, 1., lip) * mix(.55, 1., smoothstep(1.05, .55, f.y)); s.N = bump(s.N, vP, (1. - f.y) * .0045 * lip - f.x * f.x * .005, 1.); s.albedo = mix(ta * .4, s.albedo * (.8 + .4 * hash12(floor(q))), lip); }
+  } else if(m == ${MAT.wood}){
+    float g = vnoise(vec2(uv.x * 260., uv.y * 7. + n1 * 2.)), h = vnoise(vec2(uv.x * 60., uv.y * 2.)); vec3 c = mix(vec3(.23, .125, .058), vec3(.42, .27, .135), h * .7 + g * .3); c = mix(c, Bc, step(.5, dye) * .9);
+    s.albedo = c * (.72 + .4 * g) * mix(1., .55, sat(1. - vPa.x)); s.rough = .58 - .18 * wear; s.N = bump(s.N, vP, g * .0005 * near, 1.);
+  } else if(m == ${MAT.ivory}){ s.albedo = mix(vec3(.62, .52, .36), vec3(.27, .17, .085), sat((1. - vPa.x) * 1.3 + (n1 - .5) * .6)); s.rough = .34; s.sss = .5; s.N = bump(s.N, vP, vnoise(vec2(uv.x * 300., uv.y * 12.)) * .0003 * near, 1.); }
+  else if(m == ${MAT.crest} || m == ${MAT.locks} || m == ${MAT.fur} || m == ${MAT.feather}){
+    vec3 c = m == ${MAT.locks} ? lk(2).rgb : m == ${MAT.fur} ? mix(vec3(.17, .095, .045), Bc, dye) : mix(A, Bc, step(.5, dye)); float st = vnoise(vec2(uv.x * 420., uv.y * 5.)), s2 = vnoise(vec2(uv.x * 130., uv.y * 2. + 4.));
+    s.albedo = c * (.38 + .95 * st * s2 + .25 * s2); s.rough = .5; s.f0 = .045; s.ao *= .55 + .45 * st; s.sheen = .8; s.N = bump(s.N, vP, st * .0016 + s2 * .003, 1.);
+    // hair shines in a band across the strand
+    vec3 T = normalize(cross(s.N, normalize(cross(dFdx(vP) * dFdy(uv.y) - dFdy(vP) * dFdx(uv.y), s.N) + 1e-6)) + 1e-6); vec3 H = normalize(uSunDir + s.V); float th = dot(T, H); s.emissive += uSunCol * c * pow(sqrt(max(0., 1. - th * th)), 60.) * .10 * sat(dot(s.N, uSunDir) + .3);
+  } else if(m == ${MAT.cord}){ float t = sin((uv.x + uv.y * 1.2) * 900.) * .5 + .5; s.albedo = mix(vec3(.30, .21, .12), Bc, dye) * (.55 + .5 * t) * (.7 + .5 * n1); s.rough = .9; s.N = bump(s.N, vP, t * .0010 * near, 1.); }
+  else if(m == ${MAT.emblem}){ // painted hide face of a shield; uv is -1..1 across it
+    float r = length(uv); vec3 f = A; int em = int(l3.w + .5); vec3 dev = Bc;
+    vec2 q = uv * .5 / .72 + .5; float e = 0.; if(em > 0 && q.x > .01 && q.y > .01 && q.x < .99 && q.y < .99){ vec2 c = vec2(em & 3, (em >> 2) & 3); e = textureLod(uEmblem, vec2(c.x + q.x, c.y + 1. - q.y) / 4., 0.).r; e = smoothstep(.42, .58, e); }
+    float an = atan(uv.y, uv.x); float ring = smoothstep(.012, .004, abs(r - .80)) + smoothstep(.010, .004, abs(r - .955));
+    if(em == 0){ e = step(.5, fract(an / TAU * 6. + r * .55)) * step(r, .78); }
+    if(r > .81 && r < .945){ float te = step(abs(fract(an / TAU * 36.) - .5) * 2., (r - .81) / .135); ring = max(ring, te * .9); }
+    f = mix(f, dev, max(e, ring)); float cr = smoothstep(.10, .0, abs(vnoise(uv * 16. + 3. * fbm(uv * 4.)) - .5)); float chip = smoothstep(.70, .80, fbm(uv * 11. + l5.w * 13.) * .92 + wear * .45 + (1. - l6.x) * .16 + .16 * smoothstep(.90, .97, r));
+    s.albedo = f * (.68 + .5 * n1) * (1. - cr * .25); s.albedo = mix(s.albedo, vec3(.30, .185, .10) * (.6 + .7 * n2), chip); s.rough = mix(.50, .85, chip); s.N = bump(s.N, vP, -chip * .0009 - cr * .0004 + n1 * .0015, 1.);
+  } else if(m == ${MAT.flesh}) gore(s, .5 + .3 * n1, uv * 30.);
+  else { s.albedo = vec3(.42, .18, .08) * (.8 + .4 * n1); s.rough = .7; }
+}
+#endif
+
+void main(){
+  vec3 N = normalize(vN), V = normalize(uCam - vP); if(!gl_FrontFacing) N = -N;
+  Surf s = newSurf(vP, N, V); float fp = footprint(vB);
+  vec4 l3 = lk(3), l4 = lk(4), l5 = lk(5), l6 = lk(6), l7 = lk(7); float seed = l5.w * 57., hard = 0.; bool living = false;
+  #ifdef GEAR
+    s.ao = vPa.x; gearSurf(s, l3, l4, l5, l6, fp, hard);
+  #else
+    int kind = vI.y; vec4 l1 = lk(1), l2 = lk(2);
+    if(kind == 2) eyeBall(s, l5);
+    else if(kind == 1){ float r = vUv.x; gore(s, r, vec2(cos(vUv.y * PI), sin(vUv.y * PI)) * r + seed); }
+    else if(kind == 3){ s.albedo = vec3(.60, .50, .36) * (.8 + .3 * vnoise3(vB * 400.)); s.rough = .25; s.ao = vPa.x * .6; }
+    else if(kind == 4){ s.albedo = vec3(.36, .10, .08); s.rough = .3; s.ao = vPa.x * .5; s.sss = 1.; }
+    else {
+      living = true; vec3 b = vB; float near = smoothstep(.0016, .0004, fp);
+      float n1 = fbm3(b * 13. + seed), n2 = fbm3(b * 52. + seed), n3 = vnoise3(b * 420.); vec3 c = l1.rgb;
+      vec4 e = uJoints[18 + vI.z]; vec3 h = b - vec3(0., e.y, e.z); float ax = abs(h.x);
+      // blood close to the surface: cheeks, nose, ears, knuckles, knees, elbows
+      float flush = .50 * exp(-dot((vec3(ax, h.yz) - vec3(.042, -.040, -.010)) * vec3(1., 1., .7), (vec3(ax, h.yz) - vec3(.042, -.040, -.010))) / .0007) + .65 * exp(-dot(h - vec3(0., -.040, .028), h - vec3(0., -.040, .028)) / .00032) + .5 * smoothstep(.066, .080, ax) * exp(-pow((h.y + .02) / .035, 2.)) * step(-.13, h.z);
+      flush += .22 * smoothstep(.55, .8, n1); if(h.y > -.3) flush *= 1.; 
+      vec3 red = vec3(.80, .42, .36); c *= mix(vec3(1), red * 1.18, sat(flush) * .62);
+      c *= .80 + .24 * n1 + .22 * n2; c *= mix(.94, 1.05, n3 * near);
+      c *= mix(vec3(.60, .40, .33), vec3(1), sqrt(sat(vPa.x * 1.25))); // creases hold colour
+      // freckles and sun
+      c *= 1. - .25 * smoothstep(.66, .80, vnoise3(b * 210. + seed)) * smoothstep(.4, .6, n1) * near;
+      c = mix(c, c * vec3(.98, .60, .55) * .86, vPb.x * .62); // lips
+      c = mix(c, c * vec3(.80, .60, .56), vPb.y * .55);
+      c = mix(c, c * 1.25 + .05, vPb.z);
+      c = mix(c, vec3(.10, .018, .014), vPb.w);
+      vec3 hc = l2.rgb; float hs = vnoise3(b * vec3(900., 260., 900.)), stub = max(vPa.y * .92, sat(vPa.z * l2.a * 1.5) * .75);
+      c = mix(c, hc * (.35 + .7 * hs), sat(stub * (.55 + .7 * hs))); float bw = vPa.w * vPa.w, bh = vnoise3(b * vec3(420., 1500., 420.) + seed) * .55 + vnoise3(b * vec3(900., 2600., 900.)) * .45; c = mix(c, hc * (.45 + .6 * bh), sat(bw * 1.15 * smoothstep(.22, .62, bh + bw * .35)) * .86);
+      s.albedo = c; s.sss = 1. - .7 * stub; s.f0 = .028; s.ao = pow(sat(vPa.x * 1.08), .75);
+      float sweat = l1.a; s.rough = .56 - .10 * n2 - .10 * vPb.x - .16 * vPb.z; s.rough = mix(s.rough, .33 + .14 * n2, sweat * smoothstep(.42, .70, n1 + .2 * n2)); s.rough = mix(s.rough, .30, vPb.w);
+      float pores = (vnoise3(b * 900.) * .5 + vnoise3(b * 380.) * .5); s.N = bump(s.N, vP, pores * .00022 * near + n2 * .0009 + vPa.w * vnoise3(b * vec3(300., 900., 300.)) * .001 * near, 1.);
+    }
+  #endif
+
+  // ---- what the war has done ----
+  float wet = 0.; int nw = int(l7.x + .5);
+  #ifndef BANK
+  for(int i = 0; i < nw; i++){
+    vec4 a = lk(8 + i * 2), b = lk(9 + i * 2); int k = int(floor(b.w)); float age = fract(b.w); vec3 ab = b.xyz - a.xyz, ap = vB - a.xyz; float t = clamp(dot(ap, ab) / max(dot(ab, ab), 1e-6), 0., 1.);
+    vec3 q = ap - ab * t; float wob = (vnoise3(vB * 160. + float(i) * 9.) - .5) * .35 + 1., d = length(q) * wob, w = a.w * (k == 0 ? sqrt(max(1. - pow(abs(t * 2. - 1.), 3.), .02)) : 1.);
+    if(d < w * 3.2 + .02){
+      if(hard > .5){ float g = smoothstep(w * .55 + .0008, w * .25, d); s.albedo = mix(s.albedo, vec3(.92, .66, .36), g * .8); s.rough = mix(s.rough, .28, g); s.metal = mix(s.metal, 1., g); s.N = bump(s.N, vP, -smoothstep(w * 1.6 + .001, 0., d) * .0022, 1.); }
+      else {
+        float open = smoothstep(w, w * .55, d), rim = smoothstep(w * 2.1 + .003, w * .9, d); vec3 fl = mix(vec3(.20, .008, .007), vec3(.42, .045, .03), vnoise3(vB * 260.));
+        s.albedo = mix(s.albedo, s.albedo * vec3(.72, .22, .18), rim * .8); s.albedo = mix(s.albedo, fl, open); s.rough = mix(s.rough, .20, open); s.sss = mix(s.sss, .2, open);
+        s.N = bump(s.N, vP, smoothstep(w * 1.25, w * .1, d) * -.006 + rim * .0015, 1.); wet = max(wet, rim * .9);
+      }
+    }
+    // it runs down
+    vec3 dn = vB - mix(a.xyz, b.xyz, t); float drop = -dn.y; if(k < 2 && drop > 0.){ float col = vnoise(vec2(dot(vB.xz, vec2(1., .7)) * 95. + float(i) * 5., 1.)); float len = (.05 + .34 * col * col) * min(1., age * 3. + .15) * (6. * a.w + .4); float side = length(vec2(dot(dn, normalize(vec3(ab.xz * 1., 1e-4).xzy)), 0.)); float lat = length(dn.xz) ; float run = smoothstep(.52, .70, col) * smoothstep(len, len * .7, drop) * smoothstep(.05 + drop * .35, .02, lat); wet = max(wet, run * .95); }
+  }
+  #endif
+  float spl = fbm3(vB * 21. + seed) * .62 + fbm3(vB * 74. + seed * 2.) * .38, bl = l5.x;
+  float drops = smoothstep(.80 - bl * .55, .84 - bl * .5, spl) * step(.01, bl); wet = max(wet, drops);
+  if(wet > 0.){ vec3 bc = mix(vec3(.17, .006, .005), vec3(.055, .008, .006), fbm3(vB * 30.)); s.albedo = mix(s.albedo, bc, wet * .93); s.metal *= 1. - wet; s.rough = mix(s.rough, .22 + .30 * fract(l7.y), wet); s.f0 = mix(s.f0, .04, wet); s.sss *= 1. - wet; s.sheen *= 1. - wet; }
+  float dirt = l5.y; if(dirt > 0.){ float up = smoothstep(.95, .0, vB.y) * .8 + .30; float dn = smoothstep(.62 - dirt * .45, .95 - dirt * .3, fbm3(vB * 9. + seed) * .7 + up * dirt * .75); vec3 dc = uDust * (.75 + .5 * fbm3(vB * 40.)); s.albedo = mix(s.albedo, dc, dn * .72); s.metal *= 1. - dn * .8; s.rough = mix(s.rough, .95, dn * .8); s.sss *= 1. - dn * .6; }
+  if(l6.y > 0.){ float ch = smoothstep(.75, .35, fbm3(vB * 11. + 3.) + .5 - l6.y); s.albedo = mix(s.albedo, vec3(.012, .010, .009), ch); s.rough = mix(s.rough, .85, ch); s.metal *= 1. - ch; s.sss *= 1. - ch; float em = smoothstep(.62, .75, fbm3(vB * 60. + uTime * .15)) * l6.z; s.emissive += vec3(6., 1.3, .15) * em * ch; }
+  if(uWet > 0.){ s.rough = mix(s.rough, .25, uWet * .6); s.albedo *= 1. - .25 * uWet * (1. - s.metal); }
+  if(uHeat > 0.) s.emissive += vec3(4., .6, .05) * uHeat * smoothstep(.1, .5, vPa.y);
+  float sh = shadowAt(vP, normalize(vN));
+  vec3 col = shade(s, sh);
+  if(living){ float back = pow(sat(dot(-V, uSunDir)), 3.) * pow(1. - sat(dot(s.N, V)), 2.); col += uSunCol * sh * back * s.albedo * vec3(1.6, .5, .3) * .35; }
+  col = applyFog(col, vP);
+  o = vec4(col, uMaskOut);
+}`;
+
+/** Hair and beards: shells of skin lifted along the normal, thinning to strands. */
+const VERT_HAIR = /* glsl */ `
+in uvec4 ident; in vec4 paintA; in float aShell, aVid; out float vShell; uniform vec4 uHairK; // length, curl, droop, 0
+void main(){
+  int id = int(aVid + .5); vec4 l0 = L(0), l2 = L(2); int bd = int(l0.x + .5), mask = int(l0.w + .5), pr = int(aI.x + .5);
+  if((mask >> 2 & 1) == 0){ gl_Position = GONE; return; }
+  vec4 t = body(bd, id); vec3 p = t.xyz, n = unpackN(t.w); vec4 f = body(int(uL.z) + int(l0.y + .5), id); if(f.w > 0.){ p += f.xyz; n = unpackN(f.w); }
+  vec4 ex = pose(84, pr); p += body(int(uL.w), id).xyz * ex.z + body(int(uL.w) + 1, id).xyz * ex.w + body(int(uL.w) + 2, id).xyz * pose(85, pr).w;
+  float len = mix(uHairK.x * paintA.y, l2.a * .030 * paintA.z, step(paintA.y, paintA.z));
+  vB = p; vShell = aShell; p += n * len * aShell; p.y -= len * aShell * aShell * uHairK.z;
+  bones(skinIndex, skinWeight); vec3 w = toWorld(skinM * vec4(p, 1.), l0.z); vP = w; vN = dirWorld(mat3(skinM) * n); vPa = paintA; vPb = vec4(len); vUv = vec2(0); vI = ivec4(int(aI.w + .5), 0, bd, pr); project(w);
+}`;
+const FRAG_HAIR = /* glsl */ `
+flat in ivec4 vI; in vec3 vP, vN, vB; in vec4 vPa, vPb; in vec2 vUv; in float vShell; layout(location = 0) out vec4 o; uniform highp sampler2D uLook; uniform vec4 uHairK; uniform float uMaskOut;
+${GLSL_LIGHT}
+vec2 cell3(vec3 p){ vec3 i = floor(p), f = fract(p); float d1 = 9., id = 0.; for(int z = -1; z <= 1; z++) for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ vec3 g = vec3(x, y, z), h = vec3(hash13(i + g), hash13(i + g + 17.), hash13(i + g + 31.)); vec3 r = g + h - f; float d = dot(r, r); if(d < d1){ d1 = d; id = h.x; } } return vec2(sqrt(d1), id); }
+void main(){
+  float m = max(vPa.y, vPa.z); vec4 l2 = texelFetch(uLook, ivec2(2, vI.x), 0); if(vPa.z >= vPa.y && l2.a < .02) discard;
+  float c1 = uHairK.y; vec3 q = vB + c1 * .010 * vShell * vec3(sin(vB.y * 160. + vB.z * 60.), sin(vB.x * 170. + vB.y * 40.), sin(vB.z * 150. + vB.x * 80.));
+  vec2 c = cell3(q * 330.); float cl = vnoise3(q * 75.); float dens = smoothstep(.10, .45, m);
+  float r = mix(.92, .20, pow(vShell, .8)) * dens * (.65 + .7 * cl) + (vShell < .02 ? 1. : 0.) * step(.25, m);
+  if(c.x > r) discard;
+  vec3 N = normalize(vN), V = normalize(uCam - vP); Surf s = newSurf(vP, normalize(N + (vec3(hash13(floor(q * 330.)), c.y, hash13(floor(q * 330.) + 5.)) - .5) * .9), V);
+  s.albedo = l2.rgb * (.45 + .9 * c.y) * mix(.45, 1.25, vShell); s.rough = .52; s.f0 = .045; s.ao = mix(.30, 1., vShell); s.sheen = .6;
+  vec3 T = normalize(N + vec3(0, -.6, 0)), H = normalize(uSunDir + V); float th = dot(T, H); float sh = shadowAt(vP, N); s.emissive = uSunCol * sh * (l2.rgb + .02) * pow(sqrt(max(0., 1. - th * th)), 40.) * .14 * vShell;
+  float bl = texelFetch(uLook, ivec2(5, vI.x), 0).x; if(bl > 0.){ float k = smoothstep(.80 - bl * .5, .86 - bl * .5, fbm3(vB * 24.)); s.albedo = mix(s.albedo, vec3(.09, .005, .004), k); s.rough = mix(s.rough, .3, k); }
+  o = vec4(applyFog(shade(s, sh), vP), uMaskOut);
+}`;
+
+const FRAG_SHADOW = 'layout(location = 0) out vec4 o; void main(){ o = vec4(1.); }';
+
+export type Part = 'body' | 'gear' | 'hair' | 'loose';
+export class CharMaterials {
+  readonly u: Uniforms;
+  private cache = new Map<string, THREE.RawShaderMaterial>();
+  constructor(b: BodyGPU, pose: THREE.Texture, bank: THREE.Texture | null, look: THREE.Texture, emblem: THREE.Texture) {
+    this.u = {
+      uBody: { value: b.tex }, uPose: { value: pose }, uLook: { value: look }, uJoints: b.uJoints, uEmblem: { value: emblem }, uDust: { value: new THREE.Vector3(0.36, 0.28, 0.18) },
+      uL: { value: new THREE.Vector4(b.L.body, b.L.delta, b.L.face, b.L.expr) }, uGripL: { value: b.L.grip }, uMaskOut: { value: 1 }, uHeat: { value: 0 },
+    };
+    this.bank = { uPose: { value: bank } };
+  }
+  private bank: Uniforms;
+  get(part: Part, o: { bank?: boolean; shadow?: boolean; pivot?: THREE.Vector3; hair?: THREE.Vector4; double?: boolean } = {}): THREE.RawShaderMaterial {
+    const key = [part, o.bank ? 'b' : 'l', o.shadow ? 's' : 'c', o.double ? 'd' : '', o.pivot ? o.pivot.toArray().join() : '', o.hair ? o.hair.toArray().join() : ''].join('|');
+    let m = this.cache.get(key);
+    if (m) return m;
+    const defines: Record<string, number> = {};
+    if (part === 'gear' || part === 'loose') defines.GEAR = 1;
+    if (o.bank) { defines.BANK = 1; defines.SHADOW_CHEAP = 1; }
+    const uniforms = { ...lit(this.u), ...(o.bank ? this.bank : {}), uPivot: { value: o.pivot ?? new THREE.Vector3() }, uHairK: { value: o.hair ?? new THREE.Vector4() } };
+    const vertex = part === 'loose' ? VERT_LOOSE : VERT_HEAD + (part === 'body' ? VERT_BODY : part === 'gear' ? VERT_GEAR : VERT_HAIR);
+    m = material({ name: `char-${key}`, vertex, fragment: o.shadow ? FRAG_SHADOW : part === 'hair' ? FRAG_HAIR : FRAG_CHAR.replace('uniform float uMaskOut, uHeat;', 'uniform float uMaskOut, uHeat; uniform vec3 uDust;'), uniforms, defines, side: o.shadow || o.double || part !== 'body' ? THREE.DoubleSide : THREE.FrontSide });
+    this.cache.set(key, m);
+    return m;
+  }
+}
+export { LOOK_W, MAX_WOUNDS };
