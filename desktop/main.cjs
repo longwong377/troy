@@ -1,5 +1,5 @@
 // The game in a window of its own. Everything it needs is inside; it never opens a connection to anywhere.
-const { app, BrowserWindow, ipcMain, Menu, protocol, net, session, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, screen, protocol, net, session, shell } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { store } = require('./store.cjs');
@@ -23,9 +23,13 @@ app.whenReady().then(() => {
   session.defaultSession.webRequest.onBeforeRequest((d, done) => done({ cancel: /^(https?|wss?):/.test(d.url) }));
   session.defaultSession.setPermissionRequestHandler((_, what, done) => done(what === 'pointerLock' || what === 'fullscreen'));
   Menu.setApplicationMenu(null);
-  const win = new BrowserWindow({ width: 1600, height: 900, minWidth: 640, minHeight: 400, fullscreen: !process.argv.includes('--windowed'), backgroundColor: '#15100d', title: 'KLEOS', show: false, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
+  // which screen it was last played on, if that screen is still there
+  const pref = path.join(app.getPath('userData'), 'screen.json'), screens = () => screen.getAllDisplays(), want = () => { try { const w = JSON.parse(fs.readFileSync(pref, 'utf8')); return screens().find((d) => d.id === w.id) ?? screens().find((d) => d.label && d.label === w.label) ?? null; } catch { return null; } }, at = want() ?? screen.getPrimaryDisplay(), B = at.workArea;
+  const win = new BrowserWindow({ x: B.x + Math.max(0, (B.width - 1600) >> 1), y: B.y + Math.max(0, (B.height - 900) >> 1), width: Math.min(1600, B.width), height: Math.min(900, B.height), minWidth: 640, minHeight: 400, fullscreen: !process.argv.includes('--windowed'), backgroundColor: '#15100d', title: 'KLEOS', show: false, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
   win.once('ready-to-show', () => win.show()); win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:/.test(url)) shell.openExternal(url); return { action: 'deny' }; }); win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('kleos://')) e.preventDefault(); });
   win.webContents.on('before-input-event', (e, i) => { if (i.type !== 'keyDown') return; if (i.key === 'F11' || (i.alt && i.key === 'Enter')) { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); } });
+  ipcMain.on('kleos:screens', (e) => { const now = screen.getDisplayMatching(win.getBounds()).id; e.returnValue = screens().map((d, i) => ({ id: d.id, name: `${d.label || `Screen ${i + 1}`}, ${Math.round(d.size.width * d.scaleFactor)} × ${Math.round(d.size.height * d.scaleFactor)}`, here: d.id === now })); });
+  ipcMain.on('kleos:screen', (_, id) => { const d = screens().find((q) => q.id === id); if (!d) return; const full = win.isFullScreen(), go = () => { win.setBounds({ x: d.workArea.x + 40, y: d.workArea.y + 40, width: Math.min(1600, d.workArea.width - 80), height: Math.min(900, d.workArea.height - 80) }); if (full) win.setFullScreen(true); }; if (full) { win.once('leave-full-screen', () => setTimeout(go, 60)); win.setFullScreen(false); } else go(); try { fs.writeFileSync(pref, JSON.stringify({ id: d.id, label: d.label })); } catch { /* next time, then */ } });
   win.loadURL('kleos://game/');
 });
 app.on('second-instance', () => { const w = BrowserWindow.getAllWindows()[0]; if (w) { if (w.isMinimized()) w.restore(); w.focus(); } });

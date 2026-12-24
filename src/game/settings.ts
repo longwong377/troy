@@ -16,7 +16,7 @@ export interface Save { jars: Jar[]; /** episodes finished, best way */ song: Re
 const fresh = (): Save => ({ jars: [], song: {}, seen: [], met: [], honours: [], kills: 0, deaths: 0, best: { days: 0, kills: 0, duels: 0 }, lines: [], lesson: false, war: null, at: null });
 
 /** In its own window the game keeps files; in a browser, what the browser keeps. */
-export const host = (globalThis as { kleosHost?: { read: (k: string) => string | null; write: (k: string, v: string) => boolean; quit: () => void; honour?: (id: string) => void; trouble?: (s: string) => void } }).kleosHost;
+export const host = (globalThis as { kleosHost?: { read: (k: string) => string | null; write: (k: string, v: string) => boolean; quit: () => void; honour?: (id: string) => void; trouble?: (s: string) => void; screens?: () => { id: number; name: string; here: boolean }[]; screen?: (id: number) => void } }).kleosHost;
 const get = <T,>(k: string): Partial<T> => { try { return JSON.parse((host ? host.read(k) : null) ?? localStorage.getItem(k) ?? '{}') as Partial<T>; } catch { return {}; } };
 type Kept = 'kept' | 'full' | 'failed';
 const put = (k: string, v: unknown): Kept => { try { const s = JSON.stringify(v); if (host) return host.write(k, s) ? 'kept' : 'failed'; localStorage.setItem(k, s); return 'kept'; } catch (e) { const q = e as { name?: string; code?: number }; return q?.name === 'QuotaExceededError' || q?.name === 'NS_ERROR_DOM_QUOTA_REACHED' || q?.code === 22 ? 'full' : 'failed'; } };
