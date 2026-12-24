@@ -212,7 +212,7 @@ vec3 shade(Surf s, float shadow){
   for(int i = 0; i < uPLn; i++){
     vec3 d = uPL[i].xyz - s.P; float l2 = dot(d, d), rr = uPL[i].w;
     if(l2 > rr * rr) continue;
-    float l = sqrt(l2), w = sat(1. - l2 / (rr * rr)); vec3 lc = uPLc[i].rgb * (w * w / (l2 + .35));
+    float l = sqrt(l2), w = sat(1. - l2 / (rr * rr)); vec3 lc = uPLc[i].rgb * (w * w / (l2 + .35)); lc *= 5. / (5. + lc.r); // a hand's breadth from a torch is bright, not white
     vec3 l3 = d / l, h3 = normalize(l3 + s.V); float nl3 = sat(dot(s.N, l3) * (1. - .3 * s.sss) + .3 * s.sss);
     col += lc * nl3 * (diff / PI + F_Schlick(f0, sat(dot(s.V, h3))) * min(D_GGX(sat(dot(s.N, h3)), max(a, .02)) * V_Smith(nv, nl3, a), 20.));
   }
