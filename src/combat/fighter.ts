@@ -89,9 +89,9 @@ export class Fighter {
       }
       case ST.strike: { this.u0 = this.u; const slow = this.stopped > 0 ? 0.25 : 1; this.u = Math.min(1, this.u + this.rate * dt * slow); if (i.atk) this.queued = { k: i.atk, dx: i.dx, dy: i.dy, t: 0.5 }; if (this.u >= 1) { this.recoverIn(w.recover / this.swift() * (this.struck.length ? 0.95 : 1.12)); this.beat = false; } break; }
       case ST.recover: {
-        // the beat: ask for the next blow just as the last one runs out
+        // the beat: ask for the next blow just as the last one runs out. A heavy head swings on past, and only the beat turns it round early
         if (i.atk) { const e = this.t - W.diff.beat; if (Math.abs(e) < W.diff.beatW * (this.gift === 'myrmidon' ? 1.4 : 1)) { this.flow = Math.min(this.player ? 7 : Math.floor(1.4 + 5.6 * this.tr.skill), this.flow + (this.gift === 'penthesilea' ? 2 : 1)); this.chained = 2; this.beat = true; W.beat(this); this.begin(W, i.atk, i.dx, i.dy); break; } this.queued = { k: i.atk, dx: i.dx, dy: i.dy, t: 0.6 }; if (this.flow > 0 && this.player) this.flow = Math.max(0, this.flow - 2); }
-        if (this.queued && this.t > Math.min(0.16, this.T * 0.45) && this.st > 2) { const q = this.queued; this.queued = null; this.chained = 1; this.begin(W, q.k, q.dx, q.dy); break; }
+        if (this.queued && this.t > (w.recover > 0.4 ? this.T * 0.92 : Math.min(0.16, this.T * 0.45)) && this.st > 2) { const q = this.queued; this.queued = null; this.chained = 1; this.begin(W, q.k, q.dx, q.dy); break; }
         if (i.dodge && this.t > 0.08) { this.dodgeStart(W); break; } if (this.want && this.t > (this.want.a === 'dodge' ? 0.08 : Math.min(0.2, this.T * 0.45))) { this.set(ST.free); this.free(dt, W); break; } if (this.t >= this.T) this.set(ST.free); break;
       }
       case ST.flinch: if (this.t >= this.T) this.set(ST.free); else if ((i.dodge || this.want?.a === 'dodge') && this.t > this.T * 0.6 && this.st > 15) { this.recall(); this.dodgeStart(W); } break;

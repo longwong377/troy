@@ -57,6 +57,7 @@ lock | Look at one man. The others won't stop.
 use | Talk, take, look closer. Over a beaten man, it ends him. Walk away, and it doesn't.
 throw | Throw what's in your hand. Have something else to hold.
 swap | The other weapon.
+map | Where you are, what was asked of you, and who lives where.
 heal | Bind a wound. Keep holding, and hope that nobody comes.
 cry | Shout. Your own side stands up straighter.
 orders | A tap: men near you follow, and again, they go in ahead. Hold it, and lean a way: push, lock shields, fall back.

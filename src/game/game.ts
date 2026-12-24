@@ -32,6 +32,7 @@ import { HEROKIT, muster, musterHero, TROOPS, WORD } from './troops.ts';
 import { loadSave, loadSettings, type Save, type Settings, storeSave, storeSettings } from './settings.ts';
 import type { Hour, Person, Side } from './deeds.ts';
 import { fullName, type HeroId, HEROES, heroPerson, makePerson } from './lore/names.ts';
+import { TURNS } from './lore/barks.ts';
 import { deathLine, lineFor, obituary } from './lore/poem.ts';
 import { Hud } from '../ui/hud.ts';
 import { tint } from '../ui/figures.ts';
@@ -95,6 +96,7 @@ export class Game {
     h.hit = (H, f) => { if (f.player) { const a = Math.atan2(H.by ? H.by.x - f.x : -H.dx, H.by ? H.by.z - f.z : -H.dz) - this.eye.yaw; this.hud.hurt(-a - Math.PI / 2, sat(H.dmg / f.hpMax * 2.2 + 0.2)); this.kleos?.hurt(f, H); this.mode?.hurt?.(H); } };
     h.blocked = (by, att, perfect) => { if (by.player && perfect) { this.kleos?.beat(2); this.hud.beat(); } void att; }; h.beat = (f) => { if (!f.player) return; this.kleos?.beat(); this.hud.beat(); this.snd?.play('ui_ok', { gain: 0.16, pitch: 1 + 0.06 * f.flow }); };
     this.W.seen = (f) => { this.ball.center.set(f.x, f.y + 0.9, f.z); return this.frus.intersectsSphere(this.ball); }; h.finishing = (p: Pair) => { if (p.f.player || p.t.player) { this.eye.crowd = this.W.men; this.eye.pair = p; } if (p.f.player) this.how.set(p.t, p.s.deed); }; h.killed = (f, H, by) => this.killed(f, H, by); h.cried = (f) => { if (f.gift === 'agamemnon') for (const b of this.army.bands) if (b.state !== 'gone' && Math.abs(b.lane - this.army.laneAt(f.x, f.z)) < 1.5) b.morale = clamp(b.morale + (b.side === f.side ? 0.3 : -0.18), 0, 1.15); }; h.spared = (f) => { if (f.player) this.hud.verse('Somebody who is not on the field has put a hand between you and the bronze.', true); }; h.mended = (f) => { if (f.player) this.hud.hint('Bound. It will hold for now.', 3); };
+    h.turned = (f) => { const p = this.hand?.f; if (!p || f.dist(p) > 16) return; const l = f.hero ? TURNS[f.hero] : null; if (l) this.hud.say(f.who.name, this.army.rng.pick(l), 3.4); if (f.target === p && f.side !== p.side) { h.slow?.(0.35, 0.5); this.snd?.play('omen', { gain: 0.35 }); } };
     h.broke = (f, what) => { if (f.player) { const n = what === 'shield' ? 'Your shield is in pieces.' : what === 'weapon' ? 'Your hand has let go of the weapon.' : what === 'guard' ? '' : `Your ${/corinth|open|conical|kegel|tusk|phryg|felt/.test(what) ? 'helmet' : /greave/.test(what) ? 'greave' : 'harness'} has come away.`; if (n) this.hud.hint(n, 4); } };
   }
   private leaping = false; private countering = 0;

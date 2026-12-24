@@ -94,3 +94,19 @@ Drop it, and run. I'll look the other way. / People have been looking the other 
 `.trim().split('\n').map((l) => { const from = l[0] === '>' ? 'trojan' : l[0] === '<' ? 'achaean' : undefined, [a, b] = say((from ? l.slice(1) : l).replace(' / ', '|')); return { say: a, answer: b, ...(from ? { from: from as Side } : {}) }; });
 /** A challenge that a man of that side could make. */
 export const challenge = (from: Side, rng: Rng): Challenge => rng.pick(CHALLENGES.filter((c) => !c.from || c.from === from));
+
+/** What each of them says when half his blood is on the ground and he stops being careful. */
+export const TURNS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(`
+achilles | Good. Somebody has been practising. | I was told about this day. I don't think you're it.
+patroclus | He'd have had you by now. I'm slower. | Not in his armour. I won't fall in his armour.
+ajax | That's my blood. I'll want that back. | Now I'm awake.
+odysseus | You're better than I'd heard. That's a pity. | I have a wife, and a dog. Excuse me.
+diomedes | Is that it? I've cut a god worse than that. | More. Come on. More.
+menelaus | Ten years I've waited for one of you to stand still. | I'm not clever. I just don't stop.
+agamemnon | You'd raise your hand to me? To me? | Every man on that beach is watching this.
+hector | My son is watching, somewhere up there. | Then we'll both be late home.
+paris | Not the face. | All right. All right! You've made your point.
+aeneas | I've an old man to carry. I can't lie down here. | Something always gets me up again. I've stopped asking what.
+sarpedon | They'll plant my name with vines on it. Not yet. | My men are looking. So, then.
+penthesilea | Now you've made me quick. | I came a long way for this. Do it properly.
+memnon | The dawn's my mother. She'll see how I did. | It's a long walk home from here. I'd better win.`.trim().split('\n').map((l) => { const [id, ...q] = l.replaceAll("'", '’').split('|').map((x) => x.trim()); return [id, q]; }));

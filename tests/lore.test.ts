@@ -15,7 +15,7 @@ import { COUPLETS, EPITAPHS, INVOCATIONS, RINGS, TITLES } from '../src/game/lore
 import { FATES, GIFTS, OMENS } from '../src/game/lore/fates.ts';
 import { THING_LORE, seeThing } from '../src/game/lore/things.ts';
 import { ROLE_LORE, TALKS, TALK_TAGS, type Talk, type TalkState, pickTalk } from '../src/game/lore/talk.ts';
-import { BARKS, CHALLENGES, type BarkKind, bark, barksFor, challenge } from '../src/game/lore/barks.ts';
+import { TURNS, BARKS, CHALLENGES, type BarkKind, bark, barksFor, challenge } from '../src/game/lore/barks.ts';
 import { AFTERMATH, EPISODES, epilogue } from '../src/game/lore/episodes.ts';
 import { COSTS, COUNCILS, DAY_REPORTS, ENDINGS, ENGAGEMENTS, GAINS, RUMOURS, SEASONS, SEASON_NOTES, council, dayReport, result, rumour, seasonOf } from '../src/game/lore/war.ts';
 import { CONTROLS, CREDITS, DIFFICULTIES, LESSON, LOADING, MENU, MODES, hint } from '../src/game/lore/ui.ts';
@@ -132,6 +132,7 @@ test('talk: every role, every path ends, every tag is known', () => {
   const rng = new Rng(8); for (const role of Object.keys(ROLES) as Role[]) for (let i = 0; i < 40; i++) { const s: TalkState = { side: rng.pick(['achaean', 'trojan'] as const), day: rng.int(1, 40), hour: rng.pick(HOUR_LIST), won_last: rng.pick([true, false, undefined]), lost_friends: rng.chance(0.4), hero: rng.pick([undefined, null, 'achilles', 'hector', 'paris'] as const) as TalkState['hero'], kills: rng.int(0, 30), spared: rng.int(0, 3), famine: rng.chance(0.3), omen: rng.chance(0.3) }, t = pickTalk(role, s, rng); assert.equal(t?.role, role); }
 });
 test('shouts: twelve or more for each case and side, two to nine words', () => {
+  for (const [id, l] of Object.entries(TURNS)) { assert.equal(l.length, 2, id); for (const q of l) clean(q, `turn ${id}`); } assert.equal(Object.keys(TURNS).length, 13);
   const kinds = Object.keys(BARKS) as BarkKind[]; assert.ok(kinds.length >= 23, `${kinds.length} kinds`); for (const k of kinds) for (const side of ['achaean', 'trojan'] as const) { const l = barksFor(k, side); assert.ok(l.length >= 12, `${k} ${side}: ${l.length}`); unique(l, k); for (const s of l) { clean(s, k); within(words(s), 2, 9, s); } assert.notEqual(bark(k, side, new Rng(3), l[0]), l[0]); }
   assert.ok(CHALLENGES.length >= 24); for (const c of CHALLENGES) { clean(c.say, 'challenge'); clean(c.answer, 'answer'); } assert.notEqual(challenge('trojan', new Rng(1)).from, 'achaean');
 });
