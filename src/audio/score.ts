@@ -212,18 +212,49 @@ const PIECES: Record<Exclude<Mood, 'silence'>, (song: Song, r: Rng) => Piece> = 
 /** After so many bars the players come back to the same tune with other rhythms and other ornaments. */
 const VARY: Record<Exclude<Mood, 'silence'>, number> = { menu: 44, camp: 40, city: 48, eve: 24, march: 32, battle: 32, duel: 24, aristeia: 32, mourning: 16, victory: 32, defeat: 16, sack: 32 };
 /** Hands out bars. Asking for a new mood starts its piece from the top. */
+// ------------------------------------------------------------------------------------------
+// Names: a tune for each of the great ones, two bars long, [degree, length] in sixteenths of the whole
+// ------------------------------------------------------------------------------------------
+interface Theme { t: readonly (readonly [number, number])[]; by: Inst; oct: number; say?: string; g?: number }
+export const THEMES: Record<string, Theme> = {
+  /* goes up at once to where nobody else is, and stays there */ achilles: { t: [[0, 2], [4, 3], [7, 1], [9, 4], [8, 1], [7, 1], [4, 4]], by: 'solo_m', oct: 0, say: 'aoa' },
+  /* walks; comes back to the same place; walks */ hector: { t: [[0, 3], [1, 1], [2, 3], [1, 1], [0, 2], [3, 2], [4, 4]], by: 'horn', oct: 0 },
+  /* does not move */ ajax: { t: [[0, 4], [0, 2], [0, 2], [3, 3], [2, 1], [0, 4]], by: 'horn', oct: 0 },
+  /* never goes there the short way */ odysseus: { t: [[4, 1], [5, 1], [4, 1], [2, 1], [3, 2], [6, 2], [5, 1], [3, 1], [1, 2], [0, 4]], by: 'lyre', oct: 1, g: 1.5 },
+  paris: { t: [[7, 3], [8, 1], [7, 1], [6, 1], [4, 2], [5, 4], [4, 4]], by: 'kithara', oct: 0, g: 1.5 },
+  diomedes: { t: [[0, 1], [0, 1], [4, 2], [0, 1], [0, 1], [5, 2], [7, 4], [4, 4]], by: 'aulos', oct: 0 },
+  patroclus: { t: [[4, 3], [5, 1], [4, 3], [3, 1], [2, 2], [1, 2], [0, 4]], by: 'solo_m', oct: 0, say: 'oia' },
+  agamemnon: { t: [[7, 4], [4, 2], [4, 2], [3, 2], [1, 2], [0, 4]], by: 'horn', oct: 0 },
+  menelaus: { t: [[2, 2], [4, 2], [3, 3], [2, 1], [4, 2], [1, 2], [0, 4]], by: 'aulos', oct: 0 },
+  aeneas: { t: [[0, 2], [2, 2], [4, 3], [2, 1], [5, 2], [6, 2], [4, 4]], by: 'aulos', oct: 0 },
+  sarpedon: { t: [[4, 2], [7, 4], [6, 2], [7, 2], [5, 2], [4, 4]], by: 'horn', oct: 0 },
+  penthesilea: { t: [[7, 1], [9, 1], [8, 2], [7, 1], [9, 1], [10, 2], [9, 2], [7, 2], [8, 4]], by: 'solo_f', oct: 0, say: 'aia' },
+  memnon: { t: [[0, 3], [5, 1], [4, 4], [2, 3], [5, 1], [4, 4]], by: 'aulos', oct: 0 },
+  priam: { t: [[2, 4], [1, 3], [2, 1], [0, 2], [-1, 2], [0, 4]], by: 'lyre', oct: 0, g: 1.4 },
+  nestor: { t: [[4, 2], [3, 2], [4, 2], [2, 2], [3, 2], [1, 2], [0, 4]], by: 'lyre', oct: 0, g: 1.4 },
+};
+/** the key each mood stands in, so that a quotation is never foreign to it */
+const HOME: Record<Exclude<Mood, 'silence'>, [keyof typeof MODES, number]> = { menu: ['phrygian', 0], camp: ['hypodorian', 0], city: ['iastian', 0], eve: ['dorian', 0], march: ['dorian', 0], battle: ['dorian', 0], duel: ['chromatic', 0], aristeia: ['phrygian', 5], mourning: ['mixolydian', 0], victory: ['iastian', 0], defeat: ['dorian', -2], sack: ['mixolydian', 0] };
 /** Who takes over whose part. */
 const HANDS: Partial<Record<Inst, Inst>> = { lyre: 'kithara', kithara: 'lyre', solo_f: 'solo_m', solo_m: 'solo_f' };
+/** those who carry a tune, and are silent while a name is being said */ const TUNES = new Set<Inst>(['aulos', 'solo_f', 'solo_m', 'men', 'women', 'horn']);
 export class Score {
   song: Song; r: Rng; mood: Mood = 'silence'; piece: Piece | null = null; i = 0; private others: Song[]; private told = 0; private pace = 1; private swap = false;
   /** `song` 1148 was chosen among 1500: it climbs from the final to the octave, rests on the fourth, and comes home by step. */
   constructor(song = 1148, evening = 1) { this.song = writeSong(song); this.r = new Rng(evening ^ 0x7f4a7c15); this.others = [311, 1720, 2057, 904, 2666].map(writeSong); }
   /** The great tune comes first and every second time; between, the players go to another, move the final, take it faster or slower, change hands. */
-  private write(m: Exclude<Mood, 'silence'>, salt: number) { const n = this.told++, r = this.r.fork(salt); moved = n === 0 ? 1 : r.pick([1, 9 / 8, 8 / 9, 1, 3 / 4, 256 / 243]); this.pace = n === 0 ? 1 : r.range(0.94, 1.07); this.swap = n > 0 && r.chance(0.45); this.piece = PIECES[m](n % 2 === 0 ? this.song : r.pick(this.others), r); moved = 1; }
-  begin(m: Mood) { this.mood = m; this.i = 0; this.piece = null; if (m !== 'silence') this.write(m, m.length + 31 * this.told); }
+  private write(m: Exclude<Mood, 'silence'>, salt: number) { const n = this.told++, r = this.r.fork(salt); moved = n === 0 ? 1 : r.pick([1, 9 / 8, 8 / 9, 1, 3 / 4, 256 / 243]); this.pace = n === 0 ? 1 : r.range(0.94, 1.07); this.swap = n > 0 && r.chance(0.45); this.shift = moved; this.piece = PIECES[m](n % 2 === 0 ? this.song : r.pick(this.others), r); moved = 1; }
+  /** the one this fight or this grief is about */ about = ''; private asked = ''; private shift = 1; private since = 0;
+  /** Somebody has come: say his name at the next bar line. */
+  quote(id: string) { if (THEMES[id]) this.asked = id; }
+  /** `n` bars of `dur` seconds, with his tune laid over them so that it fits exactly. */
+  private name(id: string, bar: Bar, soft: boolean): Clip { const h = THEMES[id], m = HOME[this.mood as Exclude<Mood, 'silence'>], was = moved; moved = this.shift; const k = key(...m); moved = was; const n = Math.max(1, Math.round(4.6 / bar.dur)), u = bar.dur * n / 16, notes: Note[] = []; let t = 0; for (const [g, d] of h.t) { notes.push({ t: t * u, d: d * u * 0.97, f: hz(k, g + h.oct * 7), v: clamp((soft ? 0.6 : 0.86) + 0.012 * g, 0.1, 1), o: d >= 4 && !soft ? 1 : 0 }); t += d; } return { inst: soft && h.by === 'horn' ? 'aulos' : h.by, notes, at: 0, g: (h.g ?? 1) * (soft ? 0.5 : 0.72), pan: 0.06, wet: soft ? 0.6 : 0.42, layer: 0, seed: 1, say: h.say, k: soft ? 0.5 : 0.85 }; }
+  begin(m: Mood) { this.since = 2; this.mood = m; this.i = 0; this.piece = null; if (m !== 'silence') this.write(m, m.length + 31 * this.told); }
   next(x: number): Bar {
     const m = this.mood; if (!this.piece || m === 'silence') return { dur: 0.5, cuts: [0], clips: [] };
-    if (this.i && this.i % VARY[m] === 0) this.write(m, this.i + 97 * this.told); const b = this.piece!(this.i++, Math.round(sat(x) * 8) / 8), q = this.pace; if (q === 1 && !this.swap) return b;
+    if (this.i && this.i % VARY[m] === 0) this.write(m, this.i + 97 * this.told); const b = this.piece!(this.i++, Math.round(sat(x) * 8) / 8), q = this.pace; this.since += b.dur;
+    if (this.asked && m !== 'menu') { b.clips = b.clips.filter((c) => !TUNES.has(c.inst)); b.clips.push(this.name(this.asked, b, false)); this.asked = ''; this.since = 0; }
+    else if (this.about && THEMES[this.about] && this.since > (m === 'duel' ? 13 : 17) && (m === 'duel' || m === 'mourning')) { b.clips = b.clips.filter((c) => !TUNES.has(c.inst)); b.clips.push(this.name(this.about, b, true)); this.since = 0; } if (q === 1 && !this.swap) return b;
     return { dur: b.dur * q, cuts: b.cuts.map((t) => t * q), clips: b.clips.map((c) => ({ ...c, inst: this.swap ? HANDS[c.inst] ?? c.inst : c.inst, at: c.at * q, notes: c.notes.map((n) => ({ ...n, t: n.t * q, d: n.d * q })) })) };
   }
 }

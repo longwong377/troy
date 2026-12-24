@@ -33,6 +33,7 @@ export interface AudioApi {
   /** a line of talk, heard in the old language */ say(line: string, v: Voice, o?: SfxOpt): void; quiet(): void;
   ambience(a: Partial<Ambience>): void;
   /** intensity 0..1 follows the fight; the engine crossfades musically */ music(m: Mood, intensity?: number): void;
+  /** one of the great ones has come: his tune is played once over whatever is going on */ name(id: string): void; /** the one a duel or a mourning is about, or '' */ about(id: string): void;
   /** slow motion: everything but music drops in pitch and dulls. 1 = normal */ timeScale(k: number): void;
   /** 0..1 muffled hearing after a head blow or near death */ daze(k: number): void;
   /** once per frame */ update(dt: number): void;

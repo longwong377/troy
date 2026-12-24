@@ -74,6 +74,8 @@ export class Audio implements AudioApi {
   say(line: string, v: Voice, o: SfxOpt = {}) { const g = this.g, q = g && !this.held ? clean(o) : null; if (q) this.guard(() => g!.voices.say(line, { female: v.female, seed: v.seed || 0, pitch: sat(v.pitch) || 0, rough: sat(v.rough) || 0 }, q, g!.ctx.currentTime)); }
   quiet() { const g = this.g; if (g) this.guard(() => g.voices.quiet(g.ctx.currentTime)); }
   ambience(a: Partial<Ambience>) { const q = cleanAir(a); Object.assign(this.amb, q); this.g?.ambient.set(q); }
+  private whom = '';
+  name(id: string) { const g = this.g; if (g) g.band.score.quote(id); } about(id: string) { this.whom = id; const g = this.g; if (g) g.band.score.about = id; }
   music(m: Mood, intensity?: number) { const x = Number.isFinite(intensity) ? sat(intensity!) : undefined; this.mood = m; if (x !== undefined) this.heat = x; const g = this.g; if (g) this.guard(() => { g.ambient.menu = m === 'menu'; g.band.play(m, x); }); }
   timeScale(k: number) { if (Number.isFinite(k)) this.slow = clamp(k, 0.02, 2); }
   daze(k: number) { this.daze_ = sat(k) || 0; }
