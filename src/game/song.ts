@@ -9,6 +9,7 @@ import { type Bout, Single } from './single.ts';
 import { type Episode, EPISODES, epilogue } from './lore/episodes.ts';
 import { HOUR_NAMES, MODES } from './lore/ui.ts';
 import { type Script, Story, Teller } from './story.ts';
+import { type Cam, regard, unregard } from './film.ts';
 import { HEROKIT } from './troops.ts';
 import { el } from '../ui/hud.ts';
 import { heading, type Menu } from '../ui/menu.ts';
@@ -50,7 +51,7 @@ export class Telling extends Teller {
     if (!cued) this.cue(id); t.state = 'done'; t.part = undefined; g.snd?.play('ui_ok', { gain: 0.4 }); g.hud.unpoint(id); const c = this.ep.choices.find((x) => x.at === id); if (c && !c.options.some((x) => this.marks.has(x.id))) { yield* this.wait(0.8); }
   }
   /** What will you do? Returns the mark it leaves. */
-  *choose(id: string): Script<string> { const c = this.ep.choices.find((x) => x.id === id)!, i = yield* this.ask(c.ask, c.options.map((o) => ({ say: o.say }))), o = c.options[i]; for (const q of c.options) this.marks.delete(q.id); this.marks.add(o.id); this.last = o.then; this.g.kleos?.deed(/spared|bound|woke|pulled|freed|unhelmed|drag$|gave/.test(o.id) ? 'spared' : 'omen', { note: o.id }); return o.id; }
+  *choose(id: string, see?: Cam): Script<string> { const c = this.ep.choices.find((x) => x.id === id)!; if (see) yield* regard(this, see); const i = yield* this.ask(c.ask, c.options.map((o) => ({ say: o.say }))), o = c.options[i]; if (see) unregard(this); for (const q of c.options) this.marks.delete(q.id); this.marks.add(o.id); this.last = o.then; this.g.kleos?.deed(/spared|bound|woke|pulled|freed|unhelmed|drag$|gave/.test(o.id) ? 'spared' : 'omen', { note: o.id }); return o.id; }
   private last = '';
   /** …and how that went. */
   *then(): Script { if (this.last) yield* this.read('', [this.last]); this.last = ''; }

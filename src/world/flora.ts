@@ -146,7 +146,7 @@ type Lay = { y(x: number, z: number): number };
 const trod = (() => { let m: Set<number> | null = null; const key = (x: number, z: number) => Math.round(x / 4) * 4096 + Math.round(z / 4); return (x: number, z: number) => { if (!m) { m = new Set(); for (const t of TRACKS) for (let i = 0; i < t.pts.length - 1; i++) { const [ax, az] = t.pts[i], [bx, bz] = t.pts[i + 1], n = Math.ceil(Math.hypot(bx - ax, bz - az)); for (let k = 0; k <= n; k++) { const X = ax + ((bx - ax) * k) / n, Z = az + ((bz - az) * k) / n; for (const [u, v] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) m.add(key(X + u, Z + v)); } } } return m.has(key(x, z)); }; })();
 /** Clear of roads, paths, gates, walls, camp, river and sea. */
 function clear(x: number, z: number, gap: number): boolean {
-  if (shoreS(x, z) < 62 || (x < -232 && Math.abs(z) < 345)) return false; if (cityR(x, z) < 1.13 || roadDist(x, z) < gap + 5 || trod(x, z)) return false; for (const g of Object.values(GATES)) if (Math.hypot(x - g.x, z - g.z) < 20 + gap) return false;
+  if (Math.hypot(x + 64, z - 84) < 15 + gap /* the house without a roof, where the lesson is */) return false; if (shoreS(x, z) < 62 || (x < -232 && Math.abs(z) < 345)) return false; if (cityR(x, z) < 1.13 || roadDist(x, z) < gap + 5 || trod(x, z)) return false; for (const g of Object.values(GATES)) if (Math.hypot(x - g.x, z - g.z) < 20 + gap) return false;
   for (const [fx, fz] of FORDS) if (Math.hypot(x - fx, z - fz) < 24) return false; return riverDist(x, z) > 13.5;
 }
 const slopeAt = (g: Lay, x: number, z: number) => Math.hypot(g.y(x + 1.5, z) - g.y(x - 1.5, z), g.y(x, z + 1.5) - g.y(x, z - 1.5)) / 3;

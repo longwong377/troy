@@ -31,7 +31,7 @@ export interface AudioApi {
   listener(x: number, y: number, z: number, fx: number, fy: number, fz: number): void;
   play(k: Sfx, o?: SfxOpt): void;
   cry(k: Cry, v: Voice, o?: SfxOpt): void;
-  /** a line of talk, heard in the old language */ say(line: string, v: Voice, o?: SfxOpt): void; quiet(): void;
+  /** a line of talk, heard as a line of Homer */ say(line: string, v: Voice, o?: SfxOpt): void; quiet(): void;
   ambience(a: Partial<Ambience>): void;
   /** intensity 0..1 follows the fight; the engine crossfades musically */ music(m: Mood, intensity?: number): void;
   /** one of the great ones has come: his tune is played once over whatever is going on */ name(id: string): void; /** the one a duel or a mourning is about, or '' */ about(id: string): void;

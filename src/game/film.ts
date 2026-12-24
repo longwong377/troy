@@ -66,5 +66,8 @@ export function* film(t: Teller, takes: Take[], hold = false, who?: Fighter[]): 
   }
   g.hud.hush(); p.floor = floor; if (!hold) cut(t, who?.[1] ? Math.atan2((who[0] === p ? who[1] : who[0]).x - p.x, (who[0] === p ? who[1] : who[0]).z - p.z) : p.yaw);
 }
+/** Before anybody is asked what he will do, he is shown whom it would be done to. */
+export function* regard(t: Teller, cam: Cam): Script { const g = t.g, P = g.view.post.s, c = cam(t); g.hand.frozen = true; g.W.truce = true; const i = t.p.i; i.mx = i.mz = 0; g.eye.play({ T: 1000, t: 0, ease: 0.9, clear: true, at: (u, o) => { P.focus = Math.max(0.4, c(u * 1000, o)); } }); P.aperture = 0.12; let s = 0; while (s < 1.5) s += yield; }
+export function unregard(t: Teller) { const g = t.g, s = g.eye.shot; if (s) { const o = { ex: 0, ey: 0, ez: 0, tx: 0, ty: 0, tz: 0, fov: 0 }; s.at(s.t / s.T, o); g.eye.yaw = Math.atan2(o.tx - o.ex, o.tz - o.ez); } g.eye.shot = null; g.view.post.s.aperture = 0; g.hand.frozen = false; g.W.truce = false; }
 export function cut(t: Teller, yaw = t.p.yaw) { const g = t.g; g.eye.shot = null; g.view.post.s.aperture = 0; g.hud.film(null); if (fill.equals(mine)) fill.copy(lamp); mine.set(-1, -1); g.W.truce = false; g.hand.frozen = false; helmed(); g.eye.reset(t.p, yaw); }
 void angleLerp;

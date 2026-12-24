@@ -64,6 +64,7 @@ export class Hud {
   beat() { this.flash = 1; }
   hurt(angle: number, k: number) { this.hurts.push({ a: angle, k: sat(k) }); if (this.hurts.length > 5) this.hurts.shift(); }
   lost() { this.missed = 1; }
+  /** the breath in the cup goes red for a moment */ gasp() { this.missed = 1; this.cup.classList.remove('gasp'); void this.cup.offsetWidth; this.cup.classList.add('gasp'); }
 
   update(dt: number, v: HudView) {
     if (this.root.hidden) return; const { W, hand, kleos } = v, f = hand.f;

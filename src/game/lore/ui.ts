@@ -19,16 +19,16 @@ export type MenuId = 'go_on' | 'jars' | 'settings' | 'controls' | 'credits' | 'b
 export const MENU = rows<MenuId>(`
 go_on | Go on | Where you left it.
 jars | The Shelf | Every life you've had here, fired and painted, with its song inside.
-settings | Settings | Light, sound, hands.
-controls | Hands | What each finger is for.
-credits | Thanks | Who else was at the oars.
+settings | Settings | Difficulty, comfort, controls, video, sound.
+controls | Controls | What each finger is for.
+credits | Credits | Who else was at the oars.
 back | Back |
-resume | Get up | Back to it.
-again | Again | The same morning, from the beginning.
+resume | Resume | Get up. Back to it.
+again | Start again | The same morning, from the beginning.
 leave | Leave the field | The song will say how far you got.
 keep | Put it on the shelf |
 forget | Break it | The potter will understand.
-quit | Go home | Close the game.`);
+quit | Quit | Go home. The war will keep.`);
 export const SIDES: Readonly<Record<Side, Named>> = rows<Side>(`
 achaean | The Achaeans | They came for a woman, or for the bronze, or because the man next to them did. They live in huts, and have a view of home with a sea in it.
 trojan | The Trojans | They live here. So do their mothers. From the wall one can see everything that happens, and who it happens to.`);

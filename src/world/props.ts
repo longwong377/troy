@@ -48,6 +48,7 @@ export function tilt(b: Builder, x: number, y: number, z: number, yaw: number, p
 }
 
 /** Width of one board in the layers that are painted as boarding. */
+const SAWN = new Set<number>([LAYERS.timber[0], LAYERS.bark[0], LAYERS.plank[0], LAYERS.logs[0]]);
 const BOARD: Record<number, number> = { [LAYERS.plank[0]]: 2 / 9, [LAYERS.tar[0]]: 2 / 11 };
 const grain = (a: P3) => (a[0] * 7.31 + a[1] * 2.7 + a[2] * 3.17) % 4;
 /** Squared timber from a to c: w across, h along `up`. The grain runs along it. */
@@ -60,10 +61,10 @@ export function beam(b: Builder, a: P3, c: P3, w: number, h = w, o: { up?: P3; e
 }
 /** Round pole from a to c. cap: 0 none, 1 near end, 2 far end, 3 both. */
 export function rod(b: Builder, a: P3, c: P3, r0: number, r1 = r0, n = 5, o: { cap?: number; ao0?: number; ao1?: number; roll?: number } = {}) {
-  const t = norm(sub(c, a)); let s = cross([0, 1, 0], t); if (len(s) < 1e-2) s = [1, 0, 0]; s = norm(s); const q = cross(t, s), L = len(sub(c, a)), g = grain(a), cap = o.cap ?? 3, a0 = o.ao0 ?? 1, a1 = o.ao1 ?? 1, w = o.roll ?? 0, lie = BOARD[(b as unknown as { layer: number }).layer] > 0; b.reserve((n + 1) * 2 + 2 * n, n * 6 + 6 * n); let base = -1;
+  const t = norm(sub(c, a)); let s = cross([0, 1, 0], t); if (len(s) < 1e-2) s = [1, 0, 0]; s = norm(s); const q = cross(t, s), L = len(sub(c, a)), g = grain(a), cap = o.cap ?? 3, a0 = o.ao0 ?? 1, a1 = o.ao1 ?? 1, w = o.roll ?? 0, lie = BOARD[(b as unknown as { layer: number }).layer] > 0; b.reserve((n + 1) * 2 + 2 * n + 4, n * 6 + 6 * n); let base = -1;
   for (let k = 0; k <= n; k++) { const e = (k / n) * TAU + w, x = Math.cos(e), y = Math.sin(e), d: P3 = [s[0] * x + q[0] * y, s[1] * x + q[1] * y, s[2] * x + q[2] * y], i = lie ? b.vert(mad(a, d, r0), d, g, g + e * r0, a0) : b.vert(mad(a, d, r0), d, g + e * r0, g, a0); if (lie) b.vert(mad(c, d, r1), d, g + L, g + e * r0, a1); else b.vert(mad(c, d, r1), d, g + e * r0, g + L, a1); if (!k) base = i; }
   for (let k = 0; k < n; k++) { const i = base + k * 2; b.idx(i, i + 2, i + 3); b.idx(i, i + 3, i + 1); }
-  for (const e of [0, 1]) if (cap & (1 << e) && (e ? r1 : r0) > 0.004) { const nn = e ? t : mul(t, -1), p = e ? c : a, r = e ? r1 : r0; let f = -1; for (let k = 0; k < n; k++) { const an = (k / n) * TAU + w, x = Math.cos(an) * r, y = Math.sin(an) * r, i = b.vert([p[0] + s[0] * x + q[0] * y, p[1] + s[1] * x + q[1] * y, p[2] + s[2] * x + q[2] * y], nn, x, y, (e ? a1 : a0) * 0.9); if (!k) f = i; } for (let k = 1; k < n - 1; k++) if (e) b.idx(f, f + k, f + k + 1); else b.idx(f, f + k + 1, f + k); }
+  const saw = SAWN.has((b as unknown as { layer: number }).layer); for (const e of [0, 1]) if (cap & (1 << e) && (e ? r1 : r0) > 0.05 && saw) { /* sawn across: the rings of its years */ const nn = e ? t : mul(t, -1), p = e ? c : a, r = e ? r1 : r0; b.reserve(n + 2, n * 3); const m = b.vert(mad(p, nn, 0.004), nn, g, 0, (e ? a1 : a0) * 0.8); for (let k = 0; k <= n; k++) { const an = (k / n) * TAU + w, x = Math.cos(an) * r, y = Math.sin(an) * r, f = 1.5 + 0.12 * Math.sin(k * 2.3); b.vert([p[0] + s[0] * x + q[0] * y, p[1] + s[1] * x + q[1] * y, p[2] + s[2] * x + q[2] * y], nn, lie ? k * 0.01 : g + r * f, lie ? g + r * f : k * 0.01, (e ? a1 : a0) * 0.95); } for (let k = 0; k < n; k++) if (e) b.idx(m, m + 1 + k, m + 2 + k); else b.idx(m, m + 2 + k, m + 1 + k); } else if (cap & (1 << e) && (e ? r1 : r0) > 0.004) { const nn = e ? t : mul(t, -1), p = e ? c : a, r = e ? r1 : r0; let f = -1; for (let k = 0; k < n; k++) { const an = (k / n) * TAU + w, x = Math.cos(an) * r, y = Math.sin(an) * r, i = b.vert([p[0] + s[0] * x + q[0] * y, p[1] + s[1] * x + q[1] * y, p[2] + s[2] * x + q[2] * y], nn, x, y, (e ? a1 : a0) * 0.9); if (!k) f = i; } for (let k = 1; k < n - 1; k++) if (e) b.idx(f, f + k, f + k + 1); else b.idx(f, f + k + 1, f + k); }
 }
 /** Bent round bar through points; radius may change along it. */
 export function pipe(b: Builder, pts: readonly P3[], r: number | ((i: number) => number), n = 5, o: { cap?: number; ao?: number | ((i: number) => number); closed?: boolean; flat?: number } = {}) {

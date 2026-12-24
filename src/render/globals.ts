@@ -130,7 +130,7 @@ vec3 irradiance(vec3 n){
 
 /** Daylight that gets here at all: 1 under the open sky, little at the back of a room. */
 float skyAt(vec3 P, vec3 N){ if(uSkyC.w <= 0.) return 1.; vec3 q = P + N * .95, d = abs(q - uSkyC.xyz) * uSkyK.xyx * 2.; float e = max(d.x, max(d.y, d.z)); if(e > 1.) return 1.; return mix(texture(uSky, q * uSkyK.xyx).r, 1., smoothstep(.80, .97, e)); }
-vec3 dayIn(float k){ return mix(min(vec3(.170, .148, .120) * uSkyK.w, vec3(.75)), vec3(1), k); }
+vec3 dayIn(float k){ return mix(min(vec3(.290, .245, .190) * uSkyK.w, vec3(.75)), vec3(1), k); }
 const vec2 VOGEL[16] = vec2[16](vec2(0.177,0.000),vec2(-0.226,0.207),vec2(0.035,-0.394),vec2(0.285,0.371),vec2(-0.522,-0.092),vec2(0.495,-0.315),vec2(-0.165,0.616),vec2(-0.316,-0.608),vec2(0.685,0.250),vec2(-0.712,0.294),vec2(0.343,-0.734),vec2(0.254,0.809),vec2(-0.765,-0.443),vec2(0.897,-0.197),vec2(-0.548,0.779),vec2(-0.126,-0.976));
 float shadowAt(vec3 P, vec3 N){
   float ndl = dot(N, uSunDir);
@@ -215,7 +215,7 @@ vec3 shade(Surf s, float shadow){
   R = mix(R, s.N, a * .6);
   vec2 ab = envBRDF(nv, s.rough);
   vec3 multi = 1. + f0 * (1. / max(ab.x + ab.y, .05) - 1.); // give rough metal its lost energy back
-  vec3 day = dayIn(skyAt(s.P, s.N)); col += (irradiance(s.N) * day + vec3(.85, .95, 1.15) * uSkyK.z * (1. - day)) * diff * s.ao;
+  float out_ = skyAt(s.P, s.N); vec3 day = dayIn(out_), all_ = max(uSH[0], vec3(0)); /* light in a room has been round it more than once: it comes from every side, the floor's included */ vec3 amb = mix(mix(irradiance(s.N), all_ * (.86 - .14 * s.N.y), .8), irradiance(s.N), out_); col += (amb * day + vec3(.85, .95, 1.15) * uSkyK.z * (1. - day)) * diff * mix(sqrt(s.ao), s.ao, out_);
   col += day * envSpec(R, s.rough) * (f0 * ab.x + ab.y) * multi * spao * mix(1., mix(.26, .52, shadow), smoothstep(.15, -.55, R.y));
   // Fires
   for(int i = 0; i < uPLn; i++){
