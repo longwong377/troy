@@ -23,7 +23,7 @@ export class Hud {
     const r = (this.root = el('div', 'hud', '', ui)); r.hidden = true; const cv = (cls: string, w: number, h: number) => { const c = el('canvas', cls, '', r) as HTMLCanvasElement; c.width = w * this.dpr; c.height = h * this.dpr; c.style.width = `${w}px`; c.style.height = `${h}px`; c.setAttribute('aria-hidden', 'true'); return c; };
     this.ink = cv('ink', INKW, INKW); this.cup = cv('cup', CUP, CUP); this.tide = cv('tide', 360, 40); this.you = el('div', 'you', '', r); this.kit = el('div', 'kit', '', r); this.goals = el('div', 'goals', '', r); this.foe = el('div', 'foe', '', r); this.foeN = el('b', '', '', this.foe); this.foeT = el('span', '', '', this.foe); this.verseEl = el('p', 'verse', '', r); this.said = el('div', 'said', '', r); this.said.setAttribute('role', 'log'); this.askEl = el('div', 'ask', '', r); this.hintEl = el('div', 'hint', '', r); this.card = el('div', 'card', '', r);
   }
-  show(v: boolean) { this.root.hidden = !v; }
+  show(v: boolean) {this.root.classList.remove('held');  this.root.hidden = !v; }
   /** Nothing but the picture and the words. `key` is what hurries it along; null when it is over. */
   film(key: string | null) { this.later.length = 0; this.verseT = 0; this.verseEl.classList.remove('on'); this.root.classList.toggle('film', key !== null); if (key !== null) this.root.style.setProperty('--skip', JSON.stringify(`${key}: go on`)); }
   clear() { this.film(null); this.talk.length = this.later.length = 0; this.talkT = this.verseT = this.cardT = this.hintT = 0; for (const e of [this.said, this.verseEl, this.askEl, this.hintEl, this.card, this.goals]) { e.replaceChildren(); e.classList.remove('on'); } for (const m of this.marks.values()) m.el.remove(); this.marks.clear(); this.hurts.length = 0; this.cupKey = ''; this.foe.classList.remove('on'); }
@@ -42,7 +42,7 @@ export class Hud {
   /** The name of a place, a day, a chapter. */
   title(big: string, small = '', secs = 4.5) { this.card.replaceChildren(); const h = el('div', 'big', '', this.card); h.append(inscribe(big, { fill: 'currentColor', write: 1.1, label: big }) as unknown as Node); if (small) el('p', '', small, this.card); this.card.classList.add('on'); this.cardT = secs; }
   hint(text: string, secs = 6) { this.hintEl.textContent = text; this.hintEl.classList.add('on'); this.hintT = secs; }
-  setGoals(g: Goal[]) { this.goals.replaceChildren(); for (const o of g) { const d = el('div', 'goal ' + (o.state ?? 'on'), '', this.goals); el('b', '', o.text, d); if (o.note && (o.state ?? 'on') === 'on') el('span', '', o.note, d); if (o.part !== undefined && (o.state ?? 'on') === 'on') { const b = el('i', 'bar', '', d); (el('i', '', '', b) as HTMLElement).style.width = `${Math.round(o.part * 100)}%`; } } }
+  setGoals(g: Goal[]) { this.todo = g; this.goals.replaceChildren(); for (const o of g) { const d = el('div', 'goal ' + (o.state ?? 'on'), '', this.goals); el('b', '', o.text, d); if (o.note && (o.state ?? 'on') === 'on') el('span', '', o.note, d); if (o.part !== undefined && (o.state ?? 'on') === 'on') { const b = el('i', 'bar', '', d); (el('i', '', '', b) as HTMLElement).style.width = `${Math.round(o.part * 100)}%`; } } }
   private wheelEl: HTMLElement | null = null; private wheelOn: string | null = null;
   /** The four things a man can shout down a line; null puts it away. */
   wheel(k: string | null) { if (k === this.wheelOn) return; this.wheelOn = k; if (!this.wheelEl) { this.wheelEl = el('div', 'orders', '', this.root); for (const [id, t, n] of [['push', 'Push', 'All at once, for a few breaths'], ['wall', 'Shields', 'Lock them, and stand'], ['with', 'With me', 'The nearest follow you'], ['back', 'Back', 'Out of reach, to breathe']]) { const d = el('div', id, '', this.wheelEl); el('b', '', t, d); el('span', '', n, d); } } this.wheelEl.classList.toggle('on', k !== null); for (const d of this.wheelEl.children) d.classList.toggle('sel', d.classList.contains(k || '-')); }
@@ -50,6 +50,9 @@ export class Hud {
   ask(key: string, text: string) { const k = key + '|' + text; if (k === this.asked) return; this.asked = k; this.askEl.replaceChildren(); if (!text) { this.askEl.classList.remove('on'); return; } if (key) el('kbd', '', key, this.askEl); el('span', '', text, this.askEl); this.askEl.classList.add('on'); }
   /** Point to something in the world. */
   point(id: string, x: number, y: number, z: number, label = '') { let m = this.marks.get(id); if (!m) { const e = el('div', 'mark', '', this.root); el('i', '', '', e); const l = el('span', '', label, e), f = el('em', '', '', e); void l; m = { x, y, z, el: e, far: f, label }; this.marks.set(id, m); } m.x = x; m.y = y; m.z = z; if (m.label !== label) { m.label = label; m.el.children[1].textContent = label; } }
+  points() { return [...this.marks.values()].map((m) => ({ x: m.x, z: m.z, label: m.label })); }
+  /** What the list of tasks says now, for the page that shows it at leisure. */
+  todo: Goal[] = [];
   unpoint(id: string) { this.marks.get(id)?.el.remove(); this.marks.delete(id); }
   unpointAll() { for (const k of [...this.marks.keys()]) this.unpoint(k); }
 

@@ -2,6 +2,7 @@
 import { Rng } from '../core/math.ts';
 import type { Hour, Person } from '../game/deeds.ts';
 import type { Game, Mode } from '../game/game.ts';
+import { drawMap, type Sheet, SHEETS } from './map.ts';
 import { ACTIONS, type Action, DEFAULTS, keyName, LABEL, PAD } from '../game/input.ts';
 import { HEROES, type HeroId } from '../game/lore/names.ts';
 import { CONTROLS, CREDITS, DIFFICULTIES, HOUR_NAMES, LOADING, MENU, MODES, SIDES, TITLE } from '../game/lore/ui.ts';
@@ -24,7 +25,7 @@ export class Menu {
   readonly g: Game; readonly pages: Pages; private scene: Living | Stand | null = null; private between: HTMLElement; rng = new Rng((Date.now() % 99991) + 3); /** what to start again, and what to do when it is over */ private again: (() => void) | null = null; busy = false; private woke = false;
   constructor(g: Game) {
     g.photo = () => void this.photo();
-    this.g = g; this.pages = new Pages(g.ui); this.pages.tick = (k) => { void this.wake(); g.snd?.play(k === 'move' ? 'ui_move' : k === 'back' ? 'ui_back' : 'ui_ok', { gain: k === 'move' ? 0.25 : 0.5 }); }; this.between = el('div', 'between', '', g.ui); g.onPause = () => this.pause();
+    this.g = g; this.pages = new Pages(g.ui); this.pages.tick = (k) => { void this.wake(); g.snd?.play(k === 'move' ? 'ui_move' : k === 'back' ? 'ui_back' : 'ui_ok', { gain: k === 'move' ? 0.25 : 0.5 }); }; this.between = el('div', 'between', '', g.ui); g.onPause = () => this.pause(); g.onMap = () => this.map();
     let from = 0, drag = false; g.canvas.addEventListener('pointerdown', (e) => { if (this.scene instanceof Stand) { drag = true; from = e.clientX; } }); this.pages.root.addEventListener('pointerdown', (e) => { if (this.scene instanceof Stand && !(e.target as HTMLElement).closest('button, input, .col')) { drag = true; from = e.clientX; } }); addEventListener('pointermove', (e) => { if (drag && this.scene instanceof Stand) { this.scene.rotate(e.clientX - from); from = e.clientX; } }); addEventListener('pointerup', () => { drag = false; });
   }
   private async wake() { if (this.woke) return; this.woke = true; await this.g.wakeSound(); }
@@ -79,8 +80,15 @@ export class Menu {
 
   // ---- held
   /** back: what to put up again instead of going on playing, when somebody was waiting for an answer. */
+  /** The plate with the country on it. */
+  map(back?: () => void) {
+    const g = this.g, { p, c } = this.page('dark', 'full chart'), go = back ?? (() => { this.pages.show(null); g.play(); }), f = g.hand?.f, side = el('div', 'legend'), cv = el('canvas', 'plate', '', c) as HTMLCanvasElement; c.append(side);
+    let on: Sheet = g.army.def || !f ? 'plain' : f.x < -215 ? 'camp' : f.x > 290 ? 'city' : 'plain'; const tabs = el('div', 'tabs', '', side); const paintIt = () => { const w = Math.round(cv.getBoundingClientRect().width) || 900; drawMap(cv, g, on, w, Math.min(2, devicePixelRatio || 1)); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `${SHEETS[on].name}, drawn as a map`); [...tabs.children].forEach((b, i) => { b.setAttribute('aria-pressed', String(KINDS[i] === on)); b.classList.toggle('on', KINDS[i] === on); }); };
+    const KINDS = ['plain', 'camp', 'city'] as const; for (const k of KINDS) choice(tabs, SHEETS[k].name, () => { on = k; paintIt(); }, {}); el('h3', '', 'What is asked of you', side); const todo = g.hud.todo; if (!todo.length) el('p', 'soft', g.army.def ? 'Break their line, and come back.' : 'Nothing. Walk where you like, and talk to people.', side); for (const t of todo) { const d = el('p', 'todo ' + (t.state ?? 'on'), t.text, side); if (t.note && (t.state ?? 'on') === 'on') el('small', '', t.note, d); }
+    const b = choice(side, back ? 'Back' : MENU.resume.name, go, { big: true }); const re = () => paintIt(); addEventListener('resize', re); this.pages.show({ el: p, theme: 'dark', back: go, first: b, left: () => removeEventListener('resize', re) }); paintIt();
+  }
   pause(back?: () => void) {
-    const g = this.g, { p, c } = this.page('dark'); heading('Held', c); const l = el('div', 'list', '', c), go = back ?? (() => { this.pages.show(null); g.play(); }); choice(l, MENU.resume.name, go, { note: MENU.resume.text, big: true }); if (!back) choice(l, 'Look at it', () => void this.photo(), { note: 'The sun stops, and you walk round it.' }); if (this.again) choice(l, MENU.again.name, () => { const a = this.again; a?.(); }, { note: MENU.again.text }); choice(l, MENU.settings.name, () => this.settings(() => this.pause(back)), { note: MENU.settings.text }); choice(l, MENU.leave.name, () => void this.quit(), { note: MENU.leave.text }); el('h3', '', MENU.controls.name, c).style.marginTop = '14px'; this.hands(c); this.pages.show({ el: p, theme: 'dark', back: go, first: l.querySelector('button') });
+    const g = this.g, { p, c } = this.page('dark'); heading('Held', c); const l = el('div', 'list', '', c), go = back ?? (() => { this.pages.show(null); g.play(); }); choice(l, MENU.resume.name, go, { note: MENU.resume.text, big: true }); if (!back) choice(l, 'The map', () => this.map(() => this.pause()), { note: 'Where you are, and what is asked of you.' }); if (!back) choice(l, 'Look at it', () => void this.photo(), { note: 'The sun stops, and you walk round it.' }); if (this.again) choice(l, MENU.again.name, () => { const a = this.again; a?.(); }, { note: MENU.again.text }); choice(l, MENU.settings.name, () => this.settings(() => this.pause(back)), { note: MENU.settings.text }); choice(l, MENU.leave.name, () => void this.quit(), { note: MENU.leave.text }); el('h3', '', MENU.controls.name, c).style.marginTop = '14px'; this.hands(c); this.pages.show({ el: p, theme: 'dark', back: go, first: l.querySelector('button') });
   }
   /** Walk away from it: what has been done so far is still told, if there is anything to tell. */
   private async quit() { const g = this.g, k = g.kleos; if (k && k.rec.kills > 0 && !this.quiet) { await this.told(); return; } await this.leave(); }
