@@ -44,7 +44,7 @@ export class Army {
     return b;
   }
   /** No line of men is straight: it bows and sags, both sides alike, and each rank looks through the gaps of the one before. */
-  place(b: Band, m: Man, l: number): [number, number] { const w = (b.files - 1) / 2, y = l + (m.j - w + (m.k & 1 ? 0.42 : 0) * (m.j < b.files - 1 ? 1 : 0)) * b.dx + m.jx, bow = 0.75 * Math.sin(y * 0.115 + 1.3) + 0.38 * Math.sin(y * 0.31 + 0.4) + 0.16 * Math.sin(y * 0.83); return this.at(b.s + bow + (b.side ? 1 : -1) * (m.k * SPZ + m.jz), y); }
+  place(b: Band, m: Man, l: number): [number, number] { const w = (b.files - 1) / 2, y = l + (m.j - w + (m.k & 1 ? 0.42 : 0) * (m.j < b.files - 1 ? 1 : 0)) * b.dx + m.jx, mel = b.state === 'melee', T = this.W.time, bow = 0.75 * Math.sin(y * 0.115 + 1.3) + 0.38 * Math.sin(y * 0.31 + 0.4) + 0.16 * Math.sin(y * 0.83) + (mel ? 0.85 * Math.sin(y * 0.47 + T * 0.21) + 0.5 * Math.sin(y * 1.13 - T * 0.33) : 0); /* where they fight, the seam wanders, and the men behind close up on the backs before them */ return this.at(b.s + bow + (b.side ? 1 : -1) * (m.k * SPZ * (mel ? 0.76 : 1) + m.jz), y); }
   /** Give a man a name and keep it. */
   person(side: number, troop: string, weapon?: string): Person { const T = TROOPS[troop], s: Side = side ? 'trojan' : 'achaean'; return makePerson(this.rng, s, T?.people ?? (side ? 'Trojan' : 'Argive'), { pool: this.names, weapon: weapon ? WORD[weapon] ?? weapon : undefined, daughter: T?.woman }); }
 
@@ -138,7 +138,7 @@ export class Army {
       const m = b.cells[c]; if (!m) { this.stepUp(b, c); continue; } const [x, z] = this.place(b, m, L);
       if (m.f) { this.duty(b, m, m.f, x, z, yaw, run); continue; } if (m.i < 0 || C.st[m.i] >= DO.dying) continue; const i = m.i;
       if (flee) { C.gx[i] = x + Math.sin(i * 7.7) * 9 - (b.side ? -1 : 1) * this.ax * 26; C.gz[i] = z + Math.cos(i * 5.1) * 9 - (b.side ? -1 : 1) * this.az * 26; C.st[i] = DO.flee; continue; }
-      const mel = b.state === 'melee'; /* the line heaves: stretches of it lean in together and are pushed back, and single men dart out and in */ const T = this.W.time, dir = b.side ? -1 : 1, sg = mel ? 0.42 * Math.sin(m.j * 0.42 + T * 0.55 + b.id) + (m.k === 0 ? 0.55 * Math.max(0, Math.sin(T * 0.9 + i * 2.4) - 0.55) / 0.45 : 0) : 0, sd = mel && m.k === 0 ? Math.sin(T * 0.7 + i) * 0.2 : 0; C.gx[i] = x + this.ax * dir * sg - this.az * sd; C.gz[i] = z + this.az * dir * sg + this.ax * sd; C.gyaw[i] = yaw + (mel ? Math.sin(i * 3.1) * 0.3 : Math.sin(i * 3.1) * 0.08); C.st[i] = mel ? (m.k === 0 ? DO.melee : DO.go) : st;
+      const mel = b.state === 'melee'; /* the line heaves: stretches of it lean in together and are pushed back, and single men dart out and in */ const T = this.W.time, dir = b.side ? -1 : 1, sg = mel ? 0.42 * Math.sin(m.j * 0.42 + T * 0.55 + b.id) + (m.k === 0 ? 0.55 * Math.max(0, Math.sin(T * 0.9 + i * 2.4) - 0.55) / 0.45 : 0) : 0, sd = mel && m.k === 0 ? Math.sin(T * 0.7 + i) * 0.2 : 0; C.gx[i] = x + this.ax * dir * sg - this.az * sd; C.gz[i] = z + this.az * dir * sg + this.ax * sd; C.gyaw[i] = yaw + (mel ? Math.sin(i * 3.1) * 0.42 : Math.sin(i * 3.1) * 0.08); C.st[i] = mel ? (m.k === 0 || (m.k === 1 && i % 5 < 3) /* the second rank strikes over the first */ ? DO.melee : DO.go) : st;
     }
   }
   /** The man behind takes the place of the man who fell. */
