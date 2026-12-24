@@ -149,9 +149,14 @@ export function coif(fit: Fit, d: number, o: { tail?: number; loose?: number } =
   if (o.tail) for (let i = 0, N = hi ? 46 : mid ? 18 : 7; i < N; i++) { const an = i * 2.4, r = 0.026 * Math.sqrt((i + 0.5) / N); fall([knot[0] + Math.cos(an) * r, knot[1] - 0.012 + Math.sin(an) * r * 0.7, knot[2] - 0.022 + Math.sin(an * 2) * 0.008], [Math.cos(an) * 0.35, -0.6, -0.55], o.tail * (0.75 + 0.35 * rnd()), hi ? 0.0072 : mid ? 0.012 : 0.02, 0.006); }
   g.ts.fill(SEG.head); return g;
 }
-export function longBeard(fit: Fit, d: number, len = 0.13): Geo {
-  const g = new Geo(), N = d > 0.6 ? 46 : 16; g.mat = MAT.locks; let s1 = 11; const rnd = () => { s1 = (s1 * 16807) % 2147483647; return s1 / 2147483647; };
-  for (let i = 0; i < N; i++) { const u = ((i + 0.5) / N - 0.5) * 2, row = i % 3, a = u * 1.05, c: V3 = [0, 1.60 - row * 0.012, 0.060], dd: V3 = norm([Math.sin(a), -0.10 - row * 0.12, Math.cos(a)]), r = mad(c, dd, fit.radius(c, dd) - 0.003), L = len * (1 - 0.45 * u * u) * (0.8 + 0.4 * rnd()), pts: V3[] = [r]; let p = r; for (let j = 1; j <= 4; j++) { p = add(p, [dd[0] * 0.006 * (1 - j / 6) - r[0] * 0.05, -L / 4, dd[2] * 0.012 * (1.6 - j / 3) + 0.004 * Math.sin(j * 2 + i)]); pts.push(p); } g.tube(d > 0.6 ? spline(pts, false, L / 7) : pts, (q) => 0.0085 * (1 - 0.65 * q / (d > 0.6 ? 7 : 4)) * (d > 0.6 ? 1 : 1.6), d > 0.6 ? 5 : 3, { flat: 0.7, ao: 0.7 + 0.3 * rnd() }); }
+export function longBeard(fit: Fit, d: number, len = 0.125): Geo {
+  // locks in five rows from the lip to under the jaw, drawing together toward a blunt point, over a body of hair that shuts the gaps between them
+  const g = new Geo(), fine = d > 0.6, N = fine ? 120 : 26; g.mat = MAT.locks; let s1 = 11; const rnd = () => { s1 = (s1 * 16807) % 2147483647; return s1 / 2147483647; };
+  for (let i = 0; i < N; i++) {
+    const row = i % 5, u = clamp(((Math.floor(i / 5) + 0.5 + (rnd() - 0.5) * 0.7) / Math.ceil(N / 5) - 0.5) * 2, -1, 1), a = u * (1.12 - row * 0.07), c: V3 = [0, 1.60 - row * 0.009, 0.060 - row * 0.006], dd: V3 = norm([Math.sin(a), -0.06 - row * 0.16, Math.cos(a)]), r = mad(c, dd, fit.radius(c, dd) - 0.004), L = len * (1 - 0.5 * u * u) * (1.05 - row * 0.07) * (0.82 + 0.36 * rnd()), pts: V3[] = [r], ph = rnd() * 6.3, w = 0.0035 + 0.003 * rnd();
+    for (let j = 1; j <= 5; j++) { const v = j / 5, out = 0.016 * Math.sin(Math.min(1, v * 1.5) * 1.57) * (1 - row * 0.16); pts.push([r[0] * (1 - 0.50 * v * v) + dd[0] * out * 0.6 + w * Math.sin(v * 7 + ph), r[1] - L * v, r[2] + dd[2] * out - 0.012 * v * v + w * Math.cos(v * 6 + ph)]); }
+    g.tube(fine ? spline(pts, false, L / 7) : pts, (q) => { const v = q / (fine ? 7 : 5); return (fine ? 0.0064 : 0.013) * (0.75 + 0.6 * v - 1.15 * v * v); }, fine ? 5 : 3, { flat: 0.85, ao: 0.62 + 0.38 * rnd() });
+  }
   for (let q = 0; q < g.count; q++) g.c[q * 4 + 2] = sat((1.58 - g.p[q * 3 + 1]) / len) ** 2 * 0.25;
   return fin(g);
 }

@@ -24,7 +24,9 @@ export class Hud {
     this.ink = cv('ink', INKW, INKW); this.cup = cv('cup', CUP, CUP); this.tide = cv('tide', 360, 40); this.you = el('div', 'you', '', r); this.kit = el('div', 'kit', '', r); this.goals = el('div', 'goals', '', r); this.foe = el('div', 'foe', '', r); this.foeN = el('b', '', '', this.foe); this.foeT = el('span', '', '', this.foe); this.verseEl = el('p', 'verse', '', r); this.said = el('div', 'said', '', r); this.said.setAttribute('role', 'log'); this.askEl = el('div', 'ask', '', r); this.hintEl = el('div', 'hint', '', r); this.card = el('div', 'card', '', r);
   }
   show(v: boolean) { this.root.hidden = !v; }
-  clear() { this.talk.length = this.later.length = 0; this.talkT = this.verseT = this.cardT = this.hintT = 0; for (const e of [this.said, this.verseEl, this.askEl, this.hintEl, this.card, this.goals]) { e.replaceChildren(); e.classList.remove('on'); } for (const m of this.marks.values()) m.el.remove(); this.marks.clear(); this.hurts.length = 0; this.cupKey = ''; this.foe.classList.remove('on'); }
+  /** Nothing but the picture and the words. `key` is what hurries it along; null when it is over. */
+  film(key: string | null) { this.later.length = 0; this.verseT = 0; this.verseEl.classList.remove('on'); this.root.classList.toggle('film', key !== null); if (key !== null) this.root.style.setProperty('--skip', JSON.stringify(`${key}: go on`)); }
+  clear() { this.film(null); this.talk.length = this.later.length = 0; this.talkT = this.verseT = this.cardT = this.hintT = 0; for (const e of [this.said, this.verseEl, this.askEl, this.hintEl, this.card, this.goals]) { e.replaceChildren(); e.classList.remove('on'); } for (const m of this.marks.values()) m.el.remove(); this.marks.clear(); this.hurts.length = 0; this.cupKey = ''; this.foe.classList.remove('on'); }
 
   // ---- words
   /** lines that came while the name of a place was being written */ private later: [string, boolean][] = [];
@@ -34,6 +36,7 @@ export class Hud {
   hush() { this.talk.length = 0; this.said.classList.remove('on'); }
   private speak() { const s = this.talk[0]; this.said.replaceChildren(); if (!s) { this.said.classList.remove('on'); return; } if (!this.captions) { this.said.classList.remove('on'); this.talkT = s.t; return; } if (s.who) el('b', '', s.who, this.said); el('span', '', s.line, this.said); this.said.classList.add('on'); this.talkT = s.t; }
   /** A line of the poem as it happens. */
+  unverse() { this.later.length = 0; this.verseT = 0; this.verseEl.classList.remove('on'); }
   verse(line: string, big = false) { if (this.cardT > 0.6) { this.later.push([line, big]); if (this.later.length > 2) this.later.shift(); return; } this.verseEl.textContent = line; this.verseEl.classList.toggle('big', big); this.verseEl.classList.remove('on'); void this.verseEl.offsetWidth; this.verseEl.classList.add('on'); this.verseT = clamp(2 + line.length * 0.045, 3, 7); }
   /** The name of a place, a day, a chapter. */
   title(big: string, small = '', secs = 4.5) { this.card.replaceChildren(); const h = el('div', 'big', '', this.card); h.append(inscribe(big, { fill: 'currentColor', write: 1.1, label: big }) as unknown as Node); if (small) el('p', '', small, this.card); this.card.classList.add('on'); this.cardT = secs; }

@@ -56,6 +56,11 @@ kbd { font: 700 15px/1 'Neo', Georgia, serif; min-width: 28px; padding: 6px 8px;
 .orders b { display: block; font-size: 22px; font-weight: 500; } .orders span { font-size: 14px; opacity: .85; }
 .orders .sel { background: #b8572b; color: #fff6e4; }
 
+/* a scene */
+.hud.film > :is(canvas, .you, .kit, .goals, .foe, .mark, .ask, .hint) { visibility: hidden; }
+.hud.film::before, .hud.film::after { content: ''; position: absolute; left: 0; right: 0; height: 10.5%; background: #060403; animation: shut .5s ease-out; } .hud.film::before { top: 0; } .hud.film::after { bottom: 0; content: var(--skip, ''); display: grid; align-items: center; justify-items: end; padding: 0 22px; box-sizing: border-box; font-size: 14px; color: rgba(234, 220, 194, .6); text-shadow: none; }
+@keyframes shut { from { height: 0; } }
+.hud.film .said { bottom: 13%; font-size: 22px; width: min(820px, 90vw); z-index: 1; } .hud.film .verse { top: auto; bottom: 13%; }
 /* the size of the writing, chosen by the player and by the size of the window */
 .hud > :not(.mark), .page > *, .elegy { zoom: var(--ui, 1); }
 /* nothing else is written while the name of a place is */

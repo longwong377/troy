@@ -36,7 +36,7 @@ const NCAP = PLACE.length, pA = new Float32Array(3), qA = new Float32Array(4), p
 const MATOF: Record<Stuff, Mat> = { none: 'flesh', cloth: 'cloth', leather: 'leather', linen: 'linen', scale: 'bronze', tusk: 'bone', bronze: 'bronze' };
 
 export class War {
-  readonly S: Stagehand; readonly phys: Phys; readonly sol: Solids; readonly men: Fighter[] = []; readonly fallen: Fighter[] = []; readonly missiles: Missiles; readonly litter: Litter; readonly pairs: Pairs; diff: Difficulty = DIFFS[1]; h: Hooks = {}; snd: AudioApi | null = null; player: Fighter | null = null; time = 0; /** no new blow at the player before this */ cue = 0; dt = 1 / 60; frame = 0; /** depth of water over the ground */ water: (x: number, z: number) => number = () => 0; private caps = new Map<Fighter, { f: number; c: Float32Array }>(); /** friendly blows hurt */ feud = false; /** sticks and laughter: blows land and nobody dies of them */ sport = false; /** a man in a practice bout has had enough */ onYield: ((t: Fighter, by: Fighter | null) => void) | null = null; maxFallen = 70;
+  readonly S: Stagehand; readonly phys: Phys; readonly sol: Solids; readonly men: Fighter[] = []; readonly fallen: Fighter[] = []; readonly missiles: Missiles; /** a scene is being told: nobody starts anything */ truce = false; readonly litter: Litter; readonly pairs: Pairs; diff: Difficulty = DIFFS[1]; h: Hooks = {}; snd: AudioApi | null = null; player: Fighter | null = null; time = 0; /** no new blow at the player before this */ cue = 0; dt = 1 / 60; frame = 0; /** depth of water over the ground */ water: (x: number, z: number) => number = () => 0; private caps = new Map<Fighter, { f: number; c: Float32Array }>(); /** friendly blows hurt */ feud = false; /** sticks and laughter: blows land and nobody dies of them */ sport = false; /** a man in a practice bout has had enough */ onYield: ((t: Fighter, by: Fighter | null) => void) | null = null; maxFallen = 70;
   constructor(S: Stagehand, sol: Solids) { this.S = S; this.phys = S.phys; this.sol = sol; this.missiles = new Missiles(this); this.litter = new Litter(S); this.pairs = new Pairs(this); }
   add(kit: Kit, side: number, who: Person, tr: Traits, voice: Voice, x: number, z: number, yaw: number): Fighter | null { const a = new Actor(this.S, kit); if (!a.ok) { a.dispose(); return null; } const f = new Fighter(a, side, who, tr, voice); f.place(x, z, yaw, this.sol.floor(x, z, this.sol.terrain(x, z) + 1.5)); f.bornT = this.time; if (a.wdef.guard === 'bow') f.missiles = 24; this.men.push(f); return f; }
   remove(f: Fighter) { let i = this.men.indexOf(f); if (i >= 0) this.men.splice(i, 1); i = this.fallen.indexOf(f); if (i >= 0) this.fallen.splice(i, 1); f.gone = true; f.a.dispose(); this.caps.delete(f); for (const m of this.men) if (m.target === f) m.target = null; }
@@ -46,7 +46,7 @@ export class War {
 
   update(dt: number) {
     if (dt <= 0) return; this.dt = dt; this.time += dt; this.frame++; const men = this.men;
-    for (const f of men) { f.brain?.think(dt, this); }
+    for (const f of men) { const B = f.brain; if (this.truce && B && !B.will && B.duty !== 'still' && B.duty !== 'march' && B.duty !== 'flee') { f.i.clear(); f.i.guard = true; } else B?.think(dt, this); }
     this.pairs.update(dt);
     for (let i = men.length - 1; i >= 0; i--) { const f = men[i]; let d = dt * f.haste; if (f.freeze > 0) { f.freeze -= dt; d = dt * 0.06; } f.think(d, this); }
     for (const f of men) f.move(f.freeze > 0 ? dt * 0.06 : dt * f.haste, this); this.crowdOut(dt);

@@ -29,6 +29,7 @@ export const G = {
   uPL: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4()) },
   uPLc: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4()) },
   uPLn: { value: 0 },
+  /** a whole town alight: where the middle of it is, and how strongly it burns */ uBlaze: { value: new THREE.Vector4(0, 0, 0, 0) },
   /** low resolution top-down map of light from fires: rgb irradiance */
   uGlow: { value: null as THREE.Texture | null },
   uGlowRect: v4(0, 0, 1, 0), // centre xz, 1/size, strength
@@ -111,7 +112,7 @@ uniform vec4 uShadowInfo[4];
 uniform float uShadowPx, uShadowSoft, uWet; uniform vec2 uFill;
 uniform vec4 uFog;
 uniform vec4 uPL[${MAX_LIGHTS}], uPLc[${MAX_LIGHTS}];
-uniform int uPLn;
+uniform int uPLn; uniform vec4 uBlaze;
 uniform sampler2D uGlow;
 uniform vec4 uGlowRect;
 
@@ -214,6 +215,10 @@ vec3 shade(Surf s, float shadow){
     float l = sqrt(l2), w = sat(1. - l2 / (rr * rr)); vec3 lc = uPLc[i].rgb * (w * w / (l2 + .35));
     vec3 l3 = d / l, h3 = normalize(l3 + s.V); float nl3 = sat(dot(s.N, l3) * (1. - .3 * s.sss) + .3 * s.sss);
     col += lc * nl3 * (diff / PI + F_Schlick(f0, sat(dot(s.V, h3))) * min(D_GGX(sat(dot(s.N, h3)), max(a, .02)) * V_Smith(nv, nl3, a), 20.));
+  }
+  if(uBlaze.w > 0.){
+    vec3 d = uBlaze.xyz - s.P; float far = length(d.xz), out1 = smoothstep(90., 190., far), k = uBlaze.w * exp(-max(far - 150., 0.) / 75.) * (.86 + .14 * sin(uTime * 5.3 + s.P.x * .03) * sin(uTime * 3.1 + s.P.z * .04));
+    vec3 l = normalize(mix(vec3(d.x * .004, 1., d.z * .004), vec3(d.x, 26., d.z), out1)); col += diff / PI * vec3(1., .33, .075) * k * (.30 * s.ao + .85 * sat(dot(s.N, l) * .75 + .25) * mix(.5, 1., s.ao));
   }
   if(uGlowRect.w > 0.){
     vec2 g = (s.P.xz - uGlowRect.xy) * uGlowRect.z;

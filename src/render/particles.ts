@@ -147,6 +147,27 @@ void main(){ float z = linZ(texelFetch(uDepth, ivec2(gl_FragCoord.xy * vec2(text
   clear() { this.list.length = 0; }
 }
 
+/** A town on fire, as it is seen from a long way off or over the roofs: the smoke of streets, lit from under. */
+export class Blaze {
+  private g = quad(); private a: THREE.InstancedBufferAttribute[]; readonly mesh: THREE.Mesh; private k = 0;
+  constructor(scene: THREE.Scene, depth: Uniforms) {
+    this.a = [inst(this.g, 'aA', 40, 4), inst(this.g, 'aB', 40, 4)]; this.mesh = add(scene, this.g, layer(material({ name: 'blaze', transparent: true, depthWrite: false, depthTest: false, uniforms: lit({ ...depth, uFxRes: PUFF_RES }), vertex: `
+in vec3 position; in vec4 aA, aB; uniform mat4 viewMatrix, projectionMatrix; out vec2 vUv; flat out vec4 vB; out float vFar;
+void main(){ vUv = position.xy; vB = aB; float y = position.y * .5 + .5; vec3 r = normalize(vec3(viewMatrix[0].x, 0., viewMatrix[2].x)); vec3 p = aA.xyz; if(aB.y > .5) p += r * position.x * aB.x + vec3(0, 1, 0) * position.y * aA.w; else p += r * position.x * aB.x * mix(.7, 1.8, y) + (vec3(uWind.x, 0., uWind.y) * (.16 + .30 * aB.z) + r * (aB.z - .5) * .22) * y * y * aA.w + vec3(0, 1, 0) * y * aA.w; vec4 v = viewMatrix * vec4(p, 1.); vFar = -v.z; gl_Position = projectionMatrix * v; }`, fragment: `
+in vec2 vUv; flat in vec4 vB; in float vFar; out vec4 o; uniform sampler2D uDepth; uniform vec2 uNF, uFxRes;
+void main(){ float dz = texelFetch(uDepth, ivec2(gl_FragCoord.xy * vec2(textureSize(uDepth, 0)) / uFxRes), 0).r, z = uNF.x * uNF.y / (uNF.y - dz * (uNF.y - uNF.x)) - vFar; float near = smoothstep(26., 70., vFar) * vB.w;
+  if(vB.y > .5){ float r = length(vUv); float h = pow(sat(1. - r), 2.2) * near * smoothstep(-60., 60., z); o = vec4(vec3(1., .30, .06) * h * .34, 0.); return; }
+  if(z <= 0.) discard; float y = vUv.y * .5 + .5, t = uTime * .06; vec2 q = vec2(vUv.x * 1.3 + vB.z * 13., y * 2.6 - t * 3.); float n = fbm(q * 1.4 + vec2(0., vB.z * 7.)), n2 = fbm(q * vec2(4.2, 3.4) + n * 1.8 + vec2(3., -t * 5.)), x = abs(vUv.x + (n - .5) * .9 * y); float b = (1. - smoothstep(.12, .95, x + (n2 - .5) * .7)) * smoothstep(1., .35, y) * smoothstep(0., .03, y); float a = sat(b * 1.25) * .86 * near * sat(z * .1);
+  float under = exp(-y * 5.2) * (.35 + 1.3 * n2) + .22 * exp(-y * 2.0) * smoothstep(.45, .75, n2); vec3 c = vec3(.013, .013, .018) + vec3(1., .27, .045) * under * 1.5; float fl = smoothstep(.16, 0., y) * smoothstep(.40, .75, n2 + .25 * (1. - x)); c += vec3(1., .42, .07) * fl * 7.; o = vec4(c * a, a); }` })), 5); this.mesh.visible = false;
+  }
+  /** Streets at these places; `k` 0 puts it out. */
+  set(at: [number, number, number][], k: number) {
+    const A = this.a[0].array as Float32Array, B = this.a[1].array as Float32Array; let n = 0, x = 0, y = 0, z = 0; for (const p of at) { x += p[0] / at.length; y += p[1] / at.length; z += p[2] / at.length; }
+    if (k > 0 && at.length) { A.set([x, y + 26, z, 105], 0); B.set([250, 1, 0, k], 0); n = 1; for (const [i, p] of at.entries()) { if (n >= 40) break; const s = (i * 0.618) % 1; A.set([p[0], p[1] - 1, p[2], 62 + s * 74], n * 4); B.set([13 + 20 * ((i * 0.37) % 1), 0, s, k], n * 4); n++; } }
+    this.k = n ? k : 0; this.g.instanceCount = n; this.mesh.visible = n > 0; for (const a of this.a) a.needsUpdate = true; (G.uBlaze.value as THREE.Vector4).set(x, y, z, this.k * 1.1);
+  }
+}
+
 /** The path of a fast blade, for the blink of an eye. */
 export class Trails {
   private readonly N = 26; private readonly M = 22; private g = new THREE.BufferGeometry(); private p: Float32Array; private c: Float32Array; readonly mesh: THREE.Mesh; private rows = new Map<number, { q: number[][]; t: number }>();

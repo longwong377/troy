@@ -122,7 +122,7 @@ export class Game {
   get dying() { return !!this.falling; }
 
   // ---- state
-  begin(m: Mode | null, kleos: Kleos | null = null) { this.mode?.end?.(); this.mode = m; this.kleos = kleos; if (kleos) { kleos.rec.difficulty = this.W.diff.id; } this.falling = null; this.elegy.classList.remove('on'); this.view.post.s.dim = 0; this.view.post.s.hurt = 0; this.eye.rise = 0; this.eye.shot = null; this.slowT = 0; this.vaseWant = 0; this.painter.clear(); this.hud.clear(); }
+  begin(m: Mode | null, kleos: Kleos | null = null) { this.mode?.end?.(); this.mode = m; this.kleos = kleos; if (kleos) { kleos.rec.difficulty = this.W.diff.id; } this.falling = null; this.elegy.classList.remove('on'); this.view.post.s.dim = 0; this.view.post.s.hurt = 0; this.eye.rise = 0; this.eye.shot = null; this.slowT = 0; this.W.truce = false; this.view.post.s.aperture = 0; this.vaseWant = 0; this.painter.clear(); this.hud.clear(); }
   play() { this.state = 'play'; this.input.enabled = true; this.hud.show(true); this.canvas.focus?.({ preventScroll: true }); if (this.input.device === 'touch' || matchMedia('(pointer: coarse)').matches) { this.input.touch.show(true); } else this.input.lock(); this.snd?.resume(); }
   pause() { if (this.state !== 'play') return; this.state = 'pause'; this.input.enabled = false; this.input.touch.show(false); this.input.unlock(); this.snd?.suspend(); this.onPause?.(); }
   /** Sweep the stage. */
