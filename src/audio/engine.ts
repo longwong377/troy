@@ -25,11 +25,11 @@ function cleanAir(a: Partial<Ambience>): Partial<Ambience> { const o: Partial<Am
 /** One slider moving several gains. */
 class Fader { k: Knob[]; constructor(...n: GainNode[]) { this.k = n.map((g) => new Knob(g.gain)); } to(v: number, now: number, tau: number) { for (const k of this.k) k.to(v, now, tau); } set(v: number, now: number) { for (const k of this.k) k.set(v, now); } }
 interface Graph {
-  ctx: BaseAudioContext; bus: Record<Bus, Fader>; world: GainNode; veilK: Knob; worldK: Knob; songK: Knob; ringK: Knob; ring: { osc: OscillatorNode[]; g: GainNode } | null; pre: GainNode; roomIn: GainNode; back: GainNode; hallIn: GainNode; ear: Ear; net: AudioWorkletNode | null; feed: Partial<Record<Room, Knob>>; mixed: number[]; stock: Stock; voices: Voices; ambient: Ambient; band: Band;
+  ctx: BaseAudioContext; out: GainNode; /** the fight and the weather, set back while somebody speaks */ stand: GainNode; music: GainNode; bus: Record<Bus, Fader>; world: GainNode; veilK: Knob; worldK: Knob; songK: Knob; ringK: Knob; ring: { osc: OscillatorNode[]; g: GainNode } | null; pre: GainNode; roomIn: GainNode; back: GainNode; hallIn: GainNode; ear: Ear; net: AudioWorkletNode | null; feed: Partial<Record<Room, Knob>>; mixed: number[]; stock: Stock; voices: Voices; ambient: Ambient; band: Band;
 }
 
 export class Audio implements AudioApi {
-  private g: Graph | null = null; private opt: AudioOptions; private vol: Record<Bus, number> = { master: 1, sfx: 1, music: 1, voice: 1, ambience: 1 }; private slow = 1; private slowNow = 1; private daze_ = 0; private dead = false; private amb: Partial<Ambience> = {}; private mood: Mood = 'silence'; private heat: number | undefined; private ear = new Ear(); private starting: Promise<void> | null = null; private held = false; private faults = 0;
+  private g: Graph | null = null; private opt: AudioOptions; private mono = false; private vol: Record<Bus, number> = { master: 1, sfx: 1, music: 1, voice: 1, ambience: 1 }; private slow = 1; private slowNow = 1; private daze_ = 0; private dead = false; private amb: Partial<Ambience> = {}; private mood: Mood = 'silence'; private heat: number | undefined; private ear = new Ear(); private starting: Promise<void> | null = null; private held = false; private faults = 0;
   constructor(opt: AudioOptions = {}) { this.opt = opt; }
 
   get ready() { return !!this.g?.stock.ready; }
@@ -47,13 +47,13 @@ export class Audio implements AudioApi {
   private build(): Graph {
     const W = globalThis as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }, C = W.AudioContext ?? W.webkitAudioContext, ctx: BaseAudioContext = this.opt.context ? this.opt.context() : new C!({ latencyHint: 0.02 }), seed = this.opt.seed ?? (Math.random() * 2e9) | 0;
     // out: everything → compressor → ceiling → master volume
-    const master = gain(ctx, 1, ctx.destination), clip = ctx.createWaveShaper(), trim = gain(ctx, 0.5, clip), comp = ctx.createDynamicsCompressor(), pre = gain(ctx, 1, comp); clip.curve = ceiling(); clip.connect(master); comp.connect(trim); comp.threshold.value = LIMIT.threshold; comp.knee.value = LIMIT.knee; comp.ratio.value = LIMIT.ratio; comp.attack.value = LIMIT.attack; comp.release.value = LIMIT.release;
+    const master = gain(ctx, 1, ctx.destination),  clip = ctx.createWaveShaper(), trim = gain(ctx, 0.5, clip), comp = ctx.createDynamicsCompressor(), pre = gain(ctx, 1, comp); clip.curve = ceiling(); clip.connect(master); comp.connect(trim); comp.threshold.value = LIMIT.threshold; comp.knee.value = LIMIT.knee; comp.ratio.value = LIMIT.ratio; comp.attack.value = LIMIT.attack; comp.release.value = LIMIT.release;
     // the world is heard through slow time and through a ringing head; the poem is not
-    const worldOut = gain(ctx, 1, pre), veil = lowpass(ctx, 21000, worldOut), world = gain(ctx, 1, veil), roomIn = gain(ctx, 1), back = gain(ctx, 1, world), song = lowpass(ctx, 21000, pre), hallIn = gain(ctx, 1), field = () => ({ dry: gain(ctx, 1, world), wet: gain(ctx, 1, roomIn) }), sfx = field(), voice = field(), ambience = field(), poem = { dry: gain(ctx, 1, pre), wet: gain(ctx, 1, hallIn) }, music = { dry: gain(ctx, 1, song), wet: gain(ctx, 1, hallIn) };
+    const worldOut = gain(ctx, 1, pre), veil = lowpass(ctx, 21000, worldOut), world = gain(ctx, 1, veil), roomIn = gain(ctx, 1), back = gain(ctx, 1, world), song = lowpass(ctx, 21000, pre), hallIn = gain(ctx, 1), stand = gain(ctx, 1, world), backed = gain(ctx, 1, song), field = (to: GainNode = stand) => ({ dry: gain(ctx, 1, to), wet: gain(ctx, 1, roomIn) }), sfx = field(), voice = field(world), ambience = field(), poem = { dry: gain(ctx, 1, pre), wet: gain(ctx, 1, hallIn) }, music = { dry: gain(ctx, 1, backed), wet: gain(ctx, 1, hallIn) };
     const stock = new Stock(ctx, seed, this.opt.workers !== false), voices = new Voices(ctx, stock, { sfx, voice, ambience, poem }, this.ear, seed + 1), ambient = new Ambient(ctx, stock, voices, ambience.dry, seed + 2), band = new Band(ctx, stock, music.dry, music.wet, seed + 3); voices.onDuck = (k) => band.duck(k);
-    const g: Graph = { ctx, bus: { master: new Fader(master), sfx: new Fader(sfx.dry, sfx.wet, poem.dry, poem.wet), music: new Fader(music.dry, music.wet), voice: new Fader(voice.dry, voice.wet), ambience: new Fader(ambience.dry, ambience.wet) }, world, veilK: new Knob(veil.frequency), worldK: new Knob(worldOut.gain), songK: new Knob(song.frequency), ringK: new Knob(gain(ctx, 0).gain), ring: null, pre, roomIn, back, hallIn, ear: this.ear, net: null, feed: {}, mixed: [], stock, voices, ambient, band };
+    const g: Graph = { ctx, out: master, stand, music: backed, bus: { master: new Fader(master), sfx: new Fader(sfx.dry, sfx.wet, poem.dry, poem.wet), music: new Fader(music.dry, music.wet), voice: new Fader(voice.dry, voice.wet), ambience: new Fader(ambience.dry, ambience.wet) }, world, veilK: new Knob(veil.frequency), worldK: new Knob(worldOut.gain), songK: new Knob(song.frequency), ringK: new Knob(gain(ctx, 0).gain), ring: null, pre, roomIn, back, hallIn, ear: this.ear, net: null, feed: {}, mixed: [], stock, voices, ambient, band };
     for (const b of Object.keys(SEAT) as Bus[]) g.bus[b].set(this.level(b), ctx.currentTime);
-    stock.open_shop(); void this.rooms(g); Object.assign(ambient.a, this.amb); ambient.told = Object.keys(this.amb).length > 0; if (this.mood !== 'silence') { ambient.menu = this.mood === 'menu'; band.play(this.mood, this.heat); } return g;
+    this.g = g; this.setMono(this.mono); stock.open_shop(); void this.rooms(g); Object.assign(ambient.a, this.amb); ambient.told = Object.keys(this.amb).length > 0; if (this.mood !== 'silence') { ambient.menu = this.mood === 'menu'; band.play(this.mood, this.heat); } return g;
   }
   /** The rooms run as one small processor on the audio thread; a browser without worklets gets plain convolvers. */
   private async rooms(g: Graph) {
@@ -67,6 +67,8 @@ export class Audio implements AudioApi {
   }
   private level(b: Bus) { return SEAT[b] * this.vol[b] ** 1.7; }
 
+  setMono(on: boolean) { this.mono = on; const m = this.g?.out; if (m) { m.channelCountMode = on ? 'explicit' : 'max'; m.channelCount = on ? 1 : 2; } }
+  hush(on: boolean) { const g = this.g; if (!g) return; const t = g.ctx.currentTime; g.stand.gain.setTargetAtTime(on ? 0.62 : 1, t, on ? 0.18 : 0.7); g.music.gain.setTargetAtTime(on ? 0.5 : 1, t, on ? 0.18 : 0.9); }
   setVolume(bus: Bus, v: number) { if (!Number.isFinite(v) || !(bus in SEAT)) return; this.vol[bus] = clamp(v, 0, 1); const g = this.g; if (g) g.bus[bus].to(this.level(bus), g.ctx.currentTime, 0.03); }
   listener(x: number, y: number, z: number, fx: number, fy: number, fz: number) { if (Number.isFinite(x + y + z + fx + fy + fz)) this.ear.set(x, y, z, fx, fy, fz); }
   play(k: Sfx, o: SfxOpt = {}) { const g = this.g, q = g && !this.held ? clean(o) : null; if (q) this.guard(() => g!.voices.play(k, q, g!.ctx.currentTime)); }

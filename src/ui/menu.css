@@ -1,6 +1,6 @@
 /* Screens over the living picture. Two grounds: clay with black writing, and the dark with bone. */
 .pages { position: absolute; inset: 0; pointer-events: auto !important; }
-.page { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; --ink: var(--bone); --soft: var(--dim); --mark: var(--clay); --on: var(--glaze); color: var(--ink); animation: page .45s both; }
+.page { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; --ink: var(--bone); --soft: var(--dim); --mark: var(--clay); --on: var(--glaze); color: var(--ink); animation: page .45s both; }
 @keyframes page { from { opacity: 0; } }
 .page.clay { --ink: #17100b; --soft: #4a2412; --mark: #17100b; --on: #e39a63; }
 .title.clay::before { top: 7%; bottom: 7%; }

@@ -32,7 +32,7 @@ svg.glyphs { height: 1em; width: auto; overflow: visible; display: block; }
 .ask { position: absolute; left: 50%; bottom: 31%; transform: translateX(-50%); opacity: 0; display: flex; gap: 10px; align-items: center; white-space: nowrap; } .ask.on { opacity: 1; }
 kbd { font: 700 15px/1 'Neo', Georgia, serif; min-width: 28px; padding: 6px 8px; text-align: center; color: var(--glaze); background: var(--bone); border-radius: 3px; text-shadow: none; display: inline-block; }
 .hint { position: absolute; right: 24px; bottom: 27%; max-width: min(290px, 30vw); text-align: right; opacity: 0; transition: opacity .4s; color: var(--bone); font-size: 16px; } .hint.on { opacity: 1; }
-.card { position: absolute; left: 50%; top: 26%; transform: translateX(-50%); text-align: center; opacity: 0; transition: opacity 1s; width: 92vw; } .card.on { opacity: 1; } .card .big { font-size: clamp(24px, 3.6vw, 44px); display: flex; justify-content: center; } .card .big svg { max-width: 92vw; filter: drop-shadow(0 0 3px rgba(12, 7, 4, .95)) drop-shadow(0 1px 10px rgba(12, 7, 4, .75)); } .card p { margin: 18px 0 0; font-size: 20px; }
+.card { position: absolute; left: 50%; top: 26%; transform: translateX(-50%); text-align: center; opacity: 0; transition: opacity 1s; width: calc(92vw / var(--ui, 1)); } .card.on { opacity: 1; } .card .big { font-size: clamp(24px, 3.6vw, 44px); display: flex; justify-content: center; } .card .big svg { max-width: calc(92vw / var(--ui, 1)); filter: drop-shadow(0 0 3px rgba(12, 7, 4, .95)) drop-shadow(0 1px 10px rgba(12, 7, 4, .75)); } .card p { margin: 18px 0 0; font-size: 20px; }
 .mark { position: absolute; left: 0; top: 0; display: grid; justify-items: center; line-height: 1.15; font-size: calc(17px * var(--ui, 1)); text-shadow: 0 0 3px #000, 0 1px 5px #000; transition: opacity .3s; } .mark i { width: 15px; height: 15px; background: var(--gold); transform: rotate(45deg); border: 2px solid var(--glaze); margin: -7px 0 6px; } .mark em { font-style: normal; color: var(--bone); } .mark.edge span { display: none; }
 .veil { position: absolute; inset: 0; background: #0b0705; opacity: 0; transition: opacity .6s; } .veil.on { opacity: 1; }
 .elegy { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; gap: 14px; opacity: 0; transition: opacity 1.2s; } .elegy.on { opacity: 1; } .elegy p { margin: 0; max-width: 34em; font-size: 23px; font-style: italic; text-wrap: balance; } .elegy small { font-size: 17px; color: var(--dim); }
@@ -62,9 +62,12 @@ kbd { font: 700 15px/1 'Neo', Georgia, serif; min-width: 28px; padding: 6px 8px;
 @keyframes shut { from { height: 0; } }
 .hud.film .said { bottom: 13%; font-size: 22px; width: min(820px, 90vw); z-index: 1; } .hud.film .verse { top: auto; bottom: 13%; }
 /* the size of the writing, chosen by the player and by the size of the window */
-.hud > :not(.mark), .page > *, .elegy { zoom: var(--ui, 1); }
+.hud > :not(.mark), .page > *, .elegy { zoom: var(--ui, 1); } .hud > :is(.cup, .tide) { zoom: var(--pic, 1); }
+/* large writing: the name stands over the medallion, and what is said has the foot of the picture to itself */
+.large .hud .you { left: calc(24px * var(--pic) / var(--ui)); bottom: calc(172px * var(--pic) / var(--ui) + 24px); } .large .hud .kit { left: calc(24px * var(--pic) / var(--ui)); bottom: calc(172px * var(--pic) / var(--ui)); } .large .hud.peace .you { bottom: 24px; }
+.large .hud .said { left: calc(190px * var(--pic) / var(--ui)); right: 16px; width: auto; max-width: 700px; margin: 0 auto; transform: none; bottom: 14px; line-height: 1.3; background: rgba(10, 6, 4, .5); padding: 6px 12px; border-radius: 3px; } .large .goals { max-width: calc((50vw - 220px * var(--pic)) / var(--ui)); }
 /* nothing else is written while the name of a place is */
-.hud.carded :is(.mark, .verse, .hint, .ask) { opacity: 0; }
+.hud.carded :is(.mark, .verse, .hint, .ask) { opacity: 0 !important; }
 /* at peace nobody counts his breath */
 .hud.peace :is(.cup, .tide, .foe, .kit) { display: none; } .hud.peace .you { left: 24px; bottom: 24px; }
 /* words on a dark ground, for whoever wants them so */

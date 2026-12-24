@@ -84,18 +84,18 @@ export class Game {
   async ready() { while (this.stock.length) { this.prepare(this.curtain ? 60 : 24); await new Promise((r) => setTimeout(r, 0)); } }
   fit() { this.size(); const d = window.devicePixelRatio || 1; this.view?.resize(innerWidth, innerHeight, d); }
   /** Take the settings to heart. */
-  apply() { const s = this.set, I = this.input; I.binds = s.binds; I.pad = s.pad; I.latch = new Set(LATCHES.filter((a) => s.latch.includes(a))); I.index(); document.documentElement.classList.toggle('apart', s.colours === 'apart'); document.documentElement.classList.toggle('plate', s.plate); tint(s.colours === 'apart'); this.size(); I.sens = s.sens; I.padSens = s.padSens; I.invert = s.invert; this.eye.base = s.fov; this.eye.shakeK = s.shake; this.eye.calm = s.calm; if (this.fx) this.fx.gore = [0, 0.5, 1][s.gore] ?? 1; if (this.W) { const d = DIFFS[clamp(s.difficulty, 0, DIFFS.length - 1)], w = clamp(s.wits, -1, 1); this.W.diff = { ...d, skill: d.skill + w * 0.3, ward: d.ward * (1 + w * 0.25), floor: d.floor * (1 - w * 0.12), toPlayer: d.toPlayer * clamp(s.harm, 0.25, 2.5) }; } this.hud.captions = s.captions; if (this.snd) for (const b of ['master', 'sfx', 'music', 'voice', 'ambience'] as const) this.snd.setVolume(b, s[b]); storeSettings(s); }
+  apply() { const s = this.set, I = this.input; I.binds = s.binds; I.pad = s.pad; I.latch = new Set(LATCHES.filter((a) => s.latch.includes(a))); I.index(); document.documentElement.classList.toggle('apart', s.colours === 'apart'); document.documentElement.classList.toggle('plate', s.plate); tint(s.colours === 'apart'); this.size(); I.sens = s.sens; I.padSens = s.padSens; I.invert = s.invert; I.shaking = s.rumble; I.dead = clamp(s.dead, 0.02, 0.5); I.lefty = s.lefty; this.cap = s.cap; this.eye.base = s.fov; this.eye.shakeK = s.shake; this.eye.calm = s.calm; if (this.fx) this.fx.gore = [0, 0.5, 1][s.gore] ?? 1; if (this.W) { const d = DIFFS[clamp(s.difficulty, 0, DIFFS.length - 1)], w = clamp(s.wits, -1, 1); this.W.diff = { ...d, skill: d.skill + w * 0.3, ward: d.ward * (1 + w * 0.25), floor: d.floor * (1 - w * 0.12), toPlayer: d.toPlayer * clamp(s.harm, 0.25, 2.5) }; } this.hud.captions = s.captions; if (this.snd) this.snd.setMono(s.mono); if (this.snd) for (const b of ['master', 'sfx', 'music', 'voice', 'ambience'] as const) this.snd.setVolume(b, s[b]); storeSettings(s); }
   keep() { this.honour(); const k = storeSave(this.save); if (k !== 'kept' && k !== this.unkept) this.hud.hint(k === 'full' ? 'The shelf is full. The oldest jars won\u2019t be there next time.' : 'This couldn\u2019t be written down. Nothing is lost while the game is open, and it will be tried again.', 9); this.unkept = k; }
-  private unkept = 'kept'; /** time has stopped for a question */ still = false;
+  private unkept = 'kept'; private cap = 0; /** time has stopped for a question */ still = false;
   /** Anything newly deserved is said, and passed on. */
   honour() { const l = earned(this.save, this.kleos?.rec ?? null); for (const h of l) { this.hud.honour(h.name, h.line); try { host?.honour?.(h.id); } catch { /* it is in the save */ } } if (l.length) storeSave(this.save); return l; }
   private honT = 5; /** hold the moment and walk round it */ photo: (() => void) | null = null;
   /** The writing grows with the window, and with what the player asked for. */
-  size() { const w = innerWidth, h = innerHeight; document.documentElement.style.setProperty('--ui', String(clamp(Math.min(w / 1280, h / 760), w < 700 || h < 520 ? 1 : 0.92, 2.6) * clamp(this.set.text, 0.8, 1.8))); }
+  size() { const w = innerWidth, h = innerHeight; const e = document.documentElement, base = clamp(Math.min(w / 1280, h / 760), w < 700 || h < 520 ? 1 : 0.92, 2.6), text = clamp(this.set.text, 0.8, 1.8); e.style.setProperty('--ui', String(base * text)); e.style.setProperty('--pic', String(base * Math.min(text, 1.2))); /* it is the words that must grow, not the pictures */ e.classList.toggle('large', text > 1.2 && w >= 700); }
   /** From the first click: sound may begin. */
   /** The words on the screen are heard from whoever says them. */
   private voiced(who: string, line: string) {
-    const S = this.snd; if (!S || !this.set.speech || !line) { S?.quiet(); return; } const name = who.split(',')[0].trim(), p = this.W?.player, you = name === 'You' && p, f = you || this.W?.men.find((q) => q.who.name === name || q.who.name === who); if (!name) return;
+    const S = this.snd; S?.hush(!!line && !!who); if (!S || !this.set.speech || !line) { S?.quiet(); return; } const name = who.split(',')[0].trim(), p = this.W?.player, you = name === 'You' && p, f = you || this.W?.men.find((q) => q.who.name === name || q.who.name === who); if (!name) return;
     if (f) S.say(line, { ...f.voice, female: f.voice.female || !!f.who.daughter }, f === p && !this.eye.shot ? { gain: 0.8 } : { x: f.x, y: f.y + 1.6, z: f.z }); else S.say(line, voiceOf(name), { gain: 0.75 });
   }
   /** For those who do not hear it: what it was, and from which side. */
@@ -133,7 +133,7 @@ export class Game {
   }
   /** Step into a man's skin. */
   become(f: Fighter, o: { kleos?: boolean; snap?: boolean; yaw?: number } = {}) {
-    if (!this.hand) this.hand = new Hand(f, this.input, this.eye, this.W); else this.hand.into(f); if (f.brain) { f.brain = null; } f.gift ||= f.hero ?? this.army.men.get(f)?.b.troop ?? ''; f.i.clear(); f.i.block = f.i.hold = f.i.aim = f.i.crouch = false; f.linen = Math.max(f.linen, 2); const T = this.W.diff; f.hpMax = T.life * f.tr.tough; f.hp = f.hpMax; if (o.snap !== false) this.eye.reset(f, o.yaw ?? f.yaw); if (o.kleos !== false && this.kleos && this.kleos.you !== f.who) this.kleos.next(f.who); this.name(f);
+    if (!this.hand) this.hand = new Hand(f, this.input, this.eye, this.W); else this.hand.into(f); if (f.brain) { f.brain = null; } f.gift ||= f.hero ?? this.army.men.get(f)?.b.troop ?? ''; f.i.clear(); f.i.block = f.i.hold = f.i.aim = f.i.crouch = false; f.linen = Math.max(f.linen, 2); if (!f.hero && !f.a.worn.some((n) => PIECES[n]?.slot === 'cloak')) { f.a.worn.push('favour'); f.a.look.dyeB = f.side ? [0.60, 0.25, 0.02] : [0.50, 0.045, 0.03]; f.a.dress(); } const T = this.W.diff; f.hpMax = T.life * f.tr.tough; f.hp = f.hpMax; if (o.snap !== false) this.eye.reset(f, o.yaw ?? f.yaw); if (o.kleos !== false && this.kleos && this.kleos.you !== f.who) this.kleos.next(f.who); this.name(f);
   }
   name(f: Fighter) { const p = f.who; this.hud.setYou(p.name, p.hero ? HEROES[f.hero as HeroId]?.adj ?? p.people : p.parent ? `${p.daughter ? 'daughter' : 'son'} of ${p.parent}${p.town ? `, of ${p.town}` : ''}` : p.people ?? ''); }
   private down(f: Fighter, H: Hurt | null, by: Fighter | null) {
@@ -171,7 +171,7 @@ export class Game {
 
   // ---- one frame
   private frame(t: number) {
-    requestAnimationFrame((n) => this.frame(n)); const real = clamp((t - this.last) / 1000, 0.0005, 0.25); this.last = t; if (document.hidden) return; this.ema += (real * 1000 - this.ema) * 0.06; const dt = Math.min(real, 0.05); try { this.step(dt, !this.curtain); } catch (e) { console.error(e); } if (!this.curtain) this.tune(dt);
+    requestAnimationFrame((n) => this.frame(n)); if (this.cap && t - this.last < 1000 / this.cap - 2.5) return; /* not yet due */ const real = clamp((t - this.last) / 1000, 0.0005, 0.25); this.last = t; if (document.hidden) return; this.ema += (real * 1000 - this.ema) * 0.06; const dt = Math.min(real, 0.05); try { this.step(dt, !this.curtain); } catch (e) { console.error(e); } if (!this.curtain) this.tune(dt);
   }
   /** Sharpness gives way before smoothness does. */
   private tune(dt: number) { this.dynT += dt; if (!this.set.dynamic || this.dynT < 0.7 || this.state === 'load') return; this.dynT = 0; const goal = 1000 / 58; if (this.ema > goal * 1.18) this.dyn = Math.max(0.5, this.dyn - 0.08); else if (this.ema < goal * 1.02 && this.dyn < 1) this.dyn = Math.min(1, this.dyn + 0.05); this.view.setDyn(this.dyn); }

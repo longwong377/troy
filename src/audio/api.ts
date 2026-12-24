@@ -26,6 +26,7 @@ export type Mood = 'silence' | 'menu' | 'camp' | 'city' | 'eve' | 'march' | 'bat
 export interface AudioApi {
   /** call from a click; safe to call again */ start(): Promise<void>;
   readonly ready: boolean;
+  /** both ears hear the same */ setMono(on: boolean): void; /** somebody is speaking words that matter: everything else stands back */ hush(on: boolean): void;
   setVolume(bus: 'master' | 'sfx' | 'music' | 'voice' | 'ambience', v: number): void;
   listener(x: number, y: number, z: number, fx: number, fy: number, fz: number): void;
   play(k: Sfx, o?: SfxOpt): void;
