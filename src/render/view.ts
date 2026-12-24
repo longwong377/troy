@@ -8,7 +8,7 @@ import { type Hour, HOURS, Sky } from './sky.ts';
 export interface Quality { tier: 0 | 1 | 2 | 3; scale: number; samples: number; shadow: number; ao: boolean; vol: boolean; crowd: number; grass: number }
 export const QUALITY: Record<string, Quality> = {
   low: { tier: 0, scale: 0.7, samples: 0, shadow: 2048, ao: false, vol: false, crowd: 300, grass: 0.25 },
-  medium: { tier: 1, scale: 0.85, samples: 2, shadow: 3072, ao: true, vol: false, crowd: 650, grass: 0.55 },
+  medium: { tier: 1, scale: 0.85, samples: 2, shadow: 3072, ao: true, vol: false, crowd: 650, grass: 0.72 },
   high: { tier: 2, scale: 1, samples: 4, shadow: 4096, ao: true, vol: true, crowd: 1200, grass: 1 },
   ultra: { tier: 3, scale: 1.25, samples: 4, shadow: 6144, ao: true, vol: true, crowd: 2400, grass: 1.6 },
 };

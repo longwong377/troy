@@ -170,8 +170,8 @@ void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout 
     else s.N = bump(s.N, vP, (fold - .5) * .010 * step(.01, vPa.z) + we * .00025, 1.);
     if(l5.y > 0.) s.albedo *= 1.;
   } else if(m == ${MAT.leather} || m == ${MAT.hide}){
-    vec2 c = cell(uv * 260.); float g = smoothstep(.05, .35, c.y - c.x) * near; vec3 c0 = m == ${MAT.hide} ? vec3(.40, .26, .15) : vec3(.155, .075, .036); c0 = mix(c0, Bc * vec3(.50, .42, .36), dye * .85);
-    s.albedo = c0 * (.62 + .6 * n1) * (.85 + .3 * n2); s.albedo = mix(s.albedo, s.albedo * 1.7 + .02, wear * .55); s.rough = mix(.62, .45, wear) + .12 * n2; s.N = bump(s.N, vP, g * .0005 + n1 * .002, 1.);
+    vec2 c = cell(uv * 260.); float g = smoothstep(.05, .35, c.y - c.x) * near, fold = 1. - abs(2. * vnoise(uv * vec2(17., 26.) + 1.6 * vec2(vnoise(uv * 9.), vnoise(uv * 9. + 5.))) - 1.), crease = pow(fold, 7.), scuff = smoothstep(.56, .74, fbm(uv * 21. + 4.)); vec3 c0 = m == ${MAT.hide} ? vec3(.40, .26, .15) : vec3(.155, .075, .036); c0 = mix(c0, Bc * vec3(.50, .42, .36), dye * .85);
+    s.albedo = c0 * (.62 + .6 * n1) * (.85 + .3 * n2); s.albedo = mix(s.albedo, s.albedo * 1.7 + .02, wear * .55); s.albedo *= 1. - .34 * crease; s.albedo = mix(s.albedo, s.albedo * 1.55 + vec3(.022, .014, .008), scuff * .6); s.rough = mix(.62, .45, wear) + .12 * n2 + .16 * scuff; s.N = bump(s.N, vP, g * .0005 + n1 * .002 - crease * .0016 - scuff * .0003, 1.);
   } else if(m == ${MAT.bronze} || m == ${MAT.dark} || m == ${MAT.silver} || m == ${MAT.gold} || m == ${MAT.scale} || m == ${MAT.iron}){
     hard = 1.; float pol = l6.x; vec3 c = vec3(.80, .52, .245); vec3 ta = vec3(.23, .125, .062);
     if(m == ${MAT.dark}){ c = vec3(.105, .088, .082); ta = vec3(.035, .03, .03); } if(m == ${MAT.silver}){ c = vec3(.72, .69, .63); ta = vec3(.18, .17, .16); } if(m == ${MAT.gold}){ c = vec3(1., .72, .29); ta = vec3(.5, .29, .10); pol = min(1., pol + .3); } if(m == ${MAT.iron}){ c = vec3(.38, .36, .35); ta = vec3(.10, .07, .055); }
@@ -198,8 +198,10 @@ void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout 
     float an = atan(uv.y, uv.x); float ring = smoothstep(.012, .004, abs(r - .80)) + smoothstep(.010, .004, abs(r - .955));
     if(em == 0){ e = step(.5, fract(an / TAU * 6. + r * .55)) * step(r, .78); }
     if(r > .81 && r < .945){ float te = step(abs(fract(an / TAU * 36.) - .5) * 2., (r - .81) / .135); ring = max(ring, te * .9); }
-    f = mix(f, dev, max(e, ring)); float cr = smoothstep(.10, .0, abs(vnoise(uv * 16. + 3. * fbm(uv * 4.)) - .5)); float chip = smoothstep(.70, .80, fbm(uv * 11. + l5.w * 13.) * .92 + wear * .45 + (1. - l6.x) * .16 + .16 * smoothstep(.90, .97, r));
-    s.albedo = f * (.68 + .5 * n1) * (1. - cr * .25); s.albedo = mix(s.albedo, vec3(.30, .185, .10) * (.6 + .7 * n2), chip); s.rough = mix(.50, .85, chip); s.N = bump(s.N, vP, -chip * .0009 - cr * .0004 + n1 * .0015, 1.);
+    f = mix(f, dev, max(e, ring)); float own = fract(float(vI.x) * .61803) * 37.; vec2 us = uv + own; float cr = smoothstep(.10, .0, abs(vnoise(us * 16. + 3. * fbm(us * 4.)) - .5)); float chip = smoothstep(.70, .80, fbm(us * 11. + l5.w * 13.) * .92 + wear * .45 + (1. - l6.x) * .16 + .16 * smoothstep(.90, .97, r));
+    s.albedo = f * (.68 + .5 * n1) * (1. - cr * .25); s.albedo = mix(s.albedo, vec3(.30, .185, .10) * (.6 + .7 * n2), chip); s.rough = mix(.50, .85, chip);
+    float cut = 0.; for(int k = 0; k < 5; k++){ float fk = float(k) + own * 3.; if(hash12(vec2(fk, 8.)) > .35 + .6 * wear + .5 * (1. - l6.x)) continue; vec2 ca = (vec2(hash12(vec2(fk, 1.)), hash12(vec2(fk, 2.))) - .5) * 1.35; float ang = -.75 + (hash12(vec2(fk, 3.)) - .5) * 1.5, len = .10 + .34 * hash12(vec2(fk, 4.)); vec2 cd = vec2(cos(ang), sin(ang)), dq = uv - ca; float al = clamp(dot(dq, cd), -len, len); float wd = .011 * sqrt(max(0., 1. - al * al / (len * len))) + .0008; cut = max(cut, smoothstep(wd, wd * .45, length(dq - cd * al + (n2 - .5) * .006))); } // where blades have been
+    s.albedo = mix(s.albedo, vec3(.36, .24, .13) * (.55 + .5 * n1), cut * .9); s.rough = mix(s.rough, .9, cut); s.N = bump(s.N, vP, -cut * .0022 -chip * .0009 - cr * .0004 + n1 * .0015, 1.);
   } else if(m == ${MAT.flesh}) gore(s, .5 + .3 * n1, uv * 30.);
   else { s.albedo = vec3(.42, .18, .08) * (.8 + .4 * n1); s.rough = .7; }
 }

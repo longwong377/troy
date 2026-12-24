@@ -295,7 +295,7 @@ void layer(vec2 uv){
   wicker: { lo: -0.02, hi: 0.022, ao: 1.5, glsl: /* glsl */ `
 void layer(vec2 uv){
   vec2 w = uv + .003 * vec2(gn(uv * 6., ivec2(6), 1), gn(uv * vec2(5, 9), ivec2(5, 9), 2)); float Y = w.y * 44.; int r = wr(int(floor(Y)), 44); vec3 h = h1(r, 11); float t = fract(Y) * 2. - 1., wv = sin(w.x * TAU * 6. + float(r & 1) * PI), rd = sqrt(sat(1. - t * t * 1.12)), hw = wv * .0095 + rd * .0085; float X = w.x * 12.; vec3 g = h1(wr(int(floor(X)), 12), 21); float s = (fract(X) * 2. - 1.) / .42, hs = abs(s) < 1. ? sqrt(1. - s * s) * .0145 - .002 : -.02; bool st = hs > hw;
-  float gr = st ? gn(vec2(uv.x * 190., uv.y * 8.), ivec2(190, 8), 31) : gn(vec2(uv.x * 9., uv.y * 300.), ivec2(9, 300), 32), n1 = fb(uv, ivec2(9), 4, 41); Z = max(max(hs, hw), -.018) + gr * .0006; vec3 a = mix(vec3(.37, .275, .165), vec3(.225, .155, .092), h.x); a = mix(a, vec3(.44, .37, .25), .6 * step(.8, h.y)); if(st) a = mix(vec3(.30, .20, .11), vec3(.22, .145, .08), g.x); A = a * (1. + gr * .28 + n1 * .25); A *= mix(.30, 1., smoothstep(-.012, .008, Z)); R = .74; }` },
+  float gr = st ? gn(vec2(uv.x * 190., uv.y * 8.), ivec2(190, 8), 31) : gn(vec2(uv.x * 9., uv.y * 300.), ivec2(9, 300), 32), n1 = fb(uv, ivec2(9), 4, 41); Z = max(max(hs, hw), -.018) + gr * .0006; vec3 a = mix(vec3(.315, .262, .178), vec3(.205, .163, .112), h.x); a = mix(a, vec3(.40, .36, .27), .6 * step(.8, h.y)); if(st) a = mix(vec3(.265, .205, .135), vec3(.20, .15, .10), g.x); A = a * (1. + gr * .28 + n1 * .25); A *= mix(.30, 1., smoothstep(-.012, .008, Z)); R = .74; }` },
 
   net: { lo: -0.004, hi: 0.006, glsl: /* glsl */ `
 void layer(vec2 uv){
