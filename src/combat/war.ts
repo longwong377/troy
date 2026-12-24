@@ -42,7 +42,7 @@ export class War {
   remove(f: Fighter) { let i = this.men.indexOf(f); if (i >= 0) this.men.splice(i, 1); i = this.fallen.indexOf(f); if (i >= 0) this.fallen.splice(i, 1); f.gone = true; f.a.dispose(); this.caps.delete(f); for (const m of this.men) if (m.target === f) m.target = null; }
   sound(k: Sfx, f: { x: number; y: number; z: number }, force: number, o: SfxOpt = {}) { this.snd?.play(k, { x: f.x, y: f.y + 1.1, z: f.z, force, ...o }); }
   effort(f: Fighter, k: number) { f.shout = Math.max(f.shout, k); if (rnd.next() < 0.35 + 0.5 * k) this.snd?.cry('effort', f.voice, { x: f.x, y: f.y + 1.6, z: f.z, force: k }); }
-  foes(a: Fighter, b: Fighter) { return a.side !== b.side || (this.feud && (a.player || b.player)); }
+  foes(a: Fighter, b: Fighter) { return (a.side !== b.side && !a.out && !b.out) || (this.feud && (a.player || b.player)); }
 
   update(dt: number) {
     if (dt <= 0) return; this.dt = dt; this.time += dt; this.frame++; const men = this.men;
@@ -220,7 +220,7 @@ export class War {
   swap(f: Fighter) { const o = f.a.weapon, s = f.spare; if (!s) return; f.a.arm(s); f.spare = o; f.weigh(); f.set(ST.free); this.sound('draw_blade', f, 0.7); }
   finisher(f: Fighter): boolean { return !this.sport && this.pairs.tryStart(f); }
   // ---- whose turn it is: a man is pressed by a few at a time, the rest wait their chance
-  private turns = new Map<Fighter, Fighter[]>(); /** the player's last habit, for enemies who watch */ readonly habit = { dx: 0, dy: 0, kind: '', n: 0 }; /** 0..1 how loud the crowd is */ heat = 0; /** 1 in daylight, less at night: how well men see */ light = 1; /** way round walls */ nav: ((f: Fighter, x: number, z: number) => [number, number] | null) | null = null;
+  private turns = new Map<Fighter, Fighter[]>(); /** the player's last habit, for enemies who watch */ readonly habit = { dx: 0, dy: 0, kind: '', n: 0 }; /** 0..1 how loud the crowd is */ heat = 0; /** 1 in daylight, less at night: how well men see */ light = 1; /** is he in the picture */ seen: (f: Fighter) => boolean = () => true; /** way round walls */ nav: ((f: Fighter, x: number, z: number) => [number, number] | null) | null = null;
   askTurn(f: Fighter, t: Fighter) { let l = this.turns.get(t); if (!l) this.turns.set(t, (l = [])); for (let i = l.length - 1; i >= 0; i--) if (!l[i].able || l[i].target !== t || l[i].gone) l.splice(i, 1); if (l.includes(f)) return true; const max = t.player ? this.diff.press : t.hero ? 3 : 2; if (l.length >= max) return false; l.push(f); return true; }
   endTurn(f: Fighter) { for (const l of this.turns.values()) { const i = l.indexOf(f); if (i >= 0) l.splice(i, 1); } }
   crowdOn(t: Fighter) { return this.turns.get(t)?.length ?? 0; }

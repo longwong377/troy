@@ -56,7 +56,7 @@ export class Army {
   update(dt: number) {
     const d = this.def, W = this.W, p = W.player; if (!d) return; this.tick++; this.arrows(dt);
     if (this.ring) this.ring.update(dt, this); for (const l of this.lanes) this.runLane(l, dt); for (const b of this.bands) this.runBand(b, dt);
-    if (this.tick % 5 === 0) for (const b of this.bands) this.drill(b); if (p) { this.wakeNear(p); if (this.tick % 20 === 0) this.sleepFar(p); }
+    if (this.tick % 5 === 0) for (const b of this.bands) this.drill(b); if (p) { this.wakeNear(p); if (this.tick % 20 === 0) { this.sleepFar(p); this.letGo(p); } }
     if (this.tick % 30 === 0) { for (const s of [0, 1]) { let m = 0, n = 0; for (const b of this.bands) if (b.side === s && b.state !== 'rout' && b.state !== 'gone') { m += b.morale * b.alive; n += b.alive; } const h = n / Math.max(1, this.start[s]) * 0.55 + 0.45 * (n ? m / n : 0); this.heart[s] += (h - this.heart[s]) * 0.35; } if (this.endless && this.won === null) this.feed(); else if (this.won === null && !this.halt) { const lineless = [0, 1].map((s) => !this.bands.some((b) => b.side === s && !b.bow && b.state !== 'rout' && b.state !== 'gone')); if (lineless[0] !== lineless[1]) this.finish(lineless[0] ? 1 : 0); } }
     W.heat = Math.max(0, W.heat - dt * 0.12); if (this.won === null && !this.halt && (this.mind -= dt) <= 0) { this.mind = 5 + this.rng.next() * 6; this.think(); }
   }
@@ -154,6 +154,8 @@ export class Army {
     if (!list.length) return; list.sort((a, b) => a.d - b.d); let k = 0; for (const c of list) { if (k >= 2 || (n + k >= this.awakeMax && c.d > near) || n + k > this.awakeMax + 14) break; if (this.wake(c.b, c.m)) k++; else break; }
   }
   wake(b: Band, m: Man): Fighter | null { const i = m.i, f = this.C.wake(i, this.W, (side, troop, tag) => (tag >= 0 && this.named.get(tag)) || this.person(side, troop, undefined)); if (!f) return null; f.who.weapon = WORD[f.a.weapon ?? 'fist'] ?? f.who.weapon; f.fear = (1 - b.morale) * 0.35; new Brain(f); m.f = f; m.i = -1; this.C.drop(i); this.men.set(f, { b, m }); const [x, z] = this.place(b, m, this.lanes[b.lane].l); this.duty(b, m, f, x, z, this.facing(b.side), b.state === 'charge'); return f; }
+  /** Those who have run as far as they can are let go, as soon as nobody is looking. */
+  private letGo(p: Fighter) { for (const [f, { b, m }] of this.men) if (f.brain?.spent && f.brain.duty === 'flee' && !f.held && f.s === ST.free && (f.dist(p) > 34 || (f.dist(p) > 9 && !this.W.seen(f)))) { const c = b.cells.indexOf(m); if (c >= 0) b.cells[c] = null; this.men.delete(f); this.W.remove(f); } }
   private sleepFar(p: Fighter) { for (const [f, { b, m }] of this.men) { if (f.player || f.hero || f.s !== ST.free || f.held || f.target === p || this.ring?.holds(f)) continue; const d = f.dist(p); if (d < (this.men.size > this.awakeMax ? 19 : 25) || f.a.stuck.length > 3) continue; if (f.a.weapon !== f.a.kit.weapon || !!f.a.shield !== !!f.a.kit.shield) { if (d < 60) continue; } const i = this.C.sleep(f, b.id, 0); if (i < 0) continue; m.f = null; m.i = i; this.men.delete(f); this.W.remove(f); if (b.state === 'gone') { this.C.drop(i); m.i = -1; } } }
   /** Someone real has died. Call from the war's `killed`. */
   killed(f: Fighter, h: Hurt | null, by: Fighter | null) { if (!this.def) return;

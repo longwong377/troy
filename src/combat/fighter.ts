@@ -23,6 +23,7 @@ export const PLAIN: Traits = { power: 1, speed: 1, tough: 1, wind: 1, poise: 1, 
 export interface Hurt { by: Fighter | null; place: HitPlace; seg: number; bone: number; x: number; y: number; z: number; dx: number; dy: number; dz: number; /** joules that came, joules that got in */ E: number; into: number; kind: 'cut' | 'stab' | 'blunt'; weapon: string; severed: number; dmg: number }
 
 export class Fighter {
+  /** tied, or given his life: no longer anybody's enemy */ out = false;
   static count = 0; readonly id = Fighter.count++; readonly a: Actor; readonly side: number; who: Person; tr: Traits; hero: string | null = null; /** whose peculiar strength he has: a hero's name or a people's */ gift = ''; /** his own clock against the world's, and how much more than himself he is */ haste = 1; might = 1; saved = false; /** cannot be brought below this: the story still needs him */ floor = 0; brain: Brain | null = null; voice: Voice; player = false;
   x = 0; y = 0; z = 0; yaw = 0; vx = 0; vy = 0; vz = 0; air = 0; r = 0.33; /** pushes that fade: knockback, lunges */ kx = 0; kz = 0;
   hp: number; hpMax: number; st = 100; stMax = 100; private stWait = 0; bal = 100; balMax = 100; readonly limb = new Float32Array(6).fill(1); bleed = 0; daze = 0; bound = 0;
