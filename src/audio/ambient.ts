@@ -1,6 +1,6 @@
 // What is always there. Beds run as pairs of the same loop out of step, one for each ear; gusts, waves, chants, dogs and
 // owls are thrown in by chance.
-import { lerp, Rng, sat } from '../core/math.ts';
+import { lerp, Rng, sat, smoothstep } from '../core/math.ts';
 import type { Ambience } from './api.ts';
 import type { BedName } from './beds.ts';
 import { airCut, attenuate } from './map.ts';
@@ -38,10 +38,10 @@ export class Ambient {
   bend(slow: number, now: number) { this.slow = slow; for (const t of Object.values(this.field)) t.bend(slow, now); this.sea.bend(slow, now); this.river.bend(slow, now); for (const h of this.hosts) for (const b of h.bed) b.bend(slow, now); for (const f of this.fires) f.bed.bend(slow, now); }
   /** Somewhere out there: a bearing and a distance from the listener. */
   private off(lo: number, hi: number): [number, number] { const a = this.r.next() * 6.2832, d = this.r.range(lo, hi); return [this.v.ear.x + Math.cos(a) * d, this.v.ear.z + Math.sin(a) * d]; }
-  /** Beds are all seated at one loudness, so their gains can be compared: one that lies fifteen decibels under the loudest is not heard, and not played. */
+  /** Beds are all seated at one loudness, so their gains can be compared: under the roar of a battle whatever lies fifteen decibels lower is not heard, and not played; a quiet night keeps its breath of wind. */
   private bed(t: Twin, v: number, now: number, dt: number, tau = 0.3) { this.top = Math.max(this.top, v); t.set(v < this.drowned * (t.src.length ? 0.8 : 1.15) ? 0 : v, now, dt, this.slow, tau); }
   update(dt: number, now: number) {
-    this.drowned = 0.18 * this.top; this.top = 0;
+    this.drowned = this.top * (0.05 + 0.13 * smoothstep(0.5, 0.7, this.top)); this.top = 0;
     const { a, r, v } = this, e = v.ear, inn = sat(a.indoors), out = 1 - 0.72 * inn, s = this.slow, wind0 = this.menu && !this.told ? 0.3 : sat(a.wind), sea = this.menu && !this.told ? 0.35 : sat(a.sea); this.openK.to(Math.min(21000 * 0.045 ** inn, this.ctx.sampleRate * 0.49), now, 0.25);
     // gusts climb in a second or two and take their time to die
     if (now > this.gustAt) { this.gustTo = r.next() ** 1.4; this.gustAt = now + r.range(1.5, 6); } this.gust += (this.gustTo - this.gust) * Math.min(1, dt * (this.gustTo > this.gust ? 0.9 : 0.4)); const w = wind0 * (0.5 + 0.8 * this.gust), F = this.field;

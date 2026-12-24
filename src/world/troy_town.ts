@@ -1,6 +1,6 @@
 // Fills the plan: public places are kept clear, houses take the street fronts, yards and trees get the rest.
 import type { Builder, P3 } from './builder.ts';
-import { CITADEL, WALL } from './layout.ts';
+import { CITADEL, citadelR, WALL } from './layout.ts';
 import type { Rng } from '../core/math.ts';
 import { beam, C, disc, jitter, lay, shade, strut, WOOD, type Paint } from './troy_kit.ts';
 import * as P from './troy_props.ts';
@@ -112,7 +112,7 @@ function avenue(b: Builder, r: Rng, plots: readonly Plot[], g: Ground) {
 /** Neighbours, porters and dogs in the lesser streets. */
 function folk(b: Builder, r: Rng) {
   let dogs = 0; for (const s of STREET_PLAN) { if (s.kind === 'main' || s.kind === 'wall' || s.kind === 'lane') continue; const q = stations(s, 1); let d = r.range(8, 60); while (d < q.length - 6) { const o = q[Math.floor(d)], e = r.sign(), off = r.range(0.3, s.w / 2 - 0.5) * e, x = o.x + o.nx * off, z = o.z + o.nz * off, y = stand(b, x, z), dir = Math.atan2(q[Math.floor(d) + 1].x - o.x, q[Math.floor(d) + 1].z - o.z), k = r.next();
-      if (k < 0.5) { const u = 0.85, a = r.range(0, 6.28), x1 = x + Math.sin(a) * u, z1 = z + Math.cos(a) * u; b.at(0, 0, 0, 0, () => { b.mark('idle', x, y, z, a, { pose: 'talk' }); b.mark('idle', x1, stand(b, x1, z1), z1, a + Math.PI + r.range(-0.3, 0.3), { pose: r.pick(['talk', 'stand'] as const) }); }); } else if (k < 0.86) b.mark('idle', x, y, z, dir + (e > 0 ? 0 : Math.PI), { pose: 'carry' }); else if (dogs++ < 5) b.mark('dog', x, y, z, dir); d += r.range(130, 230); } }
+      if (k < 0.5) { const u = 0.85, a = r.range(0, 6.28), x1 = x + Math.sin(a) * u, z1 = z + Math.cos(a) * u; b.at(0, 0, 0, 0, () => { b.mark('idle', x, y, z, a, { pose: 'talk' }); b.mark('idle', x1, stand(b, x1, z1), z1, a + Math.PI + r.range(-0.3, 0.3), { pose: r.pick(['talk', 'stand'] as const) }); }); } else if (k < 0.86) b.mark('idle', x, y, z, dir + (e > 0 ? 0 : Math.PI), { pose: 'carry' }); else if (dogs++ < 5) b.mark('dog', x, y, z, dir); d += r.range(200, 310); } }
 }
 
 const inside = (x: number, z: number) => { let c = false; for (let i = 0, j = WALL.length - 1; i < WALL.length; j = i++) { const [a, d] = WALL[i], [e, f] = WALL[j]; if (d > z !== f > z && x < ((e - a) * (z - d)) / (f - d) + a) c = !c; } return c; };
@@ -128,6 +128,6 @@ export function town(b: Builder) {
   for (const s of SQUARES) { const y = b.ground(s.x, s.z) + 0.05; b.at(s.x, y, s.z, r.range(0, 6), () => { if (s.k === 'well') well(b, r); else if (s.k === 'shrine') shrine(b, r, r.pick([C.lapis, C.oxide])); else { P.tree(b, r, 7.5, 'fig', 90); b.use('rubble', [1.15, 1.1, 1.05]); b.lathe([[1.7, -0.7], [1.65, 0.42], [1.25, 0.42]], 14); b.use('dirt'); disc(b, 1.27, 0.36, 14); b.post(0, 0, 1.65, -0.7, 0.42); for (let i = 0; i < 3; i++) { const a = i * 1.7 + 0.4; b.mark('idle', Math.sin(a) * 1.72, 0, Math.cos(a) * 1.72, a, { pose: 'sit', seat: 0.42 }); } } }); }
   avenue(b, r.fork(2), plots, g); folk(b, r.fork(3));
   // trees and thorns on the leftover ground
-  let trees = 0; for (let i = 0; i < 900 && trees < 95; i++) { const x = r.range(300, 648), z = r.range(-204, 206), clear = (d: number) => [[0, 0], [d, 0], [-d, 0], [0, d], [0, -d]].every(([u, v]) => g.get(x + u, z + v) === 0); if (!clear(1.4) || !inside(x, z)) continue; trees++; g.line([[x, z], [x + 0.1, z]], 2.2, 6); b.at(x, b.ground(x, z), z, r.range(0, 6), () => { if (r.chance(0.62)) b.detail(1, () => P.tree(b, r, r.range(3.2, 6), r.pick(['olive', 'fig', 'fruit', 'olive'] as const), 44)); else if (r.chance(0.35)) P.cypress(b, r, r.range(6, 9)); else b.detail(2, () => shrub(b, r, r.range(0.8, 1.5))); }); }
+  let trees = 0; for (let i = 0; i < 900 && trees < 95; i++) { const x = r.range(300, 648), z = r.range(-204, 206), clear = (d: number) => [[0, 0], [d, 0], [-d, 0], [0, d], [0, -d]].every(([u, v]) => g.get(x + u, z + v) === 0); if (!clear(1.4) || !inside(x, z) || citadelR(x, z) < 1.12) continue; trees++; g.line([[x, z], [x + 0.1, z]], 2.2, 6); b.at(x, b.ground(x, z), z, r.range(0, 6), () => { if (r.chance(0.62)) b.detail(1, () => P.tree(b, r, r.range(3.2, 6), r.pick(['olive', 'fig', 'fruit', 'olive'] as const), 44)); else if (r.chance(0.35)) P.cypress(b, r, r.range(6, 9)); else b.detail(2, () => shrub(b, r, r.range(0.8, 1.5))); }); }
   return { g, plots, yards };
 }

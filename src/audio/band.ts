@@ -19,7 +19,7 @@ class Stage {
   mood: Mood; g: GainNode; w: GainNode; dry: Knob[] = []; wet: Knob[] = []; dn: GainNode[] = []; wn: GainNode[] = []; next: number; bars: { t: number; end: number; cuts: number[] }[] = []; live = new Set<{ s: AudioBufferSourceNode; at: number }>(); orders = new Set<number>(); gone = Infinity; seats = new Map<string, GainNode>(); ctx: BaseAudioContext;
   constructor(c: BaseAudioContext, mood: Mood, at: number, out: AudioNode, hall: AudioNode) { this.ctx = c; this.mood = mood; this.next = at; const k = 10 ** (TRIM[mood] / 20); this.g = gain(c, k, out); this.w = gain(c, k, hall); for (let i = 0; i < LAYER_AT.length; i++) { this.dn.push(gain(c, i ? 0 : 1, this.g)); this.wn.push(gain(c, i ? 0 : 1, this.w)); this.dry.push(new Knob(this.dn[i].gain, i ? 0 : 1)); this.wet.push(new Knob(this.wn[i].gain, i ? 0 : 1)); } }
   /** Players who stand in the same place share one panner and one echo. */
-  seat(c: Clip): GainNode { const k = `${c.pan},${c.wet},${c.layer}`; let s = this.seats.get(k); if (!s) { s = gain(this.ctx); const p = side(this.ctx, c.pan); s.connect(p); p.connect(this.dn[c.layer]); if (c.wet > 0.02) p.connect(gain(this.ctx, c.wet / (1 - 0.5 * c.wet), this.wn[c.layer])); this.seats.set(k, s); } return s; }
+  seat(c: Clip): GainNode { const k = `${c.pan},${c.wet},${c.layer},${c.g}`; let s = this.seats.get(k); if (!s) { s = gain(this.ctx, c.g * (1 - 0.5 * c.wet)); const p = side(this.ctx, c.pan); s.connect(p); p.connect(this.dn[c.layer]); if (c.wet > 0.02) p.connect(gain(this.ctx, c.wet / (1 - 0.5 * c.wet), this.wn[c.layer])); this.seats.set(k, s); } return s; }
   /** first moment after `t` where the metre lets go */
   cut(t: number): number { for (const b of this.bars) for (const c of b.cuts) if (b.t + c >= t) return b.t + c; return Math.max(t, this.next); }
 }
@@ -48,7 +48,7 @@ export class Band {
   }
   private sound(s: Stage, c: Clip, at: number, b: AudioBuffer) {
     const n = this.ctx.currentTime; if (s !== this.now) return; let off = 0, t = at; if (at < n + 0.005) { off = n + 0.012 - at; t = n + 0.012; this.late++; this.ahead = Math.min(AHEAD[1], this.ahead + 0.25); if (off > b.duration - 0.3 || (DRUMS.has(c.inst) && off > b.duration * 0.6)) { this.dropped++; return; } }
-    const x = this.ctx.createBufferSource(), v = c.g * (1 - 0.5 * c.wet), g = gain(this.ctx, v, s.seat(c)), q = { s: x, at }; x.buffer = b; x.connect(g); if (off) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.05); }
-    s.live.add(q); x.onended = () => { s.live.delete(q); x.disconnect(); g.disconnect(); }; x.start(t, off);
+    const x = this.ctx.createBufferSource(), q = { s: x, at }; let g: GainNode | null = null; x.buffer = b; if (off) { g = gain(this.ctx, 0, s.seat(c)); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.05); } x.connect(g ?? s.seat(c));
+    s.live.add(q); x.onended = () => { s.live.delete(q); x.disconnect(); g?.disconnect(); }; x.start(t, off);
   }
 }

@@ -153,7 +153,7 @@ export class Game {
     const f = this.hand.f, I = this.input, W = this.W, held = W.pairs.of(f); let text = '', act: (() => void) | null = null, key = I.name('use');
     if (held && held.t === f && held.time < held.s.late && !held.dead) { text = 'Tear loose'; key = I.name('dodge'); if (I.hit('dodge') || I.hit('attack') || I.hit('use')) { W.pairs.break(held); this.hud.ask('', ''); return; } }
     else if (!f.busy && !this.hand.frozen) {
-      const v = this.hand.peace ? null : W.pairs.victim(f); if (v) { text = v.from === 'back' ? 'Take him from behind' : 'Finish him'; act = () => { f.i.finish = true; }; }
+      const v = this.hand.peace || W.sport ? null : W.pairs.victim(f); if (v) { text = v.from === 'back' ? 'Take him from behind' : 'Finish him'; act = () => { f.i.finish = true; }; }
       else { const own = this.mode?.prompt?.(); if (own) { text = own; act = () => { this.mode?.use?.(); }; } else { const hot = W.men.some((m) => m.side !== f.side && m.up && m.dist(f) < 3.2 && m.brain?.duty !== 'ring'); const it = hot && f.a.weapon ? null : W.litter.nearest(f.x + Math.sin(f.yaw) * 0.4, f.y, f.z + Math.cos(f.yaw) * 0.4, 1.35, (i) => this.wants(f, i)); if (it) { const base = it.name.split('+')[0]; text = it.kind === 'weapon' ? `Take the ${WORD[base] ?? base}` : it.kind === 'shield' ? 'Take up the shield' : /greave/.test(base) ? 'Strap on the greaves' : /corinth|open|conical|kegel|tusk|phryg|felt/.test(base) ? 'Put on the helmet' : 'Strip the bronze and wear it'; act = () => { if (W.pickUp(f, it) && it.kind === 'armour') this.kleos?.deed('stripped', { note: base }); f.a.c.act = 'haul'; f.a.c.actT = 0; }; } } }
     }
     this.hud.ask(text ? key : '', text); if (act && I.hit('use')) act();

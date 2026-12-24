@@ -515,7 +515,7 @@ export function diceBoard(b: Builder, o: { ground?: boolean } = {}) { if (!o.gro
 /** Rough wooden tub or hide bucket with a rope handle. */
 export function bucket(b: Builder, o: { tint?: RGB; water?: boolean } = {}) { b.use('hide', o.tint ?? [0.75, 0.6, 0.5]); pot(b, [[0.1, 0], [0.13, 0.1], [0.15, 0.27], [0.14, 0.268], [0.11, 0.1]], 8, { ao: (j) => (j > 2 ? 0.5 : 0.7 + 0.15 * j) }); b.use('canvas', [0.7, 0.56, 0.38]); pipe(b, [[-0.145, 0.26, 0], [-0.1, 0.4, 0.02], [0.1, 0.4, 0.02], [0.145, 0.26, 0]], 0.008, 3, { cap: 0 }); if (o.water) { b.use('tar', [1.6, 1.8, 2], FLAG.wet); disc(b, 0, 0.2, 0, 0.125, 7); } }
 
-// ------------------------------------------------------------------------------------------ the yard
+// ------------------------------------------------------------------------------------------ gods in their robes
 /** A god's body: rows of height, half width, half depth, how far forward, depth of the folds. */
 const GOWN: readonly (readonly [number, number, number, number, number])[] = [[0, 0.4, 0.34, 0, 0.1], [0.3, 0.36, 0.3, 0, 0.09], [0.75, 0.315, 0.26, 0, 0.075], [1.08, 0.3, 0.245, 0, 0.05], [1.33, 0.25, 0.2, 0, 0.03], [1.4, 0.285, 0.23, 0, 0.05], [1.68, 0.31, 0.22, 0.01, 0.03], [1.88, 0.315, 0.185, 0, 0.012], [1.98, 0.275, 0.155, 0, 0], [2.05, 0.155, 0.11, 0, 0], [2.1, 0.088, 0.085, 0.005, 0], [2.2, 0.068, 0.074, 0.015, 0], [2.32, 0.068, 0.074, 0.02, 0]];
 /** Statue in a girded robe down to the feet, neck included, 2.3 m, in whatever stuff is in use. `top` leaves out the uppermost rows. */
@@ -548,6 +548,7 @@ export function sandbags(b: Builder, L: number, rows = 3, o: { seed?: number; y?
   b.detail(1, () => { for (let k = 0; k < rows; k++) { const m = n - (k % 2); for (let i = 0; i < m; i++) { if (k === rows - 1 && hash2(i + sd, k) < 0.22) continue; const x = (i - (m - 1) / 2) * w + 0.05 * (hash2(i, sd + k) - 0.5), z = 0.04 * (hash2(k, i + sd) - 0.5); b.use('canvas', shade(t, 0.75 + 0.5 * hash2(i * 3 + sd, k))); lump(b, [x, Y(x) + (k + 0.47) * h, z], w * 0.56, h * 0.62, 0.27 - k * 0.012, { nu: 7, nv: 4, sq: 0.7, seed: i + k * 9 + sd, rough: 0.05, ao0: 0.55 }); } } }); if (o.solid !== false) b.block(0, 0, 0, L / 2, 0.28, Y(0) - 0.3, Y(0) + rows * h, { surf: SURF.sand });
 }
 
+// ------------------------------------------------------------------------------------------ the yard
 /** Everything here in rows, for looking at. ?row=n shows one row only. */
 export function yard(b: Builder, q?: URLSearchParams) {
   const only = q?.get('row'), rows: [number, () => void][][] = [

@@ -77,7 +77,7 @@ export function strut(b: Builder, p: P3, q: P3, s: number, h = s) {
   for (let k = 0; k < 4; k++) { const [i, j] = c[k], [m, n] = c[(k + 1) % 4]; b.quad(P(p, i, j), P(p, m, n), P(q, m, n), P(q, i, j), { u: L * k * 0.3, turn: along }); } b.quad(P(p, 1, -1), P(p, -1, -1), P(p, -1, 1), P(p, 1, 1)); b.quad(P(q, -1, -1), P(q, 1, -1), P(q, 1, 1), P(q, -1, 1));
 }
 /** Row of beam ends standing out of the face z = 0. */
-export function joists(b: Builder, x0: number, x1: number, y: number, step: number, s: number, out: number) { const n = Math.max(1, Math.round((x1 - x0) / step)); for (let i = 0; i <= n; i++) { const x = x0 + ((x1 - x0) * i) / n; beam(b, x - s / 2, y - s / 2, 0, x + s / 2, y + s / 2, out, 'n'); } }
+export function joists(b: Builder, x0: number, x1: number, y: number, step: number, s: number, out: number, top = false) { const n = Math.max(1, Math.round((x1 - x0) / step)); for (let i = 0; i <= n; i++) { const x = x0 + ((x1 - x0) * i) / n; beam(b, x - s / 2, y - s / 2, 0, x + s / 2, y + s / 2, out, top ? 'n' : 'nt'); } }
 
 // ---------------------------------------------------------------- stairs
 /** Flight climbing towards +z from the origin, w wide, with closed sides reaching `down` below its foot, and one sloping solid. */

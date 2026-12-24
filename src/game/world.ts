@@ -22,20 +22,22 @@ export interface Gate { id: GateId; open: number; want: number; leaves: { m: THR
 type Step = (label: string, k: number) => Promise<void>;
 
 export class World {
-  readonly view: View; readonly sol: Solids; readonly land: Terrain; readonly sea: Sea; readonly flora: Flora; readonly stage: Stage; readonly marks: Mark[] = []; readonly lights: Light[] = []; readonly gates = new Map<GateId, Gate>(); private fires: { f: Fire; l: Light }[] = []; hour: Hour = 'morning'; storm = 0; /** extra stages that come and go: the Horse, siege ladders, wreckage */ private extras = new Map<string, { st: Stage; solids: Solid[] }>(); private amb: Partial<Ambience> = {};
+  readonly view: View; readonly sol: Solids; readonly land: Terrain; readonly sea: Sea; readonly flora: Flora; readonly stage: Stage; readonly marks: Mark[] = []; readonly lights: Light[] = []; readonly gates = new Map<GateId, Gate>(); private fires: { f: Fire; l: Light }[] = []; hour: Hour = 'morning'; storm = 0; /** extra stages that come and go: the Horse, siege ladders, wreckage */ private extras = new Map<string, { st: Stage; solids: Solid[]; marks: Mark[]; lights: Light[] }>(); private amb: Partial<Ambience> = {};
   private constructor(view: View, sol: Solids) { this.view = view; this.sol = sol; this.land = new Terrain(view, sol); this.sea = new Sea(view); this.flora = new Flora(view, this.land, sol, view.q.grass); this.stage = new Stage(view); }
 
   static async raise(view: View, sol: Solids, step: Step, parts = 'camp,plain,troy'): Promise<World> {
     await step('Grinding pigments', 0.02); await bakeTextures(view.gl, view.q.tier === 0 ? 256 : 512); await step('Laying out the plain', 0.12); const w = new World(view, sol);
-    if (parts.includes('camp')) { await step('Drawing up the ships', 0.30); const { buildCamp } = await import('../world/camp.ts'); w.build('camp', 7, buildCamp); }
+    if (parts.includes('camp')) { await step('Drawing up the ships', 0.30); const { buildCamp } = await import('../world/camp.ts'); w.build('camp', 7, buildCamp, true); }
     if (parts.includes('plain')) { await step('Setting stones on the plain', 0.48); const P = import.meta.glob('../world/plain.ts'); const l = Object.values(P)[0]; if (l) { const m = (await l()) as { buildPlain?: (b: Builder) => void }; if (m.buildPlain) w.build('plain', 9, m.buildPlain); } }
     if (parts.includes('troy')) { await step('Raising the walls of Troy', 0.56); const { buildTroy, layGateLeaf } = await import('../world/troy.ts'); w.build('troy', 11, buildTroy); for (const id of Object.keys(GATES) as GateId[]) w.hang(id, layGateLeaf); } return w;
   }
   /** Run a builder and put what it makes on stage; a name lets it be taken away again. */
   build(name: string, seed: number, f: (b: Builder) => void, extra = false) {
-    const n0 = this.sol.list.length, b = new Builder(this.sol, new Rng(seed)); try { f(b); } catch (e) { console.error(`building ${name}:`, e); } const st = extra ? new Stage(this.view) : this.stage; st.add(b.build()); this.marks.push(...b.marks); this.lights.push(...b.lights); if (extra) this.extras.set(name, { st, solids: this.sol.list.slice(n0) }); this.view.shadows.invalidate(); return b;
+    const n0 = this.sol.list.length, b = new Builder(this.sol, new Rng(seed)); try { f(b); } catch (e) { console.error(`building ${name}:`, e); } const st = extra ? new Stage(this.view) : this.stage; st.add(b.build()); this.marks.push(...b.marks); this.lights.push(...b.lights); if (extra) this.extras.set(name, { st, solids: this.sol.list.slice(n0), marks: b.marks, lights: b.lights }); this.view.shadows.invalidate(); return b;
   }
-  raze(name: string) { const e = this.extras.get(name); if (!e) return; e.st.clear(); for (const s of e.solids) this.sol.remove(s); this.extras.delete(name); this.view.shadows.invalidate(); }
+  raze(name: string) { const e = this.extras.get(name); if (!e) return; e.st.clear(); for (const s of e.solids) this.sol.remove(s); for (const m of e.marks) { const i = this.marks.indexOf(m); if (i >= 0) this.marks.splice(i, 1); } for (const l of e.lights) { const i = this.lights.indexOf(l); if (i >= 0) this.lights.splice(i, 1); } this.extras.delete(name); this.view.shadows.invalidate(); }
+  /** The tenth year, or the first morning. */
+  async era(first: boolean) { if (first === this.has('landing')) return; const M = await import('../world/camp.ts'); if (first) { this.raze('camp'); this.build('landing', 5, M.buildLanding, true); } else { this.raze('landing'); this.build('camp', 7, M.buildCamp, true); } }
   has(name: string) { return this.extras.has(name); }
 
   // ---- gates

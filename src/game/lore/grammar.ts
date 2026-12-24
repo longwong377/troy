@@ -94,7 +94,7 @@ export const PLACES: Record<HitPlace, PlaceWords> = {
 const NOPLACE: PlaceWords = { band: 'trunk', at: ['past the edge of the shield', 'through the guard', 'where nothing was covered'], into: ['in past the edge of the shield', 'in through the guard'] };
 export const placeWords = (p: HitPlace | undefined): PlaceWords => (p && PLACES[p]) || NOPLACE;
 /** Deeds in which the other man dies of it. */
-export const KILLS: ReadonlySet<DeedKind> = new Set<DeedKind>(['kill', 'behead', 'gut', 'impale', 'execute', 'leap', 'throw', 'shot', 'riposte', 'shieldkill', 'barehands']);
+export const KILLS: ReadonlySet<DeedKind> = new Set<DeedKind>(['kill', 'behead', 'sever', 'gut', 'impale', 'execute', 'leap', 'throw', 'shot', 'riposte', 'shieldkill', 'barehands']);
 
 // ---------------------------------------------------------------- the ear
 /** Words the spelling rules get wrong, by number of syllables. */

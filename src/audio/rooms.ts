@@ -13,7 +13,7 @@ export function makeVerb(sr: number): Verb {
   // walls: [samples, gain, seen through haze?] for each ear
   type Tap = [number, number, number]; const taps: Tap[][][] = [];
   const box = (D: number[], keep: number): Tap[][] => [0, 1].map((c) => { const t: Tap[] = []; for (let x = -2; x <= 2; x++) for (let y = -2; y <= 2; y++) for (let z = -1; z <= 1; z++) { const b = Math.abs(x) + Math.abs(y) + Math.abs(z); if (!b) continue; const q = Math.sqrt((x * D[0] + 1.7 + c * 0.17) ** 2 + (y * D[1] + 1.2 - c * 0.1) ** 2 + (z * D[2] * 0.9 + 0.4) ** 2); const z1 = b > 1 ? 1 : 0; t.push([Math.round(q / 343 * (z1 ? h : sr)), 1.9 * 0.72 ** b / q * (rnd() < 0.5 ? -1 : 1), z1]); } return t.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, keep); });
-  taps.push([0, 1].map((c) => [[Math.round((0.0045 + c * 0.0004) * sr), 0.3, 0], ...Array.from({ length: 6 }, (_, i): Tap => [Math.round((0.12 + 0.085 * i + rnd() * 0.07) * h), (0.085 - 0.011 * i) * (rnd() < 0.5 ? -1 : 1), 1])] as Tap[])); // the ground, and a few far things
+  taps.push([0, 1].map((c) => [[Math.round((0.0045 + c * 0.0004) * sr), 0.09, 0], ...Array.from({ length: 6 }, (_, i): Tap => [Math.round((0.12 + 0.085 * i + rnd() * 0.07) * h), (0.085 - 0.011 * i) * (rnd() < 0.5 ? -1 : 1), 1])] as Tap[])); // the ground (faint: it cannot be told from which side it came), and a few far things
   taps.push([0, 1].map((c) => Array.from({ length: 10 }, (_, i): Tap => [Math.round((0.0137 + c * 0.0009) * (i + 1) * (i > 2 ? h : sr) + (rnd() - 0.5) * 30), 0.5 * 0.76 ** i * (i & 1 ? -1 : 1), i > 2 ? 1 : 0]))); // two walls throwing it back and forth
   taps.push(box([11, 9, 6], 10), box([24, 12, 11], 10));
   // wash: twelve lines that feed each other, four of them never quite still

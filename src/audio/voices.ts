@@ -9,7 +9,7 @@ import type { Stock } from './stock.ts';
 
 /** h: through the shape of a head, e: plain left and right, f: in the middle, p: belongs to the poem, not to the field */
 type Kind = 'h' | 'e' | 'f' | 'p';
-interface Chain { kind: Kind; in: GainNode[]; lp: BiquadFilterNode; g: GainNode; head: PannerNode | null; side: StereoPannerNode | null; send: GainNode; src: AudioBufferSourceNode[]; rate: number[]; left: number; loud: number; t0: number; end: number; leg: Leg; /** where it is, how far it carries, how open its tone */ x: number; y: number; z: number; ref: number; cut: number; still: boolean; turn: number; aimed: number }
+interface Chain { kind: Kind; in: GainNode[]; lp: BiquadFilterNode; g: GainNode; head: PannerNode | null; side: StereoPannerNode | null; send: GainNode; src: AudioBufferSourceNode[]; rate: number[]; left: number; loud: number; t0: number; end: number; leg: Leg; /** where it is, how far it carries, how loud it is, and what share of its top it keeps */ x: number; y: number; z: number; ref: number; k: number; cut: number; still: boolean; turn: number; aimed: number }
 /** Each bus has a dry and a wet leg, so that turning one down also empties its echo. */
 export type Leg = 'sfx' | 'voice' | 'ambience' | 'poem';
 export type Outs = Record<Leg, { dry: AudioNode; wet: AudioNode }>;
@@ -25,15 +25,15 @@ export class Voices {
     for (const k of Object.keys(POOLS) as Kind[]) for (let i = 0; i < POOLS[k]; i++) this.free[k].push(this.chain(k));
   }
   private chain(kind: Kind): Chain {
-    const c = this.ctx, g = gain(c), lp = lowpass(c, 21000, g), send = gain(c, 0), hd = kind === 'h' ? head(c) : null, sd = kind === 'e' ? side(c) : null; g.connect(send); if (hd ?? sd) g.connect((hd ?? sd)!);
-    return { kind, in: [gain(c, 0), gain(c, 0), gain(c, 0)], lp, g, head: hd, side: sd, send, src: [], rate: [], left: 0, loud: 0, t0: 0, end: 0, leg: 'sfx', x: 0, y: 0, z: 0, ref: 1, cut: 21000, still: true, turn: -1, aimed: 0 };
+    const c = this.ctx, g = gain(c), lp = lowpass(c, 21000, g), send = gain(c, 0), sd = kind === 'e' ? side(c) : null; g.connect(send); if (sd) g.connect(sd);
+    return { kind, in: [gain(c, 0), gain(c, 0), gain(c, 0)], lp, g, head: null, side: sd, send, src: [], rate: [], left: 0, loud: 0, t0: 0, end: 0, leg: 'sfx', x: 0, y: 0, z: 0, ref: 1, k: 1, cut: 1, still: true, turn: -1, aimed: 0 };
   }
-  /** A chain is wired to its bus only while it sounds: silent nodes are not free. */
-  private join(c: Chain, leg: Leg) { c.leg = leg; const o = this.outs[leg]; (c.head ?? c.side ?? c.g).connect(o.dry); c.send.connect(o.wet); }
-  private part(c: Chain) { const o = this.outs[c.leg]; (c.head ?? c.side ?? c.g).disconnect(o.dry); c.send.disconnect(o.wet); for (const g of c.in) g.disconnect(); if (c.kind === 'h') this.heads--; }
+  /** A chain is wired to its bus only while it sounds: silent nodes are not free. The head is a new one every time, because a used one glides from its last bearing to the next for some 45 ms, which is all there is of a blow. */
+  private join(c: Chain, leg: Leg) { c.leg = leg; const o = this.outs[leg]; if (c.kind === 'h') { c.head = head(this.ctx); c.g.connect(c.head); } (c.head ?? c.side ?? c.g).connect(o.dry); c.send.connect(o.wet); }
+  private part(c: Chain) { const o = this.outs[c.leg]; (c.head ?? c.side ?? c.g).disconnect(o.dry); c.send.disconnect(o.wet); for (const g of c.in) g.disconnect(); if (c.head) { c.g.disconnect(c.head); c.head = null; this.heads--; } }
   /** Point a chain at its place as seen from the head now. */
   private aim(c: Chain, now: number, glide: number) {
-    const { ear } = this, d = ear.far(c.x, c.y, c.z), a = attenuate(d, c.ref) * (c.head ? 0.82 : 1), cut = Math.min(c.cut * airCut(d) * (c.side ? 1 - 0.4 * ear.behind(c.x, c.y, c.z) : 1), this.ctx.sampleRate * 0.49); c.turn = ear.turn; c.aimed = now; if (c.head) ear.place(c.head, c.x, c.y, c.z);
+    const { ear } = this, d = ear.far(c.x, c.y, c.z), a = c.k * attenuate(d, c.ref) * (c.head ? 0.82 : 1), cut = Math.min(c.cut * airCut(d) * (c.side ? 1 - 0.4 * ear.behind(c.x, c.y, c.z) : 1), this.ctx.sampleRate * 0.49); c.turn = ear.turn; c.aimed = now; if (c.head) ear.place(c.head, c.x, c.y, c.z);
     if (glide) { c.g.gain.setTargetAtTime(a, now, glide); c.lp.frequency.setTargetAtTime(cut, now, glide); c.side?.pan.setTargetAtTime(ear.pan(c.x, c.z), now, glide); } else for (const [p, v] of [[c.g.gain, a], [c.lp.frequency, cut], [c.side?.pan, ear.pan(c.x, c.z)]] as const) if (p) { p.cancelScheduledValues(now); p.setValueAtTime(v, now); }
   }
   /** Follow the listener: sounds in front of him do not turn with his head. */
@@ -64,11 +64,13 @@ export class Voices {
   private sound(L: readonly Layer[], q: { flat: boolean; poem: boolean; d: number; x: number; y: number; z: number; ref: number; wet: number; g: number; pitch: number; rank: number; dull: number; now: number; leg: Leg; at?: number }, given?: AudioBuffer): boolean {
     const { now, d } = q, at = attenuate(d, q.ref); let loud = 0; const B: { b: AudioBuffer; l: Layer }[] = []; for (const l of L) { const b = given ?? this.stock.take(l.n, l.i); if (b && B.length < 3) { B.push({ b, l }); loud = Math.max(loud, l.g * 10 ** ((given ? -16 : BANK[l.n].db) / 20)); } } if (!B.length) return false; loud *= q.g * at * q.rank; if (loud < 0.0006) return false;
     const c = this.grab(q.poem ? 'p' : q.flat ? 'f' : d > 1.8 && d < 14 && now > this.headReady && this.live.size < 26 && this.heads < 3 ? 'h' : 'e', loud, now); if (!c) return false; if (c.kind === 'h') this.heads++; this.join(c, q.leg);
-    const t = Math.max(now + 0.002, q.at ?? 0) + (d > 18 ? Math.min(d, 420) / 343 + this.r.next() * 0.012 : 0), slow = q.poem ? 1 : this.slow; c.x = q.flat ? this.ear.x : q.x; c.y = q.flat ? this.ear.y : q.y; c.z = q.flat ? this.ear.z : q.z; c.ref = q.ref; c.cut = q.dull; c.still = q.flat; this.aim(c, now, 0);
+    const t = Math.max(now + 0.002, q.at ?? 0) + (d > 18 ? Math.min(d, 420) / 343 + this.r.next() * 0.012 : 0), slow = q.poem ? 1 : this.slow; c.x = q.flat ? this.ear.x : q.x; c.y = q.flat ? this.ear.y : q.y; c.z = q.flat ? this.ear.z : q.z; c.ref = q.ref; c.cut = q.dull; c.still = q.flat;
+    // a lone layer needs no gain of its own, and a sound at arm's length no filter: every node spared counts
+    const lone = B.length === 1, into = q.dull * airCut(d) > 14000 ? c.g : c.lp; c.k = lone ? B[0].l.g * q.g : 1; this.aim(c, now, 0);
     c.send.gain.cancelScheduledValues(now); c.send.gain.setValueAtTime(q.wet / at * (d <= q.ref ? 1 : q.ref / (q.ref + 0.5 * (d - q.ref))), now); // an echo falls off more slowly than what made it
     c.src = []; c.rate = []; c.left = B.length; c.loud = loud; c.t0 = t; c.end = t; this.live.add(c); this.played++; this.peakLive = Math.max(this.peakLive, this.live.size);
     B.forEach(({ b, l }, i) => {
-      const s = this.ctx.createBufferSource(), rate = clamp((l.p ?? 1) * q.pitch, 0.25, 4), t1 = t + (l.t ?? 0), g = c.in[i]; s.buffer = b; calm(s.playbackRate); s.playbackRate.value = rate * slow; g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(l.g * q.g, now); g.connect(c.lp); s.connect(g);
+      const s = this.ctx.createBufferSource(), rate = clamp((l.p ?? 1) * q.pitch, 0.25, 4), t1 = t + (l.t ?? 0); s.buffer = b; calm(s.playbackRate); s.playbackRate.value = rate * slow; if (lone) s.connect(into); else { const g = c.in[i]; g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(l.g * q.g, now); g.connect(into); s.connect(g); }
       s.onended = () => { s.disconnect(); if (--c.left === 0) { this.live.delete(c); this.part(c); this.free[c.kind].push(c); } }; s.start(t1); c.src.push(s); c.rate.push(rate); c.end = Math.max(c.end, t1 + b.duration / (rate * slow));
     }); return true;
   }
