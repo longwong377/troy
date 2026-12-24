@@ -287,7 +287,7 @@ void main(){
   if(wet > 0.){ vec3 bc = mix(vec3(.17, .006, .005), vec3(.055, .008, .006), fbm3(vB * 30.)); s.albedo = mix(s.albedo, bc, wet * .93); s.metal *= 1. - wet; s.rough = mix(s.rough, .22 + .30 * fract(l7.y), wet); s.f0 = mix(s.f0, .04, wet); s.sss *= 1. - wet; s.sheen *= 1. - wet; }
   float dirt = l5.y; if(dirt > 0.){ float up = smoothstep(.95, .0, vB.y) * .8 + .30; float dn = smoothstep(.62 - dirt * .45, .95 - dirt * .3, fbm3(vB * 9. + seed) * .7 + up * dirt * .75); vec3 dc = uDust * (.75 + .5 * fbm3(vB * 40.)); s.albedo = mix(s.albedo, dc, dn * .72); s.metal *= 1. - dn * .8; s.rough = mix(s.rough, .95, dn * .8); s.sss *= 1. - dn * .6; }
   if(l6.y > 0.){ float ch = smoothstep(.75, .35, fbm3(vB * 11. + 3.) + .5 - l6.y); s.albedo = mix(s.albedo, vec3(.012, .010, .009), ch); s.rough = mix(s.rough, .85, ch); s.metal *= 1. - ch; s.sss *= 1. - ch; float em = smoothstep(.62, .75, fbm3(vB * 60. + uTime * .15)) * l6.z; s.emissive += vec3(6., 1.3, .15) * em * ch; }
-  if(uWet > 0.){ s.rough = mix(s.rough, .25, uWet * .6); s.albedo *= 1. - .25 * uWet * (1. - s.metal); }
+  if(uWet > 0.){ float drink = hard < .5 && !living ? 1. : 0.; s.rough = mix(s.rough, mix(.22, .46, drink), uWet * .8); s.albedo *= 1. - mix(.18, .52, drink) * uWet * (1. - s.metal); s.sheen *= 1. - uWet * drink; s.f0 = max(s.f0, .035 * uWet); } /* skin and bronze run with water, cloth drinks it and goes dark */
   if(uHeat > 0.) s.emissive += vec3(4., .6, .05) * uHeat * smoothstep(.1, .5, vPa.y);
   float sh = shadowAt(softly ? vP + uSunDir * .045 : vP, normalize(vN)); /* hair does not lie in the shadow of its own strands */
   vec3 col = shade(s, sh) + kindly(s);
