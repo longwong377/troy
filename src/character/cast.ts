@@ -18,6 +18,8 @@ export interface GearGeo {
   name: string;
 }
 
+/** shadow cascades that people at each level of detail are drawn into */
+const CASTS = [[0, 1], [0, 1, 2], [1, 2], [2]];
 interface Batch { mesh: THREE.Mesh; shadow: THREE.Mesh | null; at: THREE.InstancedBufferAttribute[]; n: number; cap: number; geo: THREE.InstancedBufferGeometry; cascades: number }
 
 export class Cast {
@@ -84,17 +86,22 @@ export class Cast {
   /** The crowd's memory of motion, set once it has been taken. */
   setBank(t: THREE.Texture) { this.mats.setBank(t); }
 
+  /** One empty batch of every kind there is, so that their shaders can be made before anybody is seen. */
+  warm(gear: GearGeo, suit: THREE.BufferGeometry, hair: THREE.BufferGeometry, k: THREE.Vector4[]) {
+    this.begin(); const z = [0, 0, 0, 0]; this.drawBody(0, 0, 1); this.drawGear(gear, 0, 0, 2); this.drawLoose(gear, 2, z, z, 0); k.forEach((q, i) => this.drawHair(`warm${i}`, hair, q, 0, 0)); this.drawBank('warm', this.bodyGeo[3], 'body', z, z); this.drawBank('warmg', suit, 'gear', z, z); this.drawBank('warms', this.bodyGeo[3], 'body', z, z, [0]); this.drawBank('warmsg', suit, 'gear', z, z, [0]); this.begin(); for (const b of this.batches.values()) { b.geo.instanceCount = 0; }
+  }
   begin() { for (const b of this.batches.values()) b.n = 0; }
   private ai = new Float32Array(4);
 
-  /** One posed person: body, then every piece of gear. */
+  /** One posed person: body, then every piece of gear. The sun sees a coarser man than the eye does, and only in the cascades he can matter to. */
   drawBody(row: number, look: number, lod: number, shadow = true) {
     const a = this.ai; a[0] = a[1] = row; a[2] = 0; a[3] = look;
-    this.push(this.batch(`body${lod}`, () => ({ geo: this.bodyGeo[lod], part: 'body', shadow: shadow ? 3 : 0 })), a);
+    this.push(this.batch(`body${lod}`, () => ({ geo: this.bodyGeo[lod], part: 'body', shadow: 0 })), a);
+    if (shadow) { const n = lod === 0 ? 1 : lod === 1 ? 2 : 3; this.push(this.batch(`sb${lod}`, () => ({ geo: this.bodyGeo[n], part: 'body', only: CASTS[lod] })), a); }
   }
   drawGear(g: GearGeo, row: number, look: number, lod: number) {
-    const a = this.ai, l = Math.min(lod, g.lods.length - 1); a[0] = a[1] = row; a[2] = 0; a[3] = look;
-    this.push(this.batch(`g:${g.name}:${l}`, () => ({ geo: g.lods[l], part: 'gear', double: true, shadow: 3 })), a);
+    const a = this.ai, l = Math.min(lod, g.lods.length - 1), n = Math.min(lod + 1, g.lods.length - 1); a[0] = a[1] = row; a[2] = 0; a[3] = look;
+    this.push(this.batch(`g:${g.name}:${l}`, () => ({ geo: g.lods[l], part: 'gear', double: true, shadow: 0 })), a); this.push(this.batch(`sg:${g.name}:${lod}`, () => ({ geo: g.lods[n], part: 'gear', double: true, only: CASTS[lod] })), a);
   }
   drawHair(key: string, geo: THREE.BufferGeometry, k: THREE.Vector4, row: number, look: number) {
     const a = this.ai; a[0] = a[1] = row; a[2] = 0; a[3] = look;

@@ -106,7 +106,7 @@ export class Actor {
   private posed = -1;
   /** Bring the skeleton of a fallen man up to date with his body. */
   sync() { const d = this.doll, ph = this.S.phys; if (!d || this.posed === ph.tick) return; this.posed = ph.tick; ph.pose(d, this.pieces[0].mask, d.wG, d.wP, d.rot); }
-  draw(lod: number) {
+  draw(lod: number, face = lod) {
     if (this.hidden || !this.ok) return; const { cast, ward } = this.S, d = this.doll; this.lod = lod;
     if (this.lookDirty) { this.lookDirty = false; for (const p of this.pieces) { const v = this.look.vis; this.look.vis = p.mask; writeLook(cast, p.look, this.look); this.look.vis = v; } }
     for (let i = 0; i < this.pieces.length; i++) {
@@ -115,7 +115,7 @@ export class Actor {
         if (d) { if (i) this.S.phys.pose(d, p.mask, tG, tP, rot); else this.sync(); const G = i ? tG : d.wG, P = i ? tP : d.wP; skin(this.rig, i ? rot : d.rot, G, P, cast.pose, o, this.c.scale); this.held(cast.pose, o, G, P); this.anim.writeExtras(cast.pose, o, i > 0); } else if (i === 0) this.anim.write(cast.pose, o, this.c.scale); else continue; cast.touchPose(p.row);
       }
       cast.drawBody(p.row, p.look, Math.min(3, lod)); for (const g of this.gear) cast.drawGear(g, p.row, p.look, lod);
-      if (p.mask >> SEG.head & 1 && lod < 2) { if (this.hair) cast.drawHair(`scalp${lod}`, ward.shells('scalp', lod as 0 | 1), this.S.K, p.row, p.look); if (this.beard) cast.drawHair(`beard${lod}`, ward.shells('beard', lod as 0 | 1), this.S.KB, p.row, p.look); }
+      if (p.mask >> SEG.head & 1 && lod < 2) { const h = Math.min(1, face); if (this.hair) cast.drawHair(`scalp${h}`, ward.shells('scalp', h as 0 | 1), this.S.K, p.row, p.look); if (this.beard) cast.drawHair(`beard${h}`, ward.shells('beard', h as 0 | 1), this.S.KB, p.row, p.look); }
       if (i === 0) { if (this.wg && !d) cast.drawGear(this.wg, p.row, p.look, lod); if (this.sg) cast.drawGear(this.sg, p.row, p.look, lod); }
     }
     this.frozen = !!d && d.asleep; const G = this.bonesG, P = this.bonesP; const vis = this.pieces[0].mask, an = this.anim; for (const s of this.stuck) { if (s.bone < 0) { if (this.sg) { qRot(v1, 0, an.sq, 0, s.p[0], s.p[1], s.p[2]); qMul(q1, 0, an.sq, 0, s.q, 0); cast.drawLoose(s.gear, lod, [an.sp[0] + v1[0], an.sp[1] + v1[1], an.sp[2] + v1[2], 1], q1, s.look); } continue; } if (!(vis >> BONE_SEG[s.bone] & 1)) continue; qRot(v1, 0, G, s.bone * 4, s.p[0], s.p[1], s.p[2]); qMul(q1, 0, G, s.bone * 4, s.q, 0); cast.drawLoose(s.gear, lod, [P[s.bone * 3] + v1[0], P[s.bone * 3 + 1] + v1[1], P[s.bone * 3 + 2] + v1[2], 1], q1, s.look); }
