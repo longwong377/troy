@@ -7,7 +7,7 @@ export const LAYERS = {
   ashlar: [0, 3.2], rubble: [1, 2.4], mudbrick: [2, 2.0], plaster: [3, 3.0], plank: [4, 2.0], timber: [5, 1.5], dirt: [6, 3.0], sand: [7, 3.0],
   drygrass: [8, 3.0], rock: [9, 5.0], paving: [10, 3.0], thatch: [11, 2.0], canvas: [12, 1.5], terracotta: [13, 1.0], marble: [14, 3.0], bronze: [15, 1.0],
   shingle: [16, 2.0], mud: [17, 3.0], roofclay: [18, 2.5], fresco: [19, 4.0], hide: [20, 1.5], charred: [21, 1.5], wicker: [22, 1.0], net: [23, 1.0],
-  bark: [24, 1.2], leaves: [25, 1.0], cobble: [26, 2.0], tar: [27, 2.0],
+  bark: [24, 1.2], leaves: [25, 1.0], cobble: [26, 2.0], tar: [27, 2.0], logs: [28, 1.96],
 } as const satisfies Record<string, readonly [number, number]>;
 export type Layer = keyof typeof LAYERS;
 

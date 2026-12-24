@@ -194,10 +194,10 @@ void layer(vec2 uv){
 
   thatch: { lo: -0.03, hi: 0.035, ao: 1.2, glsl: /* glsl */ `
 void layer(vec2 uv){
-  float rag = .20 * gn(uv * vec2(7, 1), ivec2(7, 1), 1) + .12 * gn(uv * vec2(40, 1), ivec2(40, 1), 2) + .10 * (h1(wr(int(floor(uv.x * 170.)), 170), 3).x - .5), Y = uv.y * 4. + rag, t = fract(Y); int c = wr(int(floor(Y)), 4); vec2 w = uv + vec2(.006 * gn(uv * vec2(5, 4), ivec2(5, 4), 5 + c), 0.);
+  float rag = .10 * gn(uv * vec2(3, 1), ivec2(3, 1), 1) + .05 * gn(uv * vec2(40, 1), ivec2(40, 1), 2) + .22 * (h1(wr(int(floor(uv.x * 170.)), 170), 3).x - .5), Y = uv.y * 4. + rag, t = fract(Y); int c = wr(int(floor(Y)), 4); vec2 w = uv + vec2(.006 * gn(uv * vec2(5, 4), ivec2(5, 4), 5 + c), 0.);
   float a = gn(w * vec2(190, 7), ivec2(190, 7), 11 + c * 3), b = gn(w * vec2(90, 5), ivec2(90, 5), 12 + c * 3), d = gn(w * vec2(26, 4), ivec2(26, 4), 13 + c * 3), n = fb(uv, ivec2(5), 4, 31); vec4 s = straw(uv * vec2(22, 22), ivec2(22), 41, 1.3, .06, 1.57, .9, .5), s2 = straw(uv * vec2(28, 28) + .5, ivec2(28), 45, 1.2, .06, 1.57, 1.6, .25);
-  Z = (1. - t) * .032 - .012 + a * .0045 + b * .005 + d * .007 + n * .008 + s.x * .005 + s2.x * .006; float ends = smoothstep(.10, .0, t), under = smoothstep(.86, 1., t);
-  A = mix(vec3(.385, .305, .185), vec3(.265, .212, .138), sat(.5 + d * .5 + n * .6)); A = mix(A, vec3(.30, .275, .23), .68 * smoothstep(-.1, .5, fb(uv, ivec2(4, 3), 4, 51))); A *= 1. + a * .40 + b * .26; A = mix(A, vec3(.56, .455, .27), s.x * (.35 + .4 * s.z)); A = mix(A, vec3(.50, .41, .25), s2.x * .55); A = mix(A, vec3(.50, .39, .22) * (1. + a * .4), ends * .4); A *= 1. - .55 * under; K = 1. - .5 * under; R = .9; }` },
+  Z = (1. - t) * .020 * (.6 + .4 * n) - .006 + a * .0045 + b * .005 + d * .007 + n * .008 + s.x * .005 + s2.x * .006; float ends = smoothstep(.10, .0, t), under = smoothstep(.80, 1., t) * (.35 + .65 * smoothstep(-.35, .35, d + n));
+  A = mix(vec3(.385, .305, .185), vec3(.265, .212, .138), sat(.5 + d * .5 + n * .6)); A = mix(A, vec3(.30, .275, .23), .68 * smoothstep(-.1, .5, fb(uv, ivec2(4, 3), 4, 51))); A *= 1. + a * .40 + b * .26; A = mix(A, vec3(.56, .455, .27), s.x * (.35 + .4 * s.z)); A = mix(A, vec3(.50, .41, .25), s2.x * .55); A = mix(A, vec3(.50, .39, .22) * (1. + a * .4), ends * .4); A *= 1. - .34 * under; K = 1. - .30 * under; R = .9; }` },
 
   canvas: { lo: -0.006, hi: 0.008, glsl: /* glsl */ `
 void layer(vec2 uv){
@@ -301,6 +301,16 @@ void layer(vec2 uv){
 void layer(vec2 uv){
   vec2 w = uv + .010 * vec2(gn(uv * 4., ivec2(4), 1), gn(uv * 4., ivec2(4), 2)) + .003 * vec2(gn(uv * 13., ivec2(13), 3), gn(uv * 13., ivec2(13), 4)); vec2 q = vec2(w.x + w.y, w.x - w.y) * 10.; vec2 f = abs(fract(q) - .5); float ln = (.5 - max(f.x, f.y)) * .0707, d = min(ln, 9.); ivec2 I = ivec2(floor(q + .5)); vec2 k = (fract(q + .5) - .5) * .0707; float kn = length(k) - .0075; float co = d - .0030; float s = min(co, kn);
   float tw = sin((f.x > f.y ? q.y : q.x) * TAU * 11. + (f.x > f.y ? k.x : k.y) * 900.); T = smoothstep(.0012, -.0008, s); float rd = sqrt(sat(1. - pow(max(0., d) / .0034, 2.))); Z = max(rd * .0032, sqrt(sat(1. - pow(length(k) / .0085, 2.))) * .0058) + tw * .0004; float n = fb(uv, ivec2(9), 4, 21); A = mix(vec3(.36, .285, .18), vec3(.25, .195, .125), sat(.5 + n)) * (1. + tw * .16) * (.7 + .3 * rd); R = .92; K = .85; }` },
+
+  logs: { lo: -0.10, hi: 0.03, ao: 1.0, glsl: /* glsl */ `
+void layer(vec2 uv){ // trunks laid one on another, eight to the repeat, clay pressed into the joints
+  float Y = uv.y * 8. + .16 * gn(uv * vec2(2, 8), ivec2(2, 8), 3) + .05 * gn(uv * vec2(7, 8), ivec2(7, 8), 4); int c = wr(int(floor(Y)), 8); float t = fract(Y) * 2. - 1.; vec3 h = h1(c, 5), g = h1(c, 6); vec2 w = vec2(uv.x + h.x, (float(c) + .5 + t * .5) / 8.);
+  float r = sqrt(max(0., 1. - t * t * .97)), a = asin(clamp(t, -1., 1.)); float f1 = gn(vec2(w.x * 5., a * 9. + float(c) * 31.), ivec2(5, 4096), 11), f2 = gn(vec2(w.x * 11., a * 24. + float(c) * 47.), ivec2(11, 4096), 12), n1 = fb(uv, ivec2(9, 12), 4, 21), n2 = fb(uv, ivec2(70, 80), 3, 25), nb = fb(uv, ivec2(3, 8), 4, 27);
+  float bare = smoothstep(-.12, .10, nb + h.y * .5 - .2), crk = smoothstep(.80, .97, 1. - abs(gn(vec2(w.x * 3., a * 5. + float(c) * 13.), ivec2(3, 4096), 31)) * 1.4) * bare, fis = smoothstep(.62, .95, 1. - abs(gn(vec2(w.x * 9., a * 5.5 + float(c) * 19.), ivec2(9, 4096), 33)) * 1.5) * (1. - bare);
+  float kn = 0.; for(int i = 0; i < 2; i++){ vec3 k = h1(c * 4 + i, 41); float dx = fract(w.x - k.x + .5) - .5; kn = max(kn, step(.4, k.z) * smoothstep(.030, .014, length(vec2(dx * 1.96, (a - (k.y - .5) * 1.8) * .12)))); }
+  float log_ = r * .115 - .100 + f1 * .004 + f2 * .002 + n1 * .006 + (1. - bare) * .008 - crk * .010 - fis * .012 + kn * .008, clay = -.066 + fb(uv, ivec2(24), 4, 51) * .016; float cl = smoothstep(-.004, .006, clay - log_); Z = max(log_, clay) + n2 * .0015;
+  vec3 wood = mix(vec3(.265, .195, .130), vec3(.185, .132, .088), sat(.5 + f1 * .6 + (g.x - .5))), bk = mix(vec3(.165, .130, .100), vec3(.225, .190, .155), sat(.5 + n1 + f2 * .5)); wood = mix(wood, vec3(.275, .250, .215), .75 * smoothstep(-.3, .5, n1 + g.y - .5)); A = mix(bk, wood, bare); A *= (1. + f1 * .22 + f2 * .24 + n2 * .22) * (.80 + .35 * h.z);
+  A = mix(A, vec3(.060, .042, .030), max(crk * .85, fis * .70)); A = mix(A, vec3(.10, .065, .042), kn * .7); A = mix(A, vec3(.335, .275, .200) * (1. + n2 * .4 + n1 * .3), cl); K = mix(.45 + .55 * smoothstep(0., .75, r), .55, cl); R = .90; }` },
 
   bark: { lo: -0.055, hi: 0.03, ao: 1.3, glsl: /* glsl */ `
 void layer(vec2 uv){
