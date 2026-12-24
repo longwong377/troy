@@ -43,7 +43,7 @@ export const SHIELDS: Record<string, ShieldDef> = {
 export type Stuff = 'none' | 'cloth' | 'leather' | 'linen' | 'scale' | 'tusk' | 'bronze';
 export const STOPS: Record<Stuff, { cut: number; stab: number; blunt: number; /** share of the shock that still arrives */ pass: number }> = {
   none: { cut: 0, stab: 0, blunt: 0, pass: 1 }, cloth: { cut: 5, stab: 2, blunt: 3, pass: 0.95 }, leather: { cut: 42, stab: 22, blunt: 25, pass: 0.75 }, linen: { cut: 78, stab: 42, blunt: 34, pass: 0.62 },
-  scale: { cut: 120, stab: 58, blunt: 48, pass: 0.6 }, tusk: { cut: 105, stab: 56, blunt: 54, pass: 0.55 }, bronze: { cut: 190, stab: 88, blunt: 70, pass: 0.5 },
+  scale: { cut: 120, stab: 58, blunt: 38, pass: 0.68 }, tusk: { cut: 105, stab: 56, blunt: 42, pass: 0.62 }, bronze: { cut: 190, stab: 88, blunt: 46, pass: 0.62 },
 };
 /** Every wearable: what it is made of, weight, and which zones it can cover at all (coverage itself is measured on the mesh). */
 export const ARMOUR: Record<string, { stuff: Stuff; mass: number; hp: number; name: string }> = {

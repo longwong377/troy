@@ -1,4 +1,5 @@
 // One battle, set by hand: which ground, how many, and who is there.
+import { ERRANDS } from './errands.ts';
 import { Rng } from '../core/math.ts';
 import type { BandDef } from '../ai/army.ts';
 import type { Hour } from './deeds.ts';
@@ -16,7 +17,7 @@ export function host(r: Rng, side: number, lanes: number, total: number, first =
 }
 /** As many as this machine can carry, by the size asked for. */
 export const count = (g: Game, size: number) => Math.round([34, 80, 170][size] * [0.62, 0.85, 1.15, 1.6][g.view.q.tier]);
-export interface FieldOpt { you: Pick; ground: string; hour: Hour; size: number; great: number; seed: number; title?: string }
+export interface FieldOpt { you: Pick; ground: string; hour: Hour; size: number; great: number; seed: number; title?: string; /** an errand, by name */ job?: string }
 export function field(g: Game, o: FieldOpt): Battle {
-  const r = new Rng(o.seed), G = GROUNDS[o.ground], lane = Math.floor(G.lanes / 2), n = count(g, o.size) * (G.lanes === 1 ? 0.55 : G.lanes === 2 ? 0.8 : 1), some = (l: HeroId[], k: number) => r.shuffle([...l]).filter((h) => h !== o.you.id).slice(0, k), k = [0, 1, 3][o.great], s: Setup = { ground: o.ground, hour: o.hour, seed: o.seed, you: { id: o.you.id, side: o.you.side, lane, alt: o.you.alt, person: o.you.person }, a: host(r, 0, G.lanes, Math.round(n), o.you.side === 0 ? o.you.id : '', lane), t: host(r, 1, G.lanes, Math.round(n), o.you.side === 1 ? o.you.id : '', lane), heroes: [some(ACH, k), some(TRO, k)], captains: [o.size, o.size + 1], title: o.title ?? G.name, sub: G.line, rec: { mode: 'ares' }, rear: o.size ? [1, 1] : [0, 0], challenges: o.size ? 2 : 1 }; if (o.you.side) s.captains = [o.size + 1, o.size]; void TROOPS; return new Battle(g, s);
+  const r = new Rng(o.seed), job = o.job ? ERRANDS[o.job] : undefined, G = job?.ground ?? GROUNDS[o.ground], lane = Math.floor(G.lanes / 2), n = count(g, o.size) * (G.lanes === 1 ? 0.55 : G.lanes === 2 ? 0.8 : 1), some = (l: HeroId[], k: number) => r.shuffle([...l]).filter((h) => h !== o.you.id).slice(0, k), k = [0, 1, 3][o.great], s: Setup = { ground: G, hour: o.hour, seed: o.seed, you: { id: o.you.id, side: o.you.side, lane, alt: o.you.alt, person: o.you.person }, a: host(r, 0, G.lanes, Math.round(n), o.you.side === 0 ? o.you.id : '', lane), t: host(r, 1, G.lanes, Math.round(n), o.you.side === 1 ? o.you.id : '', lane), heroes: [some(ACH, k), some(TRO, k)], captains: [o.size, o.size + 1], title: o.title ?? job?.name ?? G.name, sub: job?.line ?? G.line, tasks: job?.tasks, rec: { mode: 'ares' }, rear: o.size ? [1, 1] : [0, 0], challenges: o.size ? 2 : 1 }; if (o.you.side) s.captains = [o.size + 1, o.size]; void TROOPS; return new Battle(g, s);
 }

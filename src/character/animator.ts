@@ -36,7 +36,7 @@ export class Animator {
   /** current hold in the character's frame */ readonly h = new Hold(); private hp = new Float32Array(3); private hv = new Float32Array(3); private hq = new Float32Array([0, 0, 0, 1]); private hw = new Float32Array(3);
   private oP = new Float32Array(3); private oQ = new Float32Array([0, 0, 0, 1]); private oT = [0, 0, 0]; private lastPhase = 0; private shift = new Float32Array(3);
   readonly tyaw = new Spring(); readonly tpitch = new Spring(); readonly troll = new Spring(); private left = new Spring(); private leftOn = 0;
-  private hip = 0; private go = 0; private back = false; private mv = 0; phase = Math.random(); private idleT = Math.random() * 9; private sp0 = 0; private leanX = new Spring(); private leanZ = new Spring(); private drop = new Spring(); private lunge = new Spring(); private vlx = 0; private vlz = 0;
+  /** how far the shaft has slid back through the hand */ slide = 0; private hip = 0; private go = 0; private back = false; private mv = 0; phase = Math.random(); private idleT = Math.random() * 9; private sp0 = 0; private leanX = new Spring(); private leanZ = new Spring(); private drop = new Spring(); private lunge = new Spring(); private vlx = 0; private vlz = 0;
   private br: Brace = { ex: 0.3, ey: -0.9, ez: 0.1, nx: 0.9, ny: 0, nz: 0.3, fx: 0, fy: -0.7, fz: 0.7 }; private hl = new Float32Array(3); private hlv = new Float32Array(3); private hy = 0; private hpz = 0;
   readonly feet: Foot[]; /** set for one frame when a foot lands: 1 left, 2 right */ stepped = 0; private started = false; private airW = 0;
   /** hits shake the body: pitch, yaw, roll, head, knees */ readonly shake = [new Wobble(2.6, 0.42), new Wobble(2.4, 0.42), new Wobble(2.6, 0.42), new Wobble(3.4, 0.38), new Wobble(2.2, 0.5)];
@@ -56,6 +56,7 @@ export class Animator {
   }
 
   update(dt: number, c: Ctl, ground: Ground) {
+    this.slide += ((c.phase > 1 && c.blow?.choke ? c.blow.choke : 0) - this.slide) * damp(c.phase === 2 ? 26 : 7, dt);
     const { rig, pose, G, P, k } = this, cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), sc = c.scale, S = k * sc; this.stepped = 0;
     // ---- where the legs are going
     const lx = c.vx * cs - c.vz * sn, lz = c.vx * sn + c.vz * cs, v = Math.hypot(lx, lz) / S; this.sp0 += (v - this.sp0) * damp(14, dt); const sp = this.sp0, attack = c.phase === 1 || c.phase === 2;
@@ -237,7 +238,7 @@ export class Animator {
   }
   /** Write skin matrices for the character shader. `scale` as given in Ctl. */
   write(out: Float32Array, o: number, scale: number) {
-    skin(this.rig, this.pose.rot, this.wG, this.wP, out, o, scale); rigidRow(out, o + 78 * 4, this.wq, 0, this.wp[0], this.wp[1], this.wp[2], this.k * scale); rigidRow(out, o + 81 * 4, this.sq, 0, this.sp[0], this.sp[1], this.sp[2], this.k * scale);
+    skin(this.rig, this.pose.rot, this.wG, this.wP, out, o, scale); rigidRow(out, o + 78 * 4, this.wq, 0, this.wp[0], this.wp[1], this.wp[2], this.k * scale); if (this.slide > 0.01) { qRot(v1, 0, this.wq, 0, 0, -this.slide * this.k * scale, 0); for (let i = 0; i < 3; i++) out[o + 78 * 4 + i * 4 + 3] += v1[i]; } rigidRow(out, o + 81 * 4, this.sq, 0, this.sp[0], this.sp[1], this.sp[2], this.k * scale);
     this.writeExtras(out, o, false);
   }
   gazeX = 0; gazeY = 0;

@@ -14,8 +14,8 @@ export class Hands {
   constructor(n: Nature, I: Input, eye: Eye, W: War, seed = 1) { this.n = n; this.I = I; this.eye = eye; this.W = W; this.rng = new Rng(seed); }
   update(dt: number, hand: Hand) {
     const { I, eye, W, n, rng } = this, p = hand.f, set = (a: Action, on: boolean) => I.act(a, on); this.t += dt; for (const a of ['forward', 'back', 'left', 'right', 'sprint', 'use', 'dodge', 'kick', 'bash', 'thrust', 'over', 'heal'] as Action[]) set(a, false); if (!p.alive) { set('attack', false); set('block', false); return; }
-    let t: Fighter | null = null, bd = 1e9, near = 0; for (const m of W.men) if (W.foes(p, m) && m.up && m.brain?.duty !== 'ring') { const d = p.dist(m); if (d < 5) near++; const s = d + p.facing(m) * 0.8 + (m === p.target ? -0.8 : 0) + (m.brain?.duty === 'flee' ? 6 : 0); if (s < bd) { bd = s; t = m; } }
-    const turn = (x: number, z: number, k: number) => { const w = Math.atan2(x - p.x, z - p.z); eye.yaw = wrapAngle(eye.yaw + wrapAngle(w - eye.yaw) * k); };
+    let t: Fighter | null = null, bd = 1e9, near = 0; for (const m of W.men) if (W.foes(p, m) && m.up && !m.yielded && m.brain?.duty !== 'ring') { const d = p.dist(m); if (d < 5) near++; const s = d + p.facing(m) * 0.8 + (m === p.target ? -0.8 : 0) + (m.brain?.duty === 'flee' ? 6 : 0); if (s < bd) { bd = s; t = m; } }
+    const E = eye.pos, turn = (x: number, z: number, k: number) => { const q = Math.hypot(x - p.x, z - p.z), w = q < 14 && q > 0.7 ? Math.atan2(x - E.x, z - E.z) : Math.atan2(x - p.x, z - p.z); eye.yaw = wrapAngle(eye.yaw + wrapAngle(w - eye.yaw) * k); };
     if (!t || p.dist(t) > 30) { set('attack', false); set('block', false); const w = this.walk?.(p); if (w && Math.hypot(w[0] - p.x, w[1] - p.z) > 2) { turn(w[0], w[1], 0.15); set('forward', true); set('sprint', Math.hypot(w[0] - p.x, w[1] - p.z) > 9 && p.st > 40); } if (p.bleed > 0.6 && p.linen > 0) { set('forward', false); set('heal', true); } return; }
     const d = p.dist(t); turn(t.x, t.z, 0.28); eye.pitch += (0.12 - eye.pitch) * 0.2; I.lookX += 0;
     // ---- what is coming

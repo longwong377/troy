@@ -6,7 +6,7 @@ export type BlowKind = 'slash' | 'thrust' | 'over';
 export interface Blow {
   kind: BlowKind;
   /** which way the blade travels as the man himself sees it: +x to his left, +y up (unit) */ dx: number; dy: number;
-  /** 0..1, how long it was held back */ power: number; guard: Guard; hands: 1 | 2; /** metres of blade in front of the fist */ tip: number; left?: number;
+  /** 0..1, how long it was held back */ power: number; guard: Guard; hands: 1 | 2; /** metres of blade in front of the fist */ tip: number; /** how far a long weapon has been let slide back through the hand, for a man who is too close */ choke?: number; left?: number;
   /** aim: pitch down is positive */ pitch: number; yaw: number;
 }
 /** Where the weapon is and what the trunk does to put it there. */
