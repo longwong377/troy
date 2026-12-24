@@ -199,7 +199,7 @@ void main(){
   for(int i = 0; i < 7; i++){ float a = ph + float(i) * 2.39996; vec2 q = uv + vec2(cos(a), sin(a)) * sqrt((float(i) + .5) / 7.) * tx; s += mix(textureLod(uPanoA, q, 0.), textureLod(uPanoB, q, 0.), uMix) / 7.; }
   float mu = dot(d, uSunDir);
   float r = acos(min(mu, 1.)); 
-  if(uNightSky < .5){ float disc = smoothstep(.0098, .0082, r) * (.65 + .35 * sqrt(max(0., 1. - r*r / .0000961))); s.rgb += uSunHigh * uDisc * disc * s.a * s.a * step(0., d.y); s.rgb += uSunHigh * (.02 * exp(-r * 38.) + .002 * exp(-r * 9.)) * s.a; }
+  if(uNightSky < .5){ float disc = smoothstep(.0098, .0082, r) * (.65 + .35 * sqrt(max(0., 1. - r*r / .0000961))); float open_ = smoothstep(.22, .90, s.a); s.rgb += uSunHigh * uDisc * disc * open_ * open_ * step(0., d.y); s.rgb += uSunHigh * (.02 * exp(-r * 38.) + .002 * exp(-r * 9.)) * s.a; }
   else { // the moon, with its seas
     if(r < .03){ vec3 x = normalize(cross(vec3(0,1,0), uSunDir)), y = cross(uSunDir, x); vec2 q = vec2(dot(d, x), dot(d, y)) / .0165; float l = dot(q, q); if(l < 1.){ vec3 n = vec3(q, sqrt(1. - l)); float seas = smoothstep(.35, .7, fbm(q * 2.1 + 3.)), lit = sat(dot(n, normalize(vec3(-.55, .25, .8)))); s.rgb = mix(s.rgb, vec3(1.0, .96, .88) * 1.5 * lit * mix(1., .52, seas) , smoothstep(1., .93, l) * s.a); } }
     s.rgb += vec3(.32, .36, .42) * .10 * exp(-r * 20.) * s.a; }
