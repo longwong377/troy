@@ -8,7 +8,7 @@ import { phrase, type Step, turns } from './school.ts';
 export type Duty = 'fight' | 'march' | 'hold' | 'shoot' | 'flee' | 'ring' | 'guard' | 'follow' | 'still' | 'duel';
 /** Tastes: how much he presses, waits, fights dirty, feints, dodges, throws. All 0..1. */
 export interface Temper { bold: number; dirty: number; sly: number; nimble: number; thrower: number }
-interface Goal { x: number; z: number; yaw?: number; /** close enough */ r: number; run?: boolean }
+interface Goal { x: number; z: number; yaw?: number; /** close enough */ r: number; run?: boolean; /** how fast, 0..1, for people who are in no hurry */ pace?: number }
 
 const blow = (s: Step) => s.k === 'slash' || s.k === 'thrust' || s.k === 'over';
 export class Brain {
@@ -41,7 +41,7 @@ export class Brain {
   }
   private walk(dt: number, W: War) {
     const f = this.f, i = f.i; W.endTurn(f); if (f.a.wdef.guard === 'bow') i.pitch = 0; if (this.duty === 'follow' && this.leader && this.leader.alive) { const L = this.leader, c = Math.cos(L.yaw), s = Math.sin(L.yaw), x = L.x + this.slot.x * c + this.slot.z * s, z = L.z - this.slot.x * s + this.slot.z * c, d = Math.hypot(x - f.x, z - f.z); i.guard = L.i.guard && !!L.target; if (d > 1.1) { i.sprint = d > 7; this.steer(W, x, z, clamp(d / 2.5, 0.35, 1)); } else i.yaw = L.yaw; return; }
-    const g = this.goal; if (!g) { i.guard = false; this.actT -= dt; return; } const d = Math.hypot(g.x - f.x, g.z - f.z); if (d > g.r) { i.guard = false; i.sprint = !!g.run && d > 5; this.steer(W, g.x, g.z, d < 1.5 ? 0.4 : g.run ? 1 : 0.62); this.unstick(dt); } else { if (g.yaw !== undefined) i.yaw = g.yaw; i.guard = this.duty === 'hold'; }
+    const g = this.goal; if (!g) { i.guard = false; this.actT -= dt; return; } const d = Math.hypot(g.x - f.x, g.z - f.z); if (d > g.r) { i.guard = false; i.sprint = !!g.run && d > 5; this.steer(W, g.x, g.z, g.pace ?? (d < 1.5 ? 0.4 : g.run ? 1 : 0.62)); this.unstick(dt); } else { if (g.yaw !== undefined) i.yaw = g.yaw; i.guard = this.duty === 'hold'; }
   }
   private unstick(dt: number) { const f = this.f; if (Math.hypot(f.x - this.lastX, f.z - this.lastZ) < 0.25 * dt) this.stuckT += dt; else this.stuckT = Math.max(0, this.stuckT - dt); this.lastX = f.x; this.lastZ = f.z; if (this.stuckT > 0.9) { this.side = -this.side; this.stuckT = 0; } }
 

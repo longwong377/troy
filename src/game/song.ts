@@ -59,7 +59,7 @@ export class Telling extends Teller {
   /** Where the fighting is, once he has strayed from it. */
   fray = () => (this.g.mode instanceof Battle ? this.g.mode.fray() : null);
   /** How far along a beat is that asks for a number of men: yours in full, a share for those who go down near you, and a little for having stood there. */
-  mean(k: number) { const g = this.g, n = g.kleos!.rec.kills, t0 = g.time, foe = 1 - g.hand.f.side, was = g.W.lost[foe]; return () => { const mine = g.kleos!.rec.kills - n, near = Math.max(0, g.W.lost[foe] - was - mine); return (mine + Math.min(near * 0.5, k * 0.6) + Math.min((g.time - t0) / 40, k * 0.4) * (mine > 0 ? 1 : 0.5)) / k; }; }
+  mean(k: number) { const g = this.g, n = g.kleos!.rec.kills, t0 = g.time, foe = 1 - g.hand.f.side, was = g.W.lost[foe]; return () => { const mine = g.kleos!.rec.kills - n, near = Math.max(0, g.W.lost[foe] - was - mine); return (mine + Math.min(near * 0.5, k * 0.6) + Math.min((g.time - t0) / 20, k * 0.75) * (mine > 0 ? 1 : 0.5)) / k; }; }
   /** Put some of them there, and set them on. */
   foes(ids: string[], x: number, z: number, o: { spread?: number; skill?: number; y?: number } = {}): Fighter[] { const p = this.p, l = ids.map((id, i) => { const a = (i / ids.length) * 6.283, r = ids.length > 1 ? o.spread ?? 1.3 : 0, fx = x + Math.cos(a) * r, fz = z + Math.sin(a) * r, f = this.man(id, 1 - this.side, fx, fz, Math.atan2(p.x - x, p.z - z), o.skill === undefined ? {} : { traits: { skill: o.skill } }); this.hunt(f); return f; }); return l; }
   /** He knows where you are. */

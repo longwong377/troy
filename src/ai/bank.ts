@@ -14,10 +14,10 @@ export const MOVES = ['ready', 'stand', 'walk', 'run', 'press', 'hitA', 'hitB', 
 export type Move = (typeof MOVES)[number];
 export interface Strip { row: number; n: number; fps: number; loop: boolean; /** metres per second it was taken at */ v: number }
 /** Ways of holding arms that need motion of their own. */
-export const CLASSES = ['sword', 'spear', 'two', 'bow', 'axeF'] as const;
+export const CLASSES = ['sword', 'spear', 'two', 'bow', 'axeF', 'calm'] as const;
 export type ClassId = (typeof CLASSES)[number];
-const KITS: Record<ClassId, { body: number; w: string; s: string | null }> = { sword: { body: 0, w: 'xiphos', s: 'aspis' }, spear: { body: 0, w: 'dory', s: 'aspis' }, two: { body: 0, w: 'falx', s: null }, bow: { body: 0, w: 'bow', s: null }, axeF: { body: 5, w: 'sagaris', s: 'pelta' } };
-export const classOf = (guard: string, body: number): ClassId => (body === 5 ? 'axeF' : guard === 'bow' ? 'bow' : guard === 'spear' ? 'spear' : guard === 'two' || guard === 'pole' ? 'two' : 'sword');
+const KITS: Record<ClassId, { body: number; w: string | null; s: string | null }> = { /** with empty hands, going about his business */ calm: { body: 0, w: null, s: null }, sword: { body: 0, w: 'xiphos', s: 'aspis' }, spear: { body: 0, w: 'dory', s: 'aspis' }, two: { body: 0, w: 'falx', s: null }, bow: { body: 0, w: 'bow', s: null }, axeF: { body: 5, w: 'sagaris', s: 'pelta' } };
+export const classOf = (guard: string, body: number): ClassId => (guard === 'fist' ? 'calm' : body === 5 ? 'axeF' : guard === 'bow' ? 'bow' : guard === 'spear' ? 'spear' : guard === 'two' || guard === 'pole' ? 'two' : 'sword');
 
 export class Bank {
   readonly tex: THREE.DataTexture; readonly data: Float32Array; readonly strips = {} as Record<ClassId, Record<Move, Strip>>; rows = 0; readonly H: number;
@@ -41,6 +41,7 @@ export class Bank {
     const once = (m: Move, fps: number, n: number, start: (f: Fighter) => void, g?: (f: Fighter, i: number) => void) => { const f = add(); run(0.7); start(f); const r0 = this.rows, st = 60 / fps; let acc = 0; for (let i = 0; i < n; i++) { snap(f); acc += st; while (acc >= 1) { acc--; g?.(f, i); run(1 / 60); } } out[m] = { row: r0, n, fps, loop: false, v: 0 }; W.remove(f); };
     const blow = (kd: BlowKind, dx: number, dy: number, pitch = 0) => (f: Fighter) => { f.i.atk = kd; f.i.dx = dx; f.i.dy = dy; f.i.pitch = pitch; f.i.hold = false; };
     const spear = id === 'spear', two = id === 'two', bow = id === 'bow';
+    if (id === 'calm') { loop('stand', 8, 24, 32, 0, 1, (f) => { f.i.guard = false; f.a.c.act = 'stand'; }); loop('walk', 20, 14, 26, 1.4, 1.2, (f) => { f.i.guard = false; f.i.mz = 0.38; }); loop('cheer', 12, 20, 30, 0, 0.6, (f) => { f.i.guard = false; f.a.c.act = 'talk'; }); for (const m of MOVES) out[m] ??= m === 'run' || m === 'press' ? out.walk : out.stand; this.strips[id] = out; rnd.s = seed; cast.begin(); this.tex.needsUpdate = true; return; }
     loop('ready', 10, 24, 30, 0, 0.8, (f) => { f.i.guard = !bow; }); loop('stand', 8, 24, 32, 0, 1, (f) => { f.i.guard = false; f.a.c.act = 'stand'; });
     loop('walk', 20, 14, 26, 1.55, 1.2, (f) => { f.i.guard = false; f.i.mz = 0.42; }); loop('run', 24, 11, 22, 4.6, 1.4, (f) => { f.i.guard = false; f.i.mz = 1; f.i.sprint = true; f.st = 100; }); loop('press', 20, 14, 26, 1.7, 1.2, (f) => { f.i.guard = !bow; f.i.mz = 0.55; f.i.block = !bow; f.st = 100; });
     if (bow) { once('shoot', 16, 34, () => 0, (f, i) => { f.i.aim = i < 22; f.i.pitch = -0.55; f.aimAt = [0, 14, 25]; f.missiles = 9; }); out.hitA = out.hitB = out.hitC = out.shoot; }

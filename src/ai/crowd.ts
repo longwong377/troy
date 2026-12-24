@@ -36,7 +36,8 @@ export class Crowd {
     }
     this.byTroop.set(troop, ids); return ids;
   }
-  clear() { this.n = 0; this.free.length = 0; }
+  /** how often everyone has been sent home: whoever keeps numbers of theirs can tell when those are old */ gen = 0;
+  clear() { this.n = 0; this.free.length = 0; this.gen++; }
   add(troop: string, side: number, x: number, z: number, yaw: number, band: number, slot: number): number {
     const i = this.free.pop() ?? (this.n < MAXC ? this.n++ : -1); if (i < 0) return -1; const ids = this.outfit(troop), r = this.rng; this.suit[i] = r.pick(ids); this.look[i] = r.int(0, this.suits[this.suit[i]].looks.length - 1); this.place(i, side, x, z, yaw, band, slot); return i;
   }
