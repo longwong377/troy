@@ -17,6 +17,7 @@ import { Effects } from '../combat/effects.ts';
 import { type Fighter, type Hurt, ST, type Traits } from '../combat/fighter.ts';
 import type { Pair } from '../combat/pairs.ts';
 import type { AudioApi, Mood, Voice } from '../audio/api.ts';
+import { voiceOf } from '../audio/speech.ts';
 import { Bank, CLASSES } from '../ai/bank.ts';
 import { Crowd } from '../ai/crowd.ts';
 import { Army } from '../ai/army.ts';
@@ -46,7 +47,7 @@ const tick = () => new Promise<void>((r) => { const c = new MessageChannel(); le
 export class Game {
   readonly set: Settings = loadSettings(); readonly save: Save = loadSave(); readonly canvas: HTMLCanvasElement; readonly ui: HTMLElement; view!: View; S!: Stagehand; cast!: Cast; W!: War; fx!: Effects; world!: World; bank!: Bank; crowd!: Crowd; army!: Army; hud: Hud; input: Input; readonly eye = new Eye(); hand!: Hand; snd: AudioApi | null = null; kleos: Kleos | null = null; mode: Mode | null = null; readonly painter = new Painter(this); state: State = 'load'; time = 0; hour: Hour = 'morning';
   /** the way through the streets, on stages that have them */ paths: import('../ai/path.ts').Paths | null = null; /** world clock against the real one */ pace = 1; private slowK = 1; private slowT = 0; private hold = 1; private last = 0; private ema = 16; private dyn = 1; private dynT = 0; private veil: HTMLElement; private elegy: HTMLElement; private falling: { t: number; f: Fighter; next: Fighter | null; asked: boolean; T: number } | null = null; private how = new Map<Fighter, string>(); private frus = new THREE.Frustum(); private pm = new THREE.Matrix4(); private ball = new THREE.Sphere(new THREE.Vector3(), 1.7); vaseK = 0; private vaseWant = 0; onPause: (() => void) | null = null; /** draws more things into the crowd's pass: townsfolk, horses */ readonly extras: ((cam: THREE.PerspectiveCamera) => void)[] = []; readonly ticks: ((dt: number) => void)[] = []; readonly heroes: Fighter[] = []; private shoulder = 0; drawnMen = 0; private hintAt = 0; freeCam = false; private fadeTo = 0; private fadeV = 0;
-  constructor(canvas: HTMLCanvasElement, ui: HTMLElement) { this.canvas = canvas; this.ui = ui; this.hud = new Hud(ui); this.veil = document.createElement('div'); this.veil.className = 'veil'; ui.append(this.veil); this.elegy = document.createElement('div'); this.elegy.className = 'elegy'; ui.append(this.elegy); this.input = new Input(canvas); this.input.enabled = false; this.input.onLost = () => { if (this.state === 'play') this.pause(); }; }
+  constructor(canvas: HTMLCanvasElement, ui: HTMLElement) { this.canvas = canvas; this.ui = ui; this.hud = new Hud(ui); this.hud.voiced = (w, l) => this.voiced(w, l); this.veil = document.createElement('div'); this.veil.className = 'veil'; ui.append(this.veil); this.elegy = document.createElement('div'); this.elegy.className = 'elegy'; ui.append(this.elegy); this.input = new Input(canvas); this.input.enabled = false; this.input.onLost = () => { if (this.state === 'play') this.pause(); }; }
 
   // ---- getting ready
   tier(): keyof typeof QUALITY { const q = this.set.quality; if (q !== 'auto') return q; try { const c = document.createElement('canvas').getContext('webgl2'), e = c?.getExtension('WEBGL_debug_renderer_info'), n = String(c && e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''); c?.getExtension('WEBGL_lose_context')?.loseContext(); if (/swiftshader|llvmpipe|software|basic render/i.test(n)) return 'low'; const touch = matchMedia('(pointer: coarse)').matches; if (touch) return /apple gpu/i.test(n) ? 'medium' : 'low'; if (/intel|uhd|iris|mali|adreno|radeon\(tm\) graphics|vega \d\b/i.test(n) && !/arc/i.test(n)) return 'medium'; return 'high'; } catch { return 'medium'; } }
@@ -80,6 +81,11 @@ export class Game {
   /** The writing grows with the window, and with what the player asked for. */
   size() { const w = innerWidth, h = innerHeight; document.documentElement.style.setProperty('--ui', String(clamp(Math.min(w / 1280, h / 760), w < 700 || h < 520 ? 1 : 0.92, 2.6) * clamp(this.set.text, 0.8, 1.8))); }
   /** From the first click: sound may begin. */
+  /** The words on the screen are heard from whoever says them. */
+  private voiced(who: string, line: string) {
+    const S = this.snd; if (!S || !this.set.speech || !line) { S?.quiet(); return; } const name = who.split(',')[0].trim(), p = this.W?.player, you = name === 'You' && p, f = you || this.W?.men.find((q) => q.who.name === name || q.who.name === who); if (!name) return;
+    if (f) S.say(line, { ...f.voice, female: f.voice.female || !!f.who.daughter }, f === p && !this.eye.shot ? { gain: 0.8 } : { x: f.x, y: f.y + 1.6, z: f.z }); else S.say(line, voiceOf(name), { gain: 0.75 });
+  }
   async wakeSound() { if (!this.snd) { try { const { Audio } = await import('../audio/engine.ts'); this.snd = new Audio(); if (this.W) this.W.snd = this.snd; } catch (e) { console.warn('no sound', e); return; } } await this.snd.start(); this.apply(); }
 
   // ---- hooks of the fight

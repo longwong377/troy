@@ -80,6 +80,15 @@ export class Voices {
     const s = CRIES[k]; if (!s) return; const flat = o.x === undefined, d = flat ? 0 : this.distance(o); if (d > s.reach) return; const close = d < CLOSE * 1.3; if (!this.may('cry_' + k, s.near, s.far, close, now) || !this.may('cry', 9, 5, close, now)) return;
     this.stock.cry(k, v, close, (b, rate) => { const t = this.ctx.currentTime; if (t - now > (k === 'effort' || k === 'hurt' ? 0.3 : 0.9)) return; /* a grunt belongs to its blow; other cries may come a little late */ this.sound([{ n: 'horn', g: 10 ** (s.db / 20) * (0.45 + 0.55 * sat(o.force ?? 0.8)) }], { flat, poem: false, d, x: o.x ?? 0, y: o.y ?? this.ear.y, z: o.z ?? this.ear.z, ref: s.ref, wet: 0.2, g: o.gain ?? 1, pitch: rate * clamp(o.pitch ?? 1, 0.4, 2.5) * (1 + 0.02 * (this.r.next() * 2 - 1)), rank: s.rank, dull: 1, now: t, leg: 'voice' }, b); });
   }
+  private talking: Chain | null = null; private lineN = 0;
+  /** One person speaks at a time; a new line cuts off the last. */
+  say(line: string, v: Voice, o: SfxOpt, now: number) {
+    this.quiet(now); if (!line) return; const n = this.lineN; this.stock.order({ k: 'say', line, v, seed: Math.round(v.seed * 977) + line.length }, -2, 0, (b) => {
+      const t = this.ctx.currentTime; if (n !== this.lineN || t - now > 1.6) return; const flat = o.x === undefined, d = flat ? 0 : this.distance(o), was = new Set(this.live);
+      if (this.sound([{ n: 'horn', g: 0.95 }], { flat, poem: false, d, x: o.x ?? 0, y: o.y ?? this.ear.y, z: o.z ?? this.ear.z, ref: 3.4, wet: flat ? 0.05 : 0.13, g: o.gain ?? 1, pitch: 1, rank: 9, dull: 1, now: t, leg: 'voice' }, b)) for (const c of this.live) if (!was.has(c)) this.talking = c;
+    });
+  }
+  quiet(now: number) { this.lineN++; const c = this.talking; this.talking = null; if (c && this.live.has(c) && c.leg === 'voice' && c.loud) { c.g.gain.cancelScheduledValues(now); c.g.gain.setTargetAtTime(0, now, 0.05); for (const s of c.src) try { s.stop(now + 0.25); } catch { /* already done */ } } }
   /** Bend everything sounding now to a new speed of the world. */
   setSlow(k: number, now: number) { if (Math.abs(k - this.slow) < 0.004) return; this.slow = k; for (const c of this.live) if (c.leg !== 'poem') c.src.forEach((s, i) => { s.playbackRate.cancelScheduledValues(now); s.playbackRate.setTargetAtTime(c.rate[i] * k, now, 0.05); }); }
 }

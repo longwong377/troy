@@ -9,6 +9,7 @@ import { FOLEY, type FoleyName } from './foley.ts';
 import { musicRate, playClip, type Clip } from './instruments.ts';
 import { MOMENTS } from './moments.ts';
 import { crying } from './voice.ts';
+import { speaking } from './speech.ts';
 
 export type Crowd = 'chant_a' | 'chant_e' | 'chant_h' | 'beat' | 'wave';
 export type Name = FoleyName | keyof typeof BEASTS | keyof typeof MOMENTS | Crowd;
@@ -39,7 +40,7 @@ export const RENEW: readonly Name[] = ['clang', 'clang_big', 'block_bronze', 'bl
 export const BED_RATE: Record<BedName, number> = { wind_low: 24000, wind_mid: 24000, wind_high: 32000, sea: 24000, river: 24000, rain: 32000, night: 32000, noon: 32000, fire: 32000, city: 24000, camp: 24000, host_idle: 24000, host_fury: 24000, host_fear: 24000, host_cheer: 24000 };
 export const CRY_RATE = 24000;
 
-export type Job = { k: 'one'; name: Name; i: number; seed: number } | { k: 'cry'; cry: Cry; v: Voice; seed: number } | { k: 'bed'; name: BedName; seed: number } | { k: 'room'; room: Room; sr: number } | { k: 'clip'; clip: Clip };
+export type Job = { k: 'one'; name: Name; i: number; seed: number } | { k: 'cry'; cry: Cry; v: Voice; seed: number } | { k: 'say'; line: string; v: Voice; seed: number } | { k: 'bed'; name: BedName; seed: number } | { k: 'room'; room: Room; sr: number } | { k: 'clip'; clip: Clip };
 export interface Sound { ch: F32[]; sr: number }
 type Recipe = (r: Rng, sr: number, i: number) => F32 | Generator<void, F32, void>;
 const own = (x: F32): F32 => (x.length * 4 === x.buffer.byteLength ? x : x.slice());
@@ -47,6 +48,7 @@ const own = (x: F32): F32 => (x.length * 4 === x.buffer.byteLength ? x : x.slice
 /** Yields often enough that a caller without a worker can spread the work over frames. */
 export function* render(j: Job): Generator<void, Sound, void> {
   if (j.k === 'cry') return { ch: [own(yield* crying(j.cry, j.v, j.seed, CRY_RATE))], sr: CRY_RATE };
+  if (j.k === 'say') return { ch: [own(yield* speaking(j.line, j.v, j.seed, CRY_RATE))], sr: CRY_RATE };
   if (j.k === 'room') return { ch: yield* room(j.room, j.sr), sr: j.sr };
   if (j.k === 'clip') { const sr = musicRate(j.clip.inst); return { ch: [own(yield* playClip(j.clip, sr))], sr }; }
   if (j.k === 'bed') { const sr = BED_RATE[j.name], o = yield* BEDS[j.name](new Rng(j.seed), sr); yield; yield* seat(o, sr); return { ch: [own(o)], sr }; }

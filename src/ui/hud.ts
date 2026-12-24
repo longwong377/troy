@@ -30,11 +30,12 @@ export class Hud {
 
   // ---- words
   /** lines that came while the name of a place was being written */ private later: [string, boolean][] = [];
+  /** Whoever gives the words a throat. No words: he stops. */ voiced: ((who: string, line: string) => void) | null = null;
   /** Somebody speaks. */
   say(who: string, line: string, secs = 0) { if (!line) return; this.talk.push({ who, line, t: secs || clamp(1.6 + line.length * 0.055, 2.4, 9) }); if (this.talk.length > 5) this.talk.shift(); if (this.talk.length === 1) this.speak(); }
   get speaking() { return this.talk.length > 0; }
-  hush() { this.talk.length = 0; this.said.classList.remove('on'); }
-  private speak() { const s = this.talk[0]; this.said.replaceChildren(); if (!s) { this.said.classList.remove('on'); return; } if (!this.captions) { this.said.classList.remove('on'); this.talkT = s.t; return; } if (s.who) el('b', '', s.who, this.said); el('span', '', s.line, this.said); this.said.classList.add('on'); this.talkT = s.t; }
+  hush() { if (this.talk.length) this.voiced?.('', ''); this.talk.length = 0; this.said.classList.remove('on'); }
+  private speak() { const s = this.talk[0]; this.said.replaceChildren(); this.voiced?.(s?.who ?? '', s?.line ?? ''); if (!s) { this.said.classList.remove('on'); return; } if (!this.captions) { this.said.classList.remove('on'); this.talkT = s.t; return; } if (s.who) el('b', '', s.who, this.said); el('span', '', s.line, this.said); this.said.classList.add('on'); this.talkT = s.t; }
   /** A line of the poem as it happens. */
   unverse() { this.later.length = 0; this.verseT = 0; this.verseEl.classList.remove('on'); }
   verse(line: string, big = false) { if (this.cardT > 0.6) { this.later.push([line, big]); if (this.later.length > 2) this.later.shift(); return; } this.verseEl.textContent = line; this.verseEl.classList.toggle('big', big); this.verseEl.classList.remove('on'); void this.verseEl.offsetWidth; this.verseEl.classList.add('on'); this.verseT = clamp(2 + line.length * 0.045, 3, 7); }
