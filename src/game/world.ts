@@ -1,0 +1,79 @@
+// The whole Troad in one piece: land, water, growing things, ships and camp, the city, and what burns, opens and stands about in them.
+import * as THREE from 'three';
+import { clamp, damp, lerp, Rng, sat, smooth } from '../core/math.ts';
+import type { Ambience } from '../audio/api.ts';
+import { G } from '../render/globals.ts';
+import { Shadows } from '../render/shadows.ts';
+import type { View } from '../render/view.ts';
+import type { Effects } from '../combat/effects.ts';
+import type { Fire } from '../render/particles.ts';
+import { bakeTextures } from '../world/bakery.ts';
+import { Builder, type Light, type Mark } from '../world/builder.ts';
+import { Flora } from '../world/flora.ts';
+import { CITADEL, citadelR, cityR, FORDS, GATES, RIVER_Y, riverDist, roadDist, SHORE_X } from '../world/layout.ts';
+import { Sea } from '../world/sea.ts';
+import { type Solid, type Solids, SURF } from '../world/solids.ts';
+import { Stage, worldMaterials } from '../world/stone.ts';
+import { Terrain } from '../world/terrain.ts';
+import type { Hour } from './deeds.ts';
+
+export type GateId = keyof typeof GATES;
+export interface Gate { id: GateId; open: number; want: number; leaves: { m: THREE.Object3D[]; hx: number; hz: number; yaw: number; s: number }[]; solid: Solid; speed: number }
+type Step = (label: string, k: number) => Promise<void>;
+
+export class World {
+  readonly view: View; readonly sol: Solids; readonly land: Terrain; readonly sea: Sea; readonly flora: Flora; readonly stage: Stage; readonly marks: Mark[] = []; readonly lights: Light[] = []; readonly gates = new Map<GateId, Gate>(); private fires: { f: Fire; l: Light }[] = []; hour: Hour = 'morning'; storm = 0; /** extra stages that come and go: the Horse, siege ladders, wreckage */ private extras = new Map<string, { st: Stage; solids: Solid[] }>(); private amb: Partial<Ambience> = {};
+  private constructor(view: View, sol: Solids) { this.view = view; this.sol = sol; this.land = new Terrain(view, sol); this.sea = new Sea(view); this.flora = new Flora(view, this.land, sol, view.q.grass); this.stage = new Stage(view); }
+
+  static async raise(view: View, sol: Solids, step: Step, parts = 'camp,plain,troy'): Promise<World> {
+    await step('Grinding pigments', 0.02); await bakeTextures(view.gl, view.q.tier === 0 ? 256 : 512); await step('Laying out the plain', 0.12); const w = new World(view, sol);
+    if (parts.includes('camp')) { await step('Drawing up the ships', 0.30); const { buildCamp } = await import('../world/camp.ts'); w.build('camp', 7, buildCamp); }
+    if (parts.includes('plain')) { await step('Setting stones on the plain', 0.48); const P = import.meta.glob('../world/plain.ts'); const l = Object.values(P)[0]; if (l) { const m = (await l()) as { buildPlain?: (b: Builder) => void }; if (m.buildPlain) w.build('plain', 9, m.buildPlain); } }
+    if (parts.includes('troy')) { await step('Raising the walls of Troy', 0.56); const { buildTroy, layGateLeaf } = await import('../world/troy.ts'); w.build('troy', 11, buildTroy); for (const id of Object.keys(GATES) as GateId[]) w.hang(id, layGateLeaf); } return w;
+  }
+  /** Run a builder and put what it makes on stage; a name lets it be taken away again. */
+  build(name: string, seed: number, f: (b: Builder) => void, extra = false) {
+    const n0 = this.sol.list.length, b = new Builder(this.sol, new Rng(seed)); try { f(b); } catch (e) { console.error(`building ${name}:`, e); } const st = extra ? new Stage(this.view) : this.stage; st.add(b.build()); this.marks.push(...b.marks); this.lights.push(...b.lights); if (extra) this.extras.set(name, { st, solids: this.sol.list.slice(n0) }); this.view.shadows.invalidate(); return b;
+  }
+  raze(name: string) { const e = this.extras.get(name); if (!e) return; e.st.clear(); for (const s of e.solids) this.sol.remove(s); this.extras.delete(name); this.view.shadows.invalidate(); }
+  has(name: string) { return this.extras.has(name); }
+
+  // ---- gates
+  private hang(id: GateId, leaf: (b: Builder, g: GateId) => { w: number; h: number }) {
+    const g = GATES[id], M = worldMaterials(), n0 = this.sol.list.length, b = new Builder(this.sol, new Rng(3)); let size = { w: g.w / 2, h: 5 }; try { size = leaf(b, id); } catch (e) { console.error('gate leaf', e); } for (const s of this.sol.list.slice(n0)) this.sol.remove(s); const chunks = b.build(), y = this.sol.floor(g.x, g.z, this.land.y(g.x, g.z) + 1.2), c = Math.cos(g.yaw), s = Math.sin(g.yaw), leaves = [-1, 1].map((k) => { const hx = g.x + c * k * g.w / 2, hz = g.z - s * k * g.w / 2, m: THREE.Object3D[] = []; for (const q of chunks) { const a = new THREE.Mesh(q.geo, M.main), d = new THREE.Mesh(q.geo, M.cast); if (q.lod) Shadows.only(d, 0, 1); this.view.scene.add(a); this.view.shadows.casters.add(d); m.push(a, d); } for (const o of m) o.position.set(hx, y, hz); return { m, hx, hz, yaw: g.yaw + (k > 0 ? Math.PI : 0), s: k }; });
+    const solid = this.sol.box(g.x, g.z, g.yaw, g.w / 2, 0.3, y - 0.5, y + size.h, { surf: SURF.wood, soft: true }); const G: Gate = { id, open: 0, want: 0, leaves, solid, speed: 0.22 }; this.gates.set(id, G); this.turn(G);
+  }
+  private turn(g: Gate) { const a = smooth(g.open) * 1.62; for (const l of g.leaves) { const yaw = l.yaw + a * l.s; for (const m of l.m) { m.rotation.y = yaw; m.updateMatrix(); m.updateMatrixWorld(true); } } }
+  /** Open or close. True while it is still moving. */
+  gate(id: GateId, open: boolean, now = false) { const g = this.gates.get(id); if (!g) return; g.want = open ? 1 : 0; if (now) { g.open = g.want; this.shut(g); this.turn(g); this.view.shadows.invalidate(); } }
+  private shut(g: Gate) { const on = this.sol.list.includes(g.solid) && !!this.sol.at(g.solid.x, g.solid.z)?.includes(g.solid); if (g.open > 0.35 && on) this.sol.remove(g.solid); else if (g.open <= 0.35 && !on) this.sol.add(g.solid); }
+
+  // ---- light and weather
+  setHour(h: Hour, fx: Effects) {
+    this.hour = h; const dark = h === 'night' || h === 'dusk' || h === 'dawn' || h === 'storm', L = fx.fires; for (const q of this.fires) L.remove(q.f); this.fires.length = 0; for (const l of this.lights) { const small = l.kind === 'torch' || l.kind === 'lamp'; if (small && !dark) continue; this.fires.push({ l, f: l.kind === 'hearth' ? L.add(l.x, l.y, l.z, 'camp', 0.6) : L.add(l.x, l.y, l.z, l.kind === 'fire' ? 'camp' : l.kind, 1) }); } L.gain = h === 'night' ? 1 : h === 'dusk' || h === 'storm' ? 0.8 : h === 'dawn' || h === 'gold' ? 0.6 : 0.42;
+    this.storm = h === 'storm' ? 1 : 0; G.uWind.value.set(1, 0.15, 0.4, h === 'storm' ? 2.3 : h === 'noon' ? 0.8 : h === 'night' ? 0.7 : 1); G.uWet.value = h === 'storm' ? 0.8 : 0; fx.rain.set(h === 'storm' ? 1 : 0); fx.dusty = h === 'storm' ? 0.1 : h === 'noon' ? 1.25 : 1;
+  }
+
+  // ---- questions
+  y(x: number, z: number) { return this.land.y(x, z); }
+  /** Water standing over the ground here. */
+  readonly depth = (x: number, z: number): number => { if (x < SHORE_X + 26) { const g = this.land.y(x, z); return g > 0.9 ? 0 : Math.max(0, Math.min(3, this.sea.height(x, z) - g)); } if (x > -260 && x < 200) { const d = riverDist(x, z); if (d < 17) return Math.max(0, RIVER_Y(x, z) + this.flood - this.land.y(x, z)); } return 0; };
+  /** the river standing higher than it should */ flood = 0;
+  place(x: number, z: number): string {
+    if (x < SHORE_X + 14) return 'the beach'; if (x < -372) return 'the black ships'; if (x < -240) return 'the camp of the Achaeans'; if (x < -226 && Math.abs(z) < 26) return 'the camp gate'; if (x < -218) return 'the ditch'; for (const [a, b] of FORDS) if (Math.hypot(x - a, z - b) < 24) return b === 0 ? 'the ford of Scamander' : 'the southern ford'; if (riverDist(x, z) < 26) return 'the bank of Scamander'; const g = GATES.scaean; if (Math.hypot(x - g.x + 14, z - g.z) < 32 && cityR(x, z) > 0.97) return 'the Scaean Gate'; if (citadelR(x, z) < 1) return 'the citadel'; if (cityR(x, z) < 1) return 'the lower city'; if (cityR(x, z) < 1.25) return 'the wall of Troy'; if (Math.abs(z) > 300) return 'the hills'; return roadDist(x, z) < 12 ? 'the road' : 'the plain';
+  }
+  inCity(x: number, z: number) { return cityR(x, z) < 0.985; }
+  mark(kind: string, id?: string) { return this.marks.find((m) => m.kind === kind && (!id || m.data?.id === id || m.data?.role === id || m.data?.name === id)); }
+  near(kind: string, x: number, z: number, r: number, y?: number): Mark | null { let b: Mark | null = null, bd = r; for (const m of this.marks) if (m.kind === kind) { const d = Math.hypot(m.x - x, m.z - z); if (d < bd && (y === undefined || Math.abs(m.y - y) < 2.6)) { bd = d; b = m; } } return b; }
+  /** What can be heard from here. */
+  sounds(x: number, y: number, z: number): Partial<Ambience> {
+    const a = this.amb, sea = sat(1 - (x - SHORE_X) / 330), rd = x > -300 && x < 260 ? riverDist(x, z) : 999, cr = cityR(x, z); a.wind = 0.25 + 0.3 * (G.uWind.value.w - 0.6) + 0.25 * sat((y - 14) / 22); a.sea = sea * sea; a.river = sat(1 - (rd - 6) / 60) * 0.9; a.rain = this.storm; a.night = this.hour === 'night' ? 1 : this.hour === 'dusk' || this.hour === 'dawn' ? 0.35 : 0; a.city = cr < 1.1 ? sat((1.1 - cr) * 4) : 0; a.camp = x < -215 && x > SHORE_X ? sat((-215 - x) / 40) * sat((x - SHORE_X) / 30) : 0; const f: { x: number; y: number; z: number; k: number }[] = []; for (const q of this.fires) { const d = Math.hypot(q.l.x - x, q.l.z - z); if (d < 26 && q.l.kind !== 'lamp' && q.l.kind !== 'torch') f.push({ x: q.l.x, y: q.l.y, z: q.l.z, k: 1 }); if (f.length > 6) break; } a.fires = f; a.indoors = this.roofed(x, y, z); return a;
+  }
+  private roof = 0; private roofT = 0;
+  private roofed(x: number, y: number, z: number) { if (this.roofT-- <= 0) { this.roofT = 12; const h = this.sol.ray(x, y, z, 0, 1, 0, 9, false); this.roof = lerp(this.roof, h ? 1 : 0, 0.4); } return this.roof; }
+
+  update(dt: number, focus: THREE.Vector3) {
+    this.land.update(focus); this.sea.update(dt, focus); this.flora.update(focus); this.stage.update(focus.x, focus.z, this.view.q.tier === 0 ? 0.6 : 1); for (const e of this.extras.values()) e.st.update(focus.x, focus.z);
+    for (const g of this.gates.values()) if (g.open !== g.want) { g.open = clamp(g.open + Math.sign(g.want - g.open) * dt * g.speed, 0, 1); if (Math.abs(g.want - g.open) < dt * g.speed) g.open = g.want; this.shut(g); this.turn(g); } void damp; void CITADEL;
+  }
+}

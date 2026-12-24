@@ -18,7 +18,7 @@ export class Brain {
   think(dt: number, W: War) {
     const f = this.f, i = f.i; i.mx = i.mz = 0; i.sprint = false; i.block = false; i.hold = false; i.aim = false; i.crouch = false; this.modeT -= dt; if (this.duck > 0) { this.duck -= dt; if (!f.target || f.dist(f.target) > 4) { i.crouch = true; i.block = true; i.wy = 1; i.guard = true; return; } } this.kickCd -= dt; this.shot -= dt; if (this.stunned > 0) { this.stunned -= dt; return; } if (f.s === ST.dead || f.s === ST.bound) return; if (f.s === ST.down || f.s === ST.rise) { this.react = null; W.endTurn(f); return; }
     const sk = this.skill(W); this.look -= dt; if (this.look <= 0) { this.look = 0.25 + rnd.next() * 0.3; this.choose(W); }
-    if (f.fear > 0.62 + 0.5 * f.tr.nerve && this.duty !== 'flee' && !f.hero && this.duty !== 'duel') { this.brave = 6 + rnd.next() * 8; this.duty = 'flee'; W.endTurn(f); f.target = null; }
+    if (f.fear > 0.62 + 0.5 * f.tr.nerve && this.duty !== 'flee' && !f.hero && this.duty !== 'duel' && !W.steady(f)) { this.brave = 6 + rnd.next() * 8; this.duty = 'flee'; W.endTurn(f); f.target = null; }
     switch (this.duty) { case 'flee': this.flee(dt, W); return; case 'ring': this.ring(dt, W); return; case 'guard': case 'still': this.guard(dt, W); return; default: }
     if (f.a.wdef.guard === 'fist' && !f.spare) this.rearm(W);
     const t = f.target; if (!t || !t.alive) { this.walk(dt, W); return; } i.guard = true; this.idle('');
@@ -108,7 +108,7 @@ export class Brain {
   }
   private guard(dt: number, W: War) {
     const f = this.f, i = f.i, p = W.player, g = this.goal; i.guard = false; f.target = null; if (this.duty === 'still') { this.idle(this.act); if (g && g.yaw !== undefined) i.yaw = g.yaw; return; }
-    if (p && p.side !== f.side && p.alive) { const d = f.dist(p), a = f.facing(p), v = Math.hypot(p.vx, p.vz); let s = 0; if (d < 26 && a < 1.0 && Math.abs(p.y - f.y) < 6 && W.sees(f, p)) s = (1 - d / 26) * (p.i.crouch ? 0.45 : 1.2) * W.light; if (d < 9 && v > 2.4 && !p.i.crouch) s += 0.6 * (1 - d / 9); if (d < 1.4) s += 1.2; this.suspicion = clamp(this.suspicion + (s > 0.03 ? s * 1.1 : -0.22) * dt, 0, 1); if (this.suspicion > 0.35) { i.yaw = Math.atan2(p.x - f.x, p.z - f.z); this.idle(''); } if (this.suspicion >= 1 || f.lastByT > W.time - 0.5) { this.alarm(W); return; } } for (const m of W.fallen) if (m.side === f.side && W.time - m.diedT < 30 && f.dist(m) < 9 && f.facing(m) < 1.1 && W.sees(f, m)) { this.suspicion = 1; }
+    if (p && p.side !== f.side && p.alive) { const d = f.dist(p), a = f.facing(p), v = Math.hypot(p.vx, p.vz); let s = 0; if (d < 26 && a < 1.0 && Math.abs(p.y - f.y) < 6 && W.sees(f, p)) s = (1 - d / 26) * (p.i.crouch ? 0.45 : 1.2) * W.light * (p.gift === 'odysseus' ? 0.5 : 1); if (d < 9 && v > 2.4 && !p.i.crouch) s += 0.6 * (1 - d / 9); if (d < 1.4) s += 1.2; this.suspicion = clamp(this.suspicion + (s > 0.03 ? s * 1.1 : -0.22) * dt, 0, 1); if (this.suspicion > 0.35) { i.yaw = Math.atan2(p.x - f.x, p.z - f.z); this.idle(''); } if (this.suspicion >= 1 || f.lastByT > W.time - 0.5) { this.alarm(W); return; } } for (const m of W.fallen) if (m.side === f.side && W.time - m.diedT < 30 && f.dist(m) < 9 && f.facing(m) < 1.1 && W.sees(f, m)) { this.suspicion = 1; }
     if (this.suspicion > 0.35) return; if (g) { const d = Math.hypot(g.x - f.x, g.z - f.z); if (d > g.r) { this.idle(''); this.steer(W, g.x, g.z, 0.42); } else { if (g.yaw !== undefined) i.yaw = g.yaw; this.idle(this.act); } }
   }
   /** Seen! */

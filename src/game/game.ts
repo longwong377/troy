@@ -1,0 +1,174 @@
+// The whole thing held together: loads the world, keeps the clock, and passes each moment through hands, fight, eyes, ears and song.
+import * as THREE from 'three';
+import { clamp, damp, lerp, rnd, sat, wrapAngle } from '../core/math.ts';
+import { parseBody, parseMotion } from '../core/assets.ts';
+import { G } from '../render/globals.ts';
+import { HOURS } from '../render/sky.ts';
+import { QUALITY, View } from '../render/view.ts';
+import { BodyGPU } from '../character/bodygpu.ts';
+import { Cast } from '../character/cast.ts';
+import { type Kit, Stagehand } from '../character/actor.ts';
+import { Wardrobe } from '../character/gear/wardrobe.ts';
+import { emblemAtlas } from '../character/gear/emblems.ts';
+import { Solids } from '../world/solids.ts';
+import { Phys } from '../physics/phys.ts';
+import { DIFFS, War } from '../combat/war.ts';
+import { Effects } from '../combat/effects.ts';
+import { type Fighter, type Hurt, ST, type Traits } from '../combat/fighter.ts';
+import type { Pair } from '../combat/pairs.ts';
+import type { AudioApi, Mood, Voice } from '../audio/api.ts';
+import { Bank, CLASSES } from '../ai/bank.ts';
+import { Crowd } from '../ai/crowd.ts';
+import { Army } from '../ai/army.ts';
+import { Brain } from '../ai/brain.ts';
+import { Input } from './input.ts';
+import { Eye } from './camera.ts';
+import { Hand } from './player.ts';
+import { Kleos } from './kleos.ts';
+import { World } from './world.ts';
+import { HEROKIT, muster, musterHero, TROOPS, WORD } from './troops.ts';
+import { loadSave, loadSettings, type Save, type Settings, storeSave, storeSettings } from './settings.ts';
+import type { Hour, Person, Side } from './deeds.ts';
+import { fullName, type HeroId, HEROES, heroPerson, makePerson } from './lore/names.ts';
+import { deathLine, lineFor, obituary } from './lore/poem.ts';
+import { Hud } from '../ui/hud.ts';
+
+export type State = 'load' | 'menu' | 'play' | 'pause' | 'photo';
+/** One way of spending time at Troy. The game asks it what to do; everything is optional but its name. */
+export interface Mode {
+  readonly id: string; update?(dt: number): void; /** called after the fight has moved */ killed?(f: Fighter, h: Hurt | null, by: Fighter | null): void; /** the player's man is dead: return the next one, or null when there is nobody left */ heir?(): Fighter | null; /** nobody left */ over?(): void; use?(): boolean; prompt?(): string | null; music?(): [Mood, number?]; end?(): void; /** seconds of dark between two lives */ quiet?: number; hurt?(h: Hurt): void; /** no slow time, no captions: other people's business */ idle?: boolean;
+}
+export type Progress = (label: string, k: number) => void;
+const tick = () => new Promise<void>((r) => { const c = new MessageChannel(); let done = false; const go = () => { if (!done) { done = true; r(); } }; c.port1.onmessage = go; requestAnimationFrame(() => setTimeout(() => c.port2.postMessage(0), 0)); setTimeout(go, 120); });
+
+export class Game {
+  readonly set: Settings = loadSettings(); readonly save: Save = loadSave(); readonly canvas: HTMLCanvasElement; readonly ui: HTMLElement; view!: View; S!: Stagehand; cast!: Cast; W!: War; fx!: Effects; world!: World; bank!: Bank; crowd!: Crowd; army!: Army; hud: Hud; input: Input; readonly eye = new Eye(); hand!: Hand; snd: AudioApi | null = null; kleos: Kleos | null = null; mode: Mode | null = null; state: State = 'load'; time = 0; hour: Hour = 'morning';
+  /** world clock against the real one */ pace = 1; private slowK = 1; private slowT = 0; private hold = 1; private last = 0; private ema = 16; private dyn = 1; private dynT = 0; private veil: HTMLElement; private elegy: HTMLElement; private falling: { t: number; f: Fighter; next: Fighter | null; asked: boolean; T: number } | null = null; private how = new Map<Fighter, string>(); private frus = new THREE.Frustum(); private pm = new THREE.Matrix4(); private ball = new THREE.Sphere(new THREE.Vector3(), 1.7); vaseK = 0; private vaseWant = 0; onPause: (() => void) | null = null; /** draws more things into the crowd's pass: townsfolk, horses */ readonly extras: ((cam: THREE.PerspectiveCamera) => void)[] = []; readonly ticks: ((dt: number) => void)[] = []; readonly heroes: Fighter[] = []; private shoulder = 0; drawnMen = 0; private hintAt = 0; freeCam = false; private fadeTo = 0; private fadeV = 0;
+  constructor(canvas: HTMLCanvasElement, ui: HTMLElement) { this.canvas = canvas; this.ui = ui; this.hud = new Hud(ui); this.veil = document.createElement('div'); this.veil.className = 'veil'; ui.append(this.veil); this.elegy = document.createElement('div'); this.elegy.className = 'elegy'; ui.append(this.elegy); this.input = new Input(canvas); this.input.enabled = false; this.input.onLost = () => { if (this.state === 'play') this.pause(); }; }
+
+  // ---- getting ready
+  tier(): keyof typeof QUALITY { const q = this.set.quality; if (q !== 'auto') return q; try { const c = document.createElement('canvas').getContext('webgl2'), e = c?.getExtension('WEBGL_debug_renderer_info'), n = String(c && e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''); c?.getExtension('WEBGL_lose_context')?.loseContext(); if (/swiftshader|llvmpipe|software|basic render/i.test(n)) return 'low'; const touch = matchMedia('(pointer: coarse)').matches; if (touch) return /apple gpu/i.test(n) ? 'medium' : 'low'; if (/intel|uhd|iris|mali|adreno|radeon\(tm\) graphics|vega \d\b/i.test(n) && !/arc/i.test(n)) return 'medium'; return 'high'; } catch { return 'medium'; } }
+  async load(on: Progress, o: { parts?: string; quality?: string } = {}) {
+    const step = async (l: string, k: number) => { on(l, k); await tick(); }; await step('Calling the ships', 0.01); const q = (o.quality ?? this.tier()) as keyof typeof QUALITY; const grab = async (url: string, k0: number, k1: number) => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); const n = +(r.headers.get('content-length') ?? 0), rd = r.body?.getReader(); if (!rd) return r.arrayBuffer(); const parts: Uint8Array[] = []; let got = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; if (n) on('Calling the ships', lerp(k0, k1, Math.min(1, got / n))); } const b = new Uint8Array(got); let p = 0; for (const x of parts) { b.set(x, p); p += x.length; } return b.buffer; };
+    const [body, motion] = await Promise.all([grab('assets/body.bin', 0.01, 0.06), grab('assets/motion.bin', 0.01, 0.06)]); await step('Kindling the sun', 0.07); this.view = new View(this.canvas, { ...QUALITY[q] }); this.view.q.scale *= this.set.scale; this.fit(); addEventListener('resize', () => this.fit()); this.view.setHour(HOURS.dawn, 1);
+    await step('Mustering bodies', 0.10); const gpu = new BodyGPU(parseBody(body as ArrayBuffer)), clips = parseMotion(motion as ArrayBuffer), sol = new Solids(() => 0); this.cast = new Cast(gpu, this.view.scene, this.view.shadows, emblemAtlas()); const ward = new Wardrobe(gpu); this.S = new Stagehand(this.cast, ward, clips, new Phys(sol));
+    this.world = await World.raise(this.view, sol, (l, k) => step(l, 0.12 + k * 0.70), o.parts); this.W = new War(this.S, sol); this.W.water = this.world.depth; this.fx = new Effects(this.view); this.fx.bind(this.W); this.wire(); this.bank = new Bank(); this.cast.setBank(this.bank.tex); this.crowd = new Crowd(this.S, this.bank); this.army = new Army(this.W, this.crowd); await step('Beating out bronze', 0.84);
+    for (const [i, c] of CLASSES.entries()) { this.bank.take(this.S, c); await step('Drilling the ranks', 0.85 + i * 0.02); }
+    this.W.snd = this.snd; this.apply(); this.setHour('dawn'); await step('Pouring wine for the gods', 0.96); this.state = 'menu'; this.last = performance.now(); requestAnimationFrame((t) => this.frame(t));
+  }
+  fit() { const d = window.devicePixelRatio || 1; this.view?.resize(innerWidth, innerHeight, d); }
+  /** Take the settings to heart. */
+  apply() { const s = this.set, I = this.input; I.binds = s.binds; I.index(); I.sens = s.sens; I.padSens = s.padSens; I.invert = s.invert; this.eye.base = s.fov; this.eye.shakeK = s.shake; if (this.fx) this.fx.gore = [0, 0.5, 1][s.gore] ?? 1; if (this.W) this.W.diff = DIFFS[clamp(s.difficulty, 0, 3)]; this.hud.captions = s.captions; if (this.snd) for (const b of ['master', 'sfx', 'music', 'voice', 'ambience'] as const) this.snd.setVolume(b, s[b]); storeSettings(s); }
+  keep() { storeSave(this.save); }
+  /** From the first click: sound may begin. */
+  async wakeSound() { if (!this.snd) { try { const { Audio } = await import('../audio/engine.ts'); this.snd = new Audio(); if (this.W) this.W.snd = this.snd; } catch (e) { console.warn('no sound', e); return; } } await this.snd.start(); this.apply(); }
+
+  // ---- hooks of the fight
+  private wire() {
+    const h = this.W.h; h.shake = (k, x, y, z) => { const p = this.hand?.f; if (!p) return; const d = Math.hypot(x - p.x, z - p.z); if (d > 9) return; const a = wrapAngle(Math.atan2(x - p.x, z - p.z) - this.eye.yaw); this.eye.shake(k * (1 - d / 12), Math.sin(a) * 0.5, -0.2); this.input.rumble(sat(k), 60 + 160 * k); void y; };
+    h.slow = (k, secs) => { if (!this.set.slowmo || !secs || this.mode?.idle) return; this.slowK = Math.min(this.slowT > 0 ? this.slowK : 1, k); this.slowT = Math.max(this.slowT, secs); };
+    h.hit = (H, f) => { if (f.player) { const a = Math.atan2(H.by ? H.by.x - f.x : -H.dx, H.by ? H.by.z - f.z : -H.dz) - this.eye.yaw; this.hud.hurt(-a - Math.PI / 2, sat(H.dmg / f.hpMax * 2.2 + 0.2)); this.kleos?.hurt(f, H); this.mode?.hurt?.(H); } };
+    h.blocked = (by, att, perfect) => { if (by.player && perfect) { this.kleos?.beat(2); this.hud.beat(); } void att; }; h.beat = (f) => { if (!f.player) return; this.kleos?.beat(); this.hud.beat(); this.snd?.play('ui_ok', { gain: 0.16, pitch: 1 + 0.06 * f.flow }); };
+    h.finishing = (p: Pair) => { if (p.f.player || p.t.player) { this.eye.pair = p; } if (p.f.player) this.how.set(p.t, p.s.deed); }; h.killed = (f, H, by) => this.killed(f, H, by); h.spared = (f) => { if (f.player) this.hud.verse('Somebody who is not on the field has put a hand between you and the bronze.', true); }; h.mended = (f) => { if (f.player) this.hud.hint('Bound. It will hold for now.', 3); };
+    h.broke = (f, what) => { if (f.player) { const n = what === 'shield' ? 'Your shield is in pieces.' : what === 'weapon' ? 'Your hand has let go of the weapon.' : what === 'guard' ? '' : `Your ${/corinth|open|conical|kegel|tusk|phryg|felt/.test(what) ? 'helmet' : /greave/.test(what) ? 'greave' : 'harness'} has come away.`; if (n) this.hud.hint(n, 4); } };
+  }
+  private leaping = false; private countering = 0;
+  private killed(f: Fighter, H: Hurt | null, by: Fighter | null) {
+    this.army.killed(f, H, by); const how = this.how.get(f) ?? null; this.how.delete(f); this.save.kills += by?.player ? 1 : 0;
+    if (by?.player && this.kleos && f.side !== by.side) {
+      const alone = this.W.men.filter((m) => m.side !== by.side && m.up && m.dist(by) < 5).length >= 3 && !this.W.men.some((m) => m.side === by.side && m !== by && m.dist(by) < 6), before = this.kleos.rec.deeds.length, d = this.kleos.kill(by, f, H, how, { leap: this.leaping || by.s === ST.leap, riposte: this.countering > 0, thrown: !!H && H.weapon !== 'arrow' && !how && by.a.wdef.id !== H.weapon && !!WORD[H.weapon] && by.dist(f) > 3, alone }); void before;
+      if (d.kind !== 'kill' || f.hero || this.kleos.rng.chance(0.4)) { const r = this.kleos.rng; this.hud.verse(d.kind === 'kill' && r.chance(0.6) ? obituary(f.who, r) : lineFor(d, f.who, r, true), !!f.hero || (d.kind !== 'kill' && d.kind !== 'shot')); } if (f.hero) { this.snd?.play('glory', { gain: 0.8 }); h_slow(this, 0.2, 1.1); }
+    }
+    this.mode?.killed?.(f, H, by); if (f.player) this.down(f, H, by);
+  }
+
+  // ---- lives
+  /** Dress and stand up a man of the ranks, or one of the great. */
+  man(id: string, side: number, x: number, z: number, yaw: number, o: { person?: Person; rank?: number; arms?: string; alt?: boolean; brain?: boolean; kit?: Partial<Kit>; traits?: Partial<Traits>; voice?: Partial<Voice> } = {}): Fighter {
+    const hero = id in HEROKIT, m = hero ? musterHero(id as HeroId, o.alt) : muster(TROOPS[id], this.army.rng, o.rank ?? 1, o.arms), who = o.person ?? (hero ? heroPerson(id as HeroId) : this.army.person(side, id, m.kit.weapon ?? undefined)), f = this.W.add({ ...m.kit, ...o.kit }, side, who, { ...m.traits, ...o.traits }, { ...m.voice, ...o.voice }, x, z, yaw); if (!f) throw new Error('no room for another man'); f.missiles = m.missiles; f.linen = hero ? 3 : m.linen; if (hero) { f.hero = id; this.heroes.push(f); } f.gift = id; if (o.brain !== false) new Brain(f); return f;
+  }
+  /** Step into a man's skin. */
+  become(f: Fighter, o: { kleos?: boolean; snap?: boolean; yaw?: number } = {}) {
+    if (!this.hand) this.hand = new Hand(f, this.input, this.eye, this.W); else this.hand.into(f); if (f.brain) { f.brain = null; } f.gift ||= f.hero ?? this.army.men.get(f)?.b.troop ?? ''; f.i.clear(); f.i.block = f.i.hold = f.i.aim = f.i.crouch = false; f.linen = Math.max(f.linen, 2); const T = this.W.diff; f.hpMax = Math.max(f.hpMax, 70 * f.tr.tough); f.hp = Math.max(f.hp, f.hpMax * 0.9); void T; if (o.snap !== false) this.eye.reset(f, o.yaw ?? f.yaw); if (o.kleos !== false && this.kleos && this.kleos.you !== f.who) this.kleos.next(f.who); this.name(f);
+  }
+  name(f: Fighter) { const p = f.who; this.hud.setYou(p.name, p.hero ? HEROES[f.hero as HeroId]?.adj ?? p.people : `${p.daughter ? 'daughter' : 'son'} of ${p.parent}, of ${p.town}`); }
+  private down(f: Fighter, H: Hurt | null, by: Fighter | null) {
+    this.save.deaths++; this.kleos?.fall(by?.who, H); if (by && by !== f) by.mark ||= -1; h_slow(this, 0.25, 1.4); this.snd?.play('darkness', { gain: 1 }); this.input.rumble(1, 500); const line = deathLine(this.kleos?.rng ?? rngOf(), f.who, this.kleos?.rec.deeds.at(-1)); this.elegy.replaceChildren(); const p = document.createElement('p'); p.textContent = line; const s = document.createElement('small'); s.textContent = by ? `${fullName(f.who)}, by the hand of ${fullName(by.who)}` : fullName(f.who); this.elegy.append(p, s); setTimeout(() => { if (this.falling) this.elegy.classList.add('on'); }, 900); this.falling = { t: 0, f, next: null, asked: false, T: this.mode?.quiet ?? 5.2 }; this.hud.show(false); this.hud.clear(); this.mode && (this.vaseWant = 0);
+  }
+  /** Fallen: the eye lifts, the dark comes, and there is another man. */
+  private passing(dt: number) {
+    const q = this.falling!; q.t += dt; this.eye.rise = Math.min(1.6, this.eye.rise + dt * 0.55); const k = sat((q.t - 1.2) / 2.0); this.view.post.s.dim = k * 0.92; if (q.t > 2.6 && !q.asked) { q.asked = true; q.next = this.mode?.heir?.() ?? null; }
+    const skip = q.t > 2.8 && (this.input.hit('attack') || this.input.hit('use') || this.input.hit('dodge')); if (q.t > q.T || skip) { this.falling = null; this.elegy.classList.remove('on'); const n = q.next; if (n && n.alive) { this.view.post.s.dim = 0; this.eye.rise = 0; this.become(n); this.hud.show(true); this.hud.title(n.who.name, n.who.hero ? '' : `${n.who.daughter ? 'daughter' : 'son'} of ${n.who.parent}, of ${n.who.town}. You are next.`, 3.6); this.snd?.play('strap', { gain: 0.6 }); } else { this.view.post.s.dim = 0.92; this.mode?.over?.(); } }
+  }
+  get dying() { return !!this.falling; }
+
+  // ---- state
+  begin(m: Mode | null, kleos: Kleos | null = null) { this.mode?.end?.(); this.mode = m; this.kleos = kleos; if (kleos) { kleos.rec.difficulty = this.W.diff.id; } this.falling = null; this.elegy.classList.remove('on'); this.view.post.s.dim = 0; this.view.post.s.hurt = 0; this.eye.rise = 0; this.eye.shot = null; this.slowT = 0; this.vaseWant = 0; this.hud.clear(); }
+  play() { this.state = 'play'; this.input.enabled = true; this.hud.show(true); this.canvas.focus?.({ preventScroll: true }); if (this.input.device === 'touch' || matchMedia('(pointer: coarse)').matches) { this.input.touch.show(true); } else this.input.lock(); this.snd?.resume(); }
+  pause() { if (this.state !== 'play') return; this.state = 'pause'; this.input.enabled = false; this.input.touch.show(false); this.input.unlock(); this.snd?.suspend(); this.onPause?.(); }
+  /** Sweep the stage. */
+  clear() { this.army.clear(); for (const f of [...this.W.men, ...this.W.fallen]) this.W.remove(f); this.W.player = null; this.W.litter.clear(); this.W.missiles.clear(); this.W.pairs.list.length = 0; this.fx.clear(); this.fx.marks.clear(this.view.gl); this.heroes.length = 0; this.how.clear(); this.W.h.finished = undefined; this.W.feud = false; this.W.nav = null; this.eye.pair = null; this.ticks.length = 0; }
+  setHour(h: Hour, seed = 1) { this.hour = h; this.view.setHour(HOURS[h], seed); this.world.setHour(h, this.fx); this.W.light = h === 'night' ? 0.35 : h === 'dusk' || h === 'dawn' ? 0.7 : h === 'storm' ? 0.6 : 1; }
+  fade(to: number, secs = 0.8) { this.fadeTo = to; this.fadeV = secs > 0 ? 1 / secs : 1e9; return new Promise<void>((r) => setTimeout(r, secs * 1000 + 40)); }
+  /** The black-figure world: 0 away, 1 everything. */
+  vase(k: number, now = false) { this.vaseWant = k; if (now) this.vaseK = k; }
+
+  // ---- one frame
+  private frame(t: number) {
+    requestAnimationFrame((n) => this.frame(n)); const real = clamp((t - this.last) / 1000, 0.0005, 0.25); this.last = t; if (document.hidden) return; this.ema += (real * 1000 - this.ema) * 0.06; const dt = Math.min(real, 0.05); try { this.step(dt); } catch (e) { console.error(e); } this.tune(dt);
+  }
+  /** Sharpness gives way before smoothness does. */
+  private tune(dt: number) { this.dynT += dt; if (!this.set.dynamic || this.dynT < 0.7 || this.state === 'load') return; this.dynT = 0; const goal = 1000 / 58; if (this.ema > goal * 1.18) this.dyn = Math.max(0.5, this.dyn - 0.08); else if (this.ema < goal * 1.02 && this.dyn < 1) this.dyn = Math.min(1, this.dyn + 0.05); this.view.setDyn(this.dyn); }
+  /** Everything, once. Also called by the tests with a clock of their own. */
+  step(dt: number, draw = true) {
+    this.time += dt; this.input.poll(dt); const play = this.state === 'play', I = this.input, p = this.hand?.f; if (play && I.hit('pause')) { this.pause(); }
+    let g = 0; if (play || (this.state === 'menu' && this.mode)) {
+      this.slowT -= dt; const want = this.slowT > 0 ? this.slowK : 1; this.hold += (want - this.hold) * damp(want < this.hold ? 30 : 7, dt); const blaze = this.kleos && this.kleos.blaze > 0 ? 0.62 : 1; this.pace += (blaze - this.pace) * damp(5, dt); g = dt * this.hold * this.pace; if (p && p.alive) { p.haste = blaze < 1 ? 1.42 : 1; p.might = blaze < 1 ? 1.5 : 1; }
+      if (play && this.hand && !this.falling) { this.context(dt); this.hand.update(dt); } if (this.falling) this.passing(dt);
+      const n = Math.max(1, Math.ceil(g / 0.021)), h = g / n; for (let i = 0; i < n; i++) { this.leaping = !!p && p.s === ST.leap; this.countering = p && p.riposte > 0 ? 0.5 : Math.max(0, this.countering - h); this.W.update(h); G.uTime.value += h; } for (const f of this.W.fallen) if (f.mark > 0 && !f.hero && this.W.time - f.diedT > 26 && this.W.fallen.length > 42 && f.a.doll?.asleep && p && f.dist(p) > 13 && !f.a.look.wounds.length) { this.crowd.inter(f); this.W.remove(f); break; }
+      this.army.update(g); this.crowd.update(g, this.floor, () => false); for (const q of this.ticks) q(g); this.kleos?.update(g); this.mode?.update?.(g); this.fx.update(g, this.view.gl);
+    } else G.uTime.value += this.state === 'pause' ? 0 : dt;
+    if (!this.freeCam) this.eye.update(dt, this.hand?.f ?? null, { x: play ? I.lookX : 0, y: play ? I.lookY : 0 }, this.W.sol, this.view.cam); const c = this.view.cam.position, f = this.hand?.f; if (f && !this.freeCam && !this.eye.shot) this.view.focus.set(f.x, f.y + 1, f.z); else { this.view.cam.getWorldDirection(DIR); this.view.focus.set(c.x + DIR.x * 7, c.y + DIR.y * 4, c.z + DIR.z * 7); }
+    this.world.update(this.state === 'pause' ? 0 : dt, this.view.focus); this.look(dt); if (draw) { this.draw(); this.view.render(this.state === 'pause' ? 0 : Math.max(g, dt * 0.5), this.state === 'pause' ? 0 : dt); } this.hear(dt); if (f) this.hud.update(dt, { W: this.W, hand: this.hand, kleos: this.kleos, I, army: this.army, cam: this.view.cam, marks: this.set.marks, time: this.time }); I.done(dt);
+  }
+  private floor = (x: number, z: number, y: number) => this.W.sol.floor(x, z, y);
+  /** What the light does to a man who is hurt, dazed, or on fire with glory. */
+  private look(dt: number) {
+    const s = this.view.post.s, f = this.hand?.f; this.vaseK += clamp(this.vaseWant - this.vaseK, -dt * 1.1, dt * 0.9); const blaze = this.kleos ? sat(this.kleos.blaze) * 0.0 : 0; s.vase = Math.max(this.vaseK, blaze); const hp = f ? sat(f.hp / f.hpMax) : 1, playing = this.state === 'play' || this.state === 'pause'; s.hurt += ((playing && f?.alive ? sat(1 - hp * 2.3) * 0.8 : 0) - s.hurt) * damp(4, dt); s.desat += ((playing && f ? sat(1 - hp * 3) * 0.55 + f.daze * 0.4 : 0) - s.desat) * damp(4, dt); s.ca = f && playing ? f.daze * 0.8 : 0; const hot = this.kleos && this.kleos.blaze > 0 ? 1 : 0; s.tint.x += (1 + 0.14 * hot - s.tint.x) * damp(4, dt); s.tint.y += (1 + 0.02 * hot - s.tint.y) * damp(4, dt); s.tint.z += (1 - 0.16 * hot - s.tint.z) * damp(4, dt); s.fade += clamp(this.fadeTo - s.fade, -this.fadeV * dt, this.fadeV * dt); void this.shoulder;
+  }
+  private draw() {
+    const cam = this.view.cam, c = cam.position, C = this.cast, T = this.view.q.tier, me = this.hand?.f; cam.updateMatrixWorld(); this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.frus.setFromProjectionMatrix(this.pm); C.begin(); this.drawnMen = 0; const near = T === 0 ? 5 : T === 1 ? 8 : 11, mid = T === 0 ? 14 : 26;
+    for (const l of [this.W.men, this.W.fallen]) for (const f of l) { const d = Math.hypot(f.x - c.x, f.z - c.z); if (f === me && this.eye.inside && !this.freeCam) continue; if (d > 240) continue; this.ball.center.set(f.x, f.y + 0.9, f.z); if (d > 22 && !this.frus.intersectsSphere(this.ball)) continue; f.a.draw(f === me || d < near ? 0 : d < mid ? 1 : d < 60 ? 2 : 3); this.drawnMen++; }
+    this.crowd.draw(cam, T); for (const x of this.extras) x(cam); this.W.litter.draw(c.x, c.y, c.z, T === 0 ? 40 : 80); this.W.missiles.draw(c.x, c.y, c.z, T === 0 ? 90 : 160); C.end();
+  }
+  private hearT = 0; private hearKey = '';
+  private hear(dt: number) {
+    const s = this.snd; if (!s) return; const c = this.view.cam.position; this.view.cam.getWorldDirection(DIR); s.listener(c.x, c.y, c.z, DIR.x, DIR.y, DIR.z); s.timeScale(this.state === 'play' ? clamp(this.hold * this.pace, 0.15, 1) : 1); s.daze(this.hand?.f && this.state === 'play' ? Math.max(this.hand.f.daze, this.falling ? 1 : 0) : 0); this.hearT -= dt; if (this.hearT <= 0) { this.hearT = 0.2; const a = this.world.sounds(c.x, c.y, c.z); a.hosts = this.army.def ? this.army.hosts() : []; s.ambience(a); const m = this.kleos && this.kleos.blaze > 0 ? (['aristeia', 1] as [Mood, number]) : this.mode?.music?.() ?? this.mood(); const k = m[0] + (m[1] ?? 0).toFixed(1); if (k !== this.hearKey) { this.hearKey = k; s.music(m[0], m[1]); } } s.update(dt);
+  }
+  private mood(): [Mood, number?] { if (this.state === 'menu') return ['menu']; const p = this.hand?.f; if (!p) return ['silence']; if (this.army.ring && !this.army.ring.over) return ['duel', 0.7]; const n = this.W.men.filter((m) => m.side !== p.side && m.up && m.dist(p) < 12 && m.brain?.aware).length, k = this.army.def ? this.army.fury(p.x, p.z) : 0; if (n || k > 0.2) return ['battle', clamp(0.25 + n * 0.12 + k * 0.4, 0, 1)]; if (this.army.def) return ['march', 0.4]; return [this.world.inCity(p.x, p.z) ? 'city' : p.x < -230 ? 'camp' : 'eve', 0.3]; }
+
+  // ---- the use key: whatever is nearest to hand
+  private context(dt: number) {
+    const f = this.hand.f, I = this.input, W = this.W, held = W.pairs.of(f); let text = '', act: (() => void) | null = null, key = I.name('use');
+    if (held && held.t === f && held.time < held.s.late && !held.dead) { text = 'Tear loose'; key = I.name('dodge'); if (I.hit('dodge') || I.hit('attack') || I.hit('use')) { W.pairs.break(held); this.hud.ask('', ''); return; } }
+    else if (!f.busy && !this.hand.frozen) {
+      const v = this.hand.peace ? null : W.pairs.victim(f); if (v) { text = v.from === 'back' ? 'Take him from behind' : 'Finish him'; act = () => { f.i.finish = true; }; }
+      else { const own = this.mode?.prompt?.(); if (own) { text = own; act = () => { this.mode?.use?.(); }; } else { const hot = W.men.some((m) => m.side !== f.side && m.up && m.dist(f) < 3.2 && m.brain?.duty !== 'ring'); const it = hot && f.a.weapon ? null : W.litter.nearest(f.x + Math.sin(f.yaw) * 0.4, f.y, f.z + Math.cos(f.yaw) * 0.4, 1.35, (i) => this.wants(f, i)); if (it) { const base = it.name.split('+')[0]; text = it.kind === 'weapon' ? `Take the ${WORD[base] ?? base}` : it.kind === 'shield' ? 'Take up the shield' : /greave/.test(base) ? 'Strap on the greaves' : /corinth|open|conical|kegel|tusk|phryg|felt/.test(base) ? 'Put on the helmet' : 'Strip the bronze and wear it'; act = () => { if (W.pickUp(f, it) && it.kind === 'armour') this.kleos?.deed('stripped', { note: base }); f.a.c.act = 'haul'; f.a.c.actT = 0; }; } } }
+    }
+    this.hud.ask(text ? key : '', text); if (act && I.hit('use')) act();
+    // aristeia: a cry with a full heart
+    if (I.hit('cry') && this.kleos?.ready() && !f.busy && !this.hand.peace) this.blaze(); this.advise(dt, f);
+  }
+  private wants(f: Fighter, i: import('../combat/litter.ts').Item) { const n = i.name.split('+')[0]; if (i.kind === 'weapon') return n !== 'arrow' && n !== f.a.weapon; if (i.kind === 'shield') return (f.a.wdef.hands === 1 || f.a.wdef.guard === 'pole') && (!f.a.shield || f.shieldHp < f.shieldMax * 0.35); return i.hp > 4 && !f.a.worn.includes(n) && !f.a.worn.some((w) => sameSlot(w, n)); }
+  /** For a while he is more than himself, and everyone can see it. */
+  blaze() { const f = this.hand.f, k = this.kleos!; k.ignite(); this.hand.cryT = 0; this.snd?.play('glory', {}); this.hud.title('Aristeia', '', 2.2); f.st = f.stMax; f.bleed = 0; f.hp = Math.min(f.hpMax, f.hp + f.hpMax * 0.2); for (const m of this.W.men) if (m.side !== f.side && m.dist(f) < 9) { m.fear = Math.min(1.1, m.fear + 0.25 * (1.2 - m.tr.nerve)); if (m.brain) m.brain.stunned = Math.max(m.brain.stunned, 0.6); } const from = k.blazeT; void from; }
+  private advise(dt: number, f: Fighter) { this.hintAt -= dt; if (!this.set.hints || this.hintAt > 0 || this.W.diff.bare) return; const I = this.input; if (this.kleos?.ready()) { this.hud.hint(`Your heart is full. Cry out (${I.name('cry')}).`, 5); this.hintAt = 20; } else if (f.bleed > 1.2 && f.linen > 0) { this.hud.hint(`You are bleeding. Step back and hold ${I.name('heal')} to bind it.`, 5); this.hintAt = 25; } else if (f.a.weapon === null && !f.spare) { this.hud.hint('Empty hands. The ground is covered with weapons.', 4); this.hintAt = 18; } }
+}
+const DIR = new THREE.Vector3();
+const h_slow = (g: Game, k: number, s: number) => g.W.h.slow?.(k, s);
+const rngOf = () => rnd;
+const HEADS = /corinth|open|conical|kegel|tusk|phryg|felt|fillet/, CHEST = /muscle|scale|lino|panoply|leather|disc/, LEGS = /greave/;
+function sameSlot(a: string, b: string) { return (HEADS.test(a) && HEADS.test(b)) || (CHEST.test(a) && CHEST.test(b)) || (LEGS.test(a) && LEGS.test(b)); }
+export function dressLine(p: Person) { return p.hero ? p.name : fullName(p); }
+export const sideOf = (n: number): Side => (n ? 'trojan' : 'achaean');
+void makePerson;

@@ -23,7 +23,7 @@ export const PLAIN: Traits = { power: 1, speed: 1, tough: 1, wind: 1, poise: 1, 
 export interface Hurt { by: Fighter | null; place: HitPlace; seg: number; bone: number; x: number; y: number; z: number; dx: number; dy: number; dz: number; /** joules that came, joules that got in */ E: number; into: number; kind: 'cut' | 'stab' | 'blunt'; weapon: string; severed: number; dmg: number }
 
 export class Fighter {
-  static count = 0; readonly id = Fighter.count++; readonly a: Actor; readonly side: number; who: Person; tr: Traits; hero: string | null = null; brain: Brain | null = null; voice: Voice; player = false;
+  static count = 0; readonly id = Fighter.count++; readonly a: Actor; readonly side: number; who: Person; tr: Traits; hero: string | null = null; /** whose peculiar strength he has: a hero's name or a people's */ gift = ''; /** his own clock against the world's, and how much more than himself he is */ haste = 1; might = 1; saved = false; brain: Brain | null = null; voice: Voice; player = false;
   x = 0; y = 0; z = 0; yaw = 0; vx = 0; vy = 0; vz = 0; air = 0; r = 0.33; /** pushes that fade: knockback, lunges */ kx = 0; kz = 0;
   hp: number; hpMax: number; st = 100; stMax = 100; private stWait = 0; bal = 100; balMax = 100; readonly limb = new Float32Array(6).fill(1); bleed = 0; daze = 0; bound = 0;
   s: Stage = ST.free; t = 0; T = 0; readonly i = new Intent(); readonly blow: Blow = { kind: 'slash', dx: 1, dy: 0, power: 0, guard: 'sword', hands: 1, tip: 0.6, pitch: 0, yaw: 0 }; u = 0; u0 = 0; /** peak speed of the point in this blow */ vpk = 1; readonly struck: number[] = []; stopped = 0; swungAt = 0; windT = 0.3; /** blows begun so far */ swings = 0; private released = false; private rate = 1;
@@ -49,7 +49,7 @@ export class Fighter {
   set(s: Stage, T = 0) { this.s = s; this.t = 0; this.T = T; }
 
   // ---- asking for blows
-  private swift() { return this.tr.speed * (1 - 0.0055 * Math.max(0, this.weight - 12)) * (0.72 + 0.28 * this.limb[LIMB.armR]) * (this.st < 12 ? 0.8 : 1); }
+  private swift() { return this.tr.speed * (this.gift === 'penthesilea' ? 1 + 0.045 * this.flow : this.gift === 'amazon' ? 1 + 0.02 * this.flow : 1) * (1 - 0.0055 * Math.max(0, this.weight - 12)) * (0.72 + 0.28 * this.limb[LIMB.armR]) * (this.st < 12 ? 0.8 : 1); }
   begin(W: War, k: BlowKind, dx: number, dy: number) {
     const w = this.a.wdef, l = Math.hypot(dx, dy) || 1, b = this.blow; dx /= l; dy /= l; if (w.thrusty < 0.25 && k === 'thrust') k = 'over'; if (k === 'over' && !(w.guard === 'spear' || w.guard === 'pole' || w.thrusty >= 0.6)) { k = 'slash'; dx = 0.25 * Math.sign(dx || 1); dy = -1; } const n = Math.hypot(dx, dy); b.kind = k; b.dx = dx / n; b.dy = dy / n; b.guard = w.guard; b.hands = w.hands; b.tip = w.tip; b.left = w.left; b.power = 0; b.pitch = clamp(this.i.pitch, -0.7, 0.8); b.yaw = 0;
     // the blade starts best from where the last blow left it
@@ -61,7 +61,7 @@ export class Fighter {
   private strike(W: War) {
     const w = this.a.wdef, b = this.blow; this.rate = 1 / (w.strike / this.swift()) * (1 + 0.03 * this.flow); this.set(ST.strike, 1 / this.rate); this.u = this.u0 = 0; this.struck.length = 0; this.stopped = 0; this.spend(w.cost * (0.75 + 0.6 * b.power) * (1 - 0.05 * this.flow)); this.lastKind = b.kind; this.lx = b.dx; this.ly = b.dy; W.swing(this);
     // step in to close the last of the distance
-    const t = this.target; let go = 1.5 + 0.8 * b.power; if (t && t.up) { const gap = this.dist(t) - this.reach + 0.28; go = clamp(gap * 5.2, 0.3, this.player ? 5.4 : 4.2); } if (this.i.mx * Math.sin(this.yaw) + this.i.mz * Math.cos(this.yaw) < -0.3) go = Math.min(go, 0.2); this.kx += Math.sin(this.yaw) * go; this.kz += Math.cos(this.yaw) * go;
+    const t = this.target; let go = 1.5 + 0.8 * b.power; if (t && t.up) { const gap = this.dist(t) - this.reach + 0.28; go = clamp(gap * 5.2, 0.3, this.gift === 'achilles' ? 8 : this.player ? 5.4 : 4.2); } if (this.i.mx * Math.sin(this.yaw) + this.i.mz * Math.cos(this.yaw) < -0.3) go = Math.min(go, 0.2); this.kx += Math.sin(this.yaw) * go; this.kz += Math.cos(this.yaw) * go;
   }
   spend(v: number) { this.st = Math.max(0, this.st - v / this.tr.wind * 1); this.stWait = this.st <= 0 ? 1.1 : 0.55; }
   recoverIn(T: number) { this.set(ST.recover, T); }
@@ -85,7 +85,7 @@ export class Fighter {
       case ST.strike: { this.u0 = this.u; const slow = this.stopped > 0 ? 0.25 : 1; this.u = Math.min(1, this.u + this.rate * dt * slow); if (i.atk) this.queued = { k: i.atk, dx: i.dx, dy: i.dy, t: 0.5 }; if (this.u >= 1) { this.recoverIn(w.recover / this.swift() * (this.struck.length ? 0.95 : 1.12)); this.beat = false; } break; }
       case ST.recover: {
         // the beat: ask for the next blow just as the last one runs out
-        if (i.atk) { const e = this.t - W.diff.beat; if (Math.abs(e) < W.diff.beatW) { this.flow = Math.min(7, this.flow + 1); this.chained = 2; this.beat = true; W.beat(this); this.begin(W, i.atk, i.dx, i.dy); break; } this.queued = { k: i.atk, dx: i.dx, dy: i.dy, t: 0.6 }; if (this.flow > 0 && this.player) this.flow = Math.max(0, this.flow - 2); }
+        if (i.atk) { const e = this.t - W.diff.beat; if (Math.abs(e) < W.diff.beatW * (this.gift === 'myrmidon' ? 1.4 : 1)) { this.flow = Math.min(7, this.flow + (this.gift === 'penthesilea' ? 2 : 1)); this.chained = 2; this.beat = true; W.beat(this); this.begin(W, i.atk, i.dx, i.dy); break; } this.queued = { k: i.atk, dx: i.dx, dy: i.dy, t: 0.6 }; if (this.flow > 0 && this.player) this.flow = Math.max(0, this.flow - 2); }
         if (this.queued && this.t > Math.min(0.16, this.T * 0.45) && this.st > 2) { const q = this.queued; this.queued = null; this.chained = 1; this.begin(W, q.k, q.dx, q.dy); break; }
         if (i.dodge && this.t > 0.08) { this.dodgeStart(W); break; } if (this.t >= this.T) this.set(ST.free); break;
       }
@@ -94,14 +94,14 @@ export class Fighter {
       case ST.dodge: if (this.t >= this.T) this.set(ST.free); else if (i.atk && this.t > 0.12) { this.chained = 1; this.begin(W, i.atk, i.dx, i.dy); } break;
       case ST.roll: if (this.t >= this.T) this.set(ST.free); break;
       case ST.kick: case ST.bash: { const u = this.t / this.T, hit = this.s === ST.kick ? 0.46 : 0.42; if (this.u0 < hit && u >= hit) W.shoveHit(this, this.s === ST.kick); this.u0 = u; if (u >= 1) this.set(ST.free); break; }
-      case ST.aim: { if (this.draw < 1) this.draw = Math.min(1, this.draw + dt / (w.guard === 'bow' ? 0.62 : 0.42) * this.tr.speed); if (w.guard === 'bow') this.st = Math.max(0, this.st - dt * 5); if (i.block || i.dodge) { this.draw = 0; this.set(ST.free); break; } if (!i.aim || (w.guard === 'bow' && this.st <= 0)) { if (this.draw > 0.35) { this.set(ST.throw, 0.34); W.loose(this, this.draw); } else this.set(ST.free); this.draw = 0; } break; }
+      case ST.aim: { if (this.draw < 1) this.draw = Math.min(1, this.draw + dt / (w.guard === 'bow' ? (this.gift === 'paris' ? 0.36 : 0.62) : 0.42) * this.tr.speed); if (w.guard === 'bow') this.st = Math.max(0, this.st - dt * 5); if (i.block || i.dodge) { this.draw = 0; this.set(ST.free); break; } if (!i.aim || (w.guard === 'bow' && this.st <= 0)) { if (this.draw > 0.35) { this.set(ST.throw, 0.34); W.loose(this, this.draw); } else this.set(ST.free); this.draw = 0; } break; }
       case ST.throw: if (this.t >= this.T) this.set(ST.free); break;
       case ST.leap: if (this.air === 0 && this.t > 0.15) { this.recoverIn(0.42); W.landLeap(this); } break;
       case ST.down: this.lying(W); break;
       case ST.rise: if (!a.anim.over || this.t > this.T) { this.set(ST.free); this.bal = this.balMax * 0.7; } break;
       default:
     }
-    if (this.s === ST.free && this.t > 1.1 && !this.queued) this.flow = Math.max(0, this.flow - (this.t > 1.1 + 1 / 30 ? dt * 2.2 : 0)); if (this.s === ST.free && this.flow < 1) this.flow = Math.floor(this.flow); i.clear();
+    if (this.s === ST.free && this.t > 1.1 && !this.queued && this.gift !== 'achilles') this.flow = Math.max(0, this.flow - (this.t > 1.1 + 1 / 30 ? dt * 2.2 : 0)); if (this.s === ST.free && this.flow < 1) this.flow = Math.floor(this.flow); i.clear();
   }
   private free(dt: number, W: War) {
     const i = this.i, w = this.a.wdef; if (this.air) return;
@@ -114,7 +114,7 @@ export class Fighter {
     const i = this.i; let x = i.mx, z = i.mz; const m = Math.hypot(x, z), f = Math.sin(this.yaw), g = Math.cos(this.yaw); if (m < 0.2) { x = -f; z = -g; } else { x /= m; z /= m; } const back = x * f + z * g, heavy = clamp((this.weight - 14) / 22, 0, 0.5); this.ward = false; this.queued = null; this.spend(15 + 12 * heavy);
     if (i.sprint || back > 0.8) { this.set(ST.roll, 0.78 + 0.16 * heavy); this.kx = x * 1; this.kz = z * 1; this.yaw = this.i.yaw = Math.atan2(x, z); this.a.anim.play('roll', 6, 1.62 / (0.92 + 0.2 * heavy), true); this.safe = Math.max(this.safe, W.diff.iframes * 1.3); W.sound('roll', this, 0.6); } else { const v = 6.0 * (1 - 0.4 * heavy) * (0.6 + 0.4 * Math.min(this.limb[4], this.limb[5])); this.set(ST.dodge, 0.30 + 0.08 * heavy); this.kx = x * v; this.kz = z * v; this.safe = Math.max(this.safe, W.diff.iframes); W.sound('slide', this, 0.4); }
   }
-  private leap(W: War) { this.spend(18); this.set(ST.leap, 0.9); this.air = 1; const t = this.target, v = Math.hypot(this.vx, this.vz); this.vy = 4.3; let go = Math.max(v, 5.2); this.leapT = null; if (t && t.up && this.facing(t) < 0.7) { const d = this.dist(t); if (d < 6.5) { go = clamp((d - 0.75) / 0.80, 3.0, 7.6); this.leapT = t; this.yaw = this.i.yaw = Math.atan2(t.x - this.x, t.z - this.z); } } this.vx = Math.sin(this.yaw) * go; this.vz = Math.cos(this.yaw) * go; const b = this.blow, w = this.a.wdef; b.kind = w.thrusty >= 0.5 ? 'over' : 'slash'; b.dx = 0.15; b.dy = -1; b.power = 1; b.guard = w.guard; b.hands = w.hands; b.tip = w.tip; b.left = w.left; b.pitch = 0.55; b.yaw = 0; W.effort(this, 1); W.sound('jump', this, 0.7); W.leapStart(this); }
+  private leap(W: War) { this.spend(18); this.set(ST.leap, 0.9); this.air = 1; const t = this.target, v = Math.hypot(this.vx, this.vz); this.vy = 4.3; let go = Math.max(v, 5.2); this.leapT = null; if (t && t.up && this.facing(t) < 0.7) { const d = this.dist(t); const far = this.gift === 'achilles' ? 8.6 : 6.5; if (d < far) { go = clamp((d - 0.75) / 0.80, 3.0, far * 1.17); this.leapT = t; this.yaw = this.i.yaw = Math.atan2(t.x - this.x, t.z - this.z); } } this.vx = Math.sin(this.yaw) * go; this.vz = Math.cos(this.yaw) * go; const b = this.blow, w = this.a.wdef; b.kind = w.thrusty >= 0.5 ? 'over' : 'slash'; b.dx = 0.15; b.dy = -1; b.power = 1; b.guard = w.guard; b.hands = w.hands; b.tip = w.tip; b.left = w.left; b.pitch = 0.55; b.yaw = 0; W.effort(this, 1); W.sound('jump', this, 0.7); W.leapStart(this); }
   /** On the ground, alive: get the bones back when they have come to rest. */
   private lying(W: War) { const d = this.a.doll; this.downT += 0; if (!d) { this.set(ST.free); return; } const settled = d.still > 0.12 || d.asleep; if (this.t > 0.55 && (settled || this.t > 2.2) && this.t > this.T && !this.held) W.stand(this); }
 
@@ -123,7 +123,7 @@ export class Fighter {
     const i = this.i, a = this.a, c = a.c, s = this.s; if (s === ST.bound) { this.vx = this.vz = this.kx = this.kz = 0; return; } if (s === ST.down || s === ST.dead) { const d = a.doll; if (d) { this.x = d.cx; this.z = d.cz; this.y = d.cy; } return; }
     const legs = Math.min(this.limb[LIMB.legL], this.limb[LIMB.legR]), load = 1 - 0.0085 * Math.max(0, this.weight - 10), f = Math.sin(this.yaw), g = Math.cos(this.yaw); let mx = i.mx, mz = i.mz, m = Math.hypot(mx, mz); if (m > 1) { mx /= m; mz /= m; m = 1; }
     let top = 0; const run = i.sprint && m > 0.5 && (mx * f + mz * g > 0.5 || !i.guard) && this.st > 1 && !this.ward;
-    switch (s) { case ST.free: top = run ? 6.0 : i.guard ? 3.35 : 3.9; if (this.ward) top = 1.9; if (i.crouch) top = 1.5; break; case ST.wind: top = 2.2; break; case ST.strike: top = 1.2; break; case ST.recover: top = 1.9; break; case ST.aim: top = 1.7; break; case ST.flinch: top = 0.8; break; case ST.reel: top = 0.5; break; case ST.dodge: case ST.kick: case ST.bash: top = 0.6; break; case ST.roll: top = 0; break; default: top = 0; }
+    switch (s) { case ST.free: top = run ? (this.gift === 'achilles' ? 7.3 : 6.0) : i.guard ? 3.35 : 3.9; if (this.ward) top = 1.9; if (i.crouch) top = 1.5; break; case ST.wind: top = 2.2; break; case ST.strike: top = 1.2; break; case ST.recover: top = 1.9; break; case ST.aim: top = 1.7; break; case ST.flinch: top = 0.8; break; case ST.reel: top = 0.5; break; case ST.dodge: case ST.kick: case ST.bash: top = 0.6; break; case ST.roll: top = 0; break; default: top = 0; }
     top *= load * (0.45 + 0.55 * legs) * (0.92 + 0.08 * this.tr.speed) * (this.st < 8 ? 0.8 : 1) * W.wade(this); if (run && s === ST.free) { this.st = Math.max(0, this.st - dt * 9 / this.tr.wind); this.stWait = Math.max(this.stWait, 0.3); }
     if (i.guard && s <= ST.recover && !run) { const along = mx * f + mz * g; if (along < 0) top *= 0.72; else if (along < 0.6) top *= 0.86; }
     if (!this.air) { const acc = (s === ST.free ? (run ? 11 : 19) : 13) * dt; let dx = mx * top - this.vx, dz = mz * top - this.vz; const l = Math.hypot(dx, dz); if (l > acc) { dx *= acc / l; dz *= acc / l; } this.vx += dx; this.vz += dz; }
