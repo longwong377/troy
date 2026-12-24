@@ -20,7 +20,7 @@ export class Intent {
 export interface Traits { /** 1 = a grown farmer with a spear */ power: number; speed: number; tough: number; wind: number; poise: number; /** 0..1 */ skill: number; /** 0..1 */ nerve: number }
 export const PLAIN: Traits = { power: 1, speed: 1, tough: 1, wind: 1, poise: 1, skill: 0.4, nerve: 0.5 };
 /** limb index */ export const LIMB = { head: 0, torso: 1, armR: 2, armL: 3, legR: 4, legL: 5 } as const;
-export interface Hurt { by: Fighter | null; place: HitPlace; seg: number; bone: number; x: number; y: number; z: number; dx: number; dy: number; dz: number; /** joules that came, joules that got in */ E: number; into: number; kind: 'cut' | 'stab' | 'blunt'; weapon: string; severed: number; dmg: number }
+export interface Hurt { by: Fighter | null; place: HitPlace; seg: number; bone: number; x: number; y: number; z: number; dx: number; dy: number; dz: number; /** joules that came, joules that got in */ E: number; into: number; /** what the armour did with it: slid off, stopped it dead, or let it through */ met?: 'glance' | 'dent' | 'through'; kind: 'cut' | 'stab' | 'blunt'; weapon: string; severed: number; dmg: number }
 
 export class Fighter {
   /** tied, or given his life: no longer anybody's enemy */ out = false;
