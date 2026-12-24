@@ -115,9 +115,9 @@ void main(){
     // high, combed cirrus
     if(uCirrus > 0.){
       vec2 c = rd.xz / (rd.y + .12) * 1.6 + uWind.xy * uCloudT * .0016;
-      c = mat2(.8, .6, -.6, .8) * c; c += vec2(1.1, .8) * (vec2(fbm(c * .22 + 9.), fbm(c * .22 + 31.)) - .5) * 5.; // combed one way here and another there
-      float f = fbm(vec2(c.x * .7, c.y * 3.2) + fbm(c * 1.3) * 1.7), g = fbm(c * .8 + 4.);
-      float ci = smoothstep(.42, .95, f + .32 * g) * uCirrus * smoothstep(.02, .22, rd.y);
+      c = mat2(.8, .6, -.6, .8) * c; c += vec2(1.1, .8) * (vec2(fbm(c * .22 + 9.), fbm(c * .22 + 31.)) - .5) * 2.; // combed one way here and another there
+      float f = fbm(vec2(c.x * .55, c.y * 3.6) + fbm(c * 1.1) * .75) * .72 + fbm(vec2(c.x * 1.7, c.y * 13.) + fbm(c * 2.3) * 1.3) * .28, g = fbm(c * .8 + 4.), bank = smoothstep(.36, .66, fbm(c * .33 + 17.)); /* in banks, with clean sky between */
+      float ci = smoothstep(.42, .95, f + .32 * g) * uCirrus * smoothstep(.02, .22, rd.y) * (.12 + .88 * bank);
       vec3 cc = uSunHigh * (.045 + .30 * hg(mu, .6)) + sky * .55;
       sky = mix(sky, cc, sat(ci * .55));
     }

@@ -32,6 +32,9 @@ uniform sampler2DArray uAlb, uNrm; uniform float uSize[${NLAYER}];
 ${GLSL_LIGHT}
 void main(){
   int fl = vM.y; vec2 uv = vUv * uSize[vM.x]; vec4 a = texture(uAlb, vec3(uv, float(vM.x))), q = texture(uNrm, vec3(uv, float(vM.x)));
+  if(vM.x == ${LAYERS.plaster[0]}){ // no two walls came by the same scars: the sheet is laid down again somewhere else every few metres, and the seams follow a noise
+    vec2 dx = dFdx(uv), dy = dFdy(uv); float l = (vnoise(vP.xz * .43 + vP.y * .37) * .7 + vnoise(vP.zx * 1.3 + vP.y * 1.1) * .3) * 9., k = floor(l), f = smoothstep(.38, .62, fract(l)); vec2 oa = vec2(hash12(vec2(k, 3.1)), hash12(vec2(k, 7.7))), ob = vec2(hash12(vec2(k + 1., 3.1)), hash12(vec2(k + 1., 7.7))); float L = float(vM.x);
+    a = mix(textureGrad(uAlb, vec3(uv + oa, L), dx, dy), textureGrad(uAlb, vec3(uv + ob, L), dx, dy), f); q = mix(textureGrad(uNrm, vec3(uv + oa, L), dx, dy), textureGrad(uNrm, vec3(uv + ob, L), dx, dy), f); }
   if((fl & ${FLAG.foliage}) != 0 && a.a < .42) discard;
   vec3 V = normalize(uCam - vP), N0 = normalize(vN); if(dot(N0, V) < 0. && (fl & ${FLAG.cloth | FLAG.foliage}) != 0) N0 = -N0;
   vec3 nt = vec3(q.xy * 2. - 1., 0.); nt.z = sqrt(max(.05, 1. - dot(nt.xy, nt.xy))); vec3 N = normalize(cotangent(N0, vP, uv) * nt);
