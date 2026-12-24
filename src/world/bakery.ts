@@ -82,15 +82,16 @@ void layer(vec2 uv){
   A = mix(A, vec3(.50, .365, .19), .40 * smoothstep(.28, .52, fb(uv, ivec2(13), 4, 121)) * face); A = mix(A, vec3(.43, .42, .33), .45 * smoothstep(.34, .44, fb(uv + .7, ivec2(26), 3, 125)) * face); // lichen
   A *= 1. - .28 * pit; A = mix(A, mix(vec3(.17, .135, .098), vec3(.40, .33, .24), smoothstep(-.1, .4, fb(uv, ivec2(12), 3, 85))), gap * .85); R = .87 + .07 * n2 + .05 * gap; }` },
 
-  rubble: { lo: -0.05, hi: 0.032, ao: 1.2, glsl: /* glsl */ `
+  rubble: { lo: -0.05, hi: 0.032, ao: 0.75, glsl: /* glsl */ `
 void layer(vec2 uv){
-  vec2 w = uv + .013 * vec2(fb(uv, ivec2(8), 4, 3), fb(uv, ivec2(8), 4, 13)); Vor a = cel(w * vec2(9, 14), ivec2(9, 14), 1, .80, .42, 11.); vec3 g = h3(ivec2(a.id.xy * 4000.), FREE, 5);
+  vec2 w = uv + .020 * vec2(fb(uv, ivec2(5), 5, 3), .7 * fb(uv, ivec2(6), 5, 13)); w.y += .010 * sin(w.y * 6.28318 * 14.) * .55; Vor a = cel(w * vec2(8, 14), ivec2(8, 14), 1, .86, .62, 26.); vec3 g = h3(ivec2(a.id.xy * 4000.), FREE, 5);
   vec2 L = a.d * vec2(.26, .17) + a.id.xy * 70.; float n1 = fr(L * 9., 4, 21), n2 = fr(L * 48., 3, 31), e = a.e + n1 * .06, m = fb(uv, ivec2(40), 4, 41);
-  float st = smoothstep(.05, .20, e), dome = sqrt(sat(e * 2.0)); vec2 fc = normalize(g.xy - .5); // split faces
-  Peb s = peb(uv * 46., ivec2(46), 51, .2, .46, .6); float mortar = -.034 + m * .008 + s.h * .020 + .016 * smoothstep(-.1, .5, fb(uv, ivec2(7), 3, 55));
-  float stone = dome * .044 - .020 + dot(a.d, fc) * .026 * (g.z + .2) + n1 * .010 + n2 * .0028; Z = max(mortar, mix(-.05, stone, smoothstep(.0, .10, e))); st = smoothstep(-.004, .003, stone - mortar) * smoothstep(.02, .07, e);
+  float st = smoothstep(.03, .10, e), dome = .55 + .45 * smoothstep(.02, .22, e); // split faces with knocked edges, not river pebbles
+  vec2 fc = normalize(g.xy - .5); // split faces
+  Peb s = peb(uv * 46., ivec2(46), 51, .2, .46, .6); float mortar = -.012 + m * .008 + s.h * .012 + .016 * smoothstep(-.1, .5, fb(uv, ivec2(7), 3, 55));
+  float stone = dome * .036 - .018 + dot(a.d, fc) * .026 * (g.z + .2) + n1 * .010 + n2 * .0028; Z = max(mortar, mix(-.05, stone, smoothstep(.0, .10, e))); st = smoothstep(-.004, .003, stone - mortar) * smoothstep(.02, .07, e);
   vec3 c = mix(vec3(.465, .42, .345), vec3(.335, .31, .27), a.id.z); c = mix(c, vec3(.44, .325, .225), .65 * smoothstep(.76, .92, g.z)); c = mix(c, vec3(.56, .525, .455), .8 * smoothstep(.82, .95, g.x)); c = mix(c, vec3(.245, .23, .21), .7 * smoothstep(.85, .97, g.y));
-  A = mix(mix(vec3(.335, .265, .185) * (1. + m * .35), mix(vec3(.42, .375, .305), vec3(.27, .25, .22), s.id.x), step(s.d, 1.) * .8), c * (1. + n1 * .34 + n2 * .26), st);
+  A = mix(mix(vec3(.405, .335, .245) * (1. + m * .35), mix(vec3(.42, .375, .305), vec3(.27, .25, .22), s.id.x), step(s.d, 1.) * .8), c * (1. + n1 * .34 + n2 * .26), st);
   A = mix(A, vec3(.42, .345, .245), .42 * smoothstep(-.05, .5, fb(uv, ivec2(5), 4, 61))); A = mix(A, vec3(.38, .365, .245), .40 * st * smoothstep(.30, .5, fb(uv, ivec2(17), 3, 71))); R = .92 - .07 * st; }` },
 
   mudbrick: { lo: -0.034, hi: 0.016, glsl: JOINT + /* glsl */ `
@@ -98,7 +99,7 @@ void layer(vec2 uv){
   vec2 w = uv + .0075 * vec2(fb(uv, ivec2(8), 4, 3), fb(uv, ivec2(8), 4, 13)); float Y = w.y * 16. + .22 * sin(w.y * TAU * 3.) ; int c = wr(int(floor(Y)), 16); float X = w.x * 5. + (c % 2 == 0 ? .0 : .5) + h1(c, 5).y * .3; vec3 J = course(X, 5, c, .30); int id = int(J.z); vec3 h = h1(id, 21), g = h1(id, 22);
   vec2 sz = vec2((J.y - J.x) * .4, .125), p = vec2((X - J.x) * .4, fract(Y) * .125), L = p + h.xy * 80.; float n1 = fr(L * 7., 4, 31), n2 = fr(L * 40., 3, 41), wear = fb(uv, ivec2(4, 5), 5, 51), smear = smoothstep(-.02, .24, fb(uv + .27, ivec2(3, 4), 5, 55)); // smeared over with mud
   float ed = inset(min(p, sz - p), .030) + n1 * .010 - .006 * h.z, face = smoothstep(-.002, .026, ed), m = fb(uv, ivec2(48), 4, 61), m1 = fb(uv, ivec2(13), 4, 65);
-  float crack = smoothstep(.93, .985, ridge(uv + .012 * vec2(m1, m), ivec2(8), 2, 71)) * smoothstep(-.10, .25, fb(uv, ivec2(6), 2, 81));
+  float crack = .55 * smoothstep(.95, .99, ridge(uv + .012 * vec2(m1, m), ivec2(8), 2, 71)) * smoothstep(-.10, .25, fb(uv, ivec2(6), 2, 81));
   vec4 s = straw(uv * 24., ivec2(24), 91, .62, .060, 0., 6.28, .85), s2 = straw(uv * 38. + .5, ivec2(38), 95, .6, .07, 0., 6.28, .7); float st = max(s.x, s2.x);
   float brick = -.019 * (1. - face) + n1 * .005 * face + (g.x - .5) * .014 * face, coat = m1 * .006 - .001; Z = mix(brick, coat, smear * .85) - max(0., wear - .06) * .040 + n2 * .0016 * (1. - smear) + m * .0024 + st * .0014 - crack * .011;
   A = mix(vec3(.385, .29, .20), vec3(.305, .225, .152), h.z); A = mix(A, vec3(.40, .27, .175), .55 * smoothstep(.65, .95, g.y)); A = mix(A, vec3(.37, .33, .27), .5 * smoothstep(.80, .98, g.x)); A = mix(vec3(.36, .295, .215), A, face) * (1. + n1 * .24 + n2 * .18 * (1. - smear) + m * .18);
@@ -109,12 +110,12 @@ void layer(vec2 uv){
 void layer(vec2 uv){
   float n1 = fb(uv, ivec2(3), 5, 1), n2 = fb(uv, ivec2(22), 4, 11), n3 = fb(uv, ivec2(110), 3, 21), tr = fb(uv + .02 * vec2(n1, n2), ivec2(5, 26), 3, 31);
   vec2 w = uv + .03 * vec2(fb(uv, ivec2(8), 4, 41), fb(uv, ivec2(8), 4, 51)); Vor v = vor(w * 6., ivec2(6), 61, .95), v2 = vor(w * 17., ivec2(17), 65, .95);
-  float zone = smoothstep(-.10, .30, fb(uv, ivec2(4), 3, 71)), cr = smoothstep(.016, .003, v.e) * zone + .6 * smoothstep(.022, .006, v2.e) * smoothstep(.25, .6, zone + n2);
+  float zone = smoothstep(.20, .46, fb(uv, ivec2(4), 3, 71)), cr = smoothstep(.009, .001, v.e + n2 * .006) * zone * .8 + .35 * smoothstep(.014, .003, v2.e) * smoothstep(.75, 1.05, zone + n2);
   float fall = fb(uv, ivec2(4), 5, 81) + .10 * fb(uv, ivec2(31), 3, 91), f = smoothstep(.40, .425, fall), lip = smoothstep(.36, .40, fall) * (1. - f); // where it has come away
   Z = n1 * .006 + tr * .0022 + n2 * .0010 + n3 * .0005 - cr * .0035 + lip * .0015 + f * (-.016 + fb(uv, ivec2(18), 4, 101) * .006);
   A = vec3(.625, .575, .485) * (1. + n1 * .14 + tr * .09 + n2 * .07 + n3 * .06); A = mix(A, vec3(.52, .435, .325), .60 * smoothstep(.0, .5, fb(uv, ivec2(5), 5, 111)));
   A = mix(A, vec3(.36, .32, .265), .60 * smoothstep(.06, .5, fb(uv, ivec2(24, 2), 4, 121))); A = mix(A, vec3(.69, .65, .565), .7 * smoothstep(.22, .26, fb(uv + 3.3, ivec2(3, 4), 5, 131))); // limewashed again
-  A *= 1. - .55 * cr; vec4 s = straw(uv * 40., ivec2(40), 141, .5, .06, 0., 6.28, .8); A = mix(A, mix(vec3(.40, .29, .185), vec3(.52, .41, .24), s.x * .8) * (1. + n2 * .3 + n3 * .3), f); R = mix(.80 + .08 * n2, .95, f); }` },
+  A *= 1. - .42 * cr; vec4 s = straw(uv * 40., ivec2(40), 141, .5, .06, 0., 6.28, .8); A = mix(A, mix(vec3(.40, .29, .185), vec3(.52, .41, .24), s.x * .8) * (1. + n2 * .3 + n3 * .3), f); R = mix(.80 + .08 * n2, .95, f); }` },
 
   plank: { lo: -0.014, hi: 0.006, glsl: JOINT + /* glsl */ `
 void layer(vec2 uv){

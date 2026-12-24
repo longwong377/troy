@@ -1,6 +1,6 @@
 // The houses of the lower town. A house is one to four stepped blocks under flat clay roofs, dressed differently each time.
 import type { Builder } from './builder.ts';
-import { clamp, type Rng } from '../core/math.ts';
+import { clamp, hash1, type Rng } from '../core/math.ts';
 import { beam, C, deck, disc, EARTH, face, jitter, joists, ladder, lay, onSide, pane, patch, shade, stairs, wall, type Hole, type Paint, type Side } from './troy_kit.ts';
 import * as P from './troy_props.ts';
 import type { Street } from './troy_plan.ts';
@@ -52,6 +52,8 @@ function volume(b: Builder, r: Rng, v: Vol, st: Style, sh: number, g: (x: number
       if (st.low !== st.high && !v.upper && f1 < top + 0.1 && f1 > from + 0.5) { const m = v.f.length > 1 ? f1 : top; face(b, st.low, 0, len, from, m, hs.filter((q) => q.y1 < m), { foot: 0.72, eave: 0.9 }); if (top + rim > m + 0.02) face(b, st.high, 0, len, m, top + rim, hs.filter((q) => q.y0 > m), { foot: 1, eave: 0.85 }); }
       else face(b, st.high, 0, len, from, top + rim, hs, { foot: from > f0 ? 0.7 : 0.75, eave: 0.86, dado: hid < f0 && !v.upper ? st.dado : undefined });
       for (const q of hs) if (q.k === 'balcony') balcony(b, r, (q.x0 + q.x1) / 2, q.y0, r.range(1.5, 2.1), 0.85, st.trim);
+      // squared stones at the corners of a rubble wall, long and short by turns, and a levelling course where the wall starts
+      if (seen && !v.upper && (st.low[0] === 'rubble' || (hid < f0 && base[0] === 'rubble'))) b.detail(1, () => { const lo = hid < f0 ? Math.min(at(0), at(len)) - 0.2 : from, up = st.low[0] === 'rubble' ? Math.min(f1, top) - 0.1 : f0 - 0.02; for (const e of [0, 1]) { let y = lo, k = e + (s === 'e' || s === 'w' ? 1 : 0); while (y < up - 0.12) { const h = Math.min(up - y, 0.26 + 0.12 * hash1(y * 7.3 + e * 3)), w = k++ % 2 ? 0.52 : 0.30, X = e ? len - w : 0; if (hs.every((q) => X + w < q.x0 - 0.1 || X > q.x1 + 0.1 || y > q.y1 || y + h < q.y0)) { lay(b, ['plaster', [0.86 + 0.14 * hash1(y * 13), 0.82 + 0.12 * hash1(y * 13), 0.74 + 0.10 * hash1(y * 13)]]); beam(b, X - 0.02, y + 0.008, 0, X + w + 0.02, y + h - 0.008, 0.035, 'n'); } y += h; } } });
       if (!seen) return; dress(b, r, hs, st, s !== 's');
       b.detail(1, () => {
         if (len > 2.4 && (s === 's' ? r.chance(0.8) : r.chance(0.22))) { lay(b, C.oak); joists(b, 0.35, len - 0.35, top - 0.2, r.range(1.05, 1.5), 0.13, r.range(0.1, 0.22)); } lay(b, shade(st.roof, 0.92)); beam(b, -0.07, top - 0.07, 0, len + 0.07, top + 0.05, 0.075, 'new');

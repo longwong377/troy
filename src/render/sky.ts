@@ -95,11 +95,6 @@ float cloudD(vec3 p, float h, bool fine){
   return sat(remapf(d, er * .52, 1., 0., 1.)) * uDense;
 }
 float hg(float mu, float g){ return (1. - g*g) / (4. * PI * pow(1. + g*g - 2.*g*mu, 1.5)); }
-float starfield(vec3 d){
-  vec3 p = d * 190.; vec3 i = floor(p); float s = 0.;
-  float h = hash13(i); if(h > .978){ vec3 c = i + .3 + .4 * vec3(hash13(i + 3.), hash13(i + 7.), hash13(i + 11.)); s = smoothstep(.22, .0, length(p - c)) * pow((h - .978) / .022, 3.); }
-  return s;
-}
 void main(){
   vec3 rd = panoDir(vUv), T;
   vec3 sky = atmosphere(rd, T);
@@ -107,11 +102,10 @@ void main(){
   sky = mix(sky, vec3(dot(sky, vec3(.25, .5, .25))) * vec3(.80, .88, .95) * .62, uGloom);
   if(uNight > 0.){
     float up = sat(rd.y);
-    vec3 n = mix(vec3(.030, .040, .070), vec3(.007, .012, .030), pow(up, .55));
+    vec3 n = mix(vec3(.017, .023, .038), vec3(.0026, .0046, .0118), pow(up, .55));
     vec3 ax = normalize(vec3(.5, .35, .78)); float mw = exp(-pow(dot(rd, ax) * 3.3, 2.));
     float dust = fbm3(rd * 6.) ;
-    n += vec3(.020, .022, .034) * mw * smoothstep(.25, .75, dust);
-    n += vec3(.95, .97, 1.) * (starfield(rd) * 2.6 + starfield(rd.zxy + .5) * 1.6 * mw) * smoothstep(.0, .25, rd.y);
+    float rift = smoothstep(.40, .62, fbm3(rd * 9. + 4.)) * exp(-pow(dot(rd, ax) * 9., 2.)); n += (vec3(.026, .027, .036) * smoothstep(.20, .75, dust) + vec3(.022, .018, .015) * exp(-pow(dot(rd, ax) * 7., 2.))) * mw * (1. - .75 * rift) * smoothstep(0., .3, rd.y);
     n += vec3(.10, .13, .19) * pow(max(mu, 0.), 24.) * .35;
     sky = n;
   }
@@ -192,6 +186,13 @@ in vec3 vD; layout(location = 0) out vec4 o;
 ${GLSL_PANO}
 ${GLSL_ENV}
 uniform sampler2D uPanoA, uPanoB; uniform float uMix, uDisc, uNightSky, uFlash; uniform vec3 uSunDir, uSunHigh; uniform vec4 uFog;
+/** Stars as points: each cell of a cube of directions may hold one; px is how much of the sky a pixel covers. */
+vec3 stars(vec3 d, float px, float tw){
+  vec3 c = vec3(0); for(int L = 0; L < 3; L++){ float n = L == 0 ? 34. : L == 1 ? 90. : 190.; vec3 a = abs(d); int ax = a.x > a.y && a.x > a.z ? 0 : a.y > a.z ? 1 : 2; vec2 q = ax == 0 ? d.yz / a.x : ax == 1 ? d.xz / a.y : d.xy / a.z; float sg = ax == 0 ? sign(d.x) : ax == 1 ? sign(d.y) : sign(d.z); vec2 g = q * n, i = floor(g), f = fract(g); vec3 k = vec3(i, float(ax) * 7. + sg * 3. + float(L) * 31.);
+    float h = hash13(k); float mwb = exp(-pow(dot(d, normalize(vec3(.5, .35, .78))) * 3.3, 2.)); if(h > (L == 0 ? .10 : L == 1 ? .085 : .03 + .26 * mwb)) continue; vec2 o = .2 + .6 * vec2(hash13(k + 3.1), hash13(k + 7.7)); float r = length(f - o) / n; float m = hash13(k + 11.3), I = L == 0 ? .16 + 1.9 * pow(m, 6.) : L == 1 ? .035 + .14 * m * m : .012 + .035 * m; float s = max(px * .62, .00042); float t = hash13(k + 5.9); vec3 tint = t < .2 ? vec3(1., .80, .62) : t > .75 ? vec3(.76, .86, 1.) : vec3(1., .97, .92);
+    c += tint * I * exp(-r * r / (s * s)) * (1. - .35 * tw * sin(uTime * (3. + 5. * m) + m * 60.) * (1. - .6 * smoothstep(.2, .8, d.y))); }
+  return c;
+}
 void main(){
   vec3 d = normalize(vD); vec2 uv = panoUV(vec3(d.x, max(d.y, 0.), d.z));
   vec2 tx = 1.5 / vec2(textureSize(uPanoA, 0)); vec4 s = vec4(0); // a small disc hides the dither of the cloud march
@@ -201,6 +202,7 @@ void main(){
   float r = acos(min(mu, 1.)); 
   if(uNightSky < .5){ float disc = smoothstep(.0098, .0082, r) * (.65 + .35 * sqrt(max(0., 1. - r*r / .0000961))); float open_ = smoothstep(.22, .90, s.a); s.rgb += uSunHigh * uDisc * disc * open_ * open_ * step(0., d.y); s.rgb += uSunHigh * (.02 * exp(-r * 38.) + .002 * exp(-r * 9.)) * s.a; }
   else { // the moon, with its seas
+    if(d.y > .01 && s.a > .02) s.rgb += stars(d, length(fwidth(d)), 1.) * smoothstep(.55, 1., s.a) * smoothstep(.01, .30, d.y) * smoothstep(.02, .16, r) * .85;
     if(r < .03){ vec3 x = normalize(cross(vec3(0,1,0), uSunDir)), y = cross(uSunDir, x); vec2 q = vec2(dot(d, x), dot(d, y)) / .0165; float l = dot(q, q); if(l < 1.){ vec3 n = vec3(q, sqrt(1. - l)); float seas = smoothstep(.35, .7, fbm(q * 2.1 + 3.)), lit = sat(dot(n, normalize(vec3(-.55, .25, .8)))); s.rgb = mix(s.rgb, vec3(1.0, .96, .88) * 1.5 * lit * mix(1., .52, seas) , smoothstep(1., .93, l) * s.a); } }
     s.rgb += vec3(.32, .36, .42) * .10 * exp(-r * 20.) * s.a; }
   s.rgb += vec3(.8, .85, 1.) * uFlash * (.25 + (1. - s.a) * 1.2);

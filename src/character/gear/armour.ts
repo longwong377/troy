@@ -36,7 +36,7 @@ export function skirt(fit: Fit, d: number, o: SkirtO): Geo {
 export function chiton(fit: Fit, d: number, o: { hem?: number; sleeve?: number; mat?: number; oneShoulder?: boolean; top?: boolean } = {}): Geo {
   const hem = o.hem ?? 0.60, m = o.mat ?? MAT.linen, a = fit.J(B.uarmL), e = fit.J(B.farmL), ax = norm(sub(e, a)), sl = o.sleeve ?? 0.36;
   const g = fit.shell({
-    mat: m, relax: 7, margin: o.oneShoulder ? 0.0075 : 0.004, off: (p) => 0.0075 + 0.004 * sat((1.3 - p[1]) * 5), segs: [SEG.chest, SEG.hips, SEG.uarmL, SEG.uarmR], uv: torsoUV(hem),
+    mat: m, relax: o.oneShoulder ? 3 : 7, margin: o.oneShoulder ? 0.0075 : 0.004, off: (p) => 0.0075 + (o.oneShoulder ? 0.009 : 0) + 0.004 * sat((1.3 - p[1]) * 5), segs: [SEG.chest, SEG.hips, SEG.uarmL, SEG.uarmR], uv: torsoUV(hem),
     keep: (p) => { const q: V3 = [Math.abs(p[0]), p[1], p[2]], t = dot(sub(q, a), ax); let k = Math.min(neckHole(p, 0.118, 0.092, 0.036), Math.max(sl * fit.gpu.rigs[0].uarm - t, 0.222 - q[0]), p[1] - 1.005); if (o.oneShoulder) k = Math.min(k, (p[0] * 0.55 + 1.405 - p[1]) * 0.8); return k; },
     c: (p) => { const w = Math.sin(ang(p) * 19 + p[1] * 9) * 0.5 + 0.5; return { ao: 0.72 + 0.28 * w }; },
   });
