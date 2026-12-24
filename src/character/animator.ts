@@ -11,6 +11,7 @@ export class Ctl {
   x = 0; y = 0; z = 0; yaw = 0; scale = 1; vx = 0; vz = 0; air = 0; vy = 0;
   /** 0 at rest .. 1 ready to fight */ guard = 0; /** warding with shield or weapon */ ward = 0; wardX = 0; wardY = 0; /** the shield has been struck aside */ loose = 0; crouch = 0; lean = 0;
   aimPitch = 0; lookX = 0; lookY = 0; lookZ = 1; /** is there something to look at */ look = 0;
+  /** which way he holds it when he is waiting: 0..3 */ style = 0;
   weapon: Guard | null = null; shield = false; bigShield = false; left: number | undefined = undefined; hands: 1 | 2 = 1;
   blow: Blow | null = null; /** 0 none, 1 winding, 2 striking, 3 recovering */ phase = 0; u = 0; /** seconds a full wind-up takes */ wind = 0.3;
   kick = -1; bash = -1; draw = 0; /** arrow release */ limp = [0, 0]; armR = 1; armL = 1; tired = 0; stagger = 0;
@@ -109,7 +110,7 @@ export class Animator {
   private actStep(dt: number, c: Ctl): Float32Array { const f = c.act ? ACTS[c.act] : undefined; if (f) { this.actTo.reset(); f(c.actT, this.actTo, c.seed); if (this.actW < 0.01) this.actNow.v.set(this.actTo.v); else this.actNow.toward(this.actTo, damp(c.actRate * 1.6, dt)); } this.actW += ((f ? 1 : 0) - this.actW) * damp(c.actRate, dt); if (!f && this.actW < 0.005) this.actW = 0; else if (f && this.actW > 0.995) this.actW = 1; return this.actNow.v; }
   /** Springs that carry the weapon between poses; blows are followed exactly. */
   private holdStep(dt: number, c: Ctl) {
-    const h = H1, g = c.weapon ?? 'fist'; let w = 11; if (c.phase === 1 && c.blow) { blowPose(c.blow, 1, 0, h); w = clamp(3.6 / Math.max(0.08, c.wind), 8, 24); } else if (c.phase === 2 && c.blow) blowPose(c.blow, 2, c.u, h); else { guardPose(g, c.guard, c.ward, c.shield, c.aimPitch, c.wardX, c.wardY, c.left, h); if (c.phase === 3) w = 9.5; else if (c.ward > 0.5) w = 19; const br = Math.sin(this.idleT * 1.9) * (0.004 + 0.012 * c.tired); h.py += br; h.pz += br * 0.4; if (c.bash >= 0) { h.pz -= 0.05; h.yaw = -0.7 * Math.sin(sat(c.bash) * 3.14); h.pitch += 0.2; } }
+    const h = H1, g = c.weapon ?? 'fist'; let w = 11; if (c.phase === 1 && c.blow) { blowPose(c.blow, 1, 0, h); w = clamp(3.6 / Math.max(0.08, c.wind), 8, 24); } else if (c.phase === 2 && c.blow) blowPose(c.blow, 2, c.u, h); else { guardPose(g, c.guard, c.ward, c.shield, c.aimPitch, c.wardX, c.wardY, c.left, h, c.style); if (c.phase === 3) w = 9.5; else if (c.ward > 0.5) w = 19; const br = Math.sin(this.idleT * 1.9) * (0.004 + 0.012 * c.tired); h.py += br; h.pz += br * 0.4; if (c.bash >= 0) { h.pz -= 0.05; h.yaw = -0.7 * Math.sin(sat(c.bash) * 3.14); h.pitch += 0.2; } }
     qBasisHold(q1, h);
     if (c.phase === 2 && c.blow) {
       if (this.lastPhase !== 2) { for (let i = 0; i < 3; i++) this.oP[i] = this.hp[i] - [h.px, h.py, h.pz][i]; qMulConjB(this.oQ, 0, this.hq, 0, q1, 0); this.oT = [this.tyaw.x - h.yaw, this.tpitch.x - h.pitch, this.troll.x - h.roll]; }

@@ -269,7 +269,7 @@ void main(){
   vec3 P = vP; vec2 p = P.xz, gx = dFdx(p), gy = dFdy(p); vec3 toE = uCam - P; float dist = length(toE), in_ = landIn(p); vec3 V = toE / dist;
   vec4 L = texture(uLand, landUV(p)), pl = texture(uPlace, landUV(p)), wd = vec4(0, 0, .5, 0); if(in_ < 1.){ wd = textureGrad(uWide, (p + ${f1(REACH)}) / ${f1(2 * REACH)}, gx / ${f1(2 * REACH)}, gy / ${f1(2 * REACH)}); L = mix(vec4(wd.xy, 200., 200.), L, in_); pl = mix(vec4(1, 0, 0, 0), pl, in_); }
   vec4 n0 = textureLod(uNoi, p / 2900. + .37, 0.), n1 = texture(uNoi, p / 260.), n2 = texture(uNoi, p / 37. + vec2(.31, .12)), n3 = texture(uNoi, p.yx / 8.7); vec3 N = vec3(L.x, 0., L.y); N.y = sqrt(max(.02, 1. - dot(N, N)));
-  vec4 mk = vec4(0); if(uMarkRect.w > 0.){ vec2 g = (p - uMarkRect.xy) * uMarkRect.z; float e = max(abs(g.x), abs(g.y)); if(e < .5) mk = textureLod(uMark, g + .5, 0.) * smoothstep(.5, .46, e); }
+  vec4 mk = vec4(0); if(uMarkRect.w > 0.){ vec2 g = (p - uMarkRect.xy) * uMarkRect.z; float e = max(abs(g.x), abs(g.y)); if(e < .5) mk = textureLod(uMark, g + .5, 0.) * smoothstep(.5, .46, e); } mk.g = max(mk.g, fieldTrod(p));
 
   // what lies here
   float s = coast(p, P.y), rd = L.z, hw = P.y - riverY(p.y), off = L.w, road = abs(off), hill = max(smoothstep(300., 380., abs(p.y)) * in_, 1. - in_), jag = n2.r - .5, fine = n3.r - .5;
@@ -316,7 +316,7 @@ void main(){
   Nd = normalize(mix(Nd, normalize(vec3(V.x, .55, V.z)), graze * .55)); alb = mix(alb, alb * .45, pool); rough = mix(rough, .05, pool); Nd = normalize(mix(Nd, vec3(0, 1, 0), pool * .9));
 
   // what men have done
-  if(uMarkRect.w > 0.){ float lo = 1. - col.a; alb = mix(alb, lum(alb) * vec3(.60, .44, .30), sat(mk.g * 1.1)); alb = mix(alb, vec3(.022, .020, .019) * (.7 + .8 * n3.a), mk.b * smoothstep(.0, .5, mk.b + fine * .5)); float bl = smoothstep(.18, .62, mk.r * 1.25 + (lo - .5) * .45 * step(.01, mk.r)); alb = mix(alb, mix(alb * vec3(.40, .075, .050), vec3(.036, .006, .0045), smoothstep(.30, .95, mk.r + lo * .2)), bl * .95); /* soaked in at the rim, standing in the middle */ rough = mix(rough, .28 + .30 * (1. - mk.r), bl * .9); Nd = normalize(mix(Nd, N, bl * .6)); }
+  if(uMarkRect.w > 0. || uFieldS.z > 0.){ float lo = 1. - col.a; alb = mix(alb, lum(alb) * vec3(.60, .44, .30), sat(mk.g * 1.1)); alb = mix(alb, vec3(.022, .020, .019) * (.7 + .8 * n3.a), mk.b * smoothstep(.0, .5, mk.b + fine * .5)); float bl = smoothstep(.18, .62, mk.r * 1.25 + (lo - .5) * .45 * step(.01, mk.r)); alb = mix(alb, mix(alb * vec3(.40, .075, .050), vec3(.036, .006, .0045), smoothstep(.30, .95, mk.r + lo * .2)), bl * .95); /* soaked in at the rim, standing in the middle */ rough = mix(rough, .28 + .30 * (1. - mk.r), bl * .9); Nd = normalize(mix(Nd, N, bl * .6)); }
 
   Surf sf = newSurf(P, Nd, normalize(V + Nd * (.5 * grass + 1.6 * smoothstep(60., 500., dist)) * (1. - wet))); sf.albedo = alb; /* rough country does not shine at a shallow angle */ sf.rough = clamp(rough + .10 * smoothstep(40., 300., dist) * (1. - wet), .04, 1.); sf.ao = mix(1., q.w, .85 * smoothstep(400., 60., dist)) * pl.r * (1. - .35 * bush) * mix(1., .62 + .7 * wd.z, (1. - in_) * .8); sf.sheen = grass * .5; sf.f0 = mix(.035, .025, max(film, mk.r));
   float sh = shadowAt(P, N); if(dist > 260.){ float cl = texture(uNoi, (p - uWind.xy * uTime * 9.) / 3100.).r; sh *= mix(1., mix(.42, 1., smoothstep(.40, .62, cl)), smoothstep(260., 900., dist) * .75); } // clouds pass over the far fields

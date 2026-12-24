@@ -68,7 +68,7 @@ export class Fighter {
     const t = this.target; let go = 1.5 + 0.8 * b.power; if (t && t.up) { const gap = this.dist(t) - this.reach + 0.28; go = clamp(gap * 5.2, 0.3, this.gift === 'achilles' ? 8 : this.player ? 5.4 : 4.2); } if (this.i.mx * Math.sin(this.yaw) + this.i.mz * Math.cos(this.yaw) < -0.3) go = Math.min(go, 0.2); this.kx += Math.sin(this.yaw) * go; this.kz += Math.cos(this.yaw) * go;
   }
   spend(v: number) { this.st = Math.max(0, this.st - v / this.tr.wind * 1); this.stWait = this.st <= 0 ? 1.1 : 0.55; }
-  recoverIn(T: number) { this.set(ST.recover, T); }
+  recoverIn(T: number) { this.set(ST.recover, T); if (this.player) this.a.c.style = this.flow >= 4 ? 1 : this.flow >= 2 ? 3 : 0; else if (this.brain && rnd.next() < 0.45) this.a.c.style = Math.floor(rnd.next() * 4); }
   /** Blade stopped by something hard. */
   rebound(k: number, T: number) { this.a.anim.rebound(k); this.a.c.phase = 3; this.recoverIn(T); this.stopped = 1; }
   flinch(T: number) { this.mendT = 0; if (this.s >= ST.down) return; this.set(ST.flinch, T / (1 + this.jar * 0.55)); this.jar = Math.min(3, this.jar + 1); this.queued = null; this.ward = false; this.draw = 0; }

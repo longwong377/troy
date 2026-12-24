@@ -16,6 +16,7 @@ export const MAXC = 4096;
 /** What one of them is doing. */
 export const DO = { stand: 0, go: 1, melee: 2, shoot: 3, brace: 4, cheer: 5, flee: 6, dying: 7, corpse: 8, gone: 9 } as const;
 const LOOKS_PER = 10;
+/** how each of them waits */ const WAIT: Move[] = ['ready', 'readyB', 'readyC', 'ready', 'readyC'];
 /** One way of being dressed: a merged suit of gear shared by many, and a handful of colourings. */
 interface Suit { troop: string; cls: ClassId; kit: Kit; geo: THREE.BufferGeometry[]; looks: number[]; faces: Partial<Look>[]; traits: Traits; voice: Voice; missiles: number; shieldless: boolean }
 
@@ -23,7 +24,7 @@ export class Crowd {
   readonly S: Stagehand; readonly bank: Bank; readonly suits: Suit[] = []; private byTroop = new Map<string, number[]>(); private rng = new Rng(9); n = 0;
   readonly x = new Float32Array(MAXC); readonly y = new Float32Array(MAXC); readonly z = new Float32Array(MAXC); readonly yaw = new Float32Array(MAXC); readonly side = new Uint8Array(MAXC); readonly suit = new Uint8Array(MAXC); readonly look = new Uint16Array(MAXC); readonly st = new Uint8Array(MAXC); readonly t = new Float32Array(MAXC); readonly move = new Uint8Array(MAXC); private phase = new Float32Array(MAXC); private rate = new Float32Array(MAXC); private was = new Uint16Array(MAXC); private wasF = new Float32Array(MAXC); private mixT = new Float32Array(MAXC);
   /** where he should be, and who he belongs to */ readonly gx = new Float32Array(MAXC); readonly gz = new Float32Array(MAXC); readonly gyaw = new Float32Array(MAXC); readonly band = new Int16Array(MAXC); readonly slot = new Int16Array(MAXC); readonly v = new Float32Array(MAXC); private next = new Float32Array(MAXC); private free: number[] = []; /** who is this man, once he has been given a name */ readonly tag = new Int32Array(MAXC).fill(-1); drawn = 0;
-  private moves: Move[] = ['ready', 'stand', 'walk', 'run', 'press', 'hitA', 'hitB', 'hitC', 'ward', 'cheer', 'beat', 'shoot', 'kneel', 'die0', 'die1', 'die2', 'die3', 'die4'];
+  private moves: Move[] = ['ready', 'readyB', 'readyC', 'stand', 'walk', 'run', 'press', 'hitA', 'hitB', 'hitC', 'ward', 'cheer', 'beat', 'shoot', 'kneel', 'die0', 'die1', 'die2', 'die3', 'die4'];
   constructor(S: Stagehand, bank: Bank) { this.S = S; this.bank = bank; }
 
   /** Prepare `k` suits for a kind of soldier. */
@@ -66,16 +67,16 @@ export class Crowd {
         else this.yaw[i] += wrapAngle(this.gyaw[i] - this.yaw[i]) * damp(6, dt);
         if (v <= 0.35) this.rest(i, s, dt, near);
       }
-      const m = this.moves[this.move[i]], c = cls[m], sp = c.v > 0 ? clamp(this.v[i] / c.v, 0.6, 1.5) : 1; this.phase[i] += dt * c.fps * this.rate[i] * sp; if (!c.loop && this.phase[i] >= c.n - 1 && s !== DO.dying) { this.phase[i] = c.n - 1.001; if (s === DO.melee || s === DO.shoot) this.go(i, 'ready'); } if (this.mixT[i] < 1) this.mixT[i] = Math.min(1, this.mixT[i] + dt / 0.16); void r;
+      const m = this.moves[this.move[i]], c = cls[m], sp = c.v > 0 ? clamp(this.v[i] / c.v, 0.6, 1.5) : 1; this.phase[i] += dt * c.fps * this.rate[i] * sp; if (!c.loop && this.phase[i] >= c.n - 1 && s !== DO.dying) { this.phase[i] = c.n - 1.001; if (s === DO.melee || s === DO.shoot) this.go(i, WAIT[(i * 7) % 5]); } if (this.mixT[i] < 1) this.mixT[i] = Math.min(1, this.mixT[i] + dt / 0.16); void r;
     } this.corpses = dead;
   }
   /** bands told to run */ readonly runs: boolean[] = []; /** arrows leaving: the army module turns them into volleys */ onLoose: ((i: number) => void) | null = null; onHit: ((i: number) => void) | null = null;
   private rest(i: number, s: number, dt: number, near: (x: number, z: number) => boolean) {
     const r = this.rng; void near; this.next[i] -= dt; const m = this.moves[this.move[i]], busy = m === 'hitA' || m === 'hitB' || m === 'hitC' || m === 'ward' || m === 'shoot'; if (busy && s !== DO.flee) return;
     switch (s) {
-      case DO.melee: if (this.next[i] <= 0) { this.next[i] = r.range(0.5, 2.2); const q = r.next(); this.go(i, q < 0.3 ? 'hitA' : q < 0.55 ? 'hitB' : q < 0.7 ? 'hitC' : 'ward', true); this.onHit?.(i); } else this.go(i, 'ready'); break;
-      case DO.shoot: if (this.next[i] <= 0) { this.next[i] = r.range(2.4, 3.4); this.go(i, 'shoot', true); this.onLoose?.(i); } else this.go(i, 'ready'); break;
-      case DO.brace: this.go(i, 'kneel'); break; case DO.cheer: if (this.next[i] <= 0) { this.next[i] = r.range(1.5, 5); this.go(i, r.chance(0.45) ? 'beat' : r.chance(0.7) ? 'cheer' : 'ready'); } break; default: this.go(i, s === DO.go ? 'ready' : 'stand');
+      case DO.melee: if (this.next[i] <= 0) { this.next[i] = r.range(0.5, 2.2); const q = r.next(); this.go(i, q < 0.3 ? 'hitA' : q < 0.55 ? 'hitB' : q < 0.7 ? 'hitC' : 'ward', true); this.onHit?.(i); } else this.go(i, WAIT[(i * 7) % 5]); break;
+      case DO.shoot: if (this.next[i] <= 0) { this.next[i] = r.range(2.4, 3.4); this.go(i, 'shoot', true); this.onLoose?.(i); } else this.go(i, WAIT[(i * 7) % 5]); break;
+      case DO.brace: this.go(i, 'kneel'); break; case DO.cheer: if (this.next[i] <= 0) { this.next[i] = r.range(1.5, 5); this.go(i, r.chance(0.45) ? 'beat' : r.chance(0.7) ? 'cheer' : WAIT[(i * 7) % 5]); } break; default: this.go(i, s === DO.go || (this.band[i] >= 0 && i % 5 > 0) ? WAIT[(i * 7) % 5] : 'stand');
     }
   }
 

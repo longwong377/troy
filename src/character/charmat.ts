@@ -122,10 +122,10 @@ void main(){
 /** Things on the ground or in the air: one rigid transform per instance. */
 const VERT_LOOSE = /* glsl */ `
 in vec3 position, normal; in vec2 uv; in uvec4 gid; in vec4 gp; in vec4 aP, aQ; in float aLk; // position+scale, rotation, look row
-uniform mat4 projectionMatrix, viewMatrix; uniform vec3 uPivot;
+uniform mat4 projectionMatrix, viewMatrix; uniform vec3 uPivot; 
 flat out ivec4 vI; out vec3 vP, vN, vB; out vec4 vPa, vPb; out vec2 vUv;
 vec3 rot(vec4 q, vec3 v){ return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
-void main(){ vec3 p = position - uPivot; vB = position; vec3 w = rot(aQ, p) * aP.w + aP.xyz; vP = w; vN = rot(aQ, normal); vPa = gp; vPb = vec4(0); vUv = uv; vI = ivec4(int(aLk + .5), int(gid.z), 0, -1); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
+void main(){ vec3 p = position - uPivot; vB = position; vec3 w = rot(aQ, p) * aP.w + aP.xyz; if(int(gid.z) == ${MAT.emblem} && gp.z > .001){ float s = gp.z, t = uTime * 2.6 + aP.x * .7 + aP.z; vec2 a = vec2(uWind.x, uWind.y); w.xz += a * s * uWind.w * (.20 + .10 * sin(t - p.y * 3.) + .07 * sin(t * 1.9 + p.x * 6. - p.y * 5.)); w.y += s * s * .06; } vP = w; vN = rot(aQ, normal); vPa = gp; vPb = vec4(0); vUv = uv; vI = ivec4(int(aLk + .5), int(gid.z), 0, -1); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
 
 export const FRAG_CHAR = /* glsl */ `
 flat in ivec4 vI; in vec3 vP, vN, vB; in vec4 vPa, vPb; in vec2 vUv; layout(location = 0) out vec4 o;

@@ -36,6 +36,7 @@ export const G = {
   /** trampling, blood and char on the ground around the player */
   uMark: { value: null as THREE.Texture | null },
   uMarkRect: v4(0, 0, 1, 0),
+  /** ground two hosts have been walking on: middle and axis, then half along, half across, how badly */ uField: v4(0, 0, 1, 0), uFieldS: v4(1, 1, 0, 0),
   uWet: { value: 0 },
 };
 export type Uniforms = Record<string, THREE.IUniform>;
@@ -62,6 +63,8 @@ float vnoise3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
              mix(mix(hash13(i+vec3(0,0,1)),hash13(i+vec3(1,0,1)),f.x),mix(hash13(i+vec3(0,1,1)),hash13(i+vec3(1,1,1)),f.x),f.y),f.z); }
 float fbm(vec2 p){ float s=0., a=.5; for(int i=0;i<4;i++){ s+=a*vnoise(p); p=mat2(1.6,1.2,-1.2,1.6)*p+7.3; a*=.5; } return s; }
 float fbm3(vec3 p){ float s=0., a=.5; for(int i=0;i<3;i++){ s+=a*vnoise3(p); p=p*2.03+7.3; a*=.5; } return s; }
+uniform vec4 uField, uFieldS;
+float fieldTrod(vec2 p){ if(uFieldS.z <= 0.) return 0.; vec2 d = p - uField.xy, q = vec2(dot(d, uField.zw), dot(d, vec2(-uField.w, uField.z))) / uFieldS.xy; float l = length(q); if(l > 1.5) return 0.; float n = vnoise(p * .23) * .55 + vnoise(p * .071 + 4.) * .75, h = vnoise(p * 1.7); return uFieldS.z * smoothstep(1.18, .35, l + (n - .65) * .75) * (.70 + .45 * h); }
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 vec3 octDecode(vec2 e){ vec3 n = vec3(e, 1. - abs(e.x) - abs(e.y)); if(n.z < 0.) n.xy = (1. - abs(n.yx)) * vec2(n.x >= 0. ? 1. : -1., n.y >= 0. ? 1. : -1.); return normalize(n); }
 /** wind at a world position: slow gust fronts travelling over the plain, plus flutter */
