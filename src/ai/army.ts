@@ -72,18 +72,18 @@ export class Army {
   onTurn: ((b: Band, foe: Band, how: 'broken' | 'overrun' | 'caught' | 'blown' | 'cracked' | 'spiked') => void) | null = null;
   private answer(b: Band, L: Lane, k: Order, w: number) {
     const foe = this.lead(b.lane, 1 - b.side); if (!foe || L.phase === 'apart') return; const o = foe.ord, dir = b.side ? -1 : 1, lose = (q: Band, m: number, men: number) => { q.morale -= m * w; for (let i = 0; i < men * w + this.rng.next() - 0.5; i++) this.fallOne(q); };
-    if (k === 'wall' && o?.k === 'push' && o.t > 4.5) { foe.ord = null; foe.spent = 16; lose(foe, 0.13, 2); b.morale = Math.min(1.1, b.morale + 0.06); this.onTurn?.(b, foe, 'broken'); }
+    if (k === 'wall' && o?.k === 'push' && o.t > 4.5) { foe.ord = null; foe.spent = 16; lose(foe, 0.10, 2); b.morale = Math.min(1.1, b.morale + 0.06); this.onTurn?.(b, foe, 'broken'); }
     else if (k === 'back' && o?.k === 'push') { foe.ord = null; foe.spent = 20; lose(foe, 0.06, 0); this.onTurn?.(b, foe, 'overrun'); }
-    else if (k === 'push' && foe.waver > 0) { lose(foe, 0.24, 3); L.front += dir * 2.4 * w; this.onTurn?.(b, foe, 'cracked'); }
-    else if (k === 'push' && o?.k === 'back') { lose(foe, 0.14, 3); L.front += dir * 2 * w; this.onTurn?.(b, foe, 'caught'); }
-    else if (k === 'push' && foe.spent > 0) { lose(foe, 0.11, 2); L.front += dir * 1.4 * w; foe.spent = 0; this.onTurn?.(b, foe, 'blown'); }
+    else if (k === 'push' && foe.waver > 0) { lose(foe, 0.12, 2); L.front += dir * 2.4 * w; this.onTurn?.(b, foe, 'cracked'); }
+    else if (k === 'push' && o?.k === 'back') { lose(foe, 0.09, 2); L.front += dir * 2 * w; this.onTurn?.(b, foe, 'caught'); }
+    else if (k === 'push' && foe.spent > 0) { lose(foe, 0.06, 1); L.front += dir * 1.4 * w; foe.spent = 0; this.onTurn?.(b, foe, 'blown'); }
     else if (k === 'push' && o?.k === 'wall') { lose(b, 0.06, 1); this.onTurn?.(b, foe, 'spiked'); }
   }
   /** how quick the captains against you are to answer what you shout: 0..1 */ wits = 0.3;
   /** The captains on both sides look at their own piece of the line and do what seems best to them. */
   private think() {
     for (let i = 0; i < this.lanes.length; i++) for (const s of [0, 1]) { const L = this.lanes[i], b = this.lead(i, s), f = this.lead(i, 1 - s); if (!b || !f || b.ord || L.phase === 'apart' || (this.told === s && this.W.player && this.laneAt(this.W.player.x, this.W.player.z) === i)) continue; const up = (s ? -1 : 1) * L.press, r = this.rng.next();
-      if (f.ord?.k === 'push' && f.ord.t > 5 && r < this.wits) { this.command(i, s, b.morale > 0.45 ? 'wall' : 'back', 0.7); continue; } if (f.waver > 0 && b.spent <= 0 && r < this.wits) { this.command(i, s, 'push', 0.7); continue; }
+      if (f.ord?.k === 'push' && f.ord.t > 5 && r < this.wits * (s === this.told ? 0.4 : 1)) { this.command(i, s, b.morale > 0.45 ? 'wall' : 'back', 0.7); continue; } if (f.waver > 0 && b.spent <= 0 && r < this.wits * (s === this.told ? 0.4 : 1)) { this.command(i, s, 'push', 0.7); continue; }
       if (b.morale < 0.42 && L.phase === 'clash' && r < 0.45) this.command(i, s, 'back', 0.7); else if ((up < -0.12 || (this.brace > 0 && this.braceSide === s)) && r < 0.45) this.command(i, s, 'wall', 0.7); else if (up > 0.06 && b.spent <= 0 && b.morale > 0.5 && r < 0.4) this.command(i, s, 'push', 0.7); }
   }
   /** Fresh men from behind, wherever a line has worn thin. */
@@ -103,7 +103,7 @@ export class Army {
     const how = (b: Band) => (b.ord ? { wall: 1 + 0.25 * b.ord.w, push: 1 + 0.75 * b.ord.w, back: 0.9 }[b.ord.k] : b.spent > 0 ? 0.82 : 1);
     const str = [0, 1].map((s) => how(line[s][0]) * line[s].reduce((m, b, k) => m + Math.min(b.alive / b.files, 4) * b.files * b.q * (0.35 + 0.65 * b.morale) * (k ? 0.35 : 1), 0)), bal = (str[0] - str[1]) / Math.max(1, str[0] + str[1]); L.press = bal;
     if (L.phase === 'clash') {
-      const locked = A.ord?.k === 'wall' && bal < 0 ? 1 - 0.7 * A.ord.w : T.ord?.k === 'wall' && bal > 0 ? 1 - 0.7 * T.ord.w : 1; L.front += (clamp(bal * 1.7, -1.1, 1.1) * locked + this.tide) * dt; A.s = L.front - 0.62; T.s = L.front + 0.62; A.state = T.state = 'melee'; for (const [w, l, k] of [[A, T, str[0] / Math.max(1, str[1])], [T, A, str[1] / Math.max(1, str[0])]] as const) { void w; const rate = 0.012 * Math.min(A.files, T.files) * clamp(l.n0 / l.files / 2.4, 1, 2.6) * clamp(k, 0.5, 2) * (l.ord?.k === 'wall' ? 1 - 0.55 * l.ord.w : 1) * (w.ord?.k === 'push' ? 1 + 0.5 * w.ord.w : 1); if (this.rng.next() < rate * dt) this.fallOne(l); l.morale -= dt * 0.0017 * clamp(k, 0.5, 2.2) * (l.ord?.k === 'wall' ? 0.5 : w.ord?.k === 'push' ? 1.8 : 1); }
+      const locked = A.ord?.k === 'wall' && bal < 0 ? 1 - 0.7 * A.ord.w : T.ord?.k === 'wall' && bal > 0 ? 1 - 0.7 * T.ord.w : 1; L.front += (clamp(bal * 1.7, -1.1, 1.1) * locked + this.tide) * dt; A.s = L.front - 0.62; T.s = L.front + 0.62; A.state = T.state = 'melee'; for (const [w, l, k] of [[A, T, str[0] / Math.max(1, str[1])], [T, A, str[1] / Math.max(1, str[0])]] as const) { void w; const rate = 0.0085 * Math.min(A.files, T.files) * clamp(l.n0 / l.files / 2.4, 1, 2.6) * clamp(k, 0.5, 2) * (l.ord?.k === 'wall' ? 1 - 0.55 * l.ord.w : 1) * (w.ord?.k === 'push' ? 1 + 0.5 * w.ord.w : 1); if (this.rng.next() < rate * dt) this.fallOne(l); l.morale -= dt * 0.0013 * clamp(k, 0.5, 2.2) * (l.ord?.k === 'wall' ? 0.5 : w.ord?.k === 'push' ? 1.8 : 1); }
       const d = this.def!; if (Math.abs(L.front) > (d.deep ?? 70)) { const b = L.front > 0 ? T : A; b.morale -= dt * 0.12; }
       if (L.t > L.T && !this.relentless) { L.phase = 'lull'; L.t = 0; L.T = 7 + this.rng.next() * 8; A.state = T.state = 'lull'; this.onPhase?.(L, 'lull'); }
     } else { A.s += (L.front - 3.4 - A.s) * damp(0.9, dt); T.s += (L.front + 3.4 - T.s) * damp(0.9, dt); for (const b of [A, T]) b.morale = Math.min(1, b.morale + dt * (b.ord?.k === 'back' ? 0.03 : 0.017)); if (L.t > L.T && !this.halt && !(this.ring && !this.ring.over)) { L.phase = 'clash'; L.t = 0; L.T = 24 + this.rng.next() * 24; A.state = T.state = 'melee'; this.onPhase?.(L, 'clash'); } }
