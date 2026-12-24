@@ -1,0 +1,70 @@
+// The material of everything that was built: one shader, a stack of baked textures, wind, wet, dust and age.
+import * as THREE from 'three';
+import { GLSL_LIGHT, lit, material } from '../render/globals.ts';
+import { Shadows } from '../render/shadows.ts';
+import type { View } from '../render/view.ts';
+import { FLAG, type Chunk } from './builder.ts';
+import { LAYERS } from './layout.ts';
+
+/** Average colours, used until the real textures are baked. */
+const FLAT: Record<keyof typeof LAYERS, [number, number, number]> = { ashlar: [0.52, 0.45, 0.34], rubble: [0.42, 0.36, 0.28], mudbrick: [0.36, 0.25, 0.16], plaster: [0.62, 0.55, 0.44], plank: [0.25, 0.17, 0.1], timber: [0.2, 0.13, 0.08], dirt: [0.3, 0.22, 0.14], sand: [0.46, 0.37, 0.25], drygrass: [0.36, 0.31, 0.16], rock: [0.38, 0.35, 0.31], paving: [0.42, 0.37, 0.3], thatch: [0.36, 0.28, 0.15], canvas: [0.55, 0.48, 0.36], terracotta: [0.42, 0.18, 0.09], marble: [0.66, 0.62, 0.55], bronze: [0.6, 0.42, 0.22], shingle: [0.36, 0.33, 0.29], mud: [0.16, 0.11, 0.07], roofclay: [0.48, 0.38, 0.27], fresco: [0.5, 0.3, 0.2], hide: [0.34, 0.22, 0.13], charred: [0.03, 0.028, 0.026], wicker: [0.36, 0.25, 0.12], net: [0.25, 0.2, 0.13], bark: [0.17, 0.13, 0.1], leaves: [0.12, 0.15, 0.07], cobble: [0.34, 0.31, 0.27], tar: [0.025, 0.022, 0.02] };
+export const NLAYER = Object.keys(LAYERS).length;
+function flat(f: (k: keyof typeof LAYERS) => number[]) { const d = new Uint8Array(NLAYER * 4); for (const k of Object.keys(LAYERS) as (keyof typeof LAYERS)[]) d.set(f(k).map((v) => Math.round(v * 255)), LAYERS[k][0] * 4); const t = new THREE.DataArrayTexture(d, 1, 1, NLAYER); t.needsUpdate = true; return t; }
+/**
+ * Shared by the terrain, the city, ships and props.
+ * uAlb: rgb = sqrt(linear albedo), a = height (or opacity for leaves, net). uNrm: rg = tangent normal * .5 + .5, b = roughness, a = occlusion.
+ */
+export const TEX = { uAlb: { value: flat((k) => [...FLAT[k].map(Math.sqrt), 0.5]) as THREE.Texture }, uNrm: { value: flat(() => [0.5, 0.5, 0.85, 1]) as THREE.Texture }, uSize: { value: Object.values(LAYERS).map((l) => 1 / l[1]) } };
+
+const VERT = /* glsl */ `
+in vec3 position; in vec4 normal; in vec2 uv; in uvec4 mat; in vec4 tint;
+uniform mat4 projectionMatrix, viewMatrix, modelMatrix;
+out vec3 vP, vN; out vec2 vUv; out vec4 vT; flat out ivec2 vM;
+void main(){
+  vec4 w = modelMatrix * vec4(position, 1.); vN = mat3(modelMatrix) * normal.xyz; int fl = int(mat.y);
+  if((fl & ${FLAG.cloth | FLAG.foliage}) != 0){ float k = float(mat.z) / 255.; vec3 wd = windAt(w.xyz); float ph = dot(w.xyz, vec3(1.7, .9, 1.3));
+    w.xyz += k * (wd * .22 + normalize(vN + 1e-4) * (sin(uTime * 5.3 + ph) * .5 + sin(uTime * 8.1 + ph * 1.7) * .5) * length(wd) * ((fl & ${FLAG.cloth}) != 0 ? .06 : .03)); }
+  vP = w.xyz; vUv = uv; vT = tint; vM = ivec2(mat.xy); gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const FRAG = /* glsl */ `
+in vec3 vP, vN; in vec2 vUv; in vec4 vT; flat in ivec2 vM; layout(location=0) out vec4 o;
+uniform sampler2DArray uAlb, uNrm; uniform float uSize[${NLAYER}];
+${GLSL_LIGHT}
+void main(){
+  int fl = vM.y; vec2 uv = vUv * uSize[vM.x]; vec4 a = texture(uAlb, vec3(uv, float(vM.x))), q = texture(uNrm, vec3(uv, float(vM.x)));
+  if((fl & ${FLAG.foliage}) != 0 && a.a < .42) discard;
+  vec3 V = normalize(uCam - vP), N0 = normalize(vN); if(dot(N0, V) < 0. && (fl & ${FLAG.cloth | FLAG.foliage}) != 0) N0 = -N0;
+  vec3 nt = vec3(q.xy * 2. - 1., 0.); nt.z = sqrt(max(.05, 1. - dot(nt.xy, nt.xy))); vec3 N = normalize(cotangent(N0, vP, uv) * nt);
+  float dist = length(uCam - vP); Surf s = newSurf(vP, N, V);
+  // age: broad blotches, streaks under edges, dust gathered low
+  float m = vnoise(vP.xz * .23 + vP.y * .31) * .6 + vnoise(vP.xz * 1.1 + vP.y * 1.7) * .4;
+  float streak = abs(N0.y) < .4 ? vnoise(vec2(dot(vP.xz, vec2(N0.z, -N0.x)) * 2.3, vP.y * .22)) : .5;
+  s.albedo = a.rgb * a.rgb * vT.rgb * 2. * (.80 + .40 * m) * mix(1., .72 + .56 * streak, .55);
+  s.albedo = mix(s.albedo, vec3(.36, .28, .19) * (.6 + .5 * m), (1. - vT.a) * .5 * sat(1. - abs(N0.y)));
+  s.rough = q.b; s.ao = q.a * vT.a;
+  if(vM.x == ${LAYERS.bronze[0]}){ s.metal = 1.; }
+  if((fl & ${FLAG.cloth | FLAG.foliage}) != 0){ // light through cloth and leaves
+    float back = sat(-dot(N0, uSunDir)); s.emissive += s.albedo * s.albedo * 1.6 * uSunCol * back * shadowAt(vP, -N0) / PI; }
+  float wet = max(uWet * sat(N0.y * .6 + .4), smoothstep(.9, .15, vP.y) * step(vP.x, -300.)); if((fl & ${FLAG.wet}) != 0) wet = 1.;
+  s.albedo *= mix(1., .55, wet); s.rough = mix(s.rough, .25, wet * .7);
+  if((fl & ${FLAG.glow}) != 0) s.emissive += vT.rgb * vT.rgb * 26. * (.75 + .25 * sin(uTime * 11. + vP.x * 9.) * sin(uTime * 7.3 + vP.z * 5.));
+  o = vec4(applyFog(shade(s, shadowAt(vP, N0)), vP), 0.);
+}`;
+let mats: { main: THREE.Material; cloth: THREE.Material; cast: THREE.Material } | null = null;
+export function worldMaterials() {
+  if (mats) return mats; const u = lit(TEX as never);
+  const cast = material({ vertex: VERT, fragment: `in vec2 vUv; flat in ivec2 vM; uniform sampler2DArray uAlb; uniform float uSize[${NLAYER}]; layout(location=0) out vec4 o; void main(){ if((vM.y & ${FLAG.foliage}) != 0 && texture(uAlb, vec3(vUv * uSize[vM.x], float(vM.x))).a < .42) discard; o = vec4(1); }`, uniforms: u, side: THREE.DoubleSide, polygonOffset: 2, name: 'world-shadow' });
+  return (mats = { main: material({ vertex: VERT, fragment: FRAG, uniforms: u, name: 'world', side: THREE.DoubleSide }), cloth: material({ vertex: VERT, fragment: FRAG, uniforms: u, side: THREE.DoubleSide, name: 'world-cloth' }), cast });
+}
+
+/** Puts chunks on screen and hides small things that are far away. */
+export class Stage {
+  readonly far = [Infinity, 190, 70]; private list: { m: THREE.Mesh; s: THREE.Mesh; c: Chunk; r: number }[] = []; private view: View;
+  constructor(view: View) { this.view = view; }
+  add(chunks: Chunk[]) {
+    const M = worldMaterials(); for (const c of chunks) { const m = new THREE.Mesh(c.geo, M.main), s = new THREE.Mesh(c.geo, M.cast); if (c.lod === 1) Shadows.only(s, 0, 1, 2); if (c.lod === 2) Shadows.only(s, 0, 1); m.matrixAutoUpdate = s.matrixAutoUpdate = false; this.view.scene.add(m); this.view.shadows.casters.add(s); this.list.push({ m, s, c, r: c.geo.boundingSphere!.radius }); }
+  }
+  get tris() { return this.list.reduce((n, l) => n + l.c.tris, 0); }
+  update(x: number, z: number, k = 1) { for (const l of this.list) if (l.c.lod) { const b = l.c.geo.boundingSphere!.center, v = Math.hypot(b.x - x, b.z - z) - l.r < this.far[l.c.lod] * k; l.m.visible = l.s.visible = v; } }
+  clear() { for (const l of this.list) { l.m.removeFromParent(); l.s.removeFromParent(); l.c.geo.dispose(); } this.list = []; }
+}
