@@ -99,6 +99,7 @@ vec3 envSpec(vec3 d, float rough){
 }
 `;
 
+/** Vertex shaders may use it too, after `#define IN_VERTEX`. */
 export const GLSL_LIGHT = /* glsl */ `
 ${GLSL_ENV}
 uniform vec3 uSunDir, uSunCol, uFogTint;
@@ -134,7 +135,11 @@ float shadowAt(vec3 P, vec3 N){
     float texel = inf.w * 2. * uShadowPx * 2.;
     vec3 q = P + N * texel * (1.2 + 1.6 * (1. - sat(ndl))) + uSunDir * texel * .8;
     vec4 h = uShadowM[c] * vec4(q, 1.);
+    #ifdef IN_VERTEX
+    float a = hash12(P.xz * 7.3) * TAU, s = sin(a), co = cos(a);
+    #else
     float a = ign(gl_FragCoord.xy + float(c) * 17.) * TAU, s = sin(a), co = cos(a);
+    #endif
     mat2 R = mat2(co, s, -s, co);
     float r = uShadowSoft * uShadowPx * (c == 0 ? 1.5 : 1.);
     float sum = 0.;
@@ -215,6 +220,7 @@ vec3 shade(Surf s, float shadow){
   return col + s.emissive;
 }
 
+#ifndef IN_VERTEX
 /** cotangent frame from derivatives, for tangent space detail without stored tangents */
 mat3 cotangent(vec3 N, vec3 p, vec2 uv){
   vec3 dp1 = dFdx(p), dp2 = dFdy(p); vec2 du1 = dFdx(uv), du2 = dFdy(uv);
@@ -230,6 +236,7 @@ vec3 bump(vec3 N, vec3 P, float h, float k){
   vec3 g = sign(det) * (hx * r1 + hy * r2) * k;
   return normalize(abs(det) * N - g + N * 1e-9);
 }
+#endif
 `;
 
 /** Sampler types three.js should treat specially, plus every shared uniform. */

@@ -69,7 +69,7 @@ export class Ragdoll {
 export class Prop { readonly b: number; readonly shape: Shape; asleep = false; still = 0; age = 0; tag = 0; /** heard the last landing at this speed */ thud = 0; readonly p = new Float32Array(3); readonly q = new Float32Array([0, 0, 0, 1]); constructor(b: number, s: Shape) { this.b = b; this.shape = s; } }
 /** Beads on a string: gut, reins, a slung strap. Drawn as a tube. */
 export class Rope {
-  readonly n: number; readonly x: Float64Array; readonly px: Float64Array; readonly len: number; /** body and local point the first bead hangs from; -1 when loose */ body = -1; lx = 0; ly = 0; lz = 0; r: number; asleep = false; age = 0; world: Float32Array | null = null;
+  readonly n: number; readonly x: Float64Array; readonly px: Float64Array; readonly len: number; /** body and local point the first bead hangs from; -1 when loose */ body = -1; lx = 0; ly = 0; lz = 0; r: number; asleep = false; age = 0; /** where its first bead is held, when a man still on his feet carries it */ world: Float32Array | null = null; owner: unknown = null; hook: number[] | null = null;
   constructor(n: number, len: number, r: number, x: number, y: number, z: number, dx: number, dy: number, dz: number) { this.n = n; this.len = len; this.r = r; this.x = new Float64Array(n * 3); this.px = new Float64Array(n * 3); for (let i = 0; i < n; i++) { const w = Math.sin(i * 1.9) * 0.5, u = Math.cos(i * 2.3) * 0.5; this.x[i * 3] = x + dx * i * len * 0.3 + w * len; this.x[i * 3 + 1] = y + dy * i * len * 0.3; this.x[i * 3 + 2] = z + dz * i * len * 0.3 + u * len; } this.px.set(this.x); }
 }
 
@@ -147,7 +147,7 @@ export class Phys {
     const s = this.shape[b]!, k = this.sc[b], v = Math.hypot(this.V[b * 3], this.V[b * 3 + 1], this.V[b * 3 + 2]) + 0.3 * Math.hypot(this.W[b * 3], this.W[b * 3 + 1], this.W[b * 3 + 2]), m = Math.min(0.5, 0.03 + v * dt * 1.3 + 0.5 * G9 * dt * dt); for (let i = 0; i < s.pts.length; i += 4) this.touch(b, s.pts[i] * k, s.pts[i + 1] * k, s.pts[i + 2] * k, s.pts[i + 3] * k, s.mu, m, self); const e = this.extra.get(b); if (e) for (let i = 0; i < e.length; i += 4) this.touch(b, e[i], e[i + 1], e[i + 2], e[i + 3], 0.8, m, null);
   }
 
-  step(dt: number) {
+  step(dt: number) { this.tick++;
     if (dt <= 0) return; this.time += dt; const { X, Q, V, W, pX, pQ, im } = this, live: number[] = [], dolls: Ragdoll[] = []; this.nc = 0;
     for (const d of this.dolls) if (!d.asleep) { dolls.push(d); for (let s = 0; s < 11; s++) live.push(d.b[s]); } for (const p of this.props) if (!p.asleep) live.push(p.b); this.active = live.length; if (!live.length && !this.ropes.length) return;
     for (const d of dolls) { for (let s = 0; s < 11; s++) this.gather(d.b[s], dt, d); const g = 1 - d.lift; for (let s = 0; s < 11; s++) this.gs[d.b[s]] = g; } for (const p of this.props) if (!p.asleep) this.gather(p.b, dt, null);
@@ -187,6 +187,7 @@ export class Phys {
     for (const d of this.dolls) { if (d.asleep || d.age < 0.05) continue; let best = 0, x = 0, y = 0, z = 0; for (let c = 0; c < this.nc; c++) { if (this.cs[c] <= 0) continue; const b = this.cb[c]; if (b !== d.b[0] && b !== d.b[1] && b !== d.b[2]) continue; const v = this.cs[c] * this.sub * 60; if (v > best) { best = v; x = this.X[b * 3]; y = this.X[b * 3 + 1]; z = this.X[b * 3 + 2]; } } if (best > 0.9) this.onThud!(d, best, x, y, z); }
     for (const p of this.props) if (!p.asleep && p.thud > 1.4) { this.onThud!(p, p.thud, this.X[p.b * 3], this.X[p.b * 3 + 1], this.X[p.b * 3 + 2]); p.thud = -1e3; } else if (p.thud < 0) p.thud = Math.min(0, p.thud + 60);
   }
+  /** counts steps, so others can tell a fresh pose from an old one */ tick = 0;
   private stepRope(r: Rope, dt: number) {
     if (r.asleep) return; r.age += dt; const x = r.x, p = r.px, n = r.n, sub = 4, h = dt / sub; let mv = 0;
     for (let s = 0; s < sub; s++) {

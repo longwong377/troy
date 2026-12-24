@@ -103,13 +103,16 @@ export class Actor {
   /** Wounds open and run for a while after the blow. */
   age(dt: number) { this.bleedT += dt; if (this.bleedT < 0.08) return; let ch = false; for (const w of this.look.wounds) { const k = Math.floor(w[7]), a = w[7] - k; if (k < 2 && a < 0.95) { w[7] = k + Math.min(0.95, a + this.bleedT * 0.22); ch = true; } } this.bleedT = 0; if (ch) this.lookDirty = true; }
 
+  private posed = -1;
+  /** Bring the skeleton of a fallen man up to date with his body. */
+  sync() { const d = this.doll, ph = this.S.phys; if (!d || this.posed === ph.tick) return; this.posed = ph.tick; ph.pose(d, this.pieces[0].mask, d.wG, d.wP, d.rot); }
   draw(lod: number) {
     if (this.hidden || !this.ok) return; const { cast, ward } = this.S, d = this.doll; this.lod = lod;
     if (this.lookDirty) { this.lookDirty = false; for (const p of this.pieces) { const v = this.look.vis; this.look.vis = p.mask; writeLook(cast, p.look, this.look); this.look.vis = v; } }
     for (let i = 0; i < this.pieces.length; i++) {
       const p = this.pieces[i], o = p.row * POSE_W * 4;
       if (!d || !d.asleep || !this.frozen) {
-        if (d) { this.S.phys.pose(d, p.mask, i ? tG : d.wG, i ? tP : d.wP, rot); const G = i ? tG : d.wG, P = i ? tP : d.wP; skin(this.rig, rot, G, P, cast.pose, o, this.c.scale); this.held(cast.pose, o, G, P); this.anim.writeExtras(cast.pose, o, i > 0); } else if (i === 0) this.anim.write(cast.pose, o, this.c.scale); else continue; cast.touchPose(p.row);
+        if (d) { if (i) this.S.phys.pose(d, p.mask, tG, tP, rot); else this.sync(); const G = i ? tG : d.wG, P = i ? tP : d.wP; skin(this.rig, i ? rot : d.rot, G, P, cast.pose, o, this.c.scale); this.held(cast.pose, o, G, P); this.anim.writeExtras(cast.pose, o, i > 0); } else if (i === 0) this.anim.write(cast.pose, o, this.c.scale); else continue; cast.touchPose(p.row);
       }
       cast.drawBody(p.row, p.look, Math.min(3, lod)); for (const g of this.gear) cast.drawGear(g, p.row, p.look, lod);
       if (p.mask >> SEG.head & 1 && lod < 2) { if (this.hair) cast.drawHair(`scalp${lod}`, ward.shells('scalp', lod as 0 | 1), this.S.K, p.row, p.look); if (this.beard) cast.drawHair(`beard${lod}`, ward.shells('beard', lod as 0 | 1), this.S.KB, p.row, p.look); }

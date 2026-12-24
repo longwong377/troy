@@ -171,12 +171,12 @@ void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout 
   } else if(m == ${MAT.bronze} || m == ${MAT.dark} || m == ${MAT.silver} || m == ${MAT.gold} || m == ${MAT.scale} || m == ${MAT.iron}){
     hard = 1.; float pol = l6.x; vec3 c = vec3(.80, .52, .245); vec3 ta = vec3(.23, .125, .062);
     if(m == ${MAT.dark}){ c = vec3(.105, .088, .082); ta = vec3(.035, .03, .03); } if(m == ${MAT.silver}){ c = vec3(.72, .69, .63); ta = vec3(.18, .17, .16); } if(m == ${MAT.gold}){ c = vec3(1., .72, .29); ta = vec3(.5, .29, .10); pol = min(1., pol + .3); } if(m == ${MAT.iron}){ c = vec3(.38, .36, .35); ta = vec3(.10, .07, .055); }
-    float gr = 1. - vPa.x; float t = sat(gr * 1.35 + (n1 - .40) * 1.15 + (.62 - pol) - wear * .75);
+    float ground = vPa.z; if(m == ${MAT.bronze}) c = mix(c, vec3(.84, .64, .40), ground * .75); float gr = 1. - vPa.x; float t = sat(gr * 1.35 + (n1 - .40) * 1.15 * (1. - .55 * ground) + (.62 - pol) - wear * .75 - ground * .12);
     float scr = vnoise(vec2(vUv.x * 900., vUv.y * 40.)) * .6 + vnoise(vec2(vUv.x * 60. + 9., vUv.y * 1100.)) * .4;
     s.albedo = mix(c, ta, t * .88); s.metal = mix(1., .55, t * t); s.rough = mix(.20, .56, sat(t * .9 + (1. - pol) * .3)) + (scr - .5) * .12 * near + (n2 - .5) * .10;
     if(m == ${MAT.bronze}) s.albedo = mix(s.albedo, vec3(.11, .19, .14), smoothstep(.84, 1., t) * .30 * smoothstep(.5, .72, n2));
     // the mark of the hammer
-    vec2 d = cell(vUv * 52.); float dent = smoothstep(.0, .62, d.x); s.N = bump(s.N, vP, dent * .00085 * (m == ${MAT.gold} ? .4 : 1.) + n1 * .0022 + scr * .00006 * near, 1.);
+    vec2 d = cell(vUv * 52.); float dent = smoothstep(.0, .62, d.x); s.N = bump(s.N, vP, (dent * .00085 * (m == ${MAT.gold} ? .4 : 1.) + n1 * .0022) * (1. - .93 * ground) + scr * .00006 * near, 1.);
     if(m == ${MAT.scale}){ vec2 q = vUv / vec2(.021, .019); float r = floor(q.y); q.x += .5 * mod(r, 2.); vec2 f = vec2(fract(q.x) - .5, fract(q.y)); float ed = length(vec2(f.x, max(0., .55 - f.y) * .9)); float lip = smoothstep(.5, .42, ed); s.ao *= mix(.45, 1., lip) * mix(.55, 1., smoothstep(1.05, .55, f.y)); s.N = bump(s.N, vP, (1. - f.y) * .0045 * lip - f.x * f.x * .005, 1.); s.albedo = mix(ta * .4, s.albedo * (.8 + .4 * hash12(floor(q))), lip); }
   } else if(m == ${MAT.wood}){
     float g = vnoise(vec2(uv.x * 260., uv.y * 7. + n1 * 2.)), h = vnoise(vec2(uv.x * 60., uv.y * 2.)); vec3 c = mix(vec3(.23, .125, .058), vec3(.42, .27, .135), h * .7 + g * .3); c = mix(c, Bc, step(.5, dye) * .9);
@@ -238,11 +238,12 @@ void main(){
   #endif
 
   // ---- what the war has done ----
-  float wet = 0.; int nw = int(l7.x + .5);
+  float wet = 0., nigh = 0.; int nw = int(l7.x + .5);
   #ifndef BANK
   for(int i = 0; i < nw; i++){
     vec4 a = lk(8 + i * 2), b = lk(9 + i * 2); int k = int(floor(b.w)); float age = fract(b.w); vec3 ab = b.xyz - a.xyz, ap = vB - a.xyz; float t = clamp(dot(ap, ab) / max(dot(ab, ab), 1e-6), 0., 1.);
     vec3 q = ap - ab * t; float wob = (vnoise3(vB * 160. + float(i) * 9.) - .5) * .35 + 1., d = length(q) * wob, w = a.w * (k == 0 ? sqrt(max(1. - pow(abs(t * 2. - 1.), 3.), .02)) : 1.);
+    if(k < 2) nigh = max(nigh, exp(-dot(q, q) * 26.) * min(1., a.w * 110.));
     if(d < w * 3.2 + .02){
       if(hard > .5){ float g = smoothstep(w * .55 + .0008, w * .25, d); s.albedo = mix(s.albedo, vec3(.92, .66, .36), g * .8); s.rough = mix(s.rough, .28, g); s.metal = mix(s.metal, 1., g); s.N = bump(s.N, vP, -smoothstep(w * 1.6 + .001, 0., d) * .0022, 1.); }
       else {
@@ -255,8 +256,12 @@ void main(){
     vec3 dn = vB - mix(a.xyz, b.xyz, t); float drop = -dn.y; if(k < 2 && drop > 0.){ float col = vnoise(vec2(dot(vB.xz, vec2(1., .7)) * 95. + float(i) * 5., 1.)); float len = (.05 + .34 * col * col) * min(1., age * 3. + .15) * (6. * a.w + .4); float side = length(vec2(dot(dn, normalize(vec3(ab.xz * 1., 1e-4).xzy)), 0.)); float lat = length(dn.xz) ; float run = smoothstep(.52, .70, col) * smoothstep(len, len * .7, drop) * smoothstep(.05 + drop * .35, .02, lat); wet = max(wet, run * .95); }
   }
   #endif
-  float spl = fbm3(vB * 21. + seed) * .62 + fbm3(vB * 74. + seed * 2.) * .38, bl = l5.x;
-  float drops = smoothstep(.80 - bl * .55, .84 - bl * .5, spl) * step(.01, bl); wet = max(wet, drops);
+  float bl = l5.x;
+  if(bl > .01){ // spray: drops of two sizes, thick about the wound, scattered elsewhere; cloth drinks it
+    float dens = bl * (.10 + 1.5 * nigh), sm = vnoise3(vB * 13. + seed); dens *= .35 + 1.3 * sm;
+    for(int i = 0; i < 2; i++){ vec3 g = vB * (i == 0 ? vec3(46., 30., 46.) : vec3(120., 84., 120.)) + seed * (1. + float(i)); vec3 c = floor(g), f = fract(g) - .5; float h = hash13(c), r = .10 + .36 * hash13(c + 7.7); f -= (vec3(hash13(c + 3.1), hash13(c + 5.3), hash13(c + 9.7)) - .5) * (.9 - 2. * r); if(h < dens * (i == 0 ? .8 : 1.3)) wet = max(wet, smoothstep(r, r * .7, length(f))); }
+    wet = max(wet, smoothstep(.62, .78, nigh * bl * 1.25 + (vnoise3(vB * 60. + seed) - .5) * .5 + (vnoise3(vB * 19.) - .5) * .4) * (hard > .5 ? .55 : 1.));
+  }
   if(wet > 0.){ vec3 bc = mix(vec3(.17, .006, .005), vec3(.055, .008, .006), fbm3(vB * 30.)); s.albedo = mix(s.albedo, bc, wet * .93); s.metal *= 1. - wet; s.rough = mix(s.rough, .22 + .30 * fract(l7.y), wet); s.f0 = mix(s.f0, .04, wet); s.sss *= 1. - wet; s.sheen *= 1. - wet; }
   float dirt = l5.y; if(dirt > 0.){ float up = smoothstep(.95, .0, vB.y) * .8 + .30; float dn = smoothstep(.62 - dirt * .45, .95 - dirt * .3, fbm3(vB * 9. + seed) * .7 + up * dirt * .75); vec3 dc = uDust * (.75 + .5 * fbm3(vB * 40.)); s.albedo = mix(s.albedo, dc, dn * .72); s.metal *= 1. - dn * .8; s.rough = mix(s.rough, .95, dn * .8); s.sss *= 1. - dn * .6; }
   if(l6.y > 0.){ float ch = smoothstep(.75, .35, fbm3(vB * 11. + 3.) + .5 - l6.y); s.albedo = mix(s.albedo, vec3(.012, .010, .009), ch); s.rough = mix(s.rough, .85, ch); s.metal *= 1. - ch; s.sss *= 1. - ch; float em = smoothstep(.62, .75, fbm3(vB * 60. + uTime * .15)) * l6.z; s.emissive += vec3(6., 1.3, .15) * em * ch; }

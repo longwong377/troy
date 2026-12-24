@@ -198,7 +198,7 @@ export class Post {
   private comp!: THREE.WebGLRenderTarget; private ao!: THREE.WebGLRenderTarget; private ao2!: THREE.WebGLRenderTarget; private vol!: THREE.WebGLRenderTarget; private vol2!: THREE.WebGLRenderTarget;
   private dof!: THREE.WebGLRenderTarget; private ldr!: THREE.WebGLRenderTarget; private down: THREE.WebGLRenderTarget[] = []; private up: THREE.WebGLRenderTarget[] = [];
   private m: Record<string, THREE.RawShaderMaterial>;
-  private depthU: Record<string, THREE.IUniform>;
+  readonly depthU: Record<string, THREE.IUniform>;
   w = 0; h = 0;
   opt = { ao: true, vol: true, samples: 4, fxaa: true, bloom: true };
   private r: THREE.WebGLRenderer;
