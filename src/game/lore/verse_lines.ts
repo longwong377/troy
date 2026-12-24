@@ -235,10 +235,10 @@ export const OBITS = L(`
 {NF}, {aHN}, out of {HX}. {home}
 That was {NF}, who came from {HX}. {home}
 {NAME}, {HPs} {son}. {home}
-{home} {He} came out of {HX}.
+{home} {NAME} came out of {HX}.
 {home} That was {NAME}, of {HT}.
 {NAME} of {HT} is dead. {home}
-{home} {HP} will have to be told.
+{home} That was {NAME}. {HP} will have to be told.
 `);
 
 /** How it came home. About “{he}”: friend or enemy, after a death. */

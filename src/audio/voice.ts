@@ -1,7 +1,7 @@
 // Human voices. A glottal pulse that is never twice the same, breath that leaks while the folds are open, false folds
 // that growl, and a throat whose formants travel between real vowels. Cries are built from phonemes: the men shout Greek.
 import { clamp, lerp, PI, Rng, sat, TAU } from '../core/math.ts';
-import { Bench, curve, decay, drive, filt, finish, fade, mix, Noise, peak, scale, sec, type F32 } from './dsp.ts';
+import { Bench, curve, decay, drive, filt, fade, mix, Noise, peak, scale, sec, type F32, finishing, whole } from './dsp.ts';
 import type { Cry, Voice } from './api.ts';
 
 // ------------------------------------------------------------------------------------------
@@ -26,6 +26,7 @@ interface Ph { F: readonly [number, number, number, number]; /** voicing */ v: n
 const V = (a: number, b: number, c: number, d: number, dur = 0.16): Ph => ({ F: [a, b, c, d], v: 1, h: 0, d: dur, tau: 0.02 });
 const PH: Record<string, Ph> = {
   a: V(790, 1230, 2560, 3500), A: V(720, 1080, 2480, 3450), E: V(590, 1760, 2520, 3500), e: V(430, 1980, 2580, 3550), i: V(300, 2230, 2950, 3600), o: V(480, 860, 2480, 3350), O: V(620, 960, 2480, 3400), u: V(340, 800, 2350, 3300), y: V(310, 1680, 2200, 3300), '@': V(520, 1420, 2480, 3450), '^': V(650, 1210, 2450, 3450),
+  /** '^' with the voice left out: panting */ '~': { ...V(650, 1210, 2450, 3450), v: 0 },
   h: { F: [600, 1350, 2500, 3500], v: 0.08, h: 1, d: 0.07, tau: 0.03 }, '?': { F: [600, 1300, 2500, 3500], v: 0, h: 0, d: 0.03, tau: 0.03 },
   m: { F: [265, 1050, 2150, 3200], v: 0.55, h: 0, d: 0.075, tau: 0.012, nas: 1 }, n: { F: [275, 1520, 2450, 3300], v: 0.55, h: 0, d: 0.065, tau: 0.012, nas: 1 }, N: { F: [285, 1950, 2500, 3300], v: 0.5, h: 0, d: 0.08, tau: 0.014, nas: 1 },
   l: { F: [370, 1180, 2700, 3400], v: 0.62, h: 0, d: 0.06, tau: 0.012 }, r: { F: [440, 1320, 1950, 3200], v: 0.72, h: 0.05, d: 0.085, tau: 0.014, trill: 27 }, j: { F: [300, 2200, 2900, 3500], v: 0.8, h: 0, d: 0.05, tau: 0.02 }, w: { F: [320, 720, 2200, 3200], v: 0.8, h: 0, d: 0.05, tau: 0.02 },
@@ -161,16 +162,17 @@ const PLANS: Record<Cry, Plan> = {
   },
   breath(r) { // hard breathing: in through a dry mouth, out in a push
     const k = r.int(2, 3), say: { p: string; d: number }[] = [], amp: number[] = [], air: number[] = []; let t = 0;
-    for (let i = 0; i < k; i++) { const a = r.range(0.28, 0.38), b = r.range(0.36, 0.5); say.push({ p: 'h', d: a }, { p: '^', d: b }); amp.push(t, 0, t + a * 0.45, 0.5, t + a * 0.95, 0.02, t + a + b * 0.22, 1, t + a + b * 0.98, 0); t += a + b; }
+    for (let i = 0; i < k; i++) { const a = r.range(0.28, 0.38), b = r.range(0.36, 0.5); say.push({ p: 'h', d: a }, { p: '~', d: b }); amp.push(t, 0, t + a * 0.45, 0.5, t + a * 0.95, 0.02, t + a + b * 0.22, 1, t + a + b * 0.98, 0); t += a + b; }
     air.push(0, 1, t, 1); return { act: { len: t + 0.05, say, f0: [0, 90, 1, 90], amp, tense: [0, 0.05, 1, 0.05], air, rough: [0, 0, 1, 0], open: 0.3, chest: 0.2 }, after: (o, sr) => { filt(o, sr, 'hp', 190, 0.7); } };
   },
 };
 /** One cry, never the same twice. */
-export function renderCry(k: Cry, v: Voice, seed: number, sr: number): F32 {
+export const renderCry = (k: Cry, v: Voice, seed: number, sr: number): F32 => whole(crying(k, v, seed, sr));
+export function* crying(k: Cry, v: Voice, seed: number, sr: number): Generator<void, F32, void> {
   const r = new Rng((Math.imul(seed | 0, 2654435761) ^ Math.imul(v.seed * 65537 | 0, 40503) ^ 0x2f6e2b1) >>> 0), w = who(v); w.tract *= 1 + 0.03 * Math.sin(v.seed * 12.9898); w.f0 *= 1 + 0.05 * Math.sin(v.seed * 78.233);
-  const { act, after } = PLANS[k](r, w), o = sec(act.len + 0.03, sr); if (k === 'breath') for (const s of act.say) if (s.p === '^') PH['^'].v = 0; utter(o, sr, 0.004, w, act, r.int(1, 2e9)); PH['^'].v = 1; if (after) after(o, sr, r);
+  const { act, after } = PLANS[k](r, w), o = sec(act.len + 0.03, sr); yield* uttering(o, sr, 0.004, w, act, r.int(1, 2e9)); if (after) after(o, sr, r);
   // a mouth close by: the head and chest give it weight, the ear gives up a little
   const loud = act.open ?? 0; filt(o, sr, 'loshelf', 210, 0.7, 2.5); filt(o, sr, 'hishelf', 1750, 0.6, 2 + 7 * loud); filt(o, sr, 'hishelf', 5600, 0.6, 6 + 7 * loud); const p = peak(o) || 1; scale(o, 0.9 / p); if (k !== 'breath' && k !== 'groan') drive(o, 1.5);
-  return finish(o, sr, k === 'breath' ? -25 : k === 'groan' ? -21 : -16, 0.94, 0.002, 0.03);
+  yield; return yield* finishing(o, sr, k === 'breath' ? -25 : k === 'groan' ? -21 : -16, 0.94, 0.002, 0.03);
 }
 export { drive, fade, mix, decay };

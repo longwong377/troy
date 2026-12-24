@@ -1,0 +1,48 @@
+// Screens over the living picture: one at a time, worked by mouse, keys, pad or thumb.
+import { el } from './hud.ts';
+
+export type Theme = 'clay' | 'dark';
+export interface Page { el: HTMLElement; theme: Theme; /** Escape, or B on a pad */ back?: () => void; left?: () => void; /** where the hand starts */ first?: HTMLElement | null }
+let uid = 0;
+const FOCUS = 'button:not([disabled]):not([hidden]), input:not([disabled]), select, a[href], [tabindex="0"]';
+
+export class Pages {
+  readonly root: HTMLElement; cur: Page | null = null; tick: ((kind: 'move' | 'ok' | 'back') => void) | null = null; private padWas = 0; private padT = 0; private raf = 0;
+  constructor(ui: HTMLElement) {
+    this.root = el('div', 'pages', '', ui); this.root.hidden = true;
+    addEventListener('keydown', (e) => { if (!this.cur || e.defaultPrevented) return; const t = e.target as HTMLElement, range = t instanceof HTMLInputElement && t.type === 'range', text = t instanceof HTMLInputElement && !range; if (e.key === 'Escape') { e.preventDefault(); this.back(); } else if (text) return; else if (e.key === 'ArrowDown' || (e.key === 'ArrowRight' && !range)) { e.preventDefault(); this.move(e.key === 'ArrowDown' ? 'down' : 'right'); } else if (e.key === 'ArrowUp' || (e.key === 'ArrowLeft' && !range)) { e.preventDefault(); this.move(e.key === 'ArrowUp' ? 'up' : 'left'); } });
+    this.root.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button')) this.tick?.('ok'); }, true); this.root.addEventListener('pointerover', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b && !b.contains(e.relatedTarget as Node) && e.pointerType === 'mouse') this.tick?.('move'); });
+  }
+  show(p: Page | null) {
+    const o = this.cur; this.cur = p; o?.left?.(); this.root.replaceChildren(); this.root.hidden = !p; cancelAnimationFrame(this.raf); if (!p) return; p.el.classList.add('page', p.theme); this.root.append(p.el); const f = p.first ?? (p.el.querySelector(FOCUS) as HTMLElement | null); requestAnimationFrame(() => { if (this.cur === p) f?.focus({ preventScroll: true, focusVisible: false } as FocusOptions); }); this.pad();
+  }
+  back() { if (this.cur?.back) { this.tick?.('back'); this.cur.back(); } }
+  /** The nearest thing in that direction. */
+  move(d: 'up' | 'down' | 'left' | 'right') {
+    const l = [...this.root.querySelectorAll<HTMLElement>(FOCUS)].filter((e) => e.offsetParent !== null), a = document.activeElement as HTMLElement | null; if (!l.length) return; if (!a || !l.includes(a)) { l[0].focus(); return; } const r = a.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let best: HTMLElement | null = null, bs = 1e9;
+    for (const e of l) { if (e === a) continue; const q = e.getBoundingClientRect(), x = q.left + q.width / 2 - cx, y = q.top + q.height / 2 - cy, along = d === 'up' ? r.top - q.bottom : d === 'down' ? q.top - r.bottom : d === 'left' ? r.left - q.right : q.left - r.right, side = d === 'up' || d === 'down' ? Math.max(0, Math.max(r.left - q.right, q.left - r.right)) + Math.abs(q.left - r.left) * 0.12 : Math.max(0, Math.max(r.top - q.bottom, q.top - r.bottom)) * 3 + Math.abs(y) * 0.5; if (along < -Math.min(r.height, q.height) * 0.5 || (d === 'up' && y >= 0) || (d === 'down' && y <= 0) || (d === 'left' && x >= 0) || (d === 'right' && x <= 0)) continue; const s = Math.max(0, along) + side * 2.2; if (s < bs) { bs = s; best = e; } }
+    if (best) { best.focus(); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); this.tick?.('move'); }
+  }
+  private pad() {
+    const go = () => { if (!this.cur) return; this.raf = requestAnimationFrame(go); let p: Gamepad | null = null; try { for (const q of navigator.getGamepads?.() ?? []) if (q?.connected) { p = q; break; } } catch { return; } if (!p) return; const b = (i: number) => !!p!.buttons[i]?.pressed, x = p.axes[0] ?? 0, y = p.axes[1] ?? 0, k = (b(12) || y < -0.6 ? 1 : 0) | (b(13) || y > 0.6 ? 2 : 0) | (b(14) || x < -0.6 ? 4 : 0) | (b(15) || x > 0.6 ? 8 : 0) | (b(0) ? 16 : 0) | (b(1) ? 32 : 0), now = performance.now(), fresh = k & ~this.padWas, rep = k & 15 && now > this.padT; if (fresh & 16) (document.activeElement as HTMLElement | null)?.click(); else if (fresh & 32) this.back(); else if ((fresh & 15) || rep) { const a = document.activeElement as HTMLInputElement | null; if (a?.type === 'range' && k & 12) { a.value = String(+a.value + (k & 8 ? 1 : -1) * +(a.step || 1)); a.dispatchEvent(new Event('input', { bubbles: true })); } else this.move(k & 1 ? 'up' : k & 2 ? 'down' : k & 4 ? 'left' : 'right'); this.padT = now + (fresh & 15 ? 380 : 130); } this.padWas = k; };
+    this.raf = requestAnimationFrame(go);
+  }
+}
+
+// ---- the pieces screens are made of
+export const say = (tag: string, text: string, into?: HTMLElement, cls = '') => el(tag, cls, text, into);
+/** A line in a list of things to do. */
+export function choice(into: HTMLElement, text: string, fn: () => void, o: { note?: string; tag?: string; big?: boolean; quiet?: boolean; id?: string; off?: boolean; on?: () => void } = {}): HTMLButtonElement {
+  const b = el('button', `choice${o.big ? ' big' : ''}${o.quiet ? ' quiet' : ''}`, '', into) as HTMLButtonElement; b.type = 'button'; if (o.id) b.id = o.id; const s = el('span', 'txt', text, b); void s; if (o.tag) el('em', '', o.tag, b); if (o.note) el('small', '', o.note, b); b.disabled = !!o.off; b.addEventListener('click', fn); if (o.on) { b.addEventListener('focus', o.on); b.addEventListener('pointerenter', o.on); } return b;
+}
+/** Several answers to one question, one of them chosen. */
+export function pick<T extends string | number>(into: HTMLElement, label: string, list: readonly (readonly [T, string, string?])[], value: T, on: (v: T) => void, o: { note?: boolean; cls?: string } = {}): { set(v: T): void; el: HTMLElement } {
+  const id = `p${++uid}`, w = el('div', `pick ${o.cls ?? ''}`, '', into), h = el('h3', '', label, w); h.id = id; const g = el('div', 'opts', '', w); g.setAttribute('role', 'radiogroup'); g.setAttribute('aria-labelledby', id); const note = o.note ? el('p', 'note', '', w) : null, bs = list.map(([v, t]) => { const b = el('button', 'opt', t, g) as HTMLButtonElement; b.type = 'button'; b.setAttribute('role', 'radio'); b.addEventListener('click', () => { set(v); on(v); }); return b; });
+  const set = (v: T) => { list.forEach(([q, , n], i) => { const y = q === v; bs[i].setAttribute('aria-checked', String(y)); if (y && note) note.textContent = n ?? ''; }); }; set(value); return { set, el: w };
+}
+export function slide(into: HTMLElement, label: string, min: number, max: number, step: number, value: number, on: (v: number) => void, show: (v: number) => string = (v) => `${Math.round(v * 100)}%`) {
+  const id = `s${++uid}`, w = el('div', 'slide', '', into), l = el('label', '', label, w) as HTMLLabelElement; l.htmlFor = id; const i = el('input', '', '', w) as HTMLInputElement; i.type = 'range'; i.id = id; i.min = String(min); i.max = String(max); i.step = String(step); i.value = String(value); const o = el('output', '', show(value), w); const paint = () => i.style.setProperty('--k', `${((+i.value - min) / (max - min)) * 100}%`); paint(); i.addEventListener('input', () => { o.textContent = show(+i.value); paint(); on(+i.value); }); return i;
+}
+export function toggle(into: HTMLElement, label: string, value: boolean, on: (v: boolean) => void, note = '') {
+  const b = el('button', 'toggle', '', into) as HTMLButtonElement; b.type = 'button'; b.setAttribute('role', 'switch'); el('span', '', label, b); const s = el('i', '', '', b); if (note) el('small', '', note, b); const set = (v: boolean) => { b.setAttribute('aria-checked', String(v)); s.textContent = v ? 'on' : 'off'; }; let v = value; set(v); b.addEventListener('click', () => { v = !v; set(v); on(v); }); return b;
+}

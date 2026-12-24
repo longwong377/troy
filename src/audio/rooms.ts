@@ -22,24 +22,25 @@ export function makeVerb(sr: number): Verb {
   const wall = [0, 0, 0, 0]; let wash = 0, t60 = 1, cut = 3000, to: RoomMix = { walls: [0, 0, 0, 0], t60: 1, cut: 3000, wash: 0 }; const pole = (f: number, r: number) => 1 - Math.exp(-6.2832 * f / r), k1 = pole(5600, sr), k2 = pole(1500, h), hk = 1 - pole(110, sr), pre = Math.max(B, Math.round(0.009 * h)), ap = 0.64;
   return {
     set(m) { to = m; },
+    // state and sizes are copied into locals round every loop: read through the closure they cost three times as much
     run(x, L, R, n) {
       let e = 0; if (x) for (let i = 0; i < n; i += 4) e += x[i] * x[i]; if (e < 1e-10) { quiet += n; if (quiet > sr * (t60 * 1.3 + 0.7)) { for (let i = 0; i < n; i++) L[i] = R[i] = 0; return; } } else quiet = 0;
-      const a = 0.03; for (let q = 0; q < 4; q++) wall[q] += (to.walls[q] - wall[q]) * a; t60 += (to.t60 - t60) * a; cut += (to.cut - cut) * a; wash += (to.wash - wash) * a; const damp = 1 - pole(cut, h), m = n >> 1; lfo += n / sr;
-      for (let i = 0; i < n; i++) { const u = x ? x[i] : 0; hy = hk * (hy + u - hx); hx = u; n1 += k1 * (hy - n1); n2 += k1 * (n1 - n2); near[(w + i) & M] = n2 + 1e-18; L[i] = 0; R[i] = 0; }
-      for (let i = 0; i < m; i++) { dark[(wh + i) & FM] = 0.5 * (near[(w + 2 * i) & M] + near[(w + 2 * i + 1) & M]); hl[i] = 0; hr[i] = 0; }
+      const a = 0.03; for (let q = 0; q < 4; q++) wall[q] += (to.walls[q] - wall[q]) * a; t60 += (to.t60 - t60) * a; cut += (to.cut - cut) * a; wash += (to.wash - wash) * a; const damp = 1 - pole(cut, h), m = n >> 1, W = w, H = wh; lfo += n / sr;
+      { const b = near, mk = M, K = k1, hh = hk; let x0 = hx, y0 = hy, u1 = n1, u2 = n2; for (let i = 0; i < n; i++) { const u = x ? x[i] : 0; y0 = hh * (y0 + u - x0); x0 = u; u1 += K * (y0 - u1); u2 += K * (u1 - u2); b[(W + i) & mk] = u2 + 1e-18; L[i] = 0; R[i] = 0; } hx = x0; hy = y0; n1 = u1; n2 = u2; }
+      { const b = near, mk = M, d = dark, fm = FM, l = hl, r = hr; for (let i = 0; i < m; i++) { const j = W + 2 * i; d[(H + i) & fm] = 0.5 * (b[j & mk] + b[(j + 1) & mk]); l[i] = 0; r[i] = 0; } }
       // haze: four all-passes smear a crack into a breath
-      for (let i = 0; i < m; i++) v[i] = dark[(wh + i - pre) & FM]; for (let q = 0; q < 4; q++) { const b = all[q], d = AL[q]; for (let i = 0; i < m; i++) { const z = b[(wh + i - d) & AM], u = v[i] - ap * z; b[(wh + i) & AM] = u; v[i] = z + ap * u; } }
-      for (let i = 0; i < m; i++) { f1 += k2 * (v[i] - f1); f2 += k2 * (f1 - f2); far[(wh + i) & FM] = f2; }
-      for (let q = 0; q < 4; q++) if (wall[q] > 0.004) for (let c = 0; c < 2; c++) { const S = taps[q][c]; for (let j = 0; j < S.length; j++) { const d = S[j][0], g = S[j][1] * wall[q]; if (S[j][2]) { const O = c ? hr : hl; for (let i = 0; i < m; i++) O[i] += g * far[(wh + i - d) & FM]; } else { const O = c ? R : L; for (let i = 0; i < n; i++) O[i] += g * near[(w + i - d) & M]; } } }
-      sum.fill(0); for (let q = 0; q < N; q++) {
-        const b = line[q], y = Y[q], g = 0.001 ** (T[q] / t60); let z1 = lp[q];
-        if (q % 3 === 0) { const m1 = 5 + 4 * Math.sin(lfo * (0.5 + 0.13 * q) + q), m0 = was[q] || m1, st = (m1 - m0) / m; was[q] = m1; let d = m0; for (let i = 0; i < m; i++) { const k = d | 0, f = d - k, j = wh + i - len[q] + k, z = b[j & LM] * (1 - f) + b[(j + 1) & LM] * f; z1 = z + damp * (z1 - z); const o = z1 * g; y[i] = o; sum[i] += o; d += st; } }
-        else { const d = len[q]; for (let i = 0; i < m; i++) { const z = b[(wh + i - d) & LM]; z1 = z + damp * (z1 - z); const o = z1 * g; y[i] = o; sum[i] += o; } } lp[q] = z1;
+      { const y = v, d = dark, fm = FM, from = H - pre, g = ap, am = AM; for (let i = 0; i < m; i++) y[i] = d[(from + i) & fm]; for (let q = 0; q < 4; q++) { const b = all[q], o = H - AL[q]; for (let i = 0; i < m; i++) { const z = b[(o + i) & am], u = y[i] - g * z; b[(H + i) & am] = u; y[i] = z + g * u; } }
+        const K = k2, t = far; let u1 = f1, u2 = f2; for (let i = 0; i < m; i++) { u1 += K * (y[i] - u1); u2 += K * (u1 - u2); t[(H + i) & fm] = u2; } f1 = u1; f2 = u2; }
+      for (let q = 0; q < 4; q++) if (wall[q] > 0.004) for (let c = 0; c < 2; c++) { const S = taps[q][c]; for (let j = 0; j < S.length; j++) { const g = S[j][1] * wall[q], z = S[j][2], O = z ? (c ? hr : hl) : c ? R : L, b = z ? far : near, mk = z ? FM : M, k = z ? m : n, o = (z ? H : W) - S[j][0]; for (let i = 0; i < k; i++) O[i] += g * b[(o + i) & mk]; } }
+      const acc = sum, lm = LM; acc.fill(0); for (let q = 0; q < N; q++) {
+        const b = line[q], y = Y[q], g = 0.001 ** (T[q] / t60), o0 = H - len[q]; let z1 = lp[q];
+        if (q % 3 === 0) { const m1 = 5 + 4 * Math.sin(lfo * (0.5 + 0.13 * q) + q), m0 = was[q] || m1, st = (m1 - m0) / m; was[q] = m1; let d = m0; for (let i = 0; i < m; i++) { const k = d | 0, f = d - k, j = o0 + i + k, z = b[j & lm] * (1 - f) + b[(j + 1) & lm] * f; z1 = z + damp * (z1 - z); const o = z1 * g; y[i] = o; acc[i] += o; d += st; } }
+        else for (let i = 0; i < m; i++) { const z = b[(o0 + i) & lm]; z1 = z + damp * (z1 - z); const o = z1 * g; y[i] = o; acc[i] += o; }
+        lp[q] = z1;
       }
-      const f = 2 / N; for (let q = 0; q < N; q++) { const b = line[q], y = Y[q], l = SL[q] * wash, r = SR[q] * wash; for (let i = 0; i < m; i++) { const o = y[i]; b[(wh + i) & LM] = v[i] * 0.3 + o - f * sum[i]; hl[i] += l * o; hr[i] += r * o; } }
-      for (let i = 0; i < m; i++) { const l = hl[i], r = hr[i]; L[2 * i] += 0.5 * (pl + l); L[2 * i + 1] += l; R[2 * i] += 0.5 * (pr + r); R[2 * i + 1] += r; pl = l; pr = r; }
-      wh = (wh + m) & 0x3fffffff;
-      w = (w + n) & 0x3fffffff;
+      const f = 2 / N, dry = v, oL = hl, oR = hr; for (let q = 0; q < N; q++) { const b = line[q], y = Y[q], l = SL[q] * wash, r = SR[q] * wash; for (let i = 0; i < m; i++) { const o = y[i]; b[(H + i) & lm] = dry[i] * 0.3 + o - f * acc[i]; oL[i] += l * o; oR[i] += r * o; } }
+      let p = pl, s1 = pr; for (let i = 0; i < m; i++) { const l = oL[i], r = oR[i], j = 2 * i; L[j] += 0.5 * (p + l); L[j + 1] += l; R[j] += 0.5 * (s1 + r); R[j + 1] += r; p = l; s1 = r; } pl = p; pr = s1;
+      wh = (H + m) & 0x3fffffff; w = (W + n) & 0x3fffffff;
     },
   };
 }

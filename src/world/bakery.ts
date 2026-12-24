@@ -118,7 +118,7 @@ void layer(vec2 uv){
 
   plank: { lo: -0.014, hi: 0.006, glsl: JOINT + /* glsl */ `
 void layer(vec2 uv){
-  float Y = uv.y * 9.; Y += .10 * gn(vec2(uv.x * 2., floor(Y)), ivec2(2, 9), 2) * 0.; int c = wr(int(floor(Y)), 9); vec3 q = h1(c, 5); float X = uv.x * 1. + q.y; vec3 J = course(X, 1, c, .0); vec3 h = h1(int(J.z), 21), g = h1(int(J.z), 22);
+  float Y = uv.y * 9.; int c = wr(int(floor(Y)), 9); vec3 q = h1(c, 5); float X = uv.x * 1. + q.y; vec3 J = course(X, 1, c, .0); vec3 h = h1(int(J.z), 21), g = h1(int(J.z), 22);
   float bend = .0035 * gn(vec2(uv.x * 3., float(c) + .5), ivec2(3, 9), 7); vec2 p = vec2((X - J.x) * 2., fract(Y) * .2222 + bend), sz = vec2(2., .2222), L = p + h.xy * 50.;
   vec2 k = vec2(h.x * 1.6 + .2, .06 + .10 * h.y), kd = (p - k) * vec2(.55, 1.); float kr = length(kd), knot = step(.35, h.z) * smoothstep(.030, .012, kr); float bow = step(.35, h.z) * .030 * exp(-kr * kr * 420.) * sign(kd.y + 1e-4);
   float gy = L.y - bow, gr = gn(vec2(L.x * 1.3, gy * 150.), FREE, 31) * .6 + gn(vec2(L.x * 3.1, gy * 320.), FREE, 32) * .4, ring = sin(gy * 210. + 5. * gn(vec2(L.x * .8, gy * 9.), FREE, 33) + 9. * h.y), n1 = fr(L * vec2(1.5, 7.), 3, 34);

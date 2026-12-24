@@ -29,7 +29,7 @@ const none = (): Ambience => ({ wind: 0, sea: 0, river: 0, rain: 0, night: 0, ci
 
 export class Ambient {
   ctx: BaseAudioContext; stock: Stock; v: Voices; r: Rng; a: Ambience = none(); told = false; field: Record<(typeof FIELD)[number], Twin>; sea: Twin; river: Twin; seaPan: [Knob, Knob]; riverPan: Knob; hosts: Host[] = []; fires: Fire[] = []; open: BiquadFilterNode; openK: Knob; out: AudioNode;
-  gust = 0.3; gustTo = 0.5; gustAt = 0; wave = 0; dog = 0; owl = 0; hammer = 0; gull = 0; horse = 0; slow = 1; mute = 1; menu = false;
+  gust = 0.3; gustTo = 0.5; gustAt = 0; wave = 0; dog = 0; owl = 0; hammer = 0; gull = 0; horse = 0; slow = 1; menu = false; top = 0; drowned = 0;
   constructor(ctx: BaseAudioContext, stock: Stock, v: Voices, out: AudioNode, seed: number) {
     this.ctx = ctx; this.stock = stock; this.v = v; this.r = new Rng(seed); this.out = out; this.open = lowpass(ctx, 21000, out); this.openK = new Knob(this.open.frequency); const L = side(ctx, -0.85, this.open), R = side(ctx, 0.85, this.open);
     this.field = Object.fromEntries(FIELD.map((n) => [n, new Twin(ctx, stock, n, L, R, this.r)])) as Ambient['field']; const pan = () => side(ctx, 0, this.open), s0 = pan(), s1 = pan(), rv = pan(); this.seaPan = [new Knob(s0.pan), new Knob(s1.pan)]; this.riverPan = new Knob(rv.pan); this.sea = new Twin(ctx, stock, 'sea', s0, s1, this.r); this.river = new Twin(ctx, stock, 'river', rv, rv, this.r); const t = ctx.currentTime; this.wave = t + 1; this.dog = t + 6; this.owl = t + 8; this.hammer = t + 4; this.gull = t + 5; this.horse = t + 9;
@@ -38,29 +38,32 @@ export class Ambient {
   bend(slow: number, now: number) { this.slow = slow; for (const t of Object.values(this.field)) t.bend(slow, now); this.sea.bend(slow, now); this.river.bend(slow, now); for (const h of this.hosts) for (const b of h.bed) b.bend(slow, now); for (const f of this.fires) f.bed.bend(slow, now); }
   /** Somewhere out there: a bearing and a distance from the listener. */
   private off(lo: number, hi: number): [number, number] { const a = this.r.next() * 6.2832, d = this.r.range(lo, hi); return [this.v.ear.x + Math.cos(a) * d, this.v.ear.z + Math.sin(a) * d]; }
+  /** Beds are all seated at one loudness, so their gains can be compared: one that lies fifteen decibels under the loudest is not heard, and not played. */
+  private bed(t: Twin, v: number, now: number, dt: number, tau = 0.3) { this.top = Math.max(this.top, v); t.set(v < this.drowned * (t.src.length ? 0.8 : 1.15) ? 0 : v, now, dt, this.slow, tau); }
   update(dt: number, now: number) {
+    this.drowned = 0.18 * this.top; this.top = 0;
     const { a, r, v } = this, e = v.ear, inn = sat(a.indoors), out = 1 - 0.72 * inn, s = this.slow, wind0 = this.menu && !this.told ? 0.3 : sat(a.wind), sea = this.menu && !this.told ? 0.35 : sat(a.sea); this.openK.to(Math.min(21000 * 0.045 ** inn, this.ctx.sampleRate * 0.49), now, 0.25);
     // gusts climb in a second or two and take their time to die
     if (now > this.gustAt) { this.gustTo = r.next() ** 1.4; this.gustAt = now + r.range(1.5, 6); } this.gust += (this.gustTo - this.gust) * Math.min(1, dt * (this.gustTo > this.gust ? 0.9 : 0.4)); const w = wind0 * (0.5 + 0.8 * this.gust), F = this.field;
-    F.wind_low.set(0.62 * w * out, now, dt, s); F.wind_mid.set(0.85 * w ** 1.35 * out, now, dt, s); F.wind_high.set(0.5 * w ** 2.6 * out, now, dt, s); F.rain.set(1.2 * sat(a.rain) ** 1.3 * (1 - 0.5 * inn), now, dt, s);
-    let heat = 0; for (const h of a.hosts) heat = Math.max(heat, h.fury); F.night.set(0.5 * sat(a.night) * out * (1 - 0.8 * sat(a.rain * 2)) * (1 - 0.6 * sat(a.city)), now, dt, s, 1.5); F.noon.set(this.told ? 0.2 * sat(1 - 4 * a.night) * sat(1 - 3 * a.rain) * out * (1 - 0.6 * sat(a.city)) * (1 - 0.8 * sat(heat * 1.5)) : 0, now, dt, s, 1.5);
-    F.city.set(1.05 * sat(a.city) * lerp(1, 0.45, sat(a.night)) * out, now, dt, s, 0.6); F.camp.set(0.9 * sat(a.camp) * lerp(1, 0.6, sat(a.night)) * out, now, dt, s, 0.6);
+    this.bed(F.wind_low, 0.62 * w * out, now, dt); this.bed(F.wind_mid, 0.85 * w ** 1.35 * out, now, dt); this.bed(F.wind_high, 0.5 * w ** 2.6 * out, now, dt); this.bed(F.rain, 1.2 * sat(a.rain) ** 1.3 * (1 - 0.5 * inn), now, dt);
+    let heat = 0; for (const h of a.hosts) heat = Math.max(heat, h.fury); this.bed(F.night, 0.5 * sat(a.night) * out * (1 - 0.8 * sat(a.rain * 2)) * (1 - 0.6 * sat(a.city)), now, dt, 1.5); this.bed(F.noon, this.told ? 0.3 * sat(1 - 4 * a.night) * sat(1 - 3 * a.rain) * out * (1 - 0.6 * sat(a.city)) * (1 - 0.8 * sat(heat * 1.5)) : 0, now, dt, 1.5);
+    this.bed(F.city, 1.05 * sat(a.city) * lerp(1, 0.45, sat(a.night)) * out, now, dt, 0.6); this.bed(F.camp, 0.9 * sat(a.camp) * lerp(1, 0.6, sat(a.night)) * out, now, dt, 0.6);
     // the sea lies west, the river between it and the city
-    for (const i of [0, 1] as const) this.seaPan[i].to(e.pan(e.x - 30, e.z + (i ? 30 : -30)), now, 0.05); this.sea.set(0.95 * sea * out, now, dt, s, 0.6); this.riverPan.to(0.8 * e.pan(e.x > -90 ? e.x - 14 : e.x + 14, e.z + 5), now, 0.08); this.river.set(0.9 * sat(a.river) * out, now, dt, s, 0.6);
+    for (const i of [0, 1] as const) this.seaPan[i].to(e.pan(e.x - 30, e.z + (i ? 30 : -30)), now, 0.05); this.bed(this.sea, 0.95 * sea * out, now, dt, 0.6); this.riverPan.to(0.8 * e.pan(e.x > -90 ? e.x - 14 : e.x + 14, e.z + 5), now, 0.08); this.bed(this.river, 0.9 * sat(a.river) * out, now, dt, 0.6);
     if (sea > 0.04 && now > this.wave) { this.wave = now + r.range(5, 9) / Math.max(0.4, s); v.raw('wave', e.x - 40, e.z + r.range(-34, 34), 46, 1.25 * sea * out * r.range(0.6, 1.1), { pitch: r.range(0.88, 1.12), wet: 0.05, rank: 2 }); }
     this.updateFires(dt, now); this.updateHosts(dt, now); this.byChance(now, out, sea);
   }
   private updateFires(dt: number, now: number) {
     const list = this.a.fires; for (let i = 0; i < Math.min(5, Math.max(list.length, this.fires.length)); i++) {
-      if (!this.fires[i]) { const p = side(this.ctx, 0, this.out); this.fires[i] = { pan: new Knob(p.pan), bed: new Twin(this.ctx, this.stock, 'fire', p, p, this.r) }; } const f = this.fires[i], q = list[i], e = this.v.ear; if (q) f.pan.to(e.pan(q.x, q.z), now, 0.03); f.bed.set(q ? 0.8 * Math.sqrt(sat(q.k)) * attenuate(e.far(q.x, q.y, q.z), 2.6) : 0, now, dt, this.slow, 0.12);
+      if (!this.fires[i]) { const p = side(this.ctx, 0, this.out); this.fires[i] = { pan: new Knob(p.pan), bed: new Twin(this.ctx, this.stock, 'fire', p, p, this.r) }; } const f = this.fires[i], q = list[i], e = this.v.ear; if (q) f.pan.to(e.pan(q.x, q.z), now, 0.03); this.bed(f.bed, q ? 0.8 * Math.sqrt(sat(q.k)) * attenuate(e.far(q.x, q.y, q.z), 2.6) : 0, now, dt, 0.12);
     }
   }
   private updateHosts(dt: number, now: number) {
     const { a, v, r } = this, E = v.ear; for (let i = 0; i < Math.min(5, Math.max(a.hosts.length, this.hosts.length)); i++) {
-      const H = (this.hosts[i] ??= new Host(this.ctx, this.stock, this.open, r)), q = a.hosts[i]; if (!q || q.n < 1) { for (const b of H.bed) b.set(0, now, dt, this.slow, 0.8); continue; }
+      const H = (this.hosts[i] ??= new Host(this.ctx, this.stock, this.open, r)), q = a.hosts[i]; if (!q || q.n < 1) { for (const b of H.bed) this.bed(b, 0, now, dt, 0.8); continue; }
       const dx = q.x - E.x, dz = q.z - E.z, D = Math.hypot(dx, dz), R = 1.3 * Math.sqrt(q.n), gap = Math.max(0, D - R * 0.8), g = 1.5 * (q.n / 200) ** 0.45 / (1 + gap / 26), fu = sat(q.fury), fe = sat(q.fear), ch = sat(q.cheer), cut = airCut(gap * 1.25), len = Math.max(D, 1), px = -dz / len, pz = dx / len, half = Math.max(3, R * 0.75), fx = D < 2 ? E.x : q.x, fz = D < 2 ? E.z : q.z;
       for (const j of [0, 1] as const) { const e = j ? half : -half; H.pan[j].to(E.pan(fx + px * e, fz + pz * e), now, 0.05); H.cut[j].to(Math.min(cut, this.ctx.sampleRate * 0.49), now, 0.15); }
-      H.bed[0].set(g * 0.62 * (1 - 0.7 * Math.max(fu, ch, fe)), now, dt, this.slow, 0.7); H.bed[1].set(g * 1.25 * fu ** 0.8, now, dt, this.slow, 0.5); H.bed[2].set(g * 0.95 * fe ** 0.9, now, dt, this.slow, 0.5); H.bed[3].set(g * 1.35 * ch ** 0.8, now, dt, this.slow, 0.35);
+      this.bed(H.bed[0], g * 0.62 * (1 - 0.7 * Math.max(fu, ch, fe)), now, dt, 0.7); this.bed(H.bed[1], g * 1.25 * fu ** 0.8, now, dt, 0.5); this.bed(H.bed[2], g * 0.95 * fe ** 0.9, now, dt, 0.5); this.bed(H.bed[3], g * 1.35 * ch ** 0.8, now, dt, 0.35);
       const any = () => [q.x + r.gauss() * R * 0.5, q.z + r.gauss() * R * 0.5] as const, ref = 5 + R * 0.35;
       if (fu > 0.08 && now > H.clash) { H.clash = now + r.range(0.4, 1.7) / (0.4 + fu * Math.min(3, Math.sqrt(q.n) / 9)); const [x, z] = any(); if (Math.hypot(x - E.x, z - E.z) > 8) v.raw(r.weighted([['clang', 4], ['block_bronze', 3], ['block_hide', 2], ['dent_plate', 1], ['clack', 2]] as const), x, z, ref, r.range(0.35, 0.9) * (0.4 + 0.6 * fu), { pitch: r.range(0.9, 1.1), rank: 0.5, wet: 0.35 }); }
       // before the lines meet, or after they have won: spears on shields, and a shout on the last beat

@@ -54,7 +54,7 @@ export function onSide(b: Builder, s: Side, x0: number, x1: number, z0: number, 
 export const mirror = (len: number, h: readonly Hole[]): Hole[] => h.map((q) => ({ ...q, x0: len - q.x1, x1: len - q.x0 }));
 /** Free-standing wall of thickness t behind the plane z = 0: both faces, through openings, collision. Openings that reach the floor can be walked through. */
 export function wall(b: Builder, out: Paint, inn: Paint, len: number, y0: number, y1: number, t: number, holes: readonly Hole[] = [], o: FaceO & { inAo?: number; outAo?: number; inDado?: readonly [number, Paint]; solid?: boolean; floor?: number; top?: boolean; ends?: boolean } = {}) {
-  const hs = holes.map((h) => ({ ...h, d: h.d ?? t, back: h.back === undefined ? null : h.back })); const a = b.ao; b.ao = a * (o.outAo ?? 1); face(b, out, 0, len, y0, y1, hs, o); b.at(len, 0, -t, Math.PI, () => { b.ao = a * (o.inAo ?? 1); face(b, inn, 0, len, o.floor ?? y0, y1, mirror(len, hs.filter((h) => h.back === null)).map((h) => ({ ...h, d: 0.001, back: null })), { foot: 0.6, eave: 0.6, dado: o.inDado }); }); b.ao = a;
+  const hs = holes.map((h) => ({ ...h, d: h.back ? Math.min(h.d ?? t, t - 0.03) : t, back: h.back ?? null })); const a = b.ao; b.ao = a * (o.outAo ?? 1); face(b, out, 0, len, y0, y1, hs, o); b.at(len, 0, -t, Math.PI, () => { b.ao = a * (o.inAo ?? 1); face(b, inn, 0, len, o.floor ?? y0, y1, mirror(len, hs.filter((h) => h.back === null)).map((h) => ({ ...h, d: 0.001, back: null })), { foot: 0.6, eave: 0.6, dado: o.inDado }); }); b.ao = a;
   lay(b, out); if (o.top) b.quad([0, y1, 0], [len, y1, 0], [len, y1, -t], [0, y1, -t], { turn: true }); if (o.ends) { b.quad([len, y0, 0], [len, y0, -t], [len, y1, -t], [len, y1, 0], { ao0: 0.6 }); b.quad([0, y0, -t], [0, y0, 0], [0, y1, 0], [0, y1, -t], { ao0: 0.6 }); }
   if (o.solid !== false) wallSolid(b, len, y0, y1, t, holes, o.floor ?? y0);
 }
@@ -74,18 +74,18 @@ export function beam(b: Builder, x0: number, y0: number, z0: number, x1: number,
 export function strut(b: Builder, p: P3, q: P3, s: number, h = s) {
   const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], L = Math.hypot(d[0], d[1], d[2]) || 1, f = [d[0] / L, d[1] / L, d[2] / L]; let r = [f[2], 0, -f[0]]; const rl = Math.hypot(r[0], r[2]); r = rl < 1e-3 ? [1, 0, 0] : [r[0] / rl, 0, r[2] / rl]; const u = [f[1] * r[2] - f[2] * r[1], f[2] * r[0] - f[0] * r[2], f[0] * r[1] - f[1] * r[0]];
   const P = (e: P3, i: number, j: number): P3 => [e[0] + r[0] * i * s / 2 + u[0] * j * h / 2, e[1] + r[1] * i * s / 2 + u[1] * j * h / 2, e[2] + r[2] * i * s / 2 + u[2] * j * h / 2], c = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-  for (let k = 0; k < 4; k++) { const [i, j] = c[k], [m, n] = c[(k + 1) % 4]; b.quad(P(p, m, n), P(p, i, j), P(q, i, j), P(q, m, n), { u: L * k * 0.3, turn: along }); } b.quad(P(p, -1, -1), P(p, 1, -1), P(p, 1, 1), P(p, -1, 1)); b.quad(P(q, 1, -1), P(q, -1, -1), P(q, -1, 1), P(q, 1, 1));
+  for (let k = 0; k < 4; k++) { const [i, j] = c[k], [m, n] = c[(k + 1) % 4]; b.quad(P(p, i, j), P(p, m, n), P(q, m, n), P(q, i, j), { u: L * k * 0.3, turn: along }); } b.quad(P(p, 1, -1), P(p, -1, -1), P(p, -1, 1), P(p, 1, 1)); b.quad(P(q, -1, -1), P(q, 1, -1), P(q, 1, 1), P(q, -1, 1));
 }
 /** Row of beam ends standing out of the face z = 0. */
-export function joists(b: Builder, x0: number, x1: number, y: number, step: number, s: number, out: number) { const n = Math.max(1, Math.round((x1 - x0) / step)); for (let i = 0; i <= n; i++) { const x = x0 + ((x1 - x0) * i) / n; beam(b, x - s / 2, y - s / 2, 0, x + s / 2, y + s / 2, out, 'nt'); } }
+export function joists(b: Builder, x0: number, x1: number, y: number, step: number, s: number, out: number) { const n = Math.max(1, Math.round((x1 - x0) / step)); for (let i = 0; i <= n; i++) { const x = x0 + ((x1 - x0) * i) / n; beam(b, x - s / 2, y - s / 2, 0, x + s / 2, y + s / 2, out, 'n'); } }
 
 // ---------------------------------------------------------------- stairs
 /** Flight climbing towards +z from the origin, w wide, with closed sides reaching `down` below its foot, and one sloping solid. */
 export function stairs(b: Builder, p: Paint, w: number, rise: number, run: number, o: { down?: number; n?: number; side?: Paint; solid?: boolean; left?: boolean; right?: boolean; surf?: number } = {}) {
   const n = o.n ?? Math.max(1, Math.round(rise / 0.23)), h = rise / n, r = run / n, W = w / 2, D = -(o.down ?? 0.3); lay(b, p);
-  for (let i = 0; i < n; i++) { const y = i * h, z = i * r; b.quad([W, y, z], [-W, y, z], [-W, y + h, z], [W, y + h, z], { ao0: 0.6, u: i * 0.7 }); b.quad([-W, y + h, z + r], [W, y + h, z + r], [W, y + h, z], [-W, y + h, z], { ao0: 0.75, v: i * 0.9 }); }
+  for (let i = 0; i < n; i++) { const y = i * h, z = i * r, f = i ? y : D; b.quad([W, f, z], [-W, f, z], [-W, y + h, z], [W, y + h, z], { ao0: 0.6, u: i * 0.7 }); b.quad([-W, y + h, z + r], [W, y + h, z + r], [W, y + h, z], [-W, y + h, z], { ao0: 0.75, v: i * 0.9 }); }
   if (o.side) lay(b, o.side); for (let i = 0; i < n; i++) { const y = (i + 1) * h, z = i * r, e = { u: z, v: D, ao0: 0.6 }; if (o.left !== false) b.quad([W, D, z + r], [W, D, z], [W, y, z], [W, y, z + r], { ...e, u: -z }); if (o.right !== false) b.quad([-W, D, z], [-W, D, z + r], [-W, y, z + r], [-W, y, z], e); }
-  if (o.solid !== false) b.block(0, run / 2, 0, W, run / 2, D, rise / 2 + h / 2, { rise, surf: o.surf ?? SURF.stone });
+  b.quad([-W, D, run], [W, D, run], [W, rise, run], [-W, rise, run], { ao0: 0.6, v: D }); if (o.solid !== false) b.block(0, run / 2, 0, W, run / 2, D, rise / 2 + h / 2, { rise, surf: o.surf ?? SURF.stone });
 }
 /** Ladder leaning towards +z; can be climbed. */
 export function ladder(b: Builder, rise: number, run: number, w = 0.5, solid = true) {
@@ -101,7 +101,8 @@ export function skin(b: Builder, nu: number, nv: number, f: (u: number, v: numbe
   for (const s of o.both ? [1, -1] : [1]) {
     const base = b.reserve(P.length, nu * nv * 6);
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-      const q = P[j * w + i], a = P[j * w + (o.wrap ? (i + 1) % nu : Math.min(nu, i + 1))].p, c = P[j * w + (o.wrap ? (i + nu - 1) % nu : Math.max(0, i - 1))].p, d = P[Math.min(nv, j + 1) * w + i].p, e = P[Math.max(0, j - 1) * w + i].p, ux = a[0] - c[0], uy = a[1] - c[1], uz = a[2] - c[2], vx = d[0] - e[0], vy = d[1] - e[1], vz = d[2] - e[2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = (s / (Math.hypot(x, y, z) || 1)); x *= l; y *= l; z *= l; if (q.k !== undefined) b.sway = q.k; b.vert(q.p, [x, y, z], q.uv?.[0] ?? i, q.uv?.[1] ?? j, q.ao ?? 1);
+      const q = P[j * w + i], i1 = o.wrap ? (i + 1) % nu : Math.min(nu, i + 1), i0 = o.wrap ? (i + nu - 1) % nu : Math.max(0, i - 1), d = P[Math.min(nv, j + 1) * w + i].p, e = P[Math.max(0, j - 1) * w + i].p; let a = P[j * w + i1].p, c = P[j * w + i0].p; if (Math.abs(a[0] - c[0]) + Math.abs(a[1] - c[1]) + Math.abs(a[2] - c[2]) < 1e-6) { const k = (j ? j - 1 : 1) * w; a = P[k + i1].p; c = P[k + i0].p; } // at a pole the next ring tells the direction
+      const ux = a[0] - c[0], uy = a[1] - c[1], uz = a[2] - c[2], vx = d[0] - e[0], vy = d[1] - e[1], vz = d[2] - e[2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = (s / (Math.hypot(x, y, z) || 1)); x *= l; y *= l; z *= l; if (q.k !== undefined) b.sway = q.k; b.vert(s > 0 ? q.p : [q.p[0] + x * 0.012, q.p[1] + y * 0.012, q.p[2] + z * 0.012], [x, y, z], q.uv?.[0] ?? i, q.uv?.[1] ?? j, q.ao ?? 1);
     }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + j * w + i, c = a + w; if (s > 0) { b.idx(a, a + 1, c + 1); b.idx(a, c + 1, c); } else { b.idx(a, c + 1, a + 1); b.idx(a, c, c + 1); } }
   } b.sway = sw;

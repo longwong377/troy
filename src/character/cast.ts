@@ -61,7 +61,7 @@ export class Cast {
     const names = o.attrs ?? (o.bank ? [['aI', 4], ['aX', 4]] : [['aI', 4]]) as [string, number][];
     const at = names.map(([n, s]) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; });
     const mo = { bank: o.bank, pivot: o.pivot, hair: o.hair, double: o.double };
-    const mesh = new THREE.Mesh(g, this.mats.get(o.part, mo)); mesh.frustumCulled = false; mesh.visible = false; mesh.matrixAutoUpdate = false; if (!o.only) this.scene.add(mesh);
+    const mesh = new THREE.Mesh(g, this.mats.get(o.part, mo)); mesh.frustumCulled = false; mesh.layers.enable(1); mesh.visible = false; mesh.matrixAutoUpdate = false; if (!o.only) this.scene.add(mesh);
     let shadow: THREE.Mesh | null = null;
     if (o.shadow || o.only) { shadow = new THREE.Mesh(g, this.mats.get(o.part, { ...mo, shadow: true })); shadow.frustumCulled = false; shadow.visible = false; shadow.matrixAutoUpdate = false; Shadows.only(shadow, ...(o.only ?? [0, 1, 2, 3].slice(0, o.shadow))); this.shadows.casters.add(shadow); }
     b = { mesh, shadow, at, n: 0, cap, geo: g, cascades: o.shadow ?? 0 };

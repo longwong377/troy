@@ -59,7 +59,7 @@ export const MOMENTS = {
     let p1 = 0, p2 = 0, w = 0; const nz = new Noise(seedOf(r)), a = new Svf(700, 0.8, sr), lp = new Svf(), lp2 = new Svf();
     for (let i = 0; i < o.length; i++) {
       const t = i / sr; if ((i & 31) === 0) { w += (r.gauss() * 0.02 - w) * 0.02; const f = curve([0, 9000, 0.5, 5000, 2, 1500, 4, 420, 6.2, 160], t); lp.set(f, 0.6, sr); lp2.set(f, 0.6, sr); }
-      p1 += 3520 * (1 + w * 0.02) / sr; p2 += 3581 / sr; const ring = 0.055 * Math.min(1, t * 30) * Math.exp(-t * 1.25) * (Math.sin(TAU * p1) + 0.6 * Math.sin(TAU * p2)), out = curve([0, 0, 2.6, 0, 3.1, 1, 3.9, 0.4, 4.9, 0], t); a.tick(nz.white()); lp.tick(o[i] + ring + a.bp * out * 0.12); lp2.tick(lp.lo); o[i] = lp2.lo;
+      p1 += 3520 * (1 + w * 0.02) / sr; p2 += 3581 / sr; const ring = 0.055 * Math.min(1, t * 30) * Math.exp(-t * 1.25) * (Math.sin(TAU * p1) + 0.6 * Math.sin(TAU * p2)), out = curve([0, 0, 2.6, 0, 3.1, 1, 3.9, 0.4, 4.9, 0], t); a.tick(nz.white()); lp.tick(o[i] + ring + a.bp * out * 0.12); lp2.tick(lp.lo); o[i] = lp2.lo; if ((i & 32767) === 32767) yield;
     } yield; mix(o, b.o, 0, 0.5); return fade(o, sr, 0, 1.4);
   },
 };

@@ -150,7 +150,8 @@ float shoreS(vec2 p){ float k = sat((abs(p.y) - 420.) / 260.); return p.x - (${f
 float coast(vec2 p, float bed){ return mix(shoreS(p), clamp(bed * 17., -200., 200.), smoothstep(430., 520., abs(p.y))); }
 float riverY(float z){ return 2.35 + .0011 * (z + 520.); }
 /** share of naked earth; n0, n1, n2: the noise at 2900, 260 and 37 m */
-float bareAt(vec4 n0, vec4 n1, vec4 n2){ return smoothstep(.37, .25, n1.r * .5 + n2.r * .5 + (n0.g - .5) * .16); }
+float lush(vec4 n0, vec4 n1, vec4 n2){ return n1.r * .5 + n2.r * .5 + (n0.g - .5) * .16; }
+float bareAt(vec4 n0, vec4 n1, vec4 n2){ return smoothstep(.44, .19, lush(n0, n1, n2)); }
 /** Old beds of the river: bands that bend with it, damp enough to stay green. rd: metres to the river */
 float scarAt(float rd, vec4 n0, vec4 n1){ return smoothstep(.35, .95, sin(rd * .083 + n1.g * 7. + n0.r * 6.)) * smoothstep(20., 44., rd) * smoothstep(176., 100., rd); }
 float greenAt(float rd, float z, vec4 n0, vec4 n1, vec4 n2){ return sat(exp(-max(rd - 13., 0.) / 24.) * 1.1 + scarAt(rd, n0, n1) * .34 + smoothstep(.76, .97, n1.g) * .32 + smoothstep(300., 380., abs(z)) * .12) * (.45 + .55 * n2.r); }
@@ -272,13 +273,13 @@ void main(){
 
   // what lies here
   float s = coast(p, P.y), rd = L.z, hw = P.y - riverY(p.y), off = L.w, road = abs(off), hill = max(smoothstep(300., 380., abs(p.y)) * in_, 1. - in_), jag = n2.r - .5, fine = n3.r - .5;
-  float bare = bareAt(n0, n1, n2), steep = smoothstep(.20, .40, 1. - N.y + (n2.b - .5) * .16 + fine * .06), city = smoothstep(1.0, .985, vC.x);
+  float wide_ = smoothstep(45., 260., dist), bare = mix(bareAt(n0, n1, n2), smoothstep(.60, .06, lush(n0, n1, n2) + (n2.a - .5) * .16) * .85, wide_) * mix(1., smoothstep(.004, .060, dot(V, N)), smoothstep(40., 95., dist)) /* standing grass hides the gaps behind it */, steep = smoothstep(.20, .40, 1. - N.y + (n2.b - .5) * .16 + fine * .06), city = smoothstep(1.0, .985, vC.x);
   W[0] = 1. - bare; W[1] = bare; W[2] = W[3] = W[4] = W[5] = W[6] = W[7] = 0.;
   float yard = smoothstep(-196., -232., p.x + jag * 20.), camp = smoothstep(.25, .75, max(pl.g, mk.g * .9) + jag * .5 + fine * .25); over(camp); float slop = yard * smoothstep(.30, .08, n2.r + (n1.g - .5) * .2 + fine * .10); W[4] += camp * slop; W[1] += camp * (1. - slop);
   float beach = smoothstep(58., 38., s + jag * 20. + fine * 6.) ; over(beach); float stones = smoothstep(.46, .92, n2.g * .5 + n1.r * .35 + fine * .35 + .62 * exp(-pow((s - 3.) / 3.2, 2.)) + .34 * exp(-pow((s - 15. - jag * 9.) / 3.5, 2.)) - .12); stones *= mix(1., .50, smoothstep(7., 11., s)); W[3] += beach * stones; W[2] += beach * (1. - stones);
   float bank = smoothstep(19.5, 13.5, rd + jag * 7. + fine * 2.), low = smoothstep(1.20, .40, hw + jag * .9 + fine * .3), grit = smoothstep(.30, .72, n2.g * .7 + n1.r * .3 + fine * .5); over(bank); W[0] += bank * (1. - low) * (1. - bare) * .6; W[1] += bank * (1. - low) * (.4 + .6 * bare); W[3] += bank * low * grit; W[4] += bank * low * (1. - grit);
   float way = smoothstep(4.4, 2.5, road + jag * 2.2 + fine * 1.2) * (1. - city) * smoothstep(-322., -300., p.x) * (1. - .7 * bank); over(way); W[1] += way;
-  over(city); if(city > 0.){ float e = smoothstep(-.35, .35, (pl.b - .5) * 8. + fine * .9), pv = e * smoothstep(.82, .9, pl.a), cb = e * smoothstep(.45, .6, pl.a) * (1. - pv); W[6] += city * pv; W[7] += city * cb; W[1] += city * (1. - pv - cb); }
+  over(city); if(city > 0.){ float e = smoothstep(-.35, .35, (pl.b - .5) * 8. + fine * .4), pv = e * smoothstep(.82, .9, pl.a), cb = e * smoothstep(.45, .6, pl.a) * (1. - pv); W[6] += city * pv; W[7] += city * cb; W[1] += city * (1. - pv - cb); }
   steep = max(steep, (1. - in_) * wd.w * smoothstep(300., 900., dist)); over(steep); W[5] += steep;
   float soak = max(sat(slop * 1.4 - .3) * .42, smoothstep(.62, .10, hw + jag * .3) * step(rd, 24.)); soak = max(soak, uWet); // dried mud is as pale as any earth
 
@@ -298,11 +299,11 @@ void main(){
   alb *= mix(vec3(1), mix(vec3(.76, .72, .66), vec3(1.20, 1.15, 1.06), tone), grass + .45 * earth + .3 * sand); alb = mix(alb, lum(alb) * vec3(.86, 1.08, .46), green * .80); alb *= 1. + (.5 - n2.a) * (.16 + .40 * grass * away) + (n3.b - .5) * .16;
   alb = mix(alb, alb * vec3(1.12, .90, .70), .32 * earth * (1. - way) * smoothstep(.45, .85, n0.a * .3 + n0.b * .7)); // red earth in places
   // the road: pale dust and two ruts
-  float rut = 0., u = 0.; if(way > .01){ u = off + .30 * (n2.g - .5); rut = exp(-pow((abs(u) - .76) / .19, 2.)) * (.45 + .55 * n1.r) * way; alb = mix(alb, lum(alb) * vec3(1.62, 1.34, 1.00), .70 * way); alb *= 1. - .30 * rut; } float path = camp * (1. - yard) * (1. - city); alb = mix(alb, lum(alb) * vec3(1.42, 1.18, .88), .6 * path);
+  float rut = 0., u = 0.; if(way > .01){ u = off + .30 * (n2.g - .5); rut = exp(-pow((abs(u) - .76) / .19, 2.)) * (.45 + .55 * n1.r) * way; alb = mix(alb, lum(alb) * vec3(1.62, 1.34, 1.00), .70 * way); alb *= 1. - .30 * rut; } float path = camp * (1. - yard) * (1. - city) * (1. - sat(mk.g * 1.5)); alb = mix(alb, lum(alb) * vec3(1.42, 1.18, .88), .6 * path);
   alb = mix(alb, alb * vec3(.78, .75, .73), camp * yard * (.35 + .5 * n1.r)); // ash and dung
 
   // hills covered with thorn and holm oak, painted because no one goes there
-  float far_ = hill * smoothstep(90., 240., dist) * (1. - steep * .7), bush = 0.; if(far_ > 0.){ vec4 b1 = texture(uNoi, p / 118. + .2); float ida = (1. - in_) * smoothstep(900., 2600., p.x + p.y * .6) * smoothstep(520., 260., P.y), cover = mix(.26, .60, n0.r) + .34 * (.46 - wd.z) * (1. - in_) + .30 * ida, m = smoothstep(cover + .06, cover - .16, b1.b) * smoothstep(.95, .55, b1.r * .6 + .2); bush = mix(m, sat(cover * .78), smoothstep(1100., 2600., dist)) * far_ * smoothstep(1., 6., P.y); alb = mix(alb, mix(vec3(.070, .074, .036), vec3(.125, .120, .060), b1.a), bush * .9); }
+  float open_ = smoothstep(262., 320., max(abs(p.y) * 1.95, abs(p.x - 32.) * 1.02)), far_ = max(hill * smoothstep(90., 240., dist), smoothstep(130., 230., dist) * sat(W[0] + W[1]) * (1. - way) * (1. - camp)) * (1. - steep * .7), bush = 0.; if(far_ > 0.){ vec4 b1 = texture(uNoi, p / 118. + .2); float ida = (1. - in_) * smoothstep(900., 2600., p.x + p.y * .6) * smoothstep(520., 260., P.y), cover = mix(mix(-.06, .10, open_) * sat(W[0] + W[1]), mix(.26, .60, n0.r) + .34 * (.46 - wd.z) * (1. - in_) + .30 * ida, hill), m = smoothstep(cover + .06, cover - .16, b1.b) * smoothstep(.95, .55, b1.r * .6 + .2); bush = mix(m, sat(cover * .78), smoothstep(1100., 2600., dist)) * far_ * smoothstep(1., 6., P.y); alb = mix(alb, mix(vec3(.070, .074, .036), vec3(.125, .120, .060), b1.a), bush * .9); }
 
   // water has been here
   vec3 sw = swash(s, p.y); float damp_ = smoothstep(sw.z + 3.5 + jag * 3., uSwell.z * .35, s) * smoothstep(1.4, .6, P.y), film = exp(-sw.y / 2.4) * step(P.y, 1.6);
@@ -315,9 +316,9 @@ void main(){
   Nd = normalize(mix(Nd, normalize(vec3(V.x, .55, V.z)), graze * .55)); alb = mix(alb, alb * .45, pool); rough = mix(rough, .05, pool); Nd = normalize(mix(Nd, vec3(0, 1, 0), pool * .9));
 
   // what men have done
-  if(uMarkRect.w > 0.){ float lo = 1. - col.a; alb = mix(alb, lum(alb) * vec3(.80, .60, .42), mk.g * .45); alb = mix(alb, vec3(.022, .020, .019) * (.7 + .8 * n3.a), mk.b * smoothstep(.0, .5, mk.b + fine * .5)); float bl = smoothstep(.18, .62, mk.r * 1.25 + (lo - .5) * .45 * step(.01, mk.r)); alb = mix(alb, mix(alb * vec3(.40, .075, .050), vec3(.036, .006, .0045), smoothstep(.30, .95, mk.r + lo * .2)), bl * .95); /* soaked in at the rim, standing in the middle */ rough = mix(rough, .16 + .3 * (1. - mk.r), bl * .85); Nd = normalize(mix(Nd, N, bl * .6)); }
+  if(uMarkRect.w > 0.){ float lo = 1. - col.a; alb = mix(alb, lum(alb) * vec3(.60, .44, .30), sat(mk.g * 1.1)); alb = mix(alb, vec3(.022, .020, .019) * (.7 + .8 * n3.a), mk.b * smoothstep(.0, .5, mk.b + fine * .5)); float bl = smoothstep(.18, .62, mk.r * 1.25 + (lo - .5) * .45 * step(.01, mk.r)); alb = mix(alb, mix(alb * vec3(.40, .075, .050), vec3(.036, .006, .0045), smoothstep(.30, .95, mk.r + lo * .2)), bl * .95); /* soaked in at the rim, standing in the middle */ rough = mix(rough, .28 + .30 * (1. - mk.r), bl * .9); Nd = normalize(mix(Nd, N, bl * .6)); }
 
-  Surf sf = newSurf(P, Nd, normalize(V + Nd * (.5 * grass + 1.6 * smoothstep(60., 500., dist)) * (1. - wet))); sf.albedo = alb; /* rough country does not shine at a shallow angle */ sf.rough = clamp(rough + .10 * smoothstep(40., 300., dist) * (1. - wet), .04, 1.); sf.ao = mix(1., q.w, .85 * smoothstep(400., 60., dist)) * pl.r * (1. - .35 * bush) * mix(1., .62 + .7 * wd.z, (1. - in_) * .8); sf.sheen = grass * .5; sf.f0 = mix(.035, .025, film);
+  Surf sf = newSurf(P, Nd, normalize(V + Nd * (.5 * grass + 1.6 * smoothstep(60., 500., dist)) * (1. - wet))); sf.albedo = alb; /* rough country does not shine at a shallow angle */ sf.rough = clamp(rough + .10 * smoothstep(40., 300., dist) * (1. - wet), .04, 1.); sf.ao = mix(1., q.w, .85 * smoothstep(400., 60., dist)) * pl.r * (1. - .35 * bush) * mix(1., .62 + .7 * wd.z, (1. - in_) * .8); sf.sheen = grass * .5; sf.f0 = mix(.035, .025, max(film, mk.r));
   float sh = shadowAt(P, N); if(dist > 260.){ float cl = texture(uNoi, (p - uWind.xy * uTime * 9.) / 3100.).r; sh *= mix(1., mix(.42, 1., smoothstep(.40, .62, cl)), smoothstep(260., 900., dist) * .75); } // clouds pass over the far fields
   sh *= 1. - .42 * grass * (1. - away) * (1. - mk.g); sf.emissive = alb * vec3(1.25, 1.2, .7) * graze * (.08 + .55 * pow(sat(dot(-V, uSunDir)), 3.)) * uSunCol * sh / PI; o = vec4(applyFog(haze(shade(sf, sh), P, dist), P), 0.);
 }`;
@@ -342,7 +343,7 @@ export class Terrain {
   constructor(view: View, solids?: Solids) {
     this.view = view; const gl = view.gl, hf = this.hf; if (solids) solids.terrain = (x, z) => hf.y(x, z);
     const tex = (g: Grid) => { const t = new THREE.DataTexture(g.d, g.nx, g.nz, THREE.RedFormat, THREE.FloatType); t.needsUpdate = true; return t; }; LAND.uHF.value = tex(hf.fine); LAND.uHM.value = tex(hf.mid); LAND.uHW.value = tex(hf.wide);
-    const n = new THREE.DataTexture(noiseTile(), NN, NN, THREE.RGBAFormat); n.wrapS = n.wrapT = THREE.RepeatWrapping; n.minFilter = THREE.LinearMipmapLinearFilter; n.magFilter = THREE.LinearFilter; n.generateMipmaps = true; n.anisotropy = 4; n.needsUpdate = true; LAND.uNoi.value = n;
+    const n = new THREE.DataTexture(noiseTile(), NN, NN, THREE.RGBAFormat); n.wrapS = n.wrapT = THREE.RepeatWrapping; n.minFilter = THREE.LinearMipmapLinearFilter; n.magFilter = THREE.LinearFilter; n.generateMipmaps = true; n.anisotropy = 8; n.needsUpdate = true; LAND.uNoi.value = n;
     const mip = { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 8 } as const, bake = (f: string, w: number, h: number, o: object = {}) => { const t = rt(w, h, { ...mip, ...o }), m = this.baker(f); blit(gl, m, t); m.dispose(); return t; };
     LAND.uLand.value = bake(LAND_BAKE, PW, PH).texture; LAND.uWide.value = bake(WIDE_BAKE, 1024, 1024).texture;
     this.wayRT = rt(PW, PH, { type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.placeRT = rt(PW, PH, { ...mip, type: THREE.UnsignedByteType }); this.placeMat = this.baker(PLACE_BAKE); LAND.uPlace.value = this.placeRT.texture;

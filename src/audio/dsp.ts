@@ -135,17 +135,20 @@ export function loudness(x: F32, sr: number, win = 0.05): number {
   return 10 * Math.log10(best * k + 1e-20);
 }
 /** Finish a one-shot: no DC, no clicks, no dead tail, at `target` dB loudness with peaks held under `ceil`. */
-export function finish(o: F32, sr: number, target: number, ceil = 0.94, tin = 0.0004, tail = 0.012): F32 {
-  filt(o, sr, 'hp', 22, 0.6);
+export function* finishing(o: F32, sr: number, target: number, ceil = 0.94, tin = 0.0004, tail = 0.012): Generator<void, F32, void> {
+  filt(o, sr, 'hp', 22, 0.6); if (o.length > 60000) yield;
   const p = peak(o) || 1, floor = p * 0.0011; let e = o.length - 1;
   while (e > 256 && Math.abs(o[e]) < floor) e--;
   const n = Math.min(o.length, e + Math.round(tail * sr)); if (n < o.length) o = o.slice(0, n);
-  scale(o, db(target - loudness(o, sr)));
+  const l = loudness(o, sr); if (n > 60000) yield; scale(o, db(target - l));
   if (peak(o) > ceil) { // round the tallest crests instead of turning the whole sound down
     const t = ceil * 0.6; for (let i = 0; i < o.length; i++) { const x = o[i], a = Math.abs(x); if (a > t) o[i] = Math.sign(x) * (t + (ceil - t) * Math.tanh((a - t) / (ceil - t))); }
   }
   return fade(o, sr, tin, tail);
 }
+/** Run a stepwise render to its end at once. */
+export function whole<T>(g: Generator<void, T, void>): T { let q; do q = g.next(); while (!q.done); return q.value; }
+export const finish = (o: F32, sr: number, target: number, ceil = 0.94, tin = 0.0004, tail = 0.012): F32 => whole(finishing(o, sr, target, ceil, tin, tail));
 
 /** A workbench for one struck, scraped or splashed sound: every tool adds into `o`. Times in seconds, pitches in Hz. */
 export class Bench {

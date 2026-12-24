@@ -40,3 +40,4 @@ import { civic } from './troy_civic.ts';
 export function city(b: Builder) { const t = performance.now(); buildTroy(b); console.log('troy', (performance.now() - t).toFixed(0)); groundTiles(b); }
 export function civicOnly(b: Builder) { civic(b, b.rng.fork(10), GP.tunnel); }
 export function places(b: Builder) { civic(b, b.rng.fork(10), GP.tunnel); scaean(b, b.rng.fork(6)); citadel(b, b.rng.fork(12)); groundTiles(b); }
+export function whole(b: Builder) { const t = performance.now(); buildTroy(b); console.log('troy', (performance.now() - t).toFixed(0)); }

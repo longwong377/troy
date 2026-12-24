@@ -103,5 +103,5 @@ export function* room(k: Room, sr: number, seed = 5): Generator<void, F32[], voi
   let e = 0; for (const o of ch) for (let i = 0; i < o.length; i++) e += o[i] * o[i]; const g = 1 / Math.sqrt(e / 2); for (const o of ch) scale(o, g); return ch;
 }
 /** Beds sit at one loudness so that the engine's levels mean the same thing for all of them. */
-export function seat(o: F32, sr: number, target = -26): F32 { filt(o, sr, 'hp', 24, 0.6); scale(o, db(target - loudness(o, sr, 0.8))); const p = peak(o); if (p > 0.95) for (let i = 0; i < o.length; i++) { const a = Math.abs(o[i]); if (a > 0.5) o[i] = Math.sign(o[i]) * (0.5 + 0.45 * Math.tanh((a - 0.5) / 0.45)); } return o; }
+export function* seat(o: F32, sr: number, target = -26): Generator<void, void, void> { filt(o, sr, 'hp', 24, 0.6); yield; scale(o, db(target - loudness(o, sr, 0.8))); yield; const p = peak(o); if (p > 0.95) for (let i = 0; i < o.length; i++) { const a = Math.abs(o[i]); if (a > 0.5) o[i] = Math.sign(o[i]) * (0.5 + 0.45 * Math.tanh((a - 0.5) / 0.45)); } }
 export { clamp, finish, PI };

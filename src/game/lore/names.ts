@@ -95,16 +95,13 @@ export function townNote(town: string, key = 0): string { const n = NOTES.get(to
 
 /** Hands out names, each once in a run; when a pool runs dry it borrows from its side, then begins again. */
 export class NamePool {
-  readonly used = new Set<string>();
+  readonly used = new Set<string>(); private readonly elders = new Set<string>();
   add(...names: string[]) { for (const n of names) this.used.add(n); return this; }
-  take(rng: Rng, pool: PoolId): string {
-    const woman = pool === 'amazon' || pool === 'women', side = SIDE_OF_POOL[pool] ?? 'achaean';
-    for (const p of woman ? [pool, 'women' as const] : [pool, side, ...KIN[side]]) {
-      const names = NAMES[p]; for (let i = 0; i < 12; i++) { const n = rng.pick(names); if (!this.used.has(n)) { this.used.add(n); return n; } }
-      const left = names.filter((n) => !this.used.has(n)); if (left.length) { const n = rng.pick(left); this.used.add(n); return n; }
-    }
-    for (const n of NAMES[pool]) this.used.delete(n);
-    const n = rng.pick(NAMES[pool]); this.used.add(n); return n;
+  /** Nobody is called what somebody else is called, nor what his father is, for as long as there are names. */
+  take(rng: Rng, pool: PoolId, elder = false): string {
+    const woman = pool === 'amazon' || pool === 'women', side = SIDE_OF_POOL[pool] ?? 'achaean', own = elder ? this.elders : this.used, rest = elder ? this.used : this.elders, give = (n: string) => { own.add(n); return n; };
+    for (const strict of [true, false]) for (const p of woman ? [pool, 'women' as const] : [pool, side, ...KIN[side]]) { const left = NAMES[p].filter((n) => !own.has(n) && !(strict && rest.has(n))); if (left.length) return give(rng.pick(left)); }
+    for (const n of NAMES[pool]) own.delete(n); return give(rng.pick(NAMES[pool]));
   }
 }
 const SIDE_OF_POOL: Partial<Record<PoolId, Side>> = Object.fromEntries(Object.values(ROLL).map(([s, p]) => [p, s]));
@@ -117,7 +114,7 @@ export function makePerson(rng: Rng, side: Side, people: string, o: PersonOption
   const home: PoolId = woman && !info.women ? 'women' : info.pool, elders: PoolId = info.women ? 'amazon' : info.pool;
   // small contingents would run out of names soon; mix in the general pool of the side
   const draw = (id: PoolId): PoolId => (id !== 'women' && id !== 'amazon' && NAMES[id].length < 30 && rng.chance(0.3) ? (side === 'achaean' ? 'achaean' : 'trojan') : id);
-  const name = o.name ?? pool.take(rng, draw(home)), parent = o.parent ?? pool.take(rng, draw(elders));
+  const name = o.name ?? pool.take(rng, draw(home)), parent = o.parent ?? pool.take(rng, draw(elders), true);
   const p: Person = { name, parent, town: o.town ?? rng.pick(info.towns), side, people, weapon: o.weapon ?? rng.pick(info.weapons) };
   if (woman) p.daughter = true; return p;
 }

@@ -25,6 +25,7 @@ import { Input } from './input.ts';
 import { Eye } from './camera.ts';
 import { Hand } from './player.ts';
 import { Kleos } from './kleos.ts';
+import { Painter } from './painter.ts';
 import { World } from './world.ts';
 import { HEROKIT, muster, musterHero, TROOPS, WORD } from './troops.ts';
 import { loadSave, loadSettings, type Save, type Settings, storeSave, storeSettings } from './settings.ts';
@@ -42,7 +43,7 @@ export type Progress = (label: string, k: number) => void;
 const tick = () => new Promise<void>((r) => { const c = new MessageChannel(); let done = false; const go = () => { if (!done) { done = true; r(); } }; c.port1.onmessage = go; requestAnimationFrame(() => setTimeout(() => c.port2.postMessage(0), 0)); setTimeout(go, 120); });
 
 export class Game {
-  readonly set: Settings = loadSettings(); readonly save: Save = loadSave(); readonly canvas: HTMLCanvasElement; readonly ui: HTMLElement; view!: View; S!: Stagehand; cast!: Cast; W!: War; fx!: Effects; world!: World; bank!: Bank; crowd!: Crowd; army!: Army; hud: Hud; input: Input; readonly eye = new Eye(); hand!: Hand; snd: AudioApi | null = null; kleos: Kleos | null = null; mode: Mode | null = null; state: State = 'load'; time = 0; hour: Hour = 'morning';
+  readonly set: Settings = loadSettings(); readonly save: Save = loadSave(); readonly canvas: HTMLCanvasElement; readonly ui: HTMLElement; view!: View; S!: Stagehand; cast!: Cast; W!: War; fx!: Effects; world!: World; bank!: Bank; crowd!: Crowd; army!: Army; hud: Hud; input: Input; readonly eye = new Eye(); hand!: Hand; snd: AudioApi | null = null; kleos: Kleos | null = null; mode: Mode | null = null; readonly painter = new Painter(this); state: State = 'load'; time = 0; hour: Hour = 'morning';
   /** world clock against the real one */ pace = 1; private slowK = 1; private slowT = 0; private hold = 1; private last = 0; private ema = 16; private dyn = 1; private dynT = 0; private veil: HTMLElement; private elegy: HTMLElement; private falling: { t: number; f: Fighter; next: Fighter | null; asked: boolean; T: number } | null = null; private how = new Map<Fighter, string>(); private frus = new THREE.Frustum(); private pm = new THREE.Matrix4(); private ball = new THREE.Sphere(new THREE.Vector3(), 1.7); vaseK = 0; private vaseWant = 0; onPause: (() => void) | null = null; /** draws more things into the crowd's pass: townsfolk, horses */ readonly extras: ((cam: THREE.PerspectiveCamera) => void)[] = []; readonly ticks: ((dt: number) => void)[] = []; readonly heroes: Fighter[] = []; private shoulder = 0; drawnMen = 0; private hintAt = 0; freeCam = false; private fadeTo = 0; private fadeV = 0;
   constructor(canvas: HTMLCanvasElement, ui: HTMLElement) { this.canvas = canvas; this.ui = ui; this.hud = new Hud(ui); this.veil = document.createElement('div'); this.veil.className = 'veil'; ui.append(this.veil); this.elegy = document.createElement('div'); this.elegy.className = 'elegy'; ui.append(this.elegy); this.input = new Input(canvas); this.input.enabled = false; this.input.onLost = () => { if (this.state === 'play') this.pause(); }; }
 
@@ -76,7 +77,7 @@ export class Game {
   private killed(f: Fighter, H: Hurt | null, by: Fighter | null) {
     this.army.killed(f, H, by); const how = this.how.get(f) ?? null; this.how.delete(f); this.save.kills += by?.player ? 1 : 0;
     if (by?.player && this.kleos && f.side !== by.side) {
-      const alone = this.W.men.filter((m) => m.side !== by.side && m.up && m.dist(by) < 5).length >= 3 && !this.W.men.some((m) => m.side === by.side && m !== by && m.dist(by) < 6), before = this.kleos.rec.deeds.length, d = this.kleos.kill(by, f, H, how, { leap: this.leaping || by.s === ST.leap, riposte: this.countering > 0, thrown: !!H && H.weapon !== 'arrow' && !how && by.a.wdef.id !== H.weapon && !!WORD[H.weapon] && by.dist(f) > 3, alone }); void before;
+      const alone = this.W.men.filter((m) => m.side !== by.side && m.up && m.dist(by) < 5).length >= 3 && !this.W.men.some((m) => m.side === by.side && m !== by && m.dist(by) < 6), before = this.kleos.rec.deeds.length, d = this.kleos.kill(by, f, H, how, { leap: this.leaping || by.s === ST.leap, riposte: this.countering > 0, thrown: !!H && H.weapon !== 'arrow' && !how && by.a.wdef.id !== H.weapon && !!WORD[H.weapon] && by.dist(f) > 3, alone }); void before; if (!this.mode?.idle) this.painter.see(by, f, d);
       if (d.kind !== 'kill' || f.hero || this.kleos.rng.chance(0.4)) { const r = this.kleos.rng; this.hud.verse(d.kind === 'kill' && r.chance(0.6) ? obituary(f.who, r) : lineFor(d, f.who, r, true), !!f.hero || (d.kind !== 'kill' && d.kind !== 'shot')); } if (f.hero) { this.snd?.play('glory', { gain: 0.8 }); h_slow(this, 0.2, 1.1); }
     }
     this.mode?.killed?.(f, H, by); if (f.player) this.down(f, H, by);
@@ -103,7 +104,7 @@ export class Game {
   get dying() { return !!this.falling; }
 
   // ---- state
-  begin(m: Mode | null, kleos: Kleos | null = null) { this.mode?.end?.(); this.mode = m; this.kleos = kleos; if (kleos) { kleos.rec.difficulty = this.W.diff.id; } this.falling = null; this.elegy.classList.remove('on'); this.view.post.s.dim = 0; this.view.post.s.hurt = 0; this.eye.rise = 0; this.eye.shot = null; this.slowT = 0; this.vaseWant = 0; this.hud.clear(); }
+  begin(m: Mode | null, kleos: Kleos | null = null) { this.mode?.end?.(); this.mode = m; this.kleos = kleos; if (kleos) { kleos.rec.difficulty = this.W.diff.id; } this.falling = null; this.elegy.classList.remove('on'); this.view.post.s.dim = 0; this.view.post.s.hurt = 0; this.eye.rise = 0; this.eye.shot = null; this.slowT = 0; this.vaseWant = 0; this.painter.clear(); this.hud.clear(); }
   play() { this.state = 'play'; this.input.enabled = true; this.hud.show(true); this.canvas.focus?.({ preventScroll: true }); if (this.input.device === 'touch' || matchMedia('(pointer: coarse)').matches) { this.input.touch.show(true); } else this.input.lock(); this.snd?.resume(); }
   pause() { if (this.state !== 'play') return; this.state = 'pause'; this.input.enabled = false; this.input.touch.show(false); this.input.unlock(); this.snd?.suspend(); this.onPause?.(); }
   /** Sweep the stage. */
@@ -129,7 +130,7 @@ export class Game {
       this.army.update(g); this.crowd.update(g, this.floor, () => false); for (const q of this.ticks) q(g); this.kleos?.update(g); this.mode?.update?.(g); this.fx.update(g, this.view.gl);
     } else G.uTime.value += this.state === 'pause' ? 0 : dt;
     if (!this.freeCam) this.eye.update(dt, this.hand?.f ?? null, { x: play ? I.lookX : 0, y: play ? I.lookY : 0 }, this.W.sol, this.view.cam); const c = this.view.cam.position, f = this.hand?.f; if (f && !this.freeCam && !this.eye.shot) this.view.focus.set(f.x, f.y + 1, f.z); else { this.view.cam.getWorldDirection(DIR); this.view.focus.set(c.x + DIR.x * 7, c.y + DIR.y * 4, c.z + DIR.z * 7); }
-    this.world.update(this.state === 'pause' ? 0 : dt, this.view.focus); this.look(dt); if (draw) { this.draw(); this.view.render(this.state === 'pause' ? 0 : Math.max(g, dt * 0.5), this.state === 'pause' ? 0 : dt); } this.hear(dt); if (f) this.hud.update(dt, { W: this.W, hand: this.hand, kleos: this.kleos, I, army: this.army, cam: this.view.cam, marks: this.set.marks, time: this.time }); I.done(dt);
+    this.world.update(this.state === 'pause' ? 0 : dt, this.view.focus); this.look(dt); if (draw) { this.draw(); this.view.render(this.state === 'pause' ? 0 : Math.max(g, dt * 0.5), this.state === 'pause' ? 0 : dt); if (g > 0) this.painter.update(dt); } this.hear(dt); if (f && this.state !== 'menu') this.hud.update(dt, { W: this.W, hand: this.hand, kleos: this.kleos, I, army: this.army, cam: this.view.cam, marks: this.set.marks, time: this.time }); I.done(dt);
   }
   private floor = (x: number, z: number, y: number) => this.W.sol.floor(x, z, y);
   /** What the light does to a man who is hurt, dazed, or on fire with glory. */

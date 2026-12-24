@@ -33,14 +33,14 @@ function string(o: F32, sr: number, at: number, f: number, v: number, ring: numb
   }
 }
 /** Tortoiseshell and hide (lyre) or a wooden box (kithara), with the untouched strings humming along. */
-function body(o: F32, sr: number, box: number): F32 {
+function* body(o: F32, sr: number, box: number): Generator<void, void, void> {
   const M = box ? [[118, 9, 0.5], [212, 10, 0.8], [347, 11, 0.7], [560, 12, 0.6], [905, 10, 0.5], [1480, 8, 0.4], [2500, 5, 0.35]] : [[205, 6, 0.8], [322, 7, 0.9], [498, 8, 0.8], [742, 8, 0.75], [1130, 7, 0.6], [1750, 6, 0.45], [2700, 4, 0.3]], d = o.slice(); scale(o, 0.5);
-  for (const [f, q, g] of M) { const x = d.slice(); filt(x, sr, 'bp', f, q); mix(o, x, 0, g * 0.9); } return o;
+  for (const [f, q, g] of M) { const x = d.slice(); filt(x, sr, 'bp', f, q); mix(o, x, 0, g * 0.9); yield; }
 }
 function* plucks(r: Rng, sr: number, n: readonly Note[], c: Clip, hard: number, ring: number, box: number): Generator<void, F32, void> {
   const o = sec(span(n, ring * 1.1), sr), h = clamp(hard + (c.k ?? 0), 0, 1);
   for (const x of n) { const t = Math.max(0, x.t + r.gauss() * 0.0035); if (x.o === 1) string(o, sr, Math.max(0, t - 0.055), x.f * 9 / 8, x.v * 0.5, ring, r, h, 0.05); if (x.o === 2) { string(o, sr, t, x.f, x.v * 0.8, ring, r, h, 0.07); string(o, sr, t + 0.075, x.f * 9 / 8, x.v * 0.6, ring, r, h, 0.07); string(o, sr, t + 0.15, x.f, x.v * 0.8, ring, r, h, x.d + 0.6); } else string(o, sr, t, x.f, x.v * r.range(0.9, 1.06), ring, r, h, Math.max(x.d + 0.5, ring * 0.5)); yield; }
-  body(o, sr, box); yield;
+  yield* body(o, sr, box);
   const b = new Bench(o.length / sr, sr, seedOf(r)); for (const x of n) { b.air(x.t, 0.012 + 0.01 * hard, 2600 + 2200 * h, 0.8, 0.05 * x.v * (0.3 + h), { att: 0.0004 }); b.hit(x.t, 0.0012, [{ f: 250, t: 0.05, g: 1 }], 0.05 * x.v); } mix(o, b.o, 0, 1); return o;
 }
 
@@ -108,8 +108,8 @@ const BOWED = [1, 1.483, 2.094, 2.756, 3.43, 4.21, 5.404, 6.63, 8.2];
 /** Bronze bowed at its edge: friction feeds a few stubborn partials that swell and fade by themselves. */
 function* metal(r: Rng, sr: number, n: readonly Note[], c: Clip): Generator<void, F32, void> {
   const o = sec(span(n, 2.2), sr);
-  for (const x of n) { const L = x.d + 0.1, f = sec(L, sr), nz = new Noise(seedOf(r)); for (let i = 0; i < f.length; i++) { const u = i / f.length; f[i] = nz.white() * Math.sin(PI * u ** (0.8 + (c.k ?? 0.3))) ** 1.5 * 0.02 * x.v; }
-    const M: Mode[] = []; for (let i = 0; i < BOWED.length; i++) { const k = BOWED[i] * r.range(0.985, 1.015); if (x.f * k > 7000) break; const g = r.range(0.3, 1) / (1 + i * 0.3); M.push({ f: x.f * k, t: r.range(1.6, 2.8) / (1 + i * 0.12), g }, { f: x.f * k * (1 + r.range(0.001, 0.004)), t: r.range(1.4, 2.4), g: g * 0.8 }); } for (let i = 0; i < M.length; i += 4) { modal(o, sr, x.t, f, M.slice(i, i + 4), 1); yield; } }
+  for (const x of n) { const L = x.d + 0.1, f = sec(L, sr), nz = new Noise(seedOf(r)); let e = 0; for (let i = 0; i < f.length; i++) { if ((i & 31) === 0) e = Math.sin(PI * (i / f.length) ** (0.8 + (c.k ?? 0.3))) ** 1.5 * 0.02 * x.v; f[i] = nz.white() * e; }
+    const M: Mode[] = []; for (let i = 0; i < BOWED.length; i++) { const k = BOWED[i] * r.range(0.985, 1.015); if (x.f * k > 7000) break; const g = r.range(0.3, 1) / (1 + i * 0.3); M.push({ f: x.f * k, t: r.range(1.6, 2.8) / (1 + i * 0.12), g }, { f: x.f * k * (1 + r.range(0.001, 0.004)), t: r.range(1.4, 2.4), g: g * 0.8 }); } yield; for (let i = 0; i < M.length; i++) { modal(o, sr, x.t, f, M.slice(i, i + 1), 1); if (i & 1) yield; } }
   return o;
 }
 /** War trumpet: lips buzzing into bronze. Loud means bright: the wave steepens in the tube. */

@@ -231,6 +231,9 @@ export function tellPoem(run: RunRecord, avoid: ReadonlySet<number> = NEVER): Te
   else if (plan === 'backward') { add('ring', MUST, 2.4, shutRing); line('back', MUST, 1.4, BACK, base); stanza(); opening('hour:80 place:74 who'.replace('ring', '')); }
   else { if (far) { add('far', MUST, 2.4, (t) => t.free(far.open, { ...base, vic: hv }, 'none')); stanza(); } opening(far ? 'hour:78 place:74 who' : rng.pick(['ring hour:66 place:74 who', 'hour:78 place:74 ring who', 'who hour:74 place:76 ring', 'place:78 who hour:60 ring', 'hour:78 who place:74 ring'])); }
 
+  // when little happened there is more time to look about
+  if (!quiet && all.length < 3) { line('scene', 17, 1.8, SCENES.plain, base, NONE); line('gnome', 14, 1.1, GNOMES, base, NONE); line('scene', 12, 1.8, SCENES.plain, base, NONE); }
+
   // ---- the deeds
   const wounders = new Map<number, Person[]>(), letGo = new Set<string>(); let prevT = -1, prevWhere = '', hurt = false;
   const castOf = (e: Ev): Cast => { const d = e.d; return { me: lives[e.life].p, vic: e.who, d, w: e.w, tags: strokeTags(e.kind, d, e.w, e.who, doomed), v: { N: d.n ? num(d.n) : null, Ncap: d.n ? cap(num(d.n)) : null, Nm: d.n ? men(d.n) : null, X: thing(d) } }; };
@@ -254,12 +257,12 @@ export function tellPoem(run: RunRecord, avoid: ReadonlySet<number> = NEVER): Te
       const pool = parse(DEEDS[(k === 'race_won' ? 'race' : k === 'contest_won' ? 'contest' : k) as keyof typeof DEEDS]), heard = k === 'omen' && omenOf(d.note)?.heard; line(k, p0, 2, () => (heard ? pool.filter((x) => !/\bsaw\b/.test(x.text)) : pool), c, ME);
       if (V && k !== 'wounded' && !lives.some((x) => same(x.p, V))) house('homeF', k === 'saved' ? 34 : 57, V, c, 'vic'); if (!c.tags!.has('v_held')) like(46 + e.rank * 4, acts(e), c); return;
     }
-    const duel = e.flags.has('duel_won'); if (e.flags.has('champion')) line('champion', k === 'champion' ? p0 : 76, 1.8, DEEDS.champion, c); else if (duel && (e.dead || k === 'spared')) line('duel', big ? MUST : 88, 2, DEEDS.duel, c, NONE); if (duel && (e.dead || solo)) { like(solo ? 86 : 50, ['duel'], c); if (solo) house('homeD', 62, c.me, c, 'me'); }
+    const duel = e.flags.has('duel_won'); if (e.flags.has('champion')) line('champion', k === 'champion' ? p0 : 76, 1.8, DEEDS.champion, c); else if (duel && (e.dead || k === 'spared')) line('duel', big ? MUST : 88, 2, DEEDS.duel, c, NONE); if (duel && e.dead) { like(solo ? 86 : 50, ['duel'], c); if (solo) house('homeD', 62, c.me, c, 'me'); }
     if (k === 'spared') { letGo.add(`${e.life}${pid(V!)}`); line(k, Math.max(p0, 92), 2, DEEDS.spared, c); like(66, ['spared'], c); house('homeS', 58, V!, c, 'vic'); return; } if (k === 'disarm' || k === 'stripped') { line(k, p0 - 8, 1.6, DEEDS[k], c, ME); return; } if (k === 'champion' || !V) return;
     const known = e === known0, way = order ? 'intro' : !big ? 'plain' : duel ? 'after' : !you && /^(kill|shot|throw)$/.test(k) && rng.chance(0.4) ? 'voc' : rng.chance(0.45) ? 'intro' : 'after', homely = big && known ? 0 : big ? 94 : 33 + e.rank;
     if (way === 'intro') { line('intro', big || order ? 90 : 50, 1.6, (t) => (t.met.has(pid(V)) && !order ? [] : parse(VINTRO).filter((x) => (order ? x.yes.includes(order) : !x.yes.includes('first') && !x.yes.includes('last')))), c); house('homeV', homely, V, c, 'vic'); }
     if (e.flags.has('disarm')) line('pre', 46, 1.6, DEEDS.disarm, c);
-    if (!e.dead) add('duel', Math.max(p0, 80), 3.6, (t) => { const a = k === 'duel_won' && t.say(parse(DEEDS.duel), c, NONE), b = d.place && t.say(parse(STRIKE).filter((x) => !/killed|brought down/.test(x.text)), c, VIC); return `${a || ''} ${b || ''} ${t.say(parse(DEEDS.duel_end), c, ME) ?? ''}`; }); else if (way === 'voc') add('voc', p0, 2, (t) => t.say(parse(VOCATIVE), c) ?? stroke(t, e, c, true)); else add('stroke', p0, 1.9, (t) => stroke(t, e, c, big || e.rank > 6));
+    if (!e.dead) { add('duel', Math.max(p0, 80), 3.6, (t) => { const a = k === 'duel_won' && t.say(parse(DEEDS.duel), c, NONE), b = d.place && t.say(parse(STRIKE).filter((x) => !/killed|brought down/.test(x.text)), c, VIC); return `${a || ''} ${b || ''} ${t.say(parse(DEEDS.duel_end), c, ME) ?? ''}`; }); if (solo && !end.fell) like(86, ['duel'], c); } else if (way === 'voc') add('voc', p0, 2, (t) => t.say(parse(VOCATIVE), c) ?? stroke(t, e, c, true)); else add('stroke', p0, 1.9, (t) => stroke(t, e, c, big || e.rank > 6));
     if (way === 'voc') add('homeV', homely, 1.6, (t) => t.home(V, c, 'vic', t.focus === 'none' ? 'vic' : undefined)); if (e.dead) like(big ? 93 : 42 + e.rank * 3.4, acts(e), c); if (way === 'after' || way === 'plain') house('homeV', homely, V, c, 'vic');
     if (duel && e.dead) line('duelend', 60, 1.4, DEEDS.duel_end, c, ME); if (e.flags.has('stripped')) line('strip', 47, 1.7, DEEDS.stripped, c, ME); if (way === 'plain') line('fall', 18, 1, FALL, c, VIC);
   };
@@ -300,13 +303,13 @@ export function tellPoem(run: RunRecord, avoid: ReadonlySet<number> = NEVER): Te
     stanza(); const pools = [SCENES[zone === 'city' || zone === 'wall' || (zone !== 'ships' && last.side === 'trojan') ? 'city' : 'camp'], SCENES.plain]; [88, 86, 84, 60, 50, 40].forEach((p, i) => { line('scene', p, 1.8, pools[i % 3 === 2 ? 1 : 0], base, NONE); if (i === 2) { stanza(); live(end, 4); stanza(); } });
   } else if (plan === 'roll') {
     // a long line: most get a sentence, one or two get their day
-    const score = (L: Life) => L.evs.reduce((s, e) => s + Math.max(0, e.rank), 0), full = new Set(lives.filter((L) => !L.vague && L !== end).sort((a, b) => score(b) - score(a)).slice(0, lives.length > 7 ? 1 : 2)).add(end), LIMIT = lives.length > 9 ? 6 : 99; let shown = 0;
+    const score = (L: Life) => L.evs.reduce((s, e) => s + Math.max(0, e.rank), 0), full = new Set(lives.filter((L) => !L.vague && L !== end).sort((a, b) => score(b) - score(a)).slice(0, lives.length > 7 ? 1 : 2)).add(end); let shown = 0, over = 0;
     lives.forEach((L, i) => {
       const prev = lives[i - 1], c: Cast = { me: L.p }; if (!full.has(L)) {
-        if (!shown) stanza(); if (++shown > LIMIT) return; const kills = L.evs.filter((e) => e.dead).length, d = L.fell, w = d ? weaponIn(d, d.who) : null, K = d ? strokeTags('fell', d, w, d.who, doomed) : new Set(['vague']); if (d && D.exact) K.add(kills ? 'kills' : 'nokill');
-        const pool = parse(ROLL).filter((t) => t.yes.every((x) => K.has(x)) && t.yes.includes('vague') === K.has('vague') && (d?.place || !t.text.includes('{AT}'))); add('roll', 97, 1.6, (t) => { t.focus = 'none'; const x: Cast = { ...c, vic: d?.who, d, w, tags: K, v: { N: num(kills), Nm: men(kills) } }; return t.say(pool, x, NONE) ?? t.free('{NF}, out of {HT}.', x, 'none'); }); return;
+        if (!i || full.has(prev)) stanza(); if (shown >= 7) { over++; return; } shown++; const kills = L.evs.filter((e) => e.dead).length, d = L.fell, w = d ? weaponIn(d, d.who) : null, K = d ? strokeTags('fell', d, w, d.who, doomed) : new Set(['vague']); if (d && D.exact) K.add(kills ? 'kills' : 'nokill');
+        const pool = parse(ROLL).filter((t) => t.yes.every((x) => K.has(x)) && t.yes.includes('vague') === K.has('vague') && (d?.place || !t.text.includes('{AT}'))); add('roll', i ? 97 : MUST, 1.6, (t) => { t.focus = 'none'; const x: Cast = { ...c, vic: d?.who, d, w, tags: K, v: { N: num(kills), Nm: men(kills) } }; return t.say(pool, x, NONE) ?? t.free('{NF}, out of {HT}.', x, 'none'); }); return;
       }
-      stanza(); if (shown > LIMIT) add('more', 97, 1, (t) => t.free(`Then there ${shown - LIMIT === 1 ? 'was one' : `were ${num(shown - LIMIT)}`} more, and it went the same way.`, base, 'none')); shown = 0;
+      const k = over; over = 0; if (k) add('more', MUST, 1, (t) => t.free(t.rng.pick([`Then there ${k === 1 ? 'was one' : `were ${num(k)}`} more, and it went the same way.`, `${cap(num(k))} more ${k === 1 ? 'was' : 'were'} called, and got up, and went; I have the ${k === 1 ? 'name' : 'names'} somewhere.`, `After that came ${num(k)} of whom I know nothing but that ${k === 1 ? 'he' : 'they'} got up.`]), base, 'none')); stanza();
       if (prev?.fell && full.has(prev)) pass(prev, L); else { line('who', MUST, 1.8, WHO, { ...c, tags: facts(L.p) }, ME); house('homeR', 58, L.p, c, 'me'); } live(L, 2); stanza(); fall(L);
     });
   } else lives.forEach((L, i) => {
@@ -323,12 +326,14 @@ export function tellPoem(run: RunRecord, avoid: ReadonlySet<number> = NEVER): Te
   line('gnome', ring || far || sad ? 20 : 70, 1.2, GNOMES, base, NONE); if (far) add('far', MUST, 2.2, (t) => t.free(far.dead, { ...base, vic: hv }, 'none')); if (ring) add('ring', MUST, 2.4, plan === 'backward' ? openRing : shutRing);
 
   // ---- fit it to the length
-  const target = clamp(Math.round(22 + all.filter((e) => e.told).length * 3 + (lives.length - 1) * 2.4 + (quiet ? 2 : 0)), 26, 41), draw = () => render(beats, on, new Teller(g, tags, you, avoid), seed); const lone = (b: Beat) => !!b.ev && !b.core && !beats.some((x) => x.core && x.ev === b.ev && on.has(x)); let on = new Set(beats.filter((b) => b.prio >= 50)), r: Rendered; on = new Set([...on].filter((b) => !lone(b))); r = draw();
+  const target = clamp(Math.round(22 + all.filter((e) => e.told).length * 3 + (lives.length - 1) * 2.4 + (quiet ? 2 : 0)), 26, 41), draw = () => render(beats, on, new Teller(g, tags, you, avoid), seed); const lone = (b: Beat) => !!b.ev && !b.core && !beats.some((x) => x.core && x.ev === b.ev && on.has(x)); let on = new Set(beats.filter((b) => b.prio >= 50)), r: Rendered, fair: Rendered | undefined; on = new Set([...on].filter((b) => !lone(b)));
+  const miss = (n: number) => Math.abs(n - target) + (n < 21 || n > 43 ? 50 : 0);
   for (let i = 0; i < 9; i++) {
-    if (r.n > target + 2 || r.n > 41) { let over = r.n - Math.min(target, 41); const out = [...on].filter((b) => b.prio < MUST).sort((a, b) => a.prio - b.prio); if (!out.length) break; for (const b of out) { if (over <= 0) break; if (on.delete(b)) over -= (r.syl.get(b.id) ?? 0) / 14.8; if (b.core) for (const x of beats) if (x.ev === b.ev && on.has(x) && lone(x)) { on.delete(x); over -= (r.syl.get(x.id) ?? 0) / 14.8; } } }
-    else if (r.n < target - 2 && i < 5) { let want = target - r.n; const more = beats.filter((b) => !on.has(b) && b.prio >= 18).sort((a, b) => b.prio - a.prio); if (!more.length) break; for (const b of more) if (want >= b.est * 0.6 && !lone(b)) { on.add(b); want -= b.est; } } else break;
-    r = draw();
+    r = draw(); if (!fair || miss(r.n) < miss(fair.n)) fair = r; if (Math.abs(r.n - target) <= 2 && r.n <= 41) break;
+    if (r.n > target) { let over = r.n - Math.min(target, 41); const out = [...on].filter((b) => b.prio < MUST).sort((a, b) => a.prio - b.prio); if (!out.length) break; for (const b of out) { if (over <= 0) break; if (on.delete(b)) over -= (r.syl.get(b.id) ?? 0) / 14.8; if (b.core) for (const x of beats) if (x.ev === b.ev && on.has(x) && lone(x)) { on.delete(x); over -= (r.syl.get(x.id) ?? 0) / 14.8; } } }
+    else { let want = target - r.n; const more = beats.filter((b) => !on.has(b) && b.prio > 9).sort((a, b) => b.prio - a.prio); if (!more.length) break; for (const b of more) if (want >= b.est * 0.6 && !lone(b)) { on.add(b); want -= b.est; } }
   }
+  r = fair!;
   const t = r.t, clean = (s: string) => unmark(tidy(s)), pick = (k: string, pool: readonly string[], c: Cast, spec: number) => { t.rng = new Rng(hashStr(`${seed}:${k}`)); t.focus = 'none'; return t.say(parse(pool), c, { spec, ear: 0.6 }) ?? '{NAME}'.replace('{NAME}', last.name); }; t.you = false;
   const epitaph = clean(pick('epitaph', D.dead ? EPITAPHS.dead : EPITAPHS.alive, base, 1)); t.known.clear(); const couplet = pick('couplet', COUPLETS, base, 0.4).split(' / '), title = unmark(pick('title', TITLES, { ...base, prev: avenged && lives[avenged.life - 1].p }, 0.9));
   return { poem: { title, invocation: lineate(r.invocation).map(unmark).join('\n'), stanzas: r.stanzas.map((x) => x.map(unmark)), epitaph, couplet: couplet.map((x, i) => (i && !/[.!?]”?$/.test(couplet[0]) ? unmark(x) : clean(x))).join('\n') }, plan, similes: t.similes.map(clean), used: [...t.used].map(hashStr) };

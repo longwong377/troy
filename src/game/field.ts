@@ -1,0 +1,22 @@
+// One battle, set by hand: which ground, how many, and who is there.
+import { Rng } from '../core/math.ts';
+import type { BandDef } from '../ai/army.ts';
+import type { Hour } from './deeds.ts';
+import { Battle, GROUNDS, type Setup } from './battle.ts';
+import type { Game } from './game.ts';
+import type { HeroId } from './lore/names.ts';
+import { HEROKIT, ROLL_A, ROLL_T, TROOPS } from './troops.ts';
+import type { Pick } from '../ui/menu.ts';
+
+export const ACH = ['achilles', 'patroclus', 'ajax', 'odysseus', 'diomedes', 'menelaus', 'agamemnon'] as HeroId[], TRO = ['hector', 'paris', 'aeneas', 'sarpedon', 'penthesilea', 'memnon'] as HeroId[];
+const weigh = (r: Rng, l: [string, number][]) => { let n = r.next() * l.reduce((a, b) => a + b[1], 0); for (const [id, w] of l) if ((n -= w) <= 0) return id; return l[0][0]; };
+/** Bands for one side: a line across every lane, bowmen behind, something held back. */
+export function host(r: Rng, side: number, lanes: number, total: number, first = '', lane = 0, only?: string[]): BandDef[] {
+  const roll = (side ? ROLL_T : ROLL_A).filter(([id]) => id !== 'cretan' && id !== 'lycian' && (!only || only.includes(id))), o: BandDef[] = [], per = Math.max(8, Math.round((total * 0.62) / lanes)), mine = first && !(first in HEROKIT) && !['cretan', 'lycian'].includes(first) ? first : ''; for (let i = 0; i < lanes; i++) o.push({ troop: i === lane && mine ? mine : weigh(r, roll.length ? roll : side ? ROLL_T : ROLL_A), n: per, lane: i }); const bows = Math.round(total * 0.16); if (bows >= 6) o.push({ troop: side ? 'lycian' : 'cretan', n: bows, lane: first === 'cretan' || first === 'lycian' ? lane : r.int(0, lanes - 1) }); const rest = total - per * lanes - bows; if (rest >= 8) o.push({ troop: side ? 'levyT' : 'levyA', n: rest, lane: r.int(0, lanes - 1), reserve: true }); return o;
+}
+/** As many as this machine can carry, by the size asked for. */
+export const count = (g: Game, size: number) => Math.round([34, 80, 170][size] * [0.62, 0.85, 1.15, 1.6][g.view.q.tier]);
+export interface FieldOpt { you: Pick; ground: string; hour: Hour; size: number; great: number; seed: number; title?: string }
+export function field(g: Game, o: FieldOpt): Battle {
+  const r = new Rng(o.seed), G = GROUNDS[o.ground], lane = Math.floor(G.lanes / 2), n = count(g, o.size) * (G.lanes === 1 ? 0.55 : G.lanes === 2 ? 0.8 : 1), some = (l: HeroId[], k: number) => r.shuffle([...l]).filter((h) => h !== o.you.id).slice(0, k), k = [0, 1, 3][o.great], s: Setup = { ground: o.ground, hour: o.hour, seed: o.seed, you: { id: o.you.id, side: o.you.side, lane, alt: o.you.alt, person: o.you.person }, a: host(r, 0, G.lanes, Math.round(n), o.you.side === 0 ? o.you.id : '', lane), t: host(r, 1, G.lanes, Math.round(n), o.you.side === 1 ? o.you.id : '', lane), heroes: [some(ACH, k), some(TRO, k)], captains: [o.size, o.size + 1], title: o.title ?? G.name, sub: G.line, rec: { mode: 'ares' }, rear: o.size ? [1, 1] : [0, 0], challenges: o.size ? 2 : 1 }; if (o.you.side) s.captains = [o.size + 1, o.size]; void TROOPS; return new Battle(g, s);
+}
