@@ -73,7 +73,7 @@ export class Wardrobe {
   }
   has(name: string) { return this.made.has(name); }
   shells(which: 'scalp' | 'beard', lod: 0 | 1) { const k = `${which}${lod}`; let g = this.hair.get(k); if (!g) { g = H.hairShells(this.fit, which, lod ? 7 : 14, lod); this.hair.set(k, g); } return g; }
-  hidden(names: readonly string[]) { let h = 0; for (const n of names) { h |= PIECES[n]?.hide ?? 0; if (PIECES[n]?.slot === 'body') h |= 1 << 20; if (PIECES[n]?.slot === 'skirt') h |= 1; if (SLEEVE[n]) h |= SLEEVE[n] << 18; if (PIECES[n]?.slot === 'under') h |= 1 << 21 | (n === 'robe' || n === 'peplos' ? 1 << 23 : n === 'chitonLong' || n === 'tunicWool' ? 1 << 22 : 0); } return h; }
+  hidden(names: readonly string[]) { let h = 0; for (const n of names) { h |= PIECES[n]?.hide ?? 0; if (PIECES[n]?.slot === 'body') h |= 1 << 20; if (PIECES[n]?.slot === 'skirt' || n === 'scale' || n === 'panoply') h |= 1; if (SLEEVE[n]) h |= SLEEVE[n] << 18; if (PIECES[n]?.slot === 'under') h |= 1 << 21 | (n === 'robe' || n === 'peplos' ? 1 << 23 : n === 'chitonLong' || n === 'tunicWool' ? 1 << 22 : 0); } return h; }
   covers(names: readonly string[]) { return names.some((n) => PIECES[n]?.covers); }
   private thin = new Map<string, THREE.BufferGeometry>();
   /** Lighter cuts for the crowd: 0 near, 1 middle, 2 far. Made once per piece. */

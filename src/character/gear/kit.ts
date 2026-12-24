@@ -217,18 +217,18 @@ export class Fit {
   readonly gpu: BodyGPU; readonly P: Float32Array; readonly n: number;
   /** skin triangles at level 1 */
   readonly tris: Uint16Array; readonly rep: Uint16Array;
-  readonly bvh: BVH; readonly torso: BVH; readonly torsoTris: Uint32Array;
+  readonly bvh: BVH; readonly torso: BVH; /** without the arms, which hang where a skirt would be */ readonly trunk: BVH; readonly torsoTris: Uint32Array;
   readonly J: (b: number) => V3;
   private adj: { start: Uint32Array; list: Uint16Array };
   private cache = new Map<number, { P: Float32Array; N: Float32Array }>();
   constructor(gpu: BodyGPU, level: 1 | 2 = 1) {
     this.gpu = gpu; this.P = gpu.pos[0]; this.n = gpu.asset.prefix[level];
-    const ix = gpu.index[level], id = gpu.ident, T: number[] = [], To: number[] = [];
-    for (let i = 0; i < ix.length; i += 3) { if ((id[ix[i] * 4 + 2] & 7) || (id[ix[i + 1] * 4 + 2] & 7) || (id[ix[i + 2] * 4 + 2] & 7)) continue; T.push(ix[i], ix[i + 1], ix[i + 2]); if (id[ix[i] * 4] <= 1) To.push(ix[i], ix[i + 1], ix[i + 2]); }
+    const ix = gpu.index[level], id = gpu.ident, T: number[] = [], To: number[] = [], Tr: number[] = [];
+    for (let i = 0; i < ix.length; i += 3) { if ((id[ix[i] * 4 + 2] & 7) || (id[ix[i + 1] * 4 + 2] & 7) || (id[ix[i + 2] * 4 + 2] & 7)) continue; T.push(ix[i], ix[i + 1], ix[i + 2]); if (id[ix[i] * 4] <= 1) To.push(ix[i], ix[i + 1], ix[i + 2]); if ([0, 1, 2].every((k) => { const s = id[ix[i + k] * 4]; return s <= 1 || s >= 7; })) Tr.push(ix[i], ix[i + 1], ix[i + 2]); }
     this.tris = Uint16Array.from(T);
     const rep = (this.rep = new Uint16Array(this.n)), m = new Map<string, number>(), P = this.P;
     for (let i = 0; i < this.n; i++) { const k = `${Math.round(P[i * 3] * 5e3)},${Math.round(P[i * 3 + 1] * 5e3)},${Math.round(P[i * 3 + 2] * 5e3)}`; const e = m.get(k); if (e === undefined) { m.set(k, i); rep[i] = i; } else rep[i] = e; }
-    this.bvh = new BVH(P, this.tris); this.torsoTris = Uint32Array.from(To); this.torso = new BVH(P, To);
+    this.bvh = new BVH(P, this.tris); this.torsoTris = Uint32Array.from(To); this.torso = new BVH(P, To); this.trunk = new BVH(P, Tr);
     const cnt = new Uint32Array(this.n + 1); for (const v of T) cnt[rep[v] + 1] += 2; for (let i = 0; i < this.n; i++) cnt[i + 1] += cnt[i];
     const list = new Uint16Array(T.length * 2), at = cnt.slice(); for (let i = 0; i < T.length; i += 3) for (let k = 0; k < 3; k++) { const v = rep[T[i + k]]; list[at[v]++] = rep[T[i + ((k + 1) % 3)]]; list[at[v]++] = rep[T[i + ((k + 2) % 3)]]; }
     this.adj = { start: cnt, list };

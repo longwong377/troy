@@ -90,11 +90,12 @@ void main(){
   if(seg < 32 && (mask >> seg & 1) == 0){ gl_Position = GONE; return; }
   vec3 p = position;
   if(bd > 0 && gid.x < 60000u) p += body(int(uL.y) + bd, int(gid.x)).xyz;
-  int hz = int(L(5).z + .5); if((fl & 16) == 16 && (hz >> 20 & 1) == 1 && seg < 2) p -= normal * .0065; // the tunic is pressed flat under armour
+  int hz = int(L(5).z + .5); if((fl & 16) == 16 && (hz >> 20 & 1) == 1 && seg < 2) p -= normal * (.0065 + .0175 * smoothstep(1.32, 1.14, p.y)); // the tunic is pressed flat under armour
   if((fl & 32) == 32 && (hz & 1) == 1){ vec2 c = p.xz; float l = length(c); p.xz -= c / max(l, 1e-3) * min(.030, l * .2) * smoothstep(1.06, .98, p.y); } // and hangs close under the strips
   vB = p;
   bones(skinIndex, skinWeight);
-  vec3 q = skinM * vec4(p, 1.); vec3 n = mat3(skinM) * normal;
+  vec3 nb = normal; if(int(gid.z) == ${MAT.locks}) nb = normalize(mix(nb, normalize(p - vec3(0., min(1.66, p.y + .03), .015)), .62)); /* a head of hair is lit as one round thing, not as three hundred cords */
+  vec3 q = skinM * vec4(p, 1.); vec3 n = mat3(skinM) * nb;
   int mt = int(gid.z); bool metal = (mt >= ${MAT.bronze} && mt <= ${MAT.gold}) || mt == ${MAT.iron}; // on metal this channel says how finely it is ground
   if(gp.z > 0. && (!metal || (fl & 1) == 1)){
     vec4 sw = pose(86, pr); float s = gp.z;
@@ -109,7 +110,7 @@ void main(){
       q += off * vec3(1., .25, 1.); q.y += length(off.xz) * .25 * s;
       vec3 h = uJoints[bd].xyz, k = uJoints[6 + bd].xyz, an = uJoints[12 + bd].xyz; float up = float((fl >> 1) & 1) * .012 + (bd == 2 ? .036 : bd == 1 ? .024 : .004);
       vec3 hl = boneAt(18, h), kl = boneAt(18, k), hr = boneAt(22, h * vec3(-1,1,1)), kr = boneAt(22, k * vec3(-1,1,1));
-      capsule(q, hl, kl, .102 + up, .076 + up); capsule(q, hr, kr, .102 + up, .076 + up);
+      vec3 q0 = q; float below = smoothstep(1.0, .84, position.y); /* at the hip itself the cloth lies on the bone */ capsule(q, hl, kl, .098 + up, .076 + up); capsule(q, hr, kr, .098 + up, .076 + up); q = mix(q0, q, below);
       if((fl & 4) == 4){ capsule(q, kl, boneAt(19, an), .070, .054); capsule(q, kr, boneAt(23, an * vec3(-1,1,1)), .070, .054); }
     } else { q += off * 1.6; q -= n * 0.; } // plumes and tassels
   }
@@ -158,7 +159,7 @@ void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout 
   vec3 A = l3.rgb, Bc = l4.rgb; float dye = vPa.w;
   hard = 0.;
   if(m == ${MAT.linen} || m == ${MAT.wool} || m == ${MAT.lino}){
-    float k = m == ${MAT.wool} ? 620. : 1100.; vec2 w = uv * k; float we = (sin(w.x) * .5 + .5) * (sin(w.y) * .5 + .5) * smoothstep(.0016, .0004, fp);
+    float k = m == ${MAT.wool} ? 900. : 1900.; vec2 w = uv * k; float we = (sin(w.x) * .5 + .5) * (sin(w.y) * .5 + .5) * smoothstep(.0010, .0003, fp);
     vec3 c = mix(A, Bc, step(.5, dye)); int pat = int(l4.w + .5);
     if(dye < .25 && pat > 0 && uv.y > -.5){ // woven borders: v is metres above the hem
       float y = uv.y; vec3 b2 = Bc; if(y > .012 && y < .017) c = b2; if(y > .055 && y < .060) c = b2;
@@ -169,7 +170,10 @@ void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout 
     s.albedo = c * (.70 + .42 * n1) * (.82 + .25 * we) * (.86 + .28 * n2); s.albedo = mix(s.albedo, s.albedo * .55, wear * smoothstep(.35, .7, n1));
     s.rough = .92; s.sheen = 1.; s.f0 = .03;
     if(m == ${MAT.lino}){ float q = abs(fract(uv.x / .042) - .5) + abs(fract(uv.y / .042) - .5); float st = smoothstep(.06, .02, abs(q - .5)); s.N = bump(s.N, vP, -st * .0011 + we * .0003, 1.); s.albedo *= 1. - .35 * st; s.rough = .8; }
-    else s.N = bump(s.N, vP, (fold - .5) * .010 * step(.01, vPa.z) + we * .00025, 1.);
+    else { float drape = 0., yb = vB.y; if(yb > 1. && yb < 1.6){ /* over the chest it hangs in shallow swags from the pins; toward the belt it is all gathers */
+        float lw = smoothstep(1.34, 1.10, yb), a = uv.x * 4., gt = 1. - abs(2. * fbm(vec2(a * 6. + .9 * vnoise(vec2(a * 3., yb * 7.)), yb * 3.6 + l5.w * 9.)) - 1.), sw = 1. - abs(2. * fbm(vec2(a * 1.3 + 4., (yb - .055 * cos(a * 3.)) * 9. + l5.w * 5.)) - 1.);
+        float in_ = smoothstep(1.0, 1.07, yb) * smoothstep(1.6, 1.5, yb); drape = in_ * (smoothstep(.05, .95, gt) * .0095 * lw + smoothstep(.0, 1., sw) * .0105 * (1. - .75 * lw)); s.albedo *= mix(1., .74 + .33 * (gt * lw + sw * (1. - lw)), .8 * in_); }
+      s.N = bump(s.N, vP, (fold - .5) * .010 * smoothstep(.0, .04, vPa.z) + drape + we * .00025, 1.); }
     if(l5.y > 0.) s.albedo *= 1.;
   } else if(m == ${MAT.leather} || m == ${MAT.hide}){
     vec2 c = cell(uv * 260.); float g = smoothstep(.05, .35, c.y - c.x) * near, fold = 1. - abs(2. * vnoise(uv * vec2(17., 26.) + 1.6 * vec2(vnoise(uv * 9.), vnoise(uv * 9. + 5.))) - 1.), crease = pow(fold, 7.), scuff = smoothstep(.56, .74, fbm(uv * 21. + 4.)); vec3 c0 = m == ${MAT.hide} ? vec3(.40, .26, .15) : vec3(.155, .075, .036); c0 = mix(c0, Bc * vec3(.50, .42, .36), dye * .85);
@@ -190,7 +194,8 @@ void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout 
   } else if(m == ${MAT.ivory}){ s.albedo = mix(vec3(.62, .52, .36), vec3(.27, .17, .085), sat((1. - vPa.x) * 1.3 + (n1 - .5) * .6)); s.rough = .34; s.sss = .5; s.N = bump(s.N, vP, vnoise(vec2(uv.x * 300., uv.y * 12.)) * .0003 * near, 1.); }
   else if(m == ${MAT.crest} || m == ${MAT.locks} || m == ${MAT.fur} || m == ${MAT.feather}){
     vec3 c = m == ${MAT.locks} ? lk(2).rgb : m == ${MAT.fur} ? mix(vec3(.17, .095, .045), Bc, dye) : mix(A, Bc, step(.5, dye)); float st = vnoise(vec2(uv.x * 900., uv.y * 9.)), s2 = vnoise(vec2(uv.x * 260. + 9. * vnoise(uv * vec2(40., 12.)), uv.y * 5. + 4.));
-    s.albedo = c * (.46 + .62 * st * s2 + .30 * s2); s.rough = .5; s.f0 = .045; s.ao *= .55 + .45 * st; s.sheen = .8; s.N = bump(s.N, vP, st * .0008 + s2 * .0011, 1.);
+    float pale = m == ${MAT.locks} ? sat(dot(c, vec3(.3, .55, .15)) * 2.6) : 0.; s.albedo = c * mix(.46 + .62 * st * s2 + .30 * s2, .92 + .34 * st * s2 + .26 * s2, pale); s.rough = .5; s.f0 = .045; s.ao *= .55 + .45 * st; s.sheen = .8; s.N = bump(s.N, vP, st * .0008 + s2 * .0011, 1.);
+    if(m == ${MAT.locks}){ float e = 1. - abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), s.V)), fly = vnoise(vec2(uv.x * 1500., uv.y * 11. + 3.)); if(fly < smoothstep(.35, 1., e) * .62 + smoothstep(.25, .42, vPa.z) * .55 - .04) discard; } /* it frays at the edges and the tips */
     // hair shines in a band across the strand
     vec3 T = normalize(cross(s.N, normalize(cross(dFdx(vP) * dFdy(uv.y) - dFdy(vP) * dFdx(uv.y), s.N) + 1e-6)) + 1e-6); vec3 H = normalize(uSunDir + s.V); float th = dot(T, H); s.emissive += uSunCol * c * pow(sqrt(max(0., 1. - th * th)), 60.) * .10 * sat(dot(s.N, uSunDir) + .3);
   } else if(m == ${MAT.cord}){ float t = sin((uv.x + uv.y * 1.2) * 900.) * .5 + .5; s.albedo = mix(vec3(.30, .21, .12), Bc, dye) * (.55 + .5 * t) * (.7 + .5 * n1); s.rough = .9; s.N = bump(s.N, vP, t * .0010 * near, 1.); }
@@ -309,11 +314,11 @@ vec2 cell3(vec3 p){ vec3 i = floor(p), f = fract(p); float d1 = 9., id = 0.; for
 void main(){
   float fray = (vnoise3(vB * vec3(260., 90., 260.)) - .5) * .34 + (vnoise3(vB * 90. + texelFetch(uLook, ivec2(5, vI.x), 0).w * 57.) - .5) * .18, m = max(smoothstep(.26, .80, vPa.y + fray), smoothstep(.05, .80, vPa.z + fray * .7)); vec4 l2 = texelFetch(uLook, ivec2(2, vI.x), 0); if(vPa.z >= vPa.y && l2.a < .02) discard;
   float c1 = uHairK.y; vec3 q = vB + c1 * .010 * vShell * vec3(sin(vB.y * 160. + vB.z * 60.), sin(vB.x * 170. + vB.y * 40.), sin(vB.z * 150. + vB.x * 80.));
-  const vec3 KH = vec3(340., 125., 340.); /* tufts longer than they are wide */ vec2 c = cell3(q * KH); float pale = sat(dot(l2.rgb, vec3(.3, .55, .15)) * 2.6); float cl = vnoise3(q * 75.); float dens = smoothstep(.10, .45, m);
+  float fpx = length(fwidth(vB)); q.y += vShell * vPb.x * .85; /* hairs lean down as they grow */ vec3 KH = mix(vec3(640., 120., 640.), vec3(340., 125., 340.), step(.0011, fpx + .0005 * hash13(vB * 900.))); /* finer when looked at closely */ vec2 c = cell3(q * KH); float pale = sat(dot(l2.rgb, vec3(.3, .55, .15)) * 2.6); float cl = vnoise3(q * 75.); float dens = smoothstep(.10, .45, m);
   float r = mix(.92, .20, pow(vShell, .8)) * dens * (.65 + .7 * cl) + (vShell < .02 ? 1. : 0.) * step(.25, m);
   if(c.x > r) discard;
-  vec3 N = normalize(vN), V = normalize(uCam - vP); Surf s = newSurf(vP, normalize(N + (vec3(hash13(floor(q * KH)), c.y, hash13(floor(q * KH) + 5.)) - .5) * mix(.8, .30, pale)), V);
-  s.albedo = l2.rgb * mix(.45 + .9 * c.y, .82 + .28 * c.y, pale) * mix(mix(.45, .72, pale), 1.25, vShell); s.rough = .52; s.f0 = .045; s.ao = mix(.30, 1., vShell); s.sheen = mix(.6, .15, pale);
+  vec3 N = normalize(vN), V = normalize(uCam - vP); Surf s = newSurf(vP, normalize(N + (vec3(hash13(floor(q * KH)), c.y, hash13(floor(q * KH) + 5.)) - .5) * mix(.55, .16, pale)), V);
+  s.albedo = l2.rgb * mix(.62 + .62 * c.y, .92 + .10 * c.y, pale) * (.72 + .5 * vnoise3(vB * vec3(150., 40., 150.))) * mix(mix(.45, .72, pale), 1.25, vShell); s.rough = .52; s.f0 = .045; s.ao = mix(.30, 1., vShell); s.sheen = mix(.6, .15, pale);
   vec3 T = normalize(N + vec3(0, -.6, 0)), H = normalize(uSunDir + V); float th = dot(T, H); float sh = shadowAt(vP, N); s.emissive = uSunCol * sh * (l2.rgb + .02) * pow(sqrt(max(0., 1. - th * th)), 40.) * mix(.14, .03, pale) * vShell;
   float bl = texelFetch(uLook, ivec2(5, vI.x), 0).x; if(bl > 0.){ float k = smoothstep(.80 - bl * .5, .86 - bl * .5, fbm3(vB * 24.)); s.albedo = mix(s.albedo, vec3(.09, .005, .004), k); s.rough = mix(s.rough, .3, k); }
   o = vec4(applyFog(shade(s, sh) + kindly(s), vP), uMaskOut);

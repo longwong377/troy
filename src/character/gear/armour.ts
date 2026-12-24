@@ -9,7 +9,7 @@ const torsoUV = (hem: number) => (p: V3): [number, number] => [ang(p) * 0.16, p[
 
 /** Outline of hips and legs seen from the axis, so skirts clear them. */
 function hull(fit: Fit, y: number, n: number): number[] {
-  const r: number[] = []; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, d: V3 = [Math.sin(a), 0, Math.cos(a)], h = fit.bvh.ray(d[0] * 0.27, y, AX[2] + d[2] * 0.27, -d[0], 0, -d[2], 0.27); r.push(h.tri < 0 ? 0.05 : 0.27 - h.t); }
+  const r: number[] = []; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, d: V3 = [Math.sin(a), 0, Math.cos(a)], h = fit.trunk.ray(d[0] * 0.27, y, AX[2] + d[2] * 0.27, -d[0], 0, -d[2], 0.27); r.push(h.tri < 0 ? 0.05 : 0.27 - h.t); }
   // convex-ish: cloth spans gaps
   for (let it = 0; it < 14; it++) for (let i = 0; i < n; i++) r[i] = Math.max(r[i], (r[(i + 1) % n] + r[(i - 1 + n) % n]) / 2 * 0.992); return r;
 }
@@ -21,12 +21,13 @@ export interface SkirtO { top: number; hem: number; flare: number; folds: number
 export function skirt(fit: Fit, d: number, o: SkirtO): Geo {
   const nu = Math.round((o.nu ?? 96) * d), nv = Math.max(3, Math.round((o.nv ?? 12) * d)), H = 48, g = new Geo(), rows: number[][] = [];
   for (let j = 0; j <= nv; j++) { const y = lerp(o.top, o.hem, j / nv), h = hull(fit, Math.max(y, 0.05), H); if (j) for (let i = 0; i < H; i++) h[i] = Math.max(h[i], rows[j - 1][i] + (o.flare / nv) * 0.6, h[i] + 0); rows.push(h); }
+  const waist = fit.ring([0, o.top, AX[2]], [0, 1, 0], H, 0, fit.torso).map((p) => ({ a: ang(p), r: Math.hypot(p[0], p[2] - AX[2]) })), at = (a: number) => { let b = waist[0], bd = 9; for (const w of waist) { const e = Math.abs(Math.atan2(Math.sin(w.a - a), Math.cos(w.a - a))); if (e < bd) { bd = e; b = w; } } return b.r; }, W = Array.from({ length: H }, (_, i) => at((i / H) * Math.PI * 2)), tight = W.map((_, i) => (W[i] * 2 + W[(i + 1) % H] + W[(i + H - 1) % H]) / 4);
   g.mat = o.mat; g.flag = 1 | ((o.layer ?? 0) << 1) | (o.hem < 0.45 ? 4 : 0);
   g.grid(nu, nv, (u, v) => {
     const a = (u - 0.5) * Math.PI * 2 * (o.open ? 1 - o.open : 1), hem = o.hemF ? o.hemF(a) : o.hem, y = lerp(o.top, hem, v), j = clamp((o.top - y) / (o.top - o.hem) * nv, 0, nv), j0 = Math.min(nv - 1, Math.floor(j)), ia = ((a / (Math.PI * 2) + 1) % 1) * H, i0 = Math.floor(ia) % H, f = ia - Math.floor(ia);
     const R = (q: number) => lerp(rows[q][i0], rows[q][(i0 + 1) % H], f), r0 = lerp(R(j0), R(j0 + 1), j - j0);
-    const w = Math.sin(a * o.folds + 1.7 * Math.sin(a * 3)) * 0.6 + Math.sin(a * o.folds * 0.53 + 2) * 0.4, r = r0 + (o.gap ?? 0.012) + o.flare * v * 0.35 + w * o.depth * smooth(v * 1.3);
-    return { p: [Math.sin(a) * r, y, AX[2] + Math.cos(a) * r], uv: [a * 0.19, y - hem], ao: 0.62 + 0.38 * sat(0.5 + w * 0.5 * (0.3 + v)), sway: v * v, dye: o.dye ?? 0, wear: v > 0.93 ? 0.5 : 0 };
+    const w = Math.sin(a * o.folds + 1.7 * Math.sin(a * 3)) * 0.6 + Math.sin(a * o.folds * 0.53 + 2) * 0.4, r = r0 + (o.gap ?? 0.012) + o.flare * v * 0.35 + w * o.depth * smooth(v * 1.3), k = o.layer ? 1 : smooth((o.top - y) / 0.075), rr = lerp(Math.min(r, lerp(tight[i0], tight[(i0 + 1) % H], f) + 0.009 + w * 0.0016), r, k);
+    return { p: [Math.sin(a) * rr, y, AX[2] + Math.cos(a) * rr], uv: [a * 0.19, y - hem], ao: 0.62 + 0.38 * sat(0.5 + w * 0.5 * (0.3 + v)), sway: v * v, dye: o.dye ?? 0, wear: v > 0.93 ? 0.5 : 0 };
   });
   g.flip(); g.weights((p) => legWeights(p, (o.top - p[1]) / (o.top - o.hem), o.hem < 0.45)); g.ts.fill(SEG.hips);
   return g;
@@ -36,13 +37,13 @@ export function skirt(fit: Fit, d: number, o: SkirtO): Geo {
 export function chiton(fit: Fit, d: number, o: { hem?: number; sleeve?: number; mat?: number; oneShoulder?: boolean; top?: boolean } = {}): Geo {
   const hem = o.hem ?? 0.60, m = o.mat ?? MAT.linen, a = fit.J(B.uarmL), e = fit.J(B.farmL), ax = norm(sub(e, a)), sl = o.sleeve ?? 0.36;
   const g = fit.shell({
-    mat: m, relax: o.oneShoulder ? 3 : 7, margin: o.oneShoulder ? 0.0075 : 0.004, off: (p) => 0.0075 + (o.oneShoulder ? 0.009 : 0) + 0.004 * sat((1.3 - p[1]) * 5), segs: [SEG.chest, SEG.hips, SEG.uarmL, SEG.uarmR], uv: torsoUV(hem),
-    keep: (p) => { const q: V3 = [Math.abs(p[0]), p[1], p[2]], t = dot(sub(q, a), ax); let k = Math.min(neckHole(p, 0.118, 0.092, 0.036), Math.max(sl * fit.gpu.rigs[0].uarm - t, 0.222 - q[0]), p[1] - 1.005); if (o.oneShoulder) k = Math.min(k, (p[0] * 0.55 + 1.405 - p[1]) * 0.8); return k; },
-    c: (p) => { const w = Math.sin(ang(p) * 19 + p[1] * 9) * 0.5 + 0.5; return { ao: 0.72 + 0.28 * w }; },
+    mat: m, relax: o.oneShoulder ? 3 : 7, margin: o.oneShoulder ? 0.0075 : 0.004, /* it hangs from the shoulders, stands off the ribs, and is gathered in under the belt */ off: (p) => 0.0075 + (o.oneShoulder ? 0.0095 : 0) + 0.016 * smooth((1.30 - p[1]) / 0.17) * smooth((p[1] - 1.058) / 0.035), segs: [SEG.chest, SEG.hips, SEG.uarmL, SEG.uarmR], uv: torsoUV(hem),
+    keep: (p) => { const q: V3 = [Math.abs(p[0]), p[1], p[2]], t = dot(sub(q, a), ax); let k = Math.min(neckHole(p, 0.118, 0.092, 0.036), Math.max(sl * fit.gpu.rigs[0].uarm - t, 0.222 - q[0]), p[1] - (o.top ? 1.005 : 1.036)); if (o.oneShoulder) k = Math.min(k, (p[0] * 0.55 + 1.405 - p[1]) * 0.8, 0.176 - q[0] + 0.10 * sat((1.36 - p[1]) * 6) * 0.5); return k; },
+    c: (p) => { const t = ang(p), w = Math.sin(t * 17 + 1.7 * Math.sin(t * 5 + 1) + p[1] * 5) * 0.5 + 0.5, low = smooth((1.27 - p[1]) / 0.16); return { ao: 1 - (0.10 + 0.34 * low) * (1 - w) }; },
   });
   // blouse over the belt, and a few honest creases
-  g.normals(); g.each((i, p) => { const s = Math.sin(ang(p) * 17 + p[1] * 6 + 1.3 * Math.sin(p[1] * 21)) * 0.0022 + Math.exp(-(((p[1] - 1.058) / 0.030) ** 2)) * 0.010; const q = mad(p, g.N(i), s); g.p[i * 3] = q[0]; g.p[i * 3 + 1] = q[1]; g.p[i * 3 + 2] = q[2]; });
-  g.tf.fill(16); if (!o.top) { const s = skirt(fit, d, { top: 1.03, hem, flare: 0.09, folds: 15, depth: 0.014, mat: m, hemF: (t) => hem + 0.012 * Math.sin(t * 2 + 0.6) }); for (let i = 0; i < s.tf.length; i++) s.tf[i] |= 32; g.add(s); }
+  g.normals(); g.each((i, p) => { const t = ang(p), low = smooth((1.27 - p[1]) / 0.16), in_ = Math.exp(-(((p[1] - 1.036) / 0.020) ** 2)), fold = Math.sin(t * 17 + 1.7 * Math.sin(t * 5 + 1) + p[1] * 5) * 0.6 + Math.sin(t * 29 + 2 * Math.sin(t * 7)) * 0.4, s = fold * (0.0012 + 0.0052 * low) * (1 - in_) + Math.exp(-(((p[1] - 1.098) / 0.024) ** 2)) * 0.009 * (1 + 0.5 * Math.sin(t * 9 + 2)) - in_ * 0.004; const q = mad(p, g.N(i), s); g.p[i * 3] = q[0]; g.p[i * 3 + 1] = q[1]; g.p[i * 3 + 2] = q[2]; });
+  g.tf.fill(16); if (!o.top) { const s = skirt(fit, d, { top: 1.045, hem, flare: 0.09, folds: 15, depth: 0.014, mat: m, hemF: (t) => hem + 0.012 * Math.sin(t * 2 + 0.6) }); for (let i = 0; i < s.tf.length; i++) s.tf[i] |= 32; g.add(s); }
   return g;
 }
 /** Ankle-length robe for kings, priests and the people of the city. */
@@ -53,7 +54,7 @@ export function robe(fit: Fit, d: number, o: { sleeve?: number; mat?: number } =
 
 export function belt(fit: Fit, d: number, o: { y?: number; w?: number; mat?: number; off?: number; plate?: boolean; dye?: number } = {}): Geo {
   const y = o.y ?? 1.045, w = o.w ?? 0.055, n = Math.max(12, Math.round(40 * d)), g = new Geo(); g.mat = o.mat ?? MAT.leather;
-  const ring = fit.ring([0, y, AX[2] + 0.01], [0, 1, 0], n, o.off ?? 0.016, fit.torso); const r2 = ring.map((p, i) => mul(add(add(ring[(i + 1) % n], ring[(i - 1 + n) % n]), mul(p, 2)), 0.25));
+  const ring = fit.ring([0, y, AX[2] + 0.01], [0, 1, 0], n, o.off ?? 0.0225, fit.torso); const r2 = ring.map((p, i) => mul(add(add(ring[(i + 1) % n], ring[(i - 1 + n) % n]), mul(p, 2)), 0.25));
   const pr: [number, number][] = [[0, -0.5], [0.0045, -0.46], [0.0055, -0.38], [0.0035, -0.33], [0.0035, 0.33], [0.0055, 0.38], [0.0045, 0.46], [0, 0.5]];
   g.grid(n, pr.length - 1, (u, v) => { const k = Math.round(v * (pr.length - 1)), p = r2[Math.round(u * n) % n], o2 = norm([p[0], 0, p[2] - AX[2]]); return { p: [p[0] + o2[0] * pr[k][0], y + pr[k][1] * w, p[2] + o2[2] * pr[k][0]], uv: [u * 0.95, pr[k][1] * w], wear: k === 1 || k === 2 || k === 5 || k === 6 ? 0.8 : 0.25, ao: k === 0 || k === 7 ? 0.5 : 1, dye: o.dye ?? 0 }; });
   if (o.plate !== false && d > 0.3) { const f = r2.reduce((a, b) => (b[2] > a[2] ? b : a)); g.mat = MAT.bronze; g.lathe([[0.001, 0.010], [0.012, 0.009], [0.015, 0.006], [0.024, 0.005], [0.027, 0.0065], [0.030, 0.005], [0.031, 0]], 20, { wear: 0.8 }); g.xf((p) => [p[0], y + p[2], f[2] + p[1] + 0.004], g.count - 21 * 7); }
