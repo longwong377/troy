@@ -21,7 +21,7 @@ export const shade = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
 
 /** Dyes, as tints over the `canvas` layer. */
 export const DYE = {
-  raw: [1, 1, 1], bleached: [1.25, 1.3, 1.4], madder: [0.62, 0.13, 0.11], crimson: [0.72, 0.09, 0.12], purple: [0.40, 0.07, 0.26], wine: [0.36, 0.06, 0.12], ochre: [0.92, 0.62, 0.24], saffron: [1.15, 0.72, 0.18], lapis: [0.14, 0.26, 0.80], sea: [0.28, 0.46, 0.62], black: [0.07, 0.075, 0.09], soot: [0.22, 0.21, 0.21], brown: [0.42, 0.30, 0.22], olive: [0.52, 0.52, 0.30], rust: [0.72, 0.33, 0.17], grey: [0.62, 0.64, 0.68],
+  raw: [1, 1, 1], bleached: [1.25, 1.3, 1.4], madder: [0.56, 0.165, 0.125], crimson: [0.56, 0.135, 0.12], purple: [0.30, 0.095, 0.175], wine: [0.32, 0.085, 0.12], ochre: [0.84, 0.60, 0.30], saffron: [0.98, 0.66, 0.26], lapis: [0.17, 0.27, 0.62], sea: [0.28, 0.46, 0.62], black: [0.07, 0.075, 0.09], soot: [0.22, 0.21, 0.21], brown: [0.42, 0.30, 0.22], olive: [0.52, 0.52, 0.30], rust: [0.72, 0.33, 0.17], grey: [0.62, 0.64, 0.68],
 } as const satisfies Record<string, RGB>;
 /** Pigments, as tints over the `plaster` layer. */
 export const PAINT = { white: [1.35, 1.42, 1.55], black: [0.05, 0.05, 0.06], red: [0.62, 0.10, 0.07], blue: [0.10, 0.24, 0.72], ochre: [0.88, 0.52, 0.17], bone: [1.1, 1.05, 0.95] } as const satisfies Record<string, RGB>;

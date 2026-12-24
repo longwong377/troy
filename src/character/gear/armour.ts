@@ -39,7 +39,7 @@ export function chiton(fit: Fit, d: number, o: { hem?: number; sleeve?: number; 
   const g = fit.shell({
     mat: m, relax: o.oneShoulder ? 3 : 7, margin: o.oneShoulder ? 0.0075 : 0.004, /* it hangs from the shoulders, stands off the ribs, and is gathered in under the belt */ off: (p) => 0.0075 + (o.oneShoulder ? 0.0095 : 0) + 0.016 * smooth((1.30 - p[1]) / 0.17) * smooth((p[1] - 1.058) / 0.035), segs: [SEG.chest, SEG.hips, SEG.uarmL, SEG.uarmR], uv: torsoUV(hem),
     keep: (p) => { const q: V3 = [Math.abs(p[0]), p[1], p[2]], t = dot(sub(q, a), ax); let k = Math.min(neckHole(p, 0.118, 0.092, 0.036), Math.max(sl * fit.gpu.rigs[0].uarm - t, 0.222 - q[0]), p[1] - (o.top ? 1.005 : 1.036)); if (o.oneShoulder) k = Math.min(k, (p[0] * 0.55 + 1.405 - p[1]) * 0.8, 0.176 - q[0] + 0.10 * sat((1.36 - p[1]) * 6) * 0.5); return k; },
-    c: (p) => { const t = ang(p), w = Math.sin(t * 17 + 1.7 * Math.sin(t * 5 + 1) + p[1] * 5) * 0.5 + 0.5, low = smooth((1.27 - p[1]) / 0.16); return { ao: 1 - (0.10 + 0.34 * low) * (1 - w) }; },
+    c: (p) => { const t = ang(p), w = Math.sin(t * 17 + 1.7 * Math.sin(t * 5 + 1) + p[1] * 5) * 0.5 + 0.5, low = smooth((1.27 - p[1]) / 0.16); return { ao: 1 - (0.10 + 0.20 * low) * (1 - w) }; },
   });
   // blouse over the belt, and a few honest creases
   g.normals(); g.each((i, p) => { const t = ang(p), low = smooth((1.27 - p[1]) / 0.16), in_ = Math.exp(-(((p[1] - 1.036) / 0.020) ** 2)), fold = Math.sin(t * 17 + 1.7 * Math.sin(t * 5 + 1) + p[1] * 5) * 0.6 + Math.sin(t * 29 + 2 * Math.sin(t * 7)) * 0.4, s = fold * (0.0012 + 0.0052 * low) * (1 - in_) + Math.exp(-(((p[1] - 1.098) / 0.024) ** 2)) * 0.009 * (1 + 0.5 * Math.sin(t * 9 + 2)) - in_ * 0.004; const q = mad(p, g.N(i), s);

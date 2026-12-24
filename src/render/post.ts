@@ -162,6 +162,27 @@ void main(){
   o = vec4(sat(c), 1.);
 }`;
 
+// Each frame looks through the pixel at a slightly different point; what earlier frames saw there is carried along, as long as the neighbours agree with it.
+const TAA = /* glsl */ `
+in vec2 vUv; out vec4 o; uniform sampler2D uT, uHist; uniform mat4 uCurVP, uPrevVP; uniform vec2 uPx; uniform float uReset;
+${DEPTH}
+vec3 enc(vec3 c){ c = max(c, 0.); c /= 1. + max(c.r, max(c.g, c.b)); return vec3(dot(c, vec3(.25, .5, .25)), dot(c, vec3(.5, 0., -.5)), dot(c, vec3(-.25, .5, -.25))); }
+vec3 dec(vec3 y){ vec3 c = vec3(y.x + y.y - y.z, y.x + y.z, y.x - y.y - y.z); c = clamp(c, 0., .9995); return c / (1. - max(c.r, max(c.g, c.b))); }
+vec3 hist(vec2 uv){ // five taps of a Catmull-Rom kernel: what is carried along does not go soft
+  vec2 p = uv / uPx, c = floor(p - .5) + .5, f = p - c, w0 = f * (-.5 + f * (1. - .5 * f)), w1 = 1. + f * f * (-2.5 + 1.5 * f), w2 = f * (.5 + f * (2. - 1.5 * f)), w3 = f * f * (-.5 + .5 * f), w12 = w1 + w2, t0 = (c - 1.) * uPx, t3 = (c + 2.) * uPx, t12 = (c + w2 / w12) * uPx;
+  vec4 s = vec4(0); s += vec4(enc(textureLod(uHist, vec2(t12.x, t0.y), 0.).rgb), 1.) * w12.x * w0.y; s += vec4(enc(textureLod(uHist, vec2(t0.x, t12.y), 0.).rgb), 1.) * w0.x * w12.y; s += vec4(enc(textureLod(uHist, t12, 0.).rgb), 1.) * w12.x * w12.y; s += vec4(enc(textureLod(uHist, vec2(t3.x, t12.y), 0.).rgb), 1.) * w3.x * w12.y; s += vec4(enc(textureLod(uHist, vec2(t12.x, t3.y), 0.).rgb), 1.) * w12.x * w3.y; return s.rgb / s.a; }
+void main(){
+  vec4 raw = textureLod(uT, vUv, 0.); if(uReset > .5){ o = raw; return; }
+  vec3 cur = enc(raw.rgb), m1 = vec3(0), m2 = vec3(0); float dn = 1.; vec2 at = vUv;
+  for(int j = -1; j <= 1; j++) for(int i = -1; i <= 1; i++){ vec2 q = vUv + vec2(i, j) * uPx; vec3 s = enc(textureLod(uT, q, 0.).rgb); m1 += s; m2 += s * s; float d = textureLod(uDepth, q, 0.).r; if(d < dn){ dn = d; at = q; } }
+  m1 /= 9.; vec3 sd = sqrt(max(m2 / 9. - m1 * m1, 0.));
+  vec3 vp = viewPos(at); vec4 w = uInvView * vec4(vp, 1.), a = uCurVP * w, b = uPrevVP * w; vec2 mv = length(vp) < 1.15 ? vec2(0) : (a.xy / a.w - b.xy / b.w) * .5, h = vUv - mv; /* one's own hands travel with the eye */
+  if(b.w <= 0. || h.x < 0. || h.y < 0. || h.x > 1. || h.y > 1.){ o = raw; return; }
+  vec3 old = hist(h), lo = m1 - sd * 1.35, hi = m1 + sd * 1.35, mid = (lo + hi) * .5, ex = (hi - lo) * .5 + 1e-4, v = old - mid, r = abs(v / ex); float k = max(r.x, max(r.y, r.z)); if(k > 1.) old = mid + v / k;
+  float move = length(mv / uPx), al = mix(.07, .16, smoothstep(0., 12., move)); al = mix(al, .34, smoothstep(1.2, 5., k)); /* something else is here now */
+  o = vec4(dec(mix(old, cur, al)), raw.a);
+}`;
+
 // FXAA 3.11 (quality, trimmed) with contrast adaptive sharpening folded in
 const FXAA = /* glsl */ `
 in vec2 vUv; out vec4 o; uniform sampler2D uT; uniform vec2 uPx; uniform float uSharp, uAA;
@@ -197,11 +218,12 @@ export class Post {
   main!: THREE.WebGLRenderTarget;
   fx!: THREE.WebGLRenderTarget;
   private comp!: THREE.WebGLRenderTarget; private ao!: THREE.WebGLRenderTarget; private ao2!: THREE.WebGLRenderTarget; private vol!: THREE.WebGLRenderTarget; private vol2!: THREE.WebGLRenderTarget;
+  private past: THREE.WebGLRenderTarget[] = []; private flip = 0; private fresh = true; private readonly VP = new THREE.Matrix4(); private readonly was = new THREE.Matrix4(); private readonly eye = new THREE.Vector3(1e9, 0, 0); private readonly plain = new THREE.Matrix4(); private jit = false;
   private dof!: THREE.WebGLRenderTarget; private ldr!: THREE.WebGLRenderTarget; private down: THREE.WebGLRenderTarget[] = []; private up: THREE.WebGLRenderTarget[] = [];
   private m: Record<string, THREE.RawShaderMaterial>;
   readonly depthU: Record<string, THREE.IUniform>;
   w = 0; h = 0;
-  opt = { ao: true, vol: true, samples: 4, fxaa: true, bloom: true };
+  opt = { ao: true, vol: true, samples: 4, fxaa: true, bloom: true, taa: true };
   private r: THREE.WebGLRenderer;
   hasFx = false;
 
@@ -221,6 +243,7 @@ export class Post {
       dof: mk(DOF, { ...c, ...D, uT: T(), uPx: V(), uFocus: N(5), uAperture: N(0) }),
       final: mk(FINAL, { ...c, ...D, uColor: T(), uBloom: T(), uDofT: T(), uExposure: N(1), uBloomK: N(0), uDofOn: N(0), uVig: N(0), uGrain: N(0), uCA: N(0), uSat: N(1), uContrast: N(1), uHurt: N(0), uVase: N(0), uVaseSeed: N(3), uFade: N(0), uDesat: N(0), uDim: N(0),
         uLift: { value: new THREE.Vector3() }, uGamma: { value: new THREE.Vector3(1, 1, 1) }, uGain: { value: new THREE.Vector3(1, 1, 1) }, uFadeCol: { value: this.s.fadeColor }, uTint: { value: this.s.tint }, uRes: V(), uVaseInk: { value: new THREE.Vector4(0.5, 0.5, 0, 0) } }),
+      taa: mk(TAA, { ...c, ...D, uT: T(), uHist: T(), uCurVP: { value: new THREE.Matrix4() }, uPrevVP: { value: new THREE.Matrix4() }, uPx: V(), uReset: N(1) }),
       fxaa: mk(FXAA, { ...c, uT: T(), uPx: V(), uSharp: N(0.4), uAA: N(1) }),
     };
   }
@@ -229,7 +252,7 @@ export class Post {
     w = Math.max(16, w | 0); h = Math.max(16, h | 0);
     if (w === this.w && h === this.h && this.main?.samples === this.opt.samples) return;
     this.w = w; this.h = h;
-    for (const t of [this.main, this.fx, this.comp, this.ao, this.ao2, this.vol, this.vol2, this.dof, this.ldr, ...this.down, ...this.up]) { t?.depthTexture?.dispose(); t?.dispose(); }
+    for (const t of [this.main, this.fx, this.comp, this.ao, this.ao2, this.vol, this.vol2, this.dof, this.ldr, ...this.past, ...this.down, ...this.up]) { t?.depthTexture?.dispose(); t?.dispose(); }
     const depth = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
     depth.minFilter = depth.magFilter = THREE.NearestFilter;
     this.main = rt(w, h, { samples: this.opt.samples, depthBuffer: true, depthTexture: depth });
@@ -237,7 +260,7 @@ export class Post {
     this.fx = rt(hw, hh); this.comp = rt(w, h); this.ao = rt(hw, hh); this.ao2 = rt(hw, hh);
     this.vol = rt(hw / 1.5, hh / 1.5); this.vol2 = rt(hw / 1.5, hh / 1.5); this.dof = rt(hw, hh);
     this.ldr = rt(w, h, { type: THREE.UnsignedByteType });
-    this.down = []; this.up = [];
+    this.past = [rt(w, h), rt(w, h)]; this.fresh = true; this.down = []; this.up = [];
     let a = hw, b = hh;
     for (let i = 0; i < 6 && Math.min(a, b) > 4; i++) { this.down.push(rt(a, b)); this.up.push(rt(a, b)); a = Math.ceil(a / 2); b = Math.ceil(b / 2); }
   }
@@ -256,6 +279,12 @@ export class Post {
   }
   get depthUniforms() { return this.depthU; }
 
+  /** Before the picture is drawn: move the eye by part of a pixel. */
+  shake(cam: THREE.PerspectiveCamera, frame: number) {
+    this.plain.copy(cam.projectionMatrix); this.jit = this.opt.taa; const hal = (i: number, b: number) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r - 0.5; };
+    this.VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); if (!this.jit) { this.fresh = true; return; }
+    const i = (frame % 8) + 1; cam.projectionMatrix.elements[8] += (hal(i, 2) * 2) / this.w; cam.projectionMatrix.elements[9] += (hal(i, 3) * 2) / this.h; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+  }
   /** main (and optionally fx) must be drawn. Ends on the screen, or on `out`. */
   render(cam: THREE.PerspectiveCamera, frame: number, out: THREE.WebGLRenderTarget | null = null) {
     const { r, m, s, w, h } = this, hw = this.ao.width, hh = this.ao.height;
@@ -277,19 +306,24 @@ export class Post {
     const c = m.comp.uniforms;
     c.uColor.value = this.main.texture; c.uAO.value = this.ao.texture; c.uVol.value = this.vol.texture; c.uFx.value = this.fx.texture; c.uHalf.value.set(1 / hw, 1 / hh);
     c.uAOk.value = this.opt.ao ? s.ao : 0; c.uVolOn.value = this.opt.vol ? 1 : 0; c.uFxOn.value = this.hasFx ? 1 : 0;
-    blit(r, m.comp, this.comp);
+    blit(r, m.comp, this.comp); let shot = this.comp;
+    if (this.jit) {
+      const t = m.taa.uniforms, x = cam.matrixWorld.elements, cut = Math.hypot(x[12] - this.eye.x, x[13] - this.eye.y, x[14] - this.eye.z) > 3; this.eye.set(x[12], x[13], x[14]); this.flip ^= 1; const to = this.past[this.flip];
+      t.uT.value = this.comp.texture; t.uHist.value = this.past[this.flip ^ 1].texture; t.uCurVP.value.copy(this.VP); t.uPrevVP.value.copy(this.was); t.uPx.value.set(1 / w, 1 / h); t.uReset.value = this.fresh || cut ? 1 : 0; this.fresh = false; this.was.copy(this.VP); blit(r, m.taa, to); shot = to;
+    }
     if (this.opt.bloom) {
-      let src: THREE.WebGLRenderTarget = this.comp;
+      let src: THREE.WebGLRenderTarget = shot;
       this.down.forEach((d, i) => { m.down.uniforms.uT.value = src.texture; m.down.uniforms.uPx.value.set(1 / src.width, 1 / src.height); m.down.uniforms.uFirst.value = i === 0 ? 1 : 0; blit(r, m.down, d); src = d; });
       for (let i = this.down.length - 2; i >= 0; i--) { m.up.uniforms.uK.value = 0.62; m.up.uniforms.uT.value = src.texture; m.up.uniforms.uBase.value = this.down[i].texture; m.up.uniforms.uPx.value.set(1 / src.width, 1 / src.height); blit(r, m.up, this.up[i]); src = this.up[i]; }
     }
-    if (s.aperture > 0.01) { const d = m.dof.uniforms; d.uT.value = this.comp.texture; d.uPx.value.set(1 / hw, 1 / hh); d.uFocus.value = s.focus; d.uAperture.value = s.aperture; blit(r, m.dof, this.dof); }
+    if (s.aperture > 0.01) { const d = m.dof.uniforms; d.uT.value = shot.texture; d.uPx.value.set(1 / hw, 1 / hh); d.uFocus.value = s.focus; d.uAperture.value = s.aperture; blit(r, m.dof, this.dof); }
     const f = m.final.uniforms;
-    f.uColor.value = this.comp.texture; f.uBloom.value = this.up[0].texture; f.uDofT.value = this.dof.texture; f.uDofOn.value = s.aperture > 0.01 ? 1 : 0;
+    f.uColor.value = shot.texture; f.uBloom.value = this.up[0].texture; f.uDofT.value = this.dof.texture; f.uDofOn.value = s.aperture > 0.01 ? 1 : 0;
     f.uExposure.value = s.exposure; f.uBloomK.value = this.opt.bloom ? s.bloom : 0; f.uVig.value = s.vignette; f.uGrain.value = s.grain; f.uCA.value = s.ca; f.uHurt.value = s.hurt;
     f.uVase.value = s.vase; f.uVaseInk.value.set(s.vaseX, s.vaseY, 0, 0); f.uFade.value = s.fade; f.uDesat.value = s.desat; f.uDim.value = s.dim; f.uRes.value.set(w, h);
     blit(r, m.final, this.ldr);
     const x = m.fxaa.uniforms; x.uT.value = this.ldr.texture; x.uPx.value.set(1 / w, 1 / h); x.uSharp.value = s.sharpen; x.uAA.value = this.opt.fxaa ? 1 : 0;
     blit(r, m.fxaa, out);
+    if (this.jit) { cam.projectionMatrix.copy(this.plain); cam.projectionMatrixInverse.copy(this.plain).invert(); this.jit = false; }
   }
 }

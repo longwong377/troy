@@ -64,6 +64,7 @@ export class View {
     if (skyDt > 0) this.sky.update(skyDt);
     const flat = this.dir.clone().setY(0).normalize();
     this.shadows.render(gl, this.focus, flat, this.frame);
+    post.shake(cam, this.frame);
     gl.setRenderTarget(post.main);
     gl.setClearColor(0x000000, 0);
     gl.clear(true, true, false);

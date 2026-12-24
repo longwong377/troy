@@ -352,6 +352,7 @@ export class Sky {
       }
     }
     const A = [1, 2 / 3, 2 / 3, 2 / 3, 1 / 4, 1 / 4, 1 / 4, 1 / 4, 1 / 4], K = [0.282095, 0.488603, 0.488603, 0.488603, 1.092548, 1.092548, 0.315392, 1.092548, 0.546274];
+    /* light from the open sky is blue, but nobody stands under open sky alone: walls, tents, dust and other men give back the sun's colour */ { const day = Math.min(1, Math.max(0, sy * 6)) * 0.46; for (let k = 0; k < 9; k++) { const m = sh[k * 3] * 0.3 + sh[k * 3 + 1] * 0.55 + sh[k * 3 + 2] * 0.15; sh[k * 3] += (m * 1.06 - sh[k * 3]) * day; sh[k * 3 + 1] += (m - sh[k * 3 + 1]) * day; sh[k * 3 + 2] += (m * 0.9 - sh[k * 3 + 2]) * day; } }
     for (let k = 0; k < 9; k++) G.uSH.value[k].set(sh[k * 3], sh[k * 3 + 1], sh[k * 3 + 2]).multiplyScalar(A[k] * K[k]);
     this.filterMat.uniforms.uPano.value = tex;
     for (let l = 0; l < 6; l++) {
