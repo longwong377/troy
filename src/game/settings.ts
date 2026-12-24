@@ -1,4 +1,4 @@
-// What the player has chosen and what the player has done, kept in the browser and nowhere else.
+// What the player has chosen and what the player has done, kept on the player's own machine and nowhere else.
 import { type Action, ACTIONS, DEFAULTS, LATCHES, PAD } from './input.ts';
 import type { RunRecord } from './deeds.ts';
 import type { Poem } from './lore/poem.ts';
@@ -15,8 +15,10 @@ export interface Jar { rec: RunRecord; poem: Poem; art: string; at: number; hand
 export interface Save { jars: Jar[]; /** episodes finished, best way */ song: Record<string, string>; seen: string[]; met: string[]; kills: number; deaths: number; best: { days: number; kills: number; duels: number }; /** the lines the last poems used */ lines: number[][]; lesson: boolean; war: unknown; /** where a telling was broken off */ at: { id: string; beat: number } | null }
 const fresh = (): Save => ({ jars: [], song: {}, seen: [], met: [], kills: 0, deaths: 0, best: { days: 0, kills: 0, duels: 0 }, lines: [], lesson: false, war: null, at: null });
 
-const get = <T,>(k: string): Partial<T> => { try { return JSON.parse(localStorage.getItem(k) ?? '{}') as Partial<T>; } catch { return {}; } };
-const put = (k: string, v: unknown): boolean => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+/** In its own window the game keeps files; in a browser, what the browser keeps. */
+export const host = (globalThis as { kleosHost?: { read: (k: string) => string | null; write: (k: string, v: string) => boolean; quit: () => void } }).kleosHost;
+const get = <T,>(k: string): Partial<T> => { try { return JSON.parse((host ? host.read(k) : null) ?? localStorage.getItem(k) ?? '{}') as Partial<T>; } catch { return {}; } };
+const put = (k: string, v: unknown): boolean => { try { const s = JSON.stringify(v); if (host) return host.write(k, s); localStorage.setItem(k, s); return true; } catch { return false; } };
 export function loadSettings(): Settings { const d = defaults(), s = get<Settings>('kleos.settings'), r = { ...d, ...s, v: 2 }; if (!s.v && (s.difficulty ?? 0) >= 2) r.difficulty = s.difficulty! + 1; r.binds = { ...d.binds }; for (const a of ACTIONS) if (Array.isArray(s.binds?.[a])) r.binds[a] = s.binds![a].filter((c) => typeof c === 'string'); if (!s.binds?.map) r.binds.orders = r.binds.orders.filter((c) => c !== 'KeyM'); r.pad = Array.isArray(s.pad) && s.pad.length === PAD.length ? s.pad.map((a) => (a && ACTIONS.includes(a) ? a : null)) : [...PAD]; r.latch = LATCHES.filter((a) => Array.isArray(s.latch) && s.latch.includes(a));
   for (const k of Object.keys(d) as (keyof Settings)[]) if (typeof r[k] !== typeof d[k] || (typeof d[k] === 'number' && !Number.isFinite(r[k]))) (r as Record<string, unknown>)[k] = d[k]; return r; }
 export const storeSettings = (s: Settings) => put('kleos.settings', s);

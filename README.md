@@ -15,7 +15,7 @@ npm run dev        # then open the address it prints
 |---|---|
 | `npm run build` | production files in `dist/`, which any static web server can serve |
 | `npm run desktop` | the same in its own window (Electron); `F11` leaves full screen |
-| `npm run package` | unpacked Windows and Linux builds in `release/`, for Steam depots |
+| `npm run package` | unpacked Windows and Linux builds in `release/`, for Steam depots (see `docs/STEAM.md`) |
 | `npm run check` | types |
 | `npm test` | the lore, and the fight without a screen |
 
@@ -32,6 +32,7 @@ It needs Node 22.18 or later, and a graphics card from the last eight years or s
 - **E** over a beaten man ends him. Walk away, and it doesn't, and he may remember.
 - **Hold H** to bind a wound. **Tab** gathers the men near you; again, and they go in. **T** is a shout.
 - What dead men wore, you can wear.
+- **M** opens the map; in a battle it shows both hosts.
 - All keys can be changed. Pads and touch screens work.
 
 ## What there is

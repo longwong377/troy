@@ -1,6 +1,6 @@
 {
   "name": "kleos",
-  "version": "0.9.0",
+  "version": "0.9.5",
   "private": true,
   "description": "KLEOS - The Siege of Troy. A browser-native action game of bronze, dust and memory.",
   "type": "module",
@@ -45,8 +45,19 @@
     },
     "win": {
       "target": "dir",
-      "signAndEditExecutable": false
+      "signExecutable": false
     },
-    "npmRebuild": false
+    "npmRebuild": false,
+    "icon": "desktop/icon.png",
+    "electronLanguages": [
+      "en-US"
+    ],
+    "copyright": "Kleos",
+    "extraResources": [
+      {
+        "from": "public/licences",
+        "to": "licences"
+      }
+    ]
   }
 }

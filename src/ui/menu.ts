@@ -7,7 +7,7 @@ import { ACTIONS, type Action, DEFAULTS, keyName, LABEL, PAD } from '../game/inp
 import { HEROES, type HeroId } from '../game/lore/names.ts';
 import { CONTROLS, CREDITS, DIFFICULTIES, HOUR_NAMES, LOADING, MENU, MODES, SIDES, TITLE } from '../game/lore/ui.ts';
 import { Living, SPOTS, Stand } from '../game/scenes.ts';
-import { defaults, type Settings, storeSettings } from '../game/settings.ts';
+import { defaults, host, type Settings, storeSettings } from '../game/settings.ts';
 import { HEROKIT, TROOPS, WORD } from '../game/troops.ts';
 import { inscribe } from './glyph.ts';
 import { el } from './hud.ts';
@@ -41,7 +41,7 @@ export class Menu {
     const g = this.g, { p, c } = this.page('clay', 'title'); if (!(this.scene instanceof Living)) this.scene = new Living(g).start(); g.vase(1); void g.fade(0, 0.6); const S = g.save, h = el('h1', '', '', c); h.append(inscribe('KLEOS', { size: 100, w: 0.12, hand: 0.4, track: 0.2, write: 1.2, label: TITLE.name })); say('p', TITLE.sub, c, 'lead'); const l = el('div', 'list', '', c), M = MODES, about = el('p', 'note', '', c), item = (t: string, note: string, fn: () => void, big = false) => choice(l, t, fn, { big, on: () => { about.textContent = note; } });
     const war = S.war as { day?: number } | null; if (war) item(MENU.go_on.name, `The long war, day ${war.day}. ${MENU.go_on.text}`, () => void this.war(true), true); if (!S.lesson) item(M.lesson.name, M.lesson.text, () => void this.lesson(), !war);
     item(M.song.name, M.song.text, () => void this.song()); item(M.long_war.name, M.long_war.text, () => void this.war(false)); item(M.single_combat.name, M.single_combat.text, () => this.who((w) => this.duel(w), () => this.title(), 'Who are you?')); item(M.ares.name, M.ares.text, () => this.who((w) => void this.ares(w), () => this.title(), 'Who are you?')); item(M.walk.name, M.walk.text, () => void this.walk()); el('div', 'sp', '', c);
-    const l2 = el('div', 'row', '', c); if (S.jars.length) choice(l2, MENU.jars.name, () => void this.shelf(), { quiet: true }); if (S.lesson) choice(l2, M.lesson.name, () => void this.lesson(), { quiet: true }); choice(l2, MENU.settings.name, () => this.settings(() => this.title()), { quiet: true }); choice(l2, MENU.credits.name, () => this.thanks(), { quiet: true }); this.pages.show({ el: p, theme: 'clay', first: l.querySelector('button') });
+    const l2 = el('div', 'row', '', c); if (S.jars.length) choice(l2, MENU.jars.name, () => void this.shelf(), { quiet: true }); if (S.lesson) choice(l2, M.lesson.name, () => void this.lesson(), { quiet: true }); choice(l2, MENU.settings.name, () => this.settings(() => this.title()), { quiet: true }); choice(l2, MENU.credits.name, () => this.thanks(), { quiet: true }); if (host) choice(l2, MENU.quit.name, () => host!.quit(), { quiet: true }); this.pages.show({ el: p, theme: 'clay', first: l.querySelector('button') });
   }
   private thanks() { const { p, c } = this.page('clay'); heading(MENU.credits.name, c); for (const t of CREDITS.split(/(?<=\)\.) /)) say('p', t, c); say('p', 'Letters: GFS Neohellenic, by the Greek Font Society (OFL). Built with three.js (MIT). The licences themselves are in the folder “licences”, beside the game.', c); say('p', 'The rest was made for this, by hand and by rule: every stone, coat, face, blade, note and line.', c, 'soft'); choice(el('div', 'list', '', c), MENU.back.name, () => this.title()); this.pages.show({ el: p, theme: 'clay', back: () => this.title() }); }
 

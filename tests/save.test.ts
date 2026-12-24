@@ -18,3 +18,7 @@ test('settings of the wrong kind fall back one by one', () => {
 test('the oldest jars go when there is no room, and the rest is saved', () => {
   const jar = (i: number) => ({ rec: { lives: [], deeds: [], n: i, pad: 'x'.repeat(120) }, poem: {} }), s = mend({ kills: 5 }); s.jars = Array.from({ length: 12 }, (_, i) => jar(i)) as never; full = true; assert.equal(storeSave(s), true); full = false; const back = loadSave(); assert.equal(back.kills, 5); assert.ok(back.jars.length < 12);
 });
+test('the desktop keeps the last good file when a new one is torn', async () => {
+  const { createRequire } = await import('node:module'), fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path'); const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kleos-')), S = createRequire(import.meta.url)('../desktop/store.cjs').store(dir);
+  try { assert.equal(S.read('kleos.save'), null); assert.ok(S.write('kleos.save', '{"kills":1}')); assert.ok(S.write('kleos.save', '{"kills":2}')); assert.equal(S.read('kleos.save'), '{"kills":2}'); fs.writeFileSync(path.join(dir, 'save.json'), '{"kil'); assert.equal(S.read('kleos.save'), '{"kills":1}'); assert.ok(S.write('kleos.save', '{"kills":3}')); fs.writeFileSync(path.join(dir, 'save.json'), ''); assert.equal(S.read('kleos.save'), '{"kills":1}'); assert.equal(S.write('../x', '{}'), false); assert.equal(S.read('constructor'), null); } finally { fs.rmSync(dir, { recursive: true }); }
+});

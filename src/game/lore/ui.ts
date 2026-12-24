@@ -15,7 +15,7 @@ single_combat | Single Combat | You, and one other. Both armies sit down.
 ares | One Battle | Choose the ground, the hour and the side, and nothing else. It will not mean anything. That can be a relief.
 walk | An Hour of Peace | The camp by the sea, or the city. Nobody will hurt you. Look at things; talk to people; run a race.
 lesson | The Lesson | A house without a roof, two sticks, and an old soldier who would like you to live.`);
-export type MenuId = 'go_on' | 'jars' | 'settings' | 'controls' | 'credits' | 'back' | 'resume' | 'again' | 'leave' | 'keep' | 'forget';
+export type MenuId = 'go_on' | 'jars' | 'settings' | 'controls' | 'credits' | 'back' | 'resume' | 'again' | 'leave' | 'keep' | 'forget' | 'quit';
 export const MENU = rows<MenuId>(`
 go_on | Go on | Where you left it.
 jars | The Shelf | Every life you've had here, fired and painted, with its song inside.
@@ -27,7 +27,8 @@ resume | Get up | Back to it.
 again | Again | The same morning, from the beginning.
 leave | Leave the field | The song will say how far you got.
 keep | Put it on the shelf |
-forget | Break it | The potter will understand.`);
+forget | Break it | The potter will understand.
+quit | Go home | Close the game.`);
 export const SIDES: Readonly<Record<Side, Named>> = rows<Side>(`
 achaean | The Achaeans | They came for a woman, or for the bronze, or because the man next to them did. They live in huts, and have a view of home with a sea in it.
 trojan | The Trojans | They live here. So do their mothers. From the wall one can see everything that happens, and who it happens to.`);
