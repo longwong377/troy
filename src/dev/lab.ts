@@ -22,7 +22,6 @@ const lab: Lab = {
 (window as unknown as { G: typeof G }).G = G;
 view.setHour(HOURS[q.get('hour') || 'morning'], 1);
 lab.look(0, 1.7, 0, 0, 1.9, 10);
-const scenes = import.meta.glob('./scene_*.ts');
 const name = q.get('scene') || 'sky';
-const load = scenes[`./scene_${name}.ts`];
-lab.ready = (async () => { if (load) await ((await load()) as { default: (l: Lab, q: URLSearchParams) => Promise<void> | void }).default(lab, q); lab.step(1); if (q.has('live')) { let last = performance.now(); const loop = (t: number) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; G.uTime.value += dt; for (const f of lab.tick) f(dt); view.render(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop); } })();
+const load = () => import(/* @vite-ignore */ `./scene_${name}.ts`);
+lab.ready = (async () => { await ((await load()) as { default: (l: Lab, q: URLSearchParams) => Promise<void> | void }).default(lab, q); lab.step(1); if (q.has('live')) { let last = performance.now(); const loop = (t: number) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; G.uTime.value += dt; for (const f of lab.tick) f(dt); view.render(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop); } })();

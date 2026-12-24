@@ -9,6 +9,6 @@ export default defineConfig({
     chunkSizeWarningLimit: 4000,
     modulePreload: false,
   },
-  server: { host: '127.0.0.1', port: 5173 },
+  server: { hmr: false, host: '127.0.0.1', port: 5173 },
   preview: { host: '127.0.0.1', port: 4173 },
 });

@@ -62,13 +62,14 @@ export class Wardrobe {
   constructor(gpu: BodyGPU) { this.fit = new Fit(gpu, 1); this.far = new Fit(gpu, 2); }
   get(name: string): GearGeo {
     let g = this.made.get(name); if (g) return g;
+    if (name.includes('+')) { const l = name.split('+').map((n) => this.get(n)); g = { name, pivot: l[0].pivot, double: true, lods: [0, 1, 2].map((k) => mergeGeos(l.map((x) => x.lods[Math.min(k, x.lods.length - 1)]))) }; this.made.set(name, g); return g; } // a helmet and its crest leave the head together
     const p = PIECES[name]; if (!p) throw new Error(`no such gear: ${name}`);
     const zone = p.slot === 'head' || p.slot === 'crest' || p.slot === 'hair' ? 'head' : p.slot === 'skirt' || p.slot === 'under' || p.slot === 'body' || p.slot === 'side' || p.slot === 'belt' ? 'legs' : 'all', on = (f: Fit, d: number) => { const q = p.make(f, d); return p.pivot ? q : f.attach(q, zone); };
     g = gear(name, [on(this.fit, 1), on(this.fit, 0.45), on(this.far, 0.2)], { crease: p.crease ?? 48, pivot: p.pivot }); this.made.set(name, g); return g;
   }
   has(name: string) { return this.made.has(name); }
   shells(which: 'scalp' | 'beard', lod: 0 | 1) { const k = `${which}${lod}`; let g = this.hair.get(k); if (!g) { g = H.hairShells(this.fit, which, lod ? 7 : 14, lod); this.hair.set(k, g); } return g; }
-  hidden(names: readonly string[]) { let h = 0; for (const n of names) { h |= PIECES[n]?.hide ?? 0; if (PIECES[n]?.slot === 'body') h |= 1 << 20; } return h; }
+  hidden(names: readonly string[]) { let h = 0; for (const n of names) { h |= PIECES[n]?.hide ?? 0; if (PIECES[n]?.slot === 'body') h |= 1 << 20; if (PIECES[n]?.slot === 'under') h |= 1 << 21; } return h; }
   covers(names: readonly string[]) { return names.some((n) => PIECES[n]?.covers); }
   merged(names: readonly string[], lod: number) { return mergeGeos(names.map((n) => { const g = this.get(n); return g.lods[Math.min(lod, g.lods.length - 1)]; })); }
 }

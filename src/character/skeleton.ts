@@ -147,7 +147,7 @@ export function limbIK(rig: Rig, G: Float32Array, P: Float32Array, up: number, l
 
 /** Hinge axes in bind space, one per limb, so elbows and knees fold the way they should. */
 const _a = new Float32Array(3);
-function aim(rig: Rig, G: Float32Array, P: Float32Array, b: number, child: number, x: number, y: number, z: number, px: number, py: number, pz: number) {
+export function aim(rig: Rig, G: Float32Array, P: Float32Array, b: number, child: number, x: number, y: number, z: number, px: number, py: number, pz: number) {
   // bind frame: bone direction and the direction its joint bends towards (elbow back, knee forward)
   const J = rig.joint, leg = b >= B.thighL;
   let bx = J[child * 3] - J[b * 3], by = J[child * 3 + 1] - J[b * 3 + 1], bz = J[child * 3 + 2] - J[b * 3 + 2];
