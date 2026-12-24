@@ -18,10 +18,14 @@ const fresh = (): Save => ({ jars: [], song: {}, seen: [], met: [], honours: [],
 /** In its own window the game keeps files; in a browser, what the browser keeps. */
 export const host = (globalThis as { kleosHost?: { read: (k: string) => string | null; write: (k: string, v: string) => boolean; quit: () => void; honour?: (id: string) => void; trouble?: (s: string) => void } }).kleosHost;
 const get = <T,>(k: string): Partial<T> => { try { return JSON.parse((host ? host.read(k) : null) ?? localStorage.getItem(k) ?? '{}') as Partial<T>; } catch { return {}; } };
-const put = (k: string, v: unknown): boolean => { try { const s = JSON.stringify(v); if (host) return host.write(k, s); localStorage.setItem(k, s); return true; } catch { return false; } };
+type Kept = 'kept' | 'full' | 'failed';
+const put = (k: string, v: unknown): Kept => { try { const s = JSON.stringify(v); if (host) return host.write(k, s) ? 'kept' : 'failed'; localStorage.setItem(k, s); return 'kept'; } catch (e) { const q = e as { name?: string; code?: number }; return q?.name === 'QuotaExceededError' || q?.name === 'NS_ERROR_DOM_QUOTA_REACHED' || q?.code === 22 ? 'full' : 'failed'; } };
 export function loadSettings(): Settings { const d = defaults(), s = get<Settings>('kleos.settings'), r = { ...d, ...s, v: 2 }; if (!s.v && (s.difficulty ?? 0) >= 2) r.difficulty = s.difficulty! + 1; r.binds = { ...d.binds }; for (const a of ACTIONS) if (Array.isArray(s.binds?.[a])) r.binds[a] = s.binds![a].filter((c) => typeof c === 'string'); if (!s.binds?.map) r.binds.orders = r.binds.orders.filter((c) => c !== 'KeyM'); r.pad = Array.isArray(s.pad) && s.pad.length === PAD.length ? s.pad.map((a) => (a && ACTIONS.includes(a) ? a : null)) : [...PAD]; r.latch = LATCHES.filter((a) => Array.isArray(s.latch) && s.latch.includes(a));
   for (const k of Object.keys(d) as (keyof Settings)[]) if (typeof r[k] !== typeof d[k] || (typeof d[k] === 'number' && !Number.isFinite(r[k]))) (r as Record<string, unknown>)[k] = d[k]; return r; }
-export const storeSettings = (s: Settings) => put('kleos.settings', s);
+let lateS = 0; const flushS = { s: null as Settings | null }; const nowS = () => { if (flushS.s) put('kleos.settings', flushS.s); flushS.s = null; lateS = 0; };
+/** A slider is dragged through forty values; only where it stops is written down. */
+export const storeSettings = (s: Settings) => { flushS.s = s; if (typeof setTimeout === 'undefined') return nowS(); clearTimeout(lateS); lateS = setTimeout(nowS, 500) as unknown as number; };
+if (typeof addEventListener !== 'undefined') for (const e of ['pagehide', 'beforeunload', 'visibilitychange']) addEventListener(e, nowS);
 /** A long war that can be gone on with: every number is a number and every list a list. */
 export function soundWar(w: unknown): w is Record<string, unknown> {
   if (!w || typeof w !== 'object') return false; const o = w as Record<string, unknown>, num = (v: unknown) => typeof v === 'number' && Number.isFinite(v), s = o.s as Record<string, unknown> | undefined; return o.v === 2 && typeof o.id === 'string' && typeof o.phase === 'string' && !!s && typeof s === 'object' && ['side', 'seed', 'day', 'hp', 'run', 'kills', 'glory', 'spared'].every((k) => num(o[k])) && ['wall', 'bread', 'ships', 'heartA', 'heartT', 'timber', 'ground', 'alliesA', 'alliesT'].every((k) => num(s[k])) && ['limb', 'scars', 'fates', 'gifts', 'boons', 'gone', 'seen', 'avoid', 'seenTalks'].every((k) => Array.isArray(o[k])) && (o.limb as unknown[]).length === 6;
@@ -32,8 +36,9 @@ export function mend(s: Partial<Save> | null): Save {
   return { jars: Array.isArray(s.jars) ? s.jars.filter((j) => obj(j) && obj(j.rec) && Array.isArray(j.rec.lives) && Array.isArray(j.rec.deeds) && obj(j.poem)) : d.jars, song: obj(s.song) ? Object.fromEntries(Object.entries(s.song).filter(([, v]) => typeof v === 'string')) : d.song, seen: words(s.seen), met: words(s.met), honours: words(s.honours), kills: n(s.kills), deaths: n(s.deaths), best: { days: n(b.days), kills: n(b.kills), duels: n(b.duels) }, lines: Array.isArray(s.lines) ? s.lines.filter((l) => Array.isArray(l)) : d.lines, lesson: s.lesson === true, war: soundWar(s.war) ? s.war : null, at: obj(s.at) && typeof s.at.id === 'string' ? { id: s.at.id, beat: n(s.at.beat) } : null };
 }
 export function loadSave(): Save { return mend(get<Save>('kleos.save')); }
-/** The shelf is not endless: when the browser runs out of room the oldest jars go. */
-export function storeSave(s: Save) { for (let i = 0; i < 40; i++) { if (put('kleos.save', s)) return true; if (!s.jars.length) return false; s.jars.pop(); } return false; }
+/** The shelf is not endless: when a browser runs out of room the oldest jars are left out of what is written. What is in hand is never touched,
+ *  and a write that fails for any other reason (a full disk, a locked file) leaves out nothing: it is told, and tried again next time. */
+export function storeSave(s: Save): Kept { let k = put('kleos.save', s); for (let n = s.jars.length - 1; k === 'full' && n >= 0; n--) { k = put('kleos.save', { ...s, jars: s.jars.slice(0, n) }); if (k === 'kept') return 'full'; } return k; }
 
 /** What went wrong, for whoever is asked to mend it. Kept here; sent nowhere. */
 export const troubles: string[] = (() => { try { const l = JSON.parse(localStorage.getItem('kleos.trouble') ?? '[]') as unknown; return Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string').slice(-12) : []; } catch { return []; } })();

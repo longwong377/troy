@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const store = new Map<string, string>(); let full = false;
-(globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { if (full && v.length > 400) throw new Error('QuotaExceededError'); store.set(k, v); }, removeItem: (k: string) => { store.delete(k); } };
+(globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { if (full && v.length > 400) throw Object.assign(new Error('no room'), { name: 'QuotaExceededError' }); store.set(k, v); }, removeItem: (k: string) => { store.delete(k); } };
 const { defaults, loadSettings, loadSave, mend, storeSave } = await import('../src/game/settings.ts');
 
 test('a torn or foreign save never stops the game', () => {
@@ -16,7 +16,7 @@ test('settings of the wrong kind fall back one by one', () => {
   const d = defaults(); store.set('kleos.settings', JSON.stringify({ v: d.v, fov: 'wide', gore: 0, master: 0.3, marks: 'yes' })); const s = loadSettings(); assert.equal(s.fov, d.fov); assert.equal(s.gore, 0); assert.equal(s.master, 0.3); assert.equal(s.marks, d.marks); store.set('kleos.settings', '¿'); assert.equal(loadSettings().fov, d.fov);
 });
 test('the oldest jars go when there is no room, and the rest is saved', () => {
-  const jar = (i: number) => ({ rec: { lives: [], deeds: [], n: i, pad: 'x'.repeat(120) }, poem: {} }), s = mend({ kills: 5 }); s.jars = Array.from({ length: 12 }, (_, i) => jar(i)) as never; full = true; assert.equal(storeSave(s), true); full = false; const back = loadSave(); assert.equal(back.kills, 5); assert.ok(back.jars.length < 12);
+  const jar = (i: number) => ({ rec: { lives: [], deeds: [], n: i, pad: 'x'.repeat(120) }, poem: {} }), s = mend({ kills: 5 }); s.jars = Array.from({ length: 12 }, (_, i) => jar(i)) as never; full = true; assert.equal(storeSave(s), 'full'); full = false; assert.equal(s.jars.length, 12, 'what is in hand is not touched'); const back = loadSave(); assert.equal(back.kills, 5); assert.ok(back.jars.length < 12);
 });
 test('the desktop keeps the last good file when a new one is torn', async () => {
   const { createRequire } = await import('node:module'), fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path'); const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kleos-')), S = createRequire(import.meta.url)('../desktop/store.cjs').store(dir);

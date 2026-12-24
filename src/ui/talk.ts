@@ -7,7 +7,7 @@ import type { Menu } from './menu.ts';
 import { choice, say } from './pages.ts';
 
 /** Hands off the sword while people speak. */
-export function hush(g: Game) { g.state = 'menu'; g.input.enabled = false; g.input.touch.show(false); g.input.unlock(); g.hud.show(false); }
+export function hush(g: Game) { const i = g.hand?.f?.i; if (i) { i.mx = i.mz = 0; i.sprint = i.block = i.hold = i.aim = false; } g.still = g.mode?.id !== 'walk' && g.mode?.id !== 'lesson'; g.state = 'menu'; g.input.enabled = false; g.input.touch.show(false); g.input.unlock(); g.hud.show(false); }
 const box = (cls = '') => { const p = el('div', 'hold'), b = el('div', 'talk ' + cls, '', p); return { p, b }; };
 /** One question, a few answers. Resolves with the number of the one taken. */
 export function ask(m: Menu, text: string, options: { say: string; note?: string }[], who = ''): Promise<number> {
