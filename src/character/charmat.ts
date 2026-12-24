@@ -136,17 +136,18 @@ float footprint(vec3 p){ return max(length(dFdx(p)), length(dFdy(p))); }
 float key8(vec2 p){ p.x = fract(p.x) * 8.; p.y *= 8.; int x = int(p.x), y = int(floor(p.y)); if(y < 0 || y > 7) return 0.; if(y == 0 || y == 7) return 1.; if(x == 0) return 1.; if(y == 6 && x < 6) return 1.; if(x == 5 && y > 2) return 1.; if(y == 3 && x > 2 && x < 6) return 1.; if(x == 3 && y > 2 && y < 5) return 1.; return 0.; }
 vec2 cell(vec2 p){ vec2 i = floor(p), f = fract(p); float d1 = 9., d2 = 9.; for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ vec2 g = vec2(x, y), r = g + hash22(i + g) - f; float d = dot(r, r); if(d < d1){ d2 = d1; d1 = d; } else d2 = min(d2, d); } return sqrt(vec2(d1, d2)); }
 
+bool softly = false;
 void eyeBall(inout Surf s, vec4 l5){
   vec4 e = uJoints[18 + vI.z]; vec3 c = vec3(vB.x > 0. ? e.x : -e.x, e.yz), d = normalize(vB - c);
   vec4 g = vI.w >= 0 ? texelFetch(uPose, ivec2(85, vI.w), 0) : vec4(0);
   vec3 gz = normalize(vec3(g.xy, 1.)); float a = acos(clamp(dot(d, gz), -1., 1.));
   float ir = smoothstep(.50, .47, a), pu = smoothstep(.20, .17, a);
   vec3 side = d - gz * dot(d, gz); float an = atan(side.y, side.x), fib = vnoise(vec2(an * 9., a * 5. + l5.w * 9.)) * .6 + vnoise(vec2(an * 24., 3.)) * .4;
-  float h = fract(l5.w * 7.31); vec3 icol = h < .55 ? vec3(.115, .052, .02) : h < .78 ? vec3(.20, .13, .045) : h < .92 ? vec3(.10, .17, .10) : vec3(.12, .22, .30);
+  float h = fract(l5.w * 7.31); vec3 icol = h < .64 ? vec3(.15, .062, .022) : h < .86 ? vec3(.22, .125, .04) : h < .95 ? vec3(.13, .15, .075) : vec3(.10, .15, .19);
   vec3 iris = icol * .72 * (.55 + 1.1 * fib) * smoothstep(.52, .40, a) * (1. + .8 * smoothstep(.34, .22, a));
   vec3 scl = vec3(.52, .465, .42) * (1. - .28 * smoothstep(.7, 1.3, a)); scl = mix(scl, vec3(.62, .22, .17), .25 * smoothstep(.55, .75, fbm(d.xy * 26. + l5.w)) * smoothstep(.5, 1.1, a));
   s.albedo = mix(scl, mix(iris, vec3(.004), pu), ir); s.albedo *= mix(.22, 1., smoothstep(.55, .02, d.y - g.y * .5)) * mix(.55, 1., smoothstep(-.75, -.30, d.y)) * mix(.6, 1., smoothstep(.75, .35, abs(d.x))) * mix(1., .5, g.w);
-  s.rough = .10; s.f0 = .024; s.sss = .3; s.ao = .55; // wet
+  s.rough = .12; s.f0 = mix(.016, .006, ir); s.sss = .3; s.ao = .55; // wet, and shaded from the sky by the brow
 }
 void gore(inout Surf s, float r, vec2 q){ // a cross section: bone, marrow, muscle, fat, skin
   float n = fbm(q * 7.), f = fbm(q * 23.); vec3 mu = mix(vec3(.24, .012, .010), vec3(.44, .05, .035), f) * (.6 + .7 * n);
@@ -193,7 +194,7 @@ void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout 
     s.albedo = c * (.72 + .4 * g) * mix(1., .55, sat(1. - vPa.x)); s.rough = .58 - .18 * wear; s.N = bump(s.N, vP, g * .0005 * near, 1.);
   } else if(m == ${MAT.ivory}){ s.albedo = mix(vec3(.62, .52, .36), vec3(.27, .17, .085), sat((1. - vPa.x) * 1.3 + (n1 - .5) * .6)); s.rough = .34; s.sss = .5; s.N = bump(s.N, vP, vnoise(vec2(uv.x * 300., uv.y * 12.)) * .0003 * near, 1.); }
   else if(m == ${MAT.crest} || m == ${MAT.locks} || m == ${MAT.fur} || m == ${MAT.feather}){
-    vec3 c = m == ${MAT.locks} ? lk(2).rgb : m == ${MAT.fur} ? mix(vec3(.17, .095, .045), Bc, dye) : mix(A, Bc, step(.5, dye)); float st = vnoise(vec2(uv.x * 900., uv.y * 9.)), s2 = vnoise(vec2(uv.x * 260. + 9. * vnoise(uv * vec2(40., 12.)), uv.y * 5. + 4.));
+    softly = true; if(m == ${MAT.locks}) s.N = normalize(normalize(vN) + .35 * s.V); /* either side of a strand is lit as the head is lit */ vec3 c = m == ${MAT.locks} ? mix(vec3(dot(lk(2).rgb, vec3(.3, .55, .15))), lk(2).rgb, .74) : m == ${MAT.fur} ? mix(vec3(.17, .095, .045), Bc, dye) : mix(A, Bc, step(.5, dye)); float st = vnoise(vec2(uv.x * 900., uv.y * 9.)), s2 = vnoise(vec2(uv.x * 260. + 9. * vnoise(uv * vec2(40., 12.)), uv.y * 5. + 4.));
     float pale = m == ${MAT.locks} ? sat(dot(c, vec3(.3, .55, .15)) * 2.6) : 0.; s.albedo = c * mix(.46 + .62 * st * s2 + .30 * s2, .92 + .34 * st * s2 + .26 * s2, pale); s.rough = .5; s.f0 = .045; s.ao *= .55 + .45 * st; s.sheen = .8; s.N = bump(s.N, vP, st * .0008 + s2 * .0011, 1.);
     if(m == ${MAT.locks}){ float e = 1. - abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), s.V)), fly = vnoise(vec2(uv.x * 1500., uv.y * 11. + 3.)); if(fly < smoothstep(.35, 1., e) * .62 + smoothstep(.25, .42, vPa.z) * .55 - .04) discard; } /* it frays at the edges and the tips */
     // hair shines in a band across the strand
@@ -288,9 +289,9 @@ void main(){
   if(l6.y > 0.){ float ch = smoothstep(.75, .35, fbm3(vB * 11. + 3.) + .5 - l6.y); s.albedo = mix(s.albedo, vec3(.012, .010, .009), ch); s.rough = mix(s.rough, .85, ch); s.metal *= 1. - ch; s.sss *= 1. - ch; float em = smoothstep(.62, .75, fbm3(vB * 60. + uTime * .15)) * l6.z; s.emissive += vec3(6., 1.3, .15) * em * ch; }
   if(uWet > 0.){ s.rough = mix(s.rough, .25, uWet * .6); s.albedo *= 1. - .25 * uWet * (1. - s.metal); }
   if(uHeat > 0.) s.emissive += vec3(4., .6, .05) * uHeat * smoothstep(.1, .5, vPa.y);
-  float sh = shadowAt(vP, normalize(vN));
+  float sh = shadowAt(softly ? vP + uSunDir * .045 : vP, normalize(vN)); /* hair does not lie in the shadow of its own strands */
   vec3 col = shade(s, sh) + kindly(s);
-  if(living){ float back = pow(sat(dot(-V, uSunDir)), 3.) * pow(1. - sat(dot(s.N, V)), 2.); col += uSunCol * sh * back * s.albedo * vec3(1.6, .5, .3) * .35; }
+  if(living){ float back = pow(sat(dot(-V, uSunDir)), 3.) * pow(1. - sat(dot(s.N, V)), 5.); col += uSunCol * sh * back * s.albedo * vec3(1.25, .8, .6) * .22; }
   col = applyFog(col, vP);
   o = vec4(col, uMaskOut);
 }`;
@@ -316,9 +317,14 @@ void main(){
   float c1 = uHairK.y; vec3 q = vB + c1 * .010 * vShell * vec3(sin(vB.y * 160. + vB.z * 60.), sin(vB.x * 170. + vB.y * 40.), sin(vB.z * 150. + vB.x * 80.));
   float fpx = length(fwidth(vB)); q.y += vShell * vPb.x * .85; /* hairs lean down as they grow */ vec3 KH = mix(vec3(640., 120., 640.), vec3(340., 125., 340.), step(.0011, fpx + .0005 * hash13(vB * 900.))); /* finer when looked at closely */ vec2 c = cell3(q * KH); float pale = sat(dot(l2.rgb, vec3(.3, .55, .15)) * 2.6); float cl = vnoise3(q * 75.); float dens = smoothstep(.10, .45, m);
   float r = mix(.92, .20, pow(vShell, .8)) * dens * (.65 + .7 * cl) + (vShell < .02 ? 1. : 0.) * step(.25, m);
+  // the scalp is combed: strands run out from a whorl at the back of the crown, and lie along the head as the locks do
+  bool scalp = vPa.y >= vPa.z && vB.y > 1.60; float comb = 0.;
+  if(scalp){ vec3 d = normalize(vB - vec3(0., 1.69, .045)), pole = vec3(.10, .85, -.52); float ca = dot(d, pole), az = atan(d.x * .85 - d.y * .10, dot(d, vec3(0., .52, .85))), la = acos(clamp(ca, -1., 1.)); az += .12 * (vnoise3(d * 9.) - .5);
+    comb = vnoise(vec2(az * 60., la * 5.)) * .6 + vnoise(vec2(az * 150., la * 9.)) * .4; r = c.x + (comb - vShell * .62 - (1. - dens) * .7) ; }
   if(c.x > r) discard;
   vec3 N = normalize(vN), V = normalize(uCam - vP); Surf s = newSurf(vP, normalize(N + (vec3(hash13(floor(q * KH)), c.y, hash13(floor(q * KH) + 5.)) - .5) * mix(.55, .16, pale)), V);
-  s.albedo = l2.rgb * mix(.62 + .62 * c.y, .92 + .10 * c.y, pale) * (.72 + .5 * vnoise3(vB * vec3(150., 40., 150.))) * mix(mix(.45, .72, pale), 1.25, vShell); s.rough = .52; s.f0 = .045; s.ao = mix(.30, 1., vShell); s.sheen = mix(.6, .15, pale);
+  vec3 hc = mix(vec3(dot(l2.rgb, vec3(.3, .55, .15))), l2.rgb, .74); if(scalp) hc *= mix(.52, .74, vShell) * (.55 + .9 * comb); c.y = scalp ? .6 : c.y;
+  s.albedo = hc * mix(.62 + .62 * c.y, .92 + .10 * c.y, pale) * (.72 + .5 * vnoise3(vB * vec3(150., 40., 150.))) * mix(mix(.45, .72, pale), 1.25, vShell); s.rough = .52; s.f0 = .045; s.ao = mix(.30, 1., vShell); s.sheen = mix(.6, .15, pale);
   vec3 T = normalize(N + vec3(0, -.6, 0)), H = normalize(uSunDir + V); float th = dot(T, H); float sh = shadowAt(vP, N); s.emissive = uSunCol * sh * (l2.rgb + .02) * pow(sqrt(max(0., 1. - th * th)), 40.) * mix(.14, .03, pale) * vShell;
   float bl = texelFetch(uLook, ivec2(5, vI.x), 0).x; if(bl > 0.){ float k = smoothstep(.80 - bl * .5, .86 - bl * .5, fbm3(vB * 24.)); s.albedo = mix(s.albedo, vec3(.09, .005, .004), k); s.rough = mix(s.rough, .3, k); }
   o = vec4(applyFog(shade(s, sh) + kindly(s), vP), uMaskOut);

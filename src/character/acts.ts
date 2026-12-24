@@ -18,14 +18,14 @@ export class Stance {
   toward(o: Stance, k: number) { const a = this.v, b = o.v; for (let i = 0; i < N; i++) a[i] += (b[i] - a[i]) * k; }
 }
 const S = Math.sin, open = (s: Stance, t: number, k = 1) => { const a = S(t * 1.7) + 0.5 * S(t * 3.1 + 1), b = S(t * 1.3 + 2) + 0.5 * S(t * 2.7); s.hand(0, 0.24 + 0.05 * a * k, 1.12 + 0.07 * Math.max(0, a) * k, 0.30 + 0.05 * b * k, 0.5, 0.2, 0.85, 0.5, 0.8, 0.2, 0.9); s.hand(1, -0.24 + 0.05 * b * k, 1.08 + 0.10 * Math.max(0, b) * k, 0.30 + 0.06 * a * k, -0.5, 0.2, 0.85, -0.5, 0.8, 0.2, 0.9); };
-const folded = (s: Stance) => { s.hand(0, -0.10, 1.20, 0.23, -0.9, 0.25, 0.1, -0.3, 0.2, 0.9); s.hand(1, 0.09, 1.16, 0.26, 0.9, 0.25, 0.1, 0.3, 0.1, 0.9); };
+const folded = (s: Stance) => { s.hand(0, -0.10, 1.20, 0.23, -0.9, 0.2, -0.25, -0.25, 0.1, -0.9); s.hand(1, 0.09, 1.16, 0.27, 0.9, 0.2, -0.25, 0.25, 0.1, -0.9); };
 const knees = (s: Stance) => { s.hips(0.505, -0.02, 0.02); s.foot(0, 0.12, 0.10, -0.46, 1.25, 0.12, 0.25, -0.9, 0.9); s.foot(1, -0.12, 0.10, -0.46, 1.25, -0.12, -0.25, -0.9, 0.9); };
 const kneel = (s: Stance) => { s.hips(0.545, 0, 0.04); s.foot(0, 0.14, 0.074, 0.34, 0, 0.1, 0.18, 0.4, 1); s.foot(1, -0.12, 0.13, -0.40, 1.15, -0.05, -0.12, -0.9, 0.8); };
 const seat = (s: Stance, h = 0.45) => { s.hips(h + 0.09, -0.06, -0.05); s.foot(0, 0.17, 0.074, 0.40, 0, 0.22, 0.25, 0.7, 1); s.foot(1, -0.16, 0.074, 0.46, 0, -0.2, -0.25, 0.7, 1); };
 
 /** t seconds since it began; r a number that differs from one person to the next */
 export const ACTS: Record<string, (t: number, s: Stance, r: number) => void> = {
-  stand: (t, s, r) => { s.trunk(0.02, 0.05 * S(t * 0.4 + r * 9), 0.03 * S(t * 0.3 + r)); s.head(0.02, 0.35 * S(t * 0.23 + r * 7)); const q = (r * 7.31) % 1; if (q < 0.26) s.both(0.055, 0.93 + 0.004 * S(t * 1.4), 0.215, -0.75, -0.45, 0.25, 0, -0.2, 1); else if (q < 0.44) s.both(0.06, 0.95, -0.20, -0.6, -0.7, 0, 0, 0, -1); else if (q < 0.62) folded(s); else if (q < 0.86) { const a = 0.012 * S(t * 0.9 + r * 5); s.hand(0, 0.285, 0.84, 0.05 + a, 0.05, -0.97, 0.22, 0.9, 0, 0.35); s.hand(1, -0.285, 0.84, 0.07 - a, -0.05, -0.97, 0.22, -0.9, 0, 0.35); } },
+  stand: (t, s, r) => { s.trunk(0.02, 0.05 * S(t * 0.4 + r * 9), 0.03 * S(t * 0.3 + r)); s.head(0.02, 0.35 * S(t * 0.23 + r * 7)); const q = (r * 7.31) % 1; if (q < 0.26) s.both(0.055, 0.93 + 0.004 * S(t * 1.4), 0.262, -0.6, -0.72, 0.1, 0, 0.15, -1); else if (q < 0.44) s.both(0.06, 0.95, -0.262, -0.6, -0.7, 0, 0, 0, -1); else if (q < 0.62) folded(s); else if (q < 0.86) { const a = 0.012 * S(t * 0.9 + r * 5); s.hand(0, 0.30, 0.83, 0.05 + a, -0.04, -0.98, 0.16, -0.9, 0, -0.3); s.hand(1, -0.30, 0.83, 0.07 - a, 0.04, -0.98, 0.16, 0.9, 0, -0.3); } },
   /** a soldier waiting: his weapon at rest, his weight on one leg, his eyes on the other side */
   post: (t, s, r) => { const w = 0.03 * S(t * 0.31 + r * 5); s.trunk(0.03, 0.10 * S(t * 0.27 + r * 9), w); s.head(0.01, 0.30 * S(t * 0.19 + r * 7)); s.hips(0.955, 0, 0.02); s.hand(1, -0.30, 1.13 + 0.004 * S(t * 1.5), 0.17, 0.04, 1, 0.10, -0.15, -0.1, 1); },
   /** the same with a sword: point down and forward, arm hanging */

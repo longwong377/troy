@@ -18,7 +18,7 @@ export interface Stuck { gear: GearGeo; name: string; /** -1: in his shield */ b
 /** Shared tools every actor needs. */
 export class Stagehand {
   readonly cast: Cast; readonly ward: Wardrobe; readonly clips: Record<string, Clip>; readonly phys: Phys; readonly h0: number;
-  private segs: Uint16Array[] = []; private covers = new Map<string, Uint8Array>(); private shapes = new Map<string, Shape>(); readonly K = new THREE.Vector4(0.016, 0.6, 0.3, 0); readonly KB = new THREE.Vector4(0, 0.8, 0.4, 0);
+  private segs: Uint16Array[] = []; private covers = new Map<string, Uint8Array>(); private shapes = new Map<string, Shape>(); readonly K = new THREE.Vector4(0.016, 0.6, 0.3, 0); /** under long locks there is only a shadow of hair */ readonly KU = new THREE.Vector4(0.0045, 0.3, 0.1, 0); readonly KB = new THREE.Vector4(0, 0.8, 0.4, 0);
   constructor(cast: Cast, ward: Wardrobe, clips: Record<string, Clip>, phys: Phys) {
     this.cast = cast; this.ward = ward; this.clips = clips; this.phys = phys; this.h0 = cast.gpu.rigs[0].height; const id = cast.gpu.ident, l: number[][] = Array.from({ length: 11 }, () => []); for (let i = 0; i < cast.gpu.n; i++) if ((id[i * 4 + 2] & 7) === 0 && id[i * 4] < 11) l[id[i * 4]].push(i); this.segs = l.map((x) => Uint16Array.from(x));
   }
@@ -46,7 +46,7 @@ export class Stagehand {
 const q1 = new Float32Array(4), v1 = new Float32Array(3), v2 = new Float32Array(3), rot = new Float32Array(NB * 4);
 export class Actor {
   readonly S: Stagehand; readonly rig: Rig; readonly kit: Kit; readonly anim: Animator; readonly c = new Ctl(); readonly look: Look; worn: string[] = []; weapon: string | null; shield: string | null; wdef: WeaponDef; sdef: ShieldDef | null;
-  readonly pieces: Piece[] = []; doll: Ragdoll | null = null; private gear: GearGeo[] = []; private hair = true; private beard = true; private wg: GearGeo | null = null; private sg: GearGeo | null = null; hidden = false; lod = 0; readonly stuck: Stuck[] = []; readonly pG = new Float32Array(NB * 4); readonly pP = new Float32Array(NB * 3); private dt = 1 / 60; private lookDirty = false; frozen = false;
+  readonly pieces: Piece[] = []; doll: Ragdoll | null = null; private gear: GearGeo[] = []; private hair = true; private locks = false; private beard = true; private wg: GearGeo | null = null; private sg: GearGeo | null = null; hidden = false; lod = 0; readonly stuck: Stuck[] = []; readonly pG = new Float32Array(NB * 4); readonly pP = new Float32Array(NB * 3); private dt = 1 / 60; private lookDirty = false; frozen = false;
   constructor(S: Stagehand, kit: Kit) {
     this.S = S; this.kit = kit; this.rig = S.cast.gpu.rigs[kit.body]; this.anim = new Animator(this.rig, S.clips, S.h0); this.c.scale = kit.scale ?? 1; this.weapon = null; this.shield = null; this.wdef = WEAPONS.fist; this.sdef = null; this.look = newLook({ body: kit.body, face: kit.face, scale: 1, ...kit.look }); this.worn = [...kit.gear];
     const row = S.cast.allocRow(), look = S.cast.allocLook(); this.pieces.push({ mask: ALL_SEGS, row, look }); this.arm(kit.weapon); this.carry(kit.shield); this.dress();
@@ -55,7 +55,7 @@ export class Actor {
   dispose() { for (const p of this.pieces) { this.S.cast.releaseRow(p.row); this.S.cast.releaseLook(p.look); } this.pieces.length = 0; if (this.doll) { this.S.phys.removeDoll(this.doll); this.doll = null; } }
   arm(name: string | null) { this.weapon = name; this.wdef = WEAPONS[name ?? 'fist']; this.wg = name && PIECES[name] ? this.S.ward.get(name) : null; const c = this.c; c.weapon = name ? this.wdef.guard : null; c.hands = this.wdef.hands; c.left = this.wdef.left; if (this.shield && this.wdef.hands === 2 && this.wdef.guard !== 'pole') this.carry(null); }
   carry(name: string | null) { this.shield = name; this.sdef = name ? SHIELDS[name] : null; this.sg = name ? this.S.ward.get(name) : null; this.c.shield = !!name; this.c.bigShield = !!name && SHIELDS[name].hy > 0.5; }
-  dress() { const w = this.S.ward; this.gear = this.worn.map((n) => w.get(n)); this.look.hidden = w.hidden(this.worn); this.hair = !w.covers(this.worn); this.beard = this.look.beard > 0.1; this.lookDirty = true; }
+  dress() { const w = this.S.ward; this.gear = this.worn.map((n) => w.get(n)); this.look.hidden = w.hidden(this.worn); this.hair = !w.covers(this.worn); this.locks = this.worn.some((n) => PIECES[n]?.slot === 'hair'); this.beard = this.look.beard > 0.1; this.lookDirty = true; }
   touch() { this.lookDirty = true; }
   /** A look for something of his that leaves him for good (a thrown spear). */
   keepLook(): number { const S = this.S, l = S.cast.allocLook(); if (l >= 0) writeLook(S.cast, l, { ...this.look, wounds: [], hidden: 0, vis: ALL_SEGS }); return l; }
@@ -115,7 +115,7 @@ export class Actor {
         if (d) { if (i) this.S.phys.pose(d, p.mask, tG, tP, rot); else this.sync(); const G = i ? tG : d.wG, P = i ? tP : d.wP; skin(this.rig, i ? rot : d.rot, G, P, cast.pose, o, this.c.scale); this.held(cast.pose, o, G, P); this.anim.writeExtras(cast.pose, o, i > 0); } else if (i === 0) this.anim.write(cast.pose, o, this.c.scale); else continue; cast.touchPose(p.row);
       }
       cast.drawBody(p.row, p.look, Math.min(3, lod)); for (const g of this.gear) cast.drawGear(g, p.row, p.look, lod);
-      if (p.mask >> SEG.head & 1 && lod < 2) { const h = Math.min(1, face); if (this.hair) cast.drawHair(`scalp${h}`, ward.shells('scalp', h as 0 | 1), this.S.K, p.row, p.look); if (this.beard) cast.drawHair(`beard${h}`, ward.shells('beard', h as 0 | 1), this.S.KB, p.row, p.look); }
+      if (p.mask >> SEG.head & 1 && lod < 2) { const h = Math.min(1, face); if (this.hair) cast.drawHair(`${this.locks ? 'under' : 'scalp'}${h}`, ward.shells('scalp', h as 0 | 1), this.locks ? this.S.KU : this.S.K, p.row, p.look); if (this.beard) cast.drawHair(`beard${h}`, ward.shells('beard', h as 0 | 1), this.S.KB, p.row, p.look); }
       if (i === 0) { if (this.wg && !d) cast.drawGear(this.wg, p.row, p.look, lod); if (this.sg) cast.drawGear(this.sg, p.row, p.look, lod); }
     }
     this.frozen = !!d && d.asleep; const G = this.bonesG, P = this.bonesP; const vis = this.pieces[0].mask, an = this.anim; for (const s of this.stuck) { if (s.bone < 0) { if (this.sg) { qRot(v1, 0, an.sq, 0, s.p[0], s.p[1], s.p[2]); qMul(q1, 0, an.sq, 0, s.q, 0); cast.drawLoose(s.gear, lod, [an.sp[0] + v1[0], an.sp[1] + v1[1], an.sp[2] + v1[2], 1], q1, s.look); } continue; } if (!(vis >> BONE_SEG[s.bone] & 1)) continue; qRot(v1, 0, G, s.bone * 4, s.p[0], s.p[1], s.p[2]); qMul(q1, 0, G, s.bone * 4, s.q, 0); cast.drawLoose(s.gear, lod, [P[s.bone * 3] + v1[0], P[s.bone * 3 + 1] + v1[1], P[s.bone * 3 + 2] + v1[2], 1], q1, s.look); }
