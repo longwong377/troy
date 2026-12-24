@@ -239,7 +239,7 @@ vec3 shade(Surf s, float shadow){
 /** What men get back from the ground, the crowd and the sky behind whoever is looking, so that nobody is ever a hole in the picture. */
 vec3 kindly(Surf s){
   float nv = max(dot(s.N, s.V), 0.); vec3 E = max(irradiance(vec3(0, 1, 0)), vec3(0)), f0 = mix(vec3(s.f0), s.albedo, s.metal);
-  return dayIn(skyAt(s.P, vec3(0))) * E * s.ao * ((s.albedo * (1. - s.metal) + f0 * .30 * s.metal) * uFill.x * (.35 + .65 * nv) + uFill.y * pow(1. - nv, 3.5) * sat(.45 + .55 * s.N.y) * (.05 + .10 * s.rough));
+  return dayIn(skyAt(s.P, vec3(0))) * E * s.ao * ((s.albedo * (1. - s.metal) + f0 * .30 * s.metal) * uFill.x * (.35 + .65 * nv) + uFill.y * pow(1. - nv, 3.5) * sat(.45 + .55 * s.N.y) * (.05 + .10 * s.rough) * sat(.10 + 3.6 * max(dot(s.albedo, vec3(.3, .55, .15)), s.metal)) /* black hair has no white edge */);
 }
 
 #ifndef IN_VERTEX
