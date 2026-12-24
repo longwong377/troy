@@ -40,6 +40,8 @@ export function loadSave(): Save { return mend(get<Save>('kleos.save')); }
  *  and a write that fails for any other reason (a full disk, a locked file) leaves out nothing: it is told, and tried again next time. */
 export function storeSave(s: Save): Kept { let k = put('kleos.save', s); for (let n = s.jars.length - 1; k === 'full' && n >= 0; n--) { k = put('kleos.save', { ...s, jars: s.jars.slice(0, n) }); if (k === 'kept') return 'full'; } return k; }
 
+/** A calmer picture, all of it at once; and back again. */
+export function quieten(s: Settings, on: boolean) { s.calm = on; if (on) { s.shake = Math.min(s.shake, 0.15); s.slowmo = false; } else { s.slowmo = true; if (s.shake < 0.2) s.shake = 0.8; } }
 /** What went wrong, for whoever is asked to mend it. Kept here; sent nowhere. */
 export const troubles: string[] = (() => { try { const l = JSON.parse(localStorage.getItem('kleos.trouble') ?? '[]') as unknown; return Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string').slice(-12) : []; } catch { return []; } })();
 export function trouble(e: unknown, where = '') { const x = e instanceof Error ? e : null, t = `${new Date().toISOString()} ${where} ${(x?.stack ?? x?.message ?? String(e)).slice(0, 900)}`; if (troubles.some((q) => q.slice(25) === t.slice(25))) return; troubles.push(t); if (troubles.length > 12) troubles.shift(); try { localStorage.setItem('kleos.trouble', JSON.stringify(troubles)); } catch { /* nowhere to write it */ } try { host?.trouble?.(t); } catch { /* the same */ } }

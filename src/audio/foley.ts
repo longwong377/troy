@@ -21,6 +21,8 @@ export function blade(r: Rng, f1: number, t: number, twist: number, low = 1300):
 }
 const PLATE = [1, 1.73, 2.33, 3.91, 4.11, 6.3, 6.71, 7.34, 8.92, 9.44, 11.4, 12.1, 13.9, 15.2, 17.3, 18.6, 20.5, 22.9, 25.1, 27.4, 31.2];
 /** Round dished plate with a free edge: shields, breastplates, coins. */
+/** The top of beaten bronze: a handful of thin notes that agree with nothing, each sheet its own, over in half a breath. */
+export function sheet(r: Rng, f0: number, t: number): Mode[] { const m: Mode[] = []; let f = f0; for (let i = 0; i < 7 && f < 7200; i++) { m.push({ f, t: t * r.range(0.5, 1.2) / (1 + i * 0.16), g: r.range(0.4, 1) / (1 + i * 0.22) * r.sign() }, { f: f * r.range(1.004, 1.012), t: t * r.range(0.4, 0.9) / (1 + i * 0.16), g: 0.4 * r.range(0.3, 1) / (1 + i * 0.22) }); f *= r.range(1.13, 1.37); } return m; }
 export function plate(r: Rng, f0: number, t: number, bright = 1, low = 0): Mode[] {
   const m: Mode[] = []; let i = 0;
   for (const k of PLATE) { const f = f0 * k ** r.range(0.97, 1.01) * r.range(0.985, 1.02); if (f > 12000) break; m.push({ f, t: t * r.range(0.6, 1.25) / (1 + (f / (2600 * bright)) ** 1.2), g: (low ? rad(f, low) : 1) * r.range(0.35, 1) / (1 + (i * 0.11 / bright)) * r.sign() }); i++; }
@@ -127,7 +129,7 @@ add(0.5, 0.55, 0.4); add(1, 1.5, 0.5); add(1.5, 1.1, 0.26); add(2, 1.75, 0.55); 
     const b = bench(1.1, sr, r), m = plate(r, r.range(112, 158), r.range(0.42, 0.62), 1.1);
     b.hit(0, r.range(0.0004, 0.0007), m, 0.34, r.int(1, 3), 0.022, 0.2, 0.05); b.hit(0.0002, 0.0002, blade(r, r.range(44, 66), 0.2, 700), 0.12, 2, 0.01);
     b.hit(0, 0.0009, timber(r, r.range(165, 230), 14), 0.55); b.thump(0, r.range(66, 84), 1.6, 0.16, 1); b.air(0, 0.03, 900, 0.7, 0.65, { att: 0.0004 }); b.air(0, 0.007, 3600, 0.8, 0.45, { kind: 'hp', att: 0.0001 });
-    rattle(b, 0.03, 0.12, 3, 0.09); return drive(scale(b.o, 0.9 / peak(b.o)), 1.9);
+    b.hit(0, 0.0002, sheet(r, r.range(1900, 2500), r.range(0.4, 0.7)), 0.24, r.int(0, 2), 0.01); rattle(b, 0.03, 0.12, 3, 0.09); return drive(scale(b.o, 0.9 / peak(b.o)), 1.9);
   },
   block_hide(r, sr) {
     const b = bench(0.55, sr, r); b.hit(0, 0.0016, skinModes(r, r.range(84, 118), r.range(0.20, 0.30)), 1.0); b.hit(0.0004, 0.0011, timber(r, r.range(170, 230), 9), 0.14); b.thump(0, r.range(56, 74), 1.9, 0.19, 1.05); // a drum that somebody lives behind
@@ -150,8 +152,8 @@ add(0.5, 0.55, 0.4); add(1, 1.5, 0.5); add(1.5, 1.1, 0.26); add(2, 1.75, 0.55); 
 
   // ---- armour ----
   dent_plate(r, sr) {
-    const b = bench(0.42, sr, r); b.hit(0, r.range(0.0008, 0.0014), plate(r, r.range(190, 260), r.range(0.085, 0.13), 1.2), 0.72, r.int(0, 2), 0.02); b.thump(0, r.range(82, 108), 1.6, 0.12, 1); b.hit(0.0002, 0.0002, blade(r, 60, 0.09, 850), 0.14);
-    b.air(0, 0.022, 1000, 0.8, 0.6, { att: 0.0004 }); b.air(0, 0.006, 3600, 0.9, 0.35); rattle(b, 0.02, 0.09, 2, 0.08); return drive(scale(b.o, 0.9 / peak(b.o)), 1.8);
+    const b = bench(0.8, sr, r); b.hit(0, r.range(0.0008, 0.0014), plate(r, r.range(190, 260), r.range(0.085, 0.13), 1.2), 0.72, r.int(0, 2), 0.02); b.thump(0, r.range(82, 108), 1.6, 0.12, 1); b.hit(0.0002, 0.0002, blade(r, 60, 0.09, 850), 0.14);
+    b.air(0, 0.022, 1000, 0.8, 0.6, { att: 0.0004 }); b.air(0, 0.006, 3600, 0.9, 0.35); rattle(b, 0.02, 0.09, 2, 0.08); b.hit(0, 0.00022, sheet(r, r.range(2050, 2700), r.range(0.28, 0.5)), 0.2, r.int(0, 2), 0.012); return drive(scale(b.o, 0.9 / peak(b.o)), 1.8);
   },
   dent_helm(r, sr) {
     const b = bench(0.6, sr, r); b.hit(0, r.range(0.0004, 0.0008), shell(r, r.range(350, 450), r.range(0.18, 0.27), 1.2), 0.72, r.int(0, 2), 0.018, 0.1, 0.02); b.hit(0, 0.0015, [{ f: r.range(270, 340), t: 0.07, g: 1 }, { f: r.range(690, 820), t: 0.045, g: 0.5 }], 0.7);

@@ -46,7 +46,7 @@ input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 22p
 @media (max-width: 760px) {
   .stick-foot { position: static !important; margin-top: 0 !important; padding-top: 10px !important; } .stick-foot::before { display: none; } .legend .tabs { grid-auto-flow: row !important; display: flex !important; flex-wrap: wrap; }
   .col.two { grid-template-columns: minmax(0, 1fr); } .tab { padding: 8px 12px; font-size: 17px; }
-  .page.clay::before { background: linear-gradient(180deg, rgba(222, 150, 98, .95) 0 58%, rgba(222, 150, 98, 0) 80%); } .page.dark::before { background: linear-gradient(180deg, rgba(13, 9, 7, .25) 0, rgba(13, 9, 7, .9) 46%); }
+  .page.clay::before { background: linear-gradient(180deg, rgba(222, 150, 98, .95) 0 58%, rgba(222, 150, 98, 0) 80%); } .page.title.clay::before { background: rgba(222, 150, 98, .94); } .page.dark::before { background: linear-gradient(180deg, rgba(13, 9, 7, .25) 0, rgba(13, 9, 7, .9) 46%); }
   .col { padding: 34px 20px 60px; gap: 16px; width: 100%; } .page h1 { font-size: 62px; } .choice { font-size: 22px; } .who { position: static; width: auto; text-align: left; } .col.under { padding-top: 40vh; } .names { grid-template-columns: 1fr 1fr; gap: 0 8px; } .names .choice { font-size: 17px; padding-right: 8px; } .slide { grid-template-columns: 1fr 58px; gap: 0 12px; } .slide label { grid-column: 1 / -1; margin-bottom: -10px; }
 }
 @media (max-height: 680px) and (min-width: 761px) { .title .col { padding-top: 46px; padding-bottom: 40px; gap: 9px; } .title h1 { font-size: 60px; } .title .choice { font-size: 21px; padding-top: 5px; padding-bottom: 6px; } .title .list .choice:first-child { font-size: 25px; } .title .note { min-height: 3em; font-size: 16px; } }

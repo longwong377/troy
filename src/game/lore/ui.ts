@@ -121,7 +121,7 @@ You will die here; the song only asks how, and next to whom.
 
 /** The first lesson. {attack} and the like stand for whatever key that is: see `hint`. `wants` is what the pupil has to do. */
 export interface LessonStep { id: string; wants: Action[]; say: string; hint: string; well: string; again: string }
-export const LESSON: { friend: string; place: string; open: string[]; steps: LessonStep[]; idle: string[]; close: string[]; slower: string[]; passed: string[] } = {
+export const LESSON: { friend: string; place: string; open: string[]; steps: LessonStep[]; idle: string[]; close: string[]; slower: string[]; far: string[]; passed: string[] } = {
   friend: 'Arneus', place: 'A house by the river, without a roof',
   open: [`Here will do. Nobody comes here. There's bread, for after; I've brought two sticks for before.`, `I've had nine years of this, and I know perhaps ten things. They won't take long.`].map(q),
   steps: `
@@ -144,6 +144,7 @@ bind | heal | You're bleeding. No, that one's real. I'm sorry. Hold the end in y
 shout | cry | Now shout. It isn't to frighten them. It's so that we'll know you are still there. | War cry: {cry}. | They'll have heard that on the wall. Good evening to them. | That's what one says to a cat. Again.
 mercy | use | I'm down. Look at me. You've time, now, and there's nobody who'll tell you what to do with it. | Stand over him. {use} would end it; or step back, and let him up. | That's all right. Either of those is a thing that people do. You'll want to have thought about it before. | Take as long as you like. The next one won't be able to tell you so.
 `.trim().split('\n').map((l) => { const [id, wants, say, hint, well, again] = l.split('|').map(q); return { id, wants: wants.split(' ') as Action[], say, hint, well, again }; }),
+  far: [`You're killing the air. Come in a step; closer than you'd like.`, `Two paces nearer. You should be able to smell the onions.`].map(q),
   slower: [`Slower, then. Watch my shoulder. It goes before the stick does.`, `I'll hold it a while longer at the top. Wait for me.`, `Everyone's early. Count one more than you want to.`].map(q),
   passed: [`Leave that one. It comes with the first real morning, or it doesn't.`, `Never mind it. I couldn't, either, until I had to.`].map(q),
   idle: `

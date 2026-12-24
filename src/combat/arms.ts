@@ -10,7 +10,7 @@ export interface WeaponDef {
 }
 const W = (id: string, name: string, guard: Guard, hands: 1 | 2, mass: number, edge0: number, tip: number, butt: number, cut: number, stab: number, blunt: number, wind: number, strike: number, recover: number, cost: number, wreck: number, thrusty: number, o: Partial<WeaponDef> = {}): WeaponDef => ({ id, name, guard, hands, mass, edge0, tip, butt, cut, stab, blunt, wind, strike, recover, cost, wreck, thrusty, ...o });
 export const WEAPONS: Record<string, WeaponDef> = {
-  xiphos: W('xiphos', 'short sword', 'sword', 1, 0.75, 0.08, 0.60, -0.08, 0.95, 0.95, 0.3, 0.27, 0.19, 0.26, 8, 0.5, 1),
+  xiphos: W('xiphos', 'short sword', 'sword', 1, 0.75, 0.08, 0.61, -0.08, 1.08, 1.22, 0.3, 0.25, 0.165, 0.22, 7, 0.6, 1.1),
   longsword: W('longsword', 'long sword', 'sword', 1, 1.0, 0.08, 0.76, -0.08, 1.12, 1.0, 0.35, 0.33, 0.21, 0.32, 10, 0.65, 0.95, { twohandable: true }),
   kopis: W('kopis', 'curved sword', 'sword', 1, 1.0, 0.10, 0.61, -0.07, 1.35, 0.55, 0.45, 0.34, 0.20, 0.34, 10.5, 0.85, 0.5),
   khopesh: W('khopesh', 'sickle sword', 'sword', 1, 1.1, 0.24, 0.56, -0.07, 1.3, 0.3, 0.5, 0.36, 0.21, 0.35, 11, 0.8, 0.2, { hook: true }),
