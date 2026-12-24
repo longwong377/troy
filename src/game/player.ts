@@ -6,6 +6,8 @@ import type { War } from '../combat/war.ts';
 import type { Eye } from './camera.ts';
 import type { Input } from './input.ts';
 
+/** height on a man of ordinary size, what a blow there is worth, what covers it */
+const SPOTS: readonly (readonly [number, number, RegExp])[] = [[1.63, 0.95, /corinth|kegel|open|conical|tusk|phryg/], [1.49, 1.35, /corinthian|panoply/], [1.24, 0.95, /muscle|scale|panoply|lino|leather|disc/], [1.05, 1.05, /muscle|scale|panoply|lino|beltWide|beltBronze/], [0.72, 0.9, /pteruges$|panoply/], [0.36, 0.55, /greaves/]];
 export class Hand {
   f: Fighter; readonly I: Input; readonly eye: Eye; readonly W: War; /** standing to arms: guard up, facing where he looks */ arms = false; private armsT = 0; lock = false; private soft = 0; /** a held guard that must be let go before it can cancel a blow */ private stale = false; private leanX = 0; private leanY = 0; private since = 0; private pick = 0; cryT = 0; /** nothing he does counts: talk, menus, scenes */ frozen = false; /** the last way the blade was sent, for the mark on the screen */ dir = { x: 1, y: -0.2, kind: 'slash' as BlowKind, t: 9 }; /** the foe whose blow is on its way, for warnings */ threat: Fighter | null = null; private tossing = false; /** where the eye rests in the world */ readonly spot = { x: 0, y: 0, z: 0, foe: null as Fighter | null }; /** forced calm: a city street, a truce */ peace = false; private wasLock: Fighter | null = null;
   constructor(f: Fighter, I: Input, eye: Eye, W: War) { this.f = f; this.I = I; this.eye = eye; this.W = W; f.player = true; W.player = f; }
@@ -26,7 +28,7 @@ export class Hand {
     const y = eye.yaw, sy = Math.sin(y), cy = Math.cos(y), mx = sy * I.moveY - cy * I.moveX, mz = cy * I.moveY + sy * I.moveX, going = Math.hypot(mx, mz) > 0.12; i.mx = mx; i.mz = mz; i.sprint = I.held('sprint') && going; i.crouch = I.held('crouch'); const aiming = f.s === ST.aim; i.guard = this.arms && !(i.sprint && I.moveY > 0.3 && !f.busy) && !i.crouch; if (I.held('heal')) { i.heal = true; i.guard = false; i.mx = i.mz = 0; }
     // ---- where he faces and how high he strikes: at the thing under the eye
     const t = f.target, S = this.spot; let yaw = Math.atan2(S.x - f.x, S.z - f.z), d = Math.max(0.7, Math.hypot(S.x - f.x, S.z - f.z)); if (this.lock && t) { yaw = Math.atan2(t.x - f.x, t.z - f.z); d = Math.max(0.7, f.dist(t)); } else if (t && t.up && (striking || I.hit('attack') || I.hit('thrust') || I.hit('over')) && f.dist(t) < f.reach + 1.6) { const q = Math.atan2(t.x - f.x, t.z - f.z), off = Math.abs(wrapAngle(q - yaw)); if (off < 0.35 + 0.6 * a) yaw = angleLerp(yaw, q, 0.25 + 0.7 * a); }
-    let h = S.y; if (t && t.up) { const lo = t.y + 0.30, hi = t.y + 1.58 * t.a.anim.k; h = lerp(h, clamp(h, lo, hi), 0.35 + 0.65 * a); } i.pitch = clamp(Math.atan2(f.y + 1.36 - h, d), -0.7, 0.8); if (t && t.s === ST.down && f.dist(t) < 2.4) i.pitch = Math.max(i.pitch, 0.55); if (i.guard || striking || aiming) i.yaw = yaw; else if (going) i.yaw = Math.atan2(mx, mz);
+    let h = S.y; if (t && t.up) { const lo = t.y + 0.30, hi = t.y + 1.58 * t.a.anim.k; h = lerp(h, clamp(h, lo, hi), 0.35 + 0.65 * a); if (a > 0.05 && !bow) h = lerp(h, this.opening(t, h, i.atk), 0.15 + 0.85 * a); } i.pitch = clamp(Math.atan2(f.y + 1.36 - h, d), -0.7, 0.8); if (t && t.s === ST.down && f.dist(t) < 2.4) i.pitch = Math.max(i.pitch, 0.55); if (i.guard || striking || aiming) i.yaw = yaw; else if (going) i.yaw = Math.atan2(mx, mz);
     if (!i.guard && !striking && !aiming && !going) i.yaw = f.yaw;
     // ---- throwing and shooting
     if (bow) { i.aim = I.held('attack'); if (I.hit('kick') || I.hit('bash')) i.kick = true; } else if (w.throw) { i.aim = I.held('throw'); } if (i.aim) { f.aimAt = [S.x, S.y, S.z]; this.tossing = true; } else if (this.tossing) { this.tossing = false; } if (f.a.weapon === null && f.spare && f.s === ST.free) i.swap = true; if (I.hit('swap')) i.swap = true;
@@ -45,6 +47,12 @@ export class Hand {
     // ---- feet
     if (I.hit('dodge')) { if (i.crouch) { i.sprint = true; i.dodge = true; } else { i.jump = i.sprint; i.dodge = !i.sprint; } if (this.peace) i.jump = i.dodge = false; }
     if (I.hit('cry') && this.cryT <= 0 && !f.busy) this.cry(); void sat;
+  }
+  private openT = 0; private openH = 0; private openOf: Fighter | null = null;
+  /** Where along this man's height a blow would tell, near to where the hand is already going. */
+  private opening(t: Fighter, h: number, kind: BlowKind | null): number {
+    if (this.openOf === t && this.W.time - this.openT < 0.12) return this.openH; const k = t.a.anim.k * t.a.c.scale, a = this.W.diff.assist, n = t.a.anim, sd = t.a.sdef, shut = sd && t.s !== ST.reel && t.facing(this.f) < 1.3 ? n.sp[1] - t.y : -9, ry = sd && t.loose <= 0 ? sd.hy * k * (t.ward ? 1 : this.W.diff.rim) : 0; let best = h, bs = -9;
+    for (const [y, worth, re] of SPOTS) { const Y = t.y + y * k, bare = !t.a.worn.some((w) => re.test(w)); let s = worth * (bare ? 1 : 0.42); if (Math.abs(Y - t.y - shut) < ry * 0.92) s *= 0.25; if (kind === 'over' && y < 1.2) s *= 0.4; const q = (Y - h) / (0.16 + 0.42 * a); s -= q * q * 0.55; if (s > bs) { bs = s; best = Y; } } this.openT = this.W.time; this.openH = best; this.openOf = t; return best;
   }
   /** A shout that puts heart into friends and takes it out of others. */
   cry() { const { f, W } = this; this.cryT = 9; f.shout = 1; f.cheer = 1; f.spend(12); f.a.c.act = 'shout'; f.a.c.actT = 0; W.snd?.cry(f.hero ? 'rage' : 'order', f.voice, { x: f.x, y: f.y + 1.6, z: f.z, force: 1 }); const k = (f.hero ? 1.6 : 0.8) * (1 + 0.15 * f.flow); for (const m of W.men) { const d = f.dist(m); if (m === f || d > 18) continue; if (W.foes(f, m)) { if (f.hero || f.kills > 2) { m.fear = Math.min(1, m.fear + 0.10 * k * (1 - d / 18) * (1.3 - m.tr.nerve)); if (m.brain && d < 6 && !m.hero) m.brain.stunned = Math.max(m.brain.stunned, 0.35 * k); } } else { m.fear = Math.max(0, m.fear - 0.35 * k); if (d < 10 && Math.random() < 0.5) m.cheer = 1.5; } } W.h.cried?.(f); }

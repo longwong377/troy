@@ -89,7 +89,7 @@ export class Game {
   }
   /** Step into a man's skin. */
   become(f: Fighter, o: { kleos?: boolean; snap?: boolean; yaw?: number } = {}) {
-    if (!this.hand) this.hand = new Hand(f, this.input, this.eye, this.W); else this.hand.into(f); if (f.brain) { f.brain = null; } f.gift ||= f.hero ?? this.army.men.get(f)?.b.troop ?? ''; f.i.clear(); f.i.block = f.i.hold = f.i.aim = f.i.crouch = false; f.linen = Math.max(f.linen, 2); const T = this.W.diff; f.hpMax = Math.max(f.hpMax, 70 * f.tr.tough); f.hp = Math.max(f.hp, f.hpMax * 0.9); void T; if (o.snap !== false) this.eye.reset(f, o.yaw ?? f.yaw); if (o.kleos !== false && this.kleos && this.kleos.you !== f.who) this.kleos.next(f.who); this.name(f);
+    if (!this.hand) this.hand = new Hand(f, this.input, this.eye, this.W); else this.hand.into(f); if (f.brain) { f.brain = null; } f.gift ||= f.hero ?? this.army.men.get(f)?.b.troop ?? ''; f.i.clear(); f.i.block = f.i.hold = f.i.aim = f.i.crouch = false; f.linen = Math.max(f.linen, 2); const T = this.W.diff; f.hpMax = T.life * f.tr.tough; f.hp = f.hpMax; if (o.snap !== false) this.eye.reset(f, o.yaw ?? f.yaw); if (o.kleos !== false && this.kleos && this.kleos.you !== f.who) this.kleos.next(f.who); this.name(f);
   }
   name(f: Fighter) { const p = f.who; this.hud.setYou(p.name, p.hero ? HEROES[f.hero as HeroId]?.adj ?? p.people : `${p.daughter ? 'daughter' : 'son'} of ${p.parent}, of ${p.town}`); }
   private down(f: Fighter, H: Hurt | null, by: Fighter | null) {

@@ -41,7 +41,7 @@ export class Army {
     for (let n = 0; n < o.n; n++) { const j = n % files, k = Math.floor(n / files), m: Man = { i: -1, f: null, j, k, jx: (this.rng.next() - 0.5) * 0.36, jz: (this.rng.next() - 0.5) * 0.42 }, [x, z] = this.place(b, m, L); m.i = this.C.add(o.troop, side, x, z, yaw, b.id, n); if (m.i < 0) { b.alive--; b.cells.push(null); continue; } this.C.st[m.i] = DO.stand; b.cells.push(m); }
     return b;
   }
-  private place(b: Band, m: Man, l: number): [number, number] { const w = (b.files - 1) / 2; return this.at(b.s + (b.side ? 1 : -1) * (m.k * SPZ + m.jz), l + (m.j - w) * b.dx + m.jx); }
+  place(b: Band, m: Man, l: number): [number, number] { const w = (b.files - 1) / 2; return this.at(b.s + (b.side ? 1 : -1) * (m.k * SPZ + m.jz), l + (m.j - w) * b.dx + m.jx); }
   /** Give a man a name and keep it. */
   person(side: number, troop: string, weapon?: string): Person { const T = TROOPS[troop], s: Side = side ? 'trojan' : 'achaean'; return makePerson(this.rng, s, T?.people ?? (side ? 'Trojan' : 'Argive'), { pool: this.names, weapon: weapon ? WORD[weapon] ?? weapon : undefined, daughter: T?.woman }); }
 

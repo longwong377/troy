@@ -9,7 +9,7 @@ import { ACTS, Stance } from './acts.ts';
 /** What the fighter asks of his body this frame. World space unless it says otherwise. */
 export class Ctl {
   x = 0; y = 0; z = 0; yaw = 0; scale = 1; vx = 0; vz = 0; air = 0; vy = 0;
-  /** 0 at rest .. 1 ready to fight */ guard = 0; /** warding with shield or weapon */ ward = 0; wardX = 0; wardY = 0; crouch = 0; lean = 0;
+  /** 0 at rest .. 1 ready to fight */ guard = 0; /** warding with shield or weapon */ ward = 0; wardX = 0; wardY = 0; /** the shield has been struck aside */ loose = 0; crouch = 0; lean = 0;
   aimPitch = 0; lookX = 0; lookY = 0; lookZ = 1; /** is there something to look at */ look = 0;
   weapon: Guard | null = null; shield = false; bigShield = false; left: number | undefined = undefined; hands: 1 | 2 = 1;
   blow: Blow | null = null; /** 0 none, 1 winding, 2 striking, 3 recovering */ phase = 0; u = 0; /** seconds a full wind-up takes */ wind = 0.3;
@@ -140,7 +140,7 @@ export class Animator {
     } else if (c.weapon === null) this.gripR = 0.25;
     const L = B.uarmL * 3;
     if (c.shield) {
-      const op = c.phase === 2 ? smooth(c.u * 1.5) * (c.bigShield ? 0.62 : 0.85) : c.phase === 3 ? (1 - c.u) * 0.6 : 0; bracePose(c.guard, c.ward, c.bigShield, c.aimPitch, c.wardX, op * (1 - c.ward), BR); const b = this.br, r = damp(c.ward > 0.5 ? 20 : c.phase === 2 ? 16 : 11, dt); for (const n of KEYS) b[n] += (BR[n] - b[n]) * r;
+      const op = c.phase === 2 ? smooth(c.u * 1.5) * (c.bigShield ? 0.62 : 0.85) : c.phase === 3 ? (1 - c.u) * 0.6 : 0; const ope = Math.max(op, c.loose * 0.95); bracePose(c.guard, c.ward, c.bigShield, c.aimPitch, c.wardX, ope * (1 - c.ward), BR); const b = this.br, r = damp(c.ward > 0.5 || c.loose > 0.5 ? 20 : c.phase === 2 ? 16 : 11, dt); for (const n of KEYS) b[n] += (BR[n] - b[n]) * r;
       let ex = b.ex, ey = b.ey, ez = b.ez, l = 1 / Math.hypot(ex, ey, ez); const ba = c.bash >= 0 ? Math.sin(sat(c.bash) * 3.1416) : 0; ez = ez * l + ba * 0.7; ex *= l; ey = ey * l + ba * 0.35; l = 1 / Math.hypot(ex, ey, ez); ex *= l; ey *= l; ez *= l; const yw = this.tyaw.x * 0.35, cw = Math.cos(yw), sw = Math.sin(yw);
       const u = rig.uarm, tx = P[L] + (ex * cw + ez * sw) * u, ty = P[L + 1] + ey * u, tz = P[L + 2] + (-ex * sw + ez * cw) * u; let nx = b.nx * cw + b.nz * sw, ny = b.ny, nz = -b.nx * sw + b.nz * cw; l = 1 / Math.hypot(nx, ny, nz); nx *= l; ny *= l; nz *= l; let fx = b.fx * cw + b.fz * sw, fy = b.fy, fz = -b.fx * sw + b.fz * cw; const d = fx * nx + fy * ny + fz * nz; fx -= nx * d; fy -= ny * d; fz -= nz * d; l = 1 / Math.hypot(fx, fy, fz); fx *= l; fy *= l; fz *= l;
       aim(rig, G, P, B.uarmL, B.farmL, tx, ty, tz, ex * 0.3 + 0.5, -1, -0.4); P[B.farmL * 3] = tx; P[B.farmL * 3 + 1] = ty; P[B.farmL * 3 + 2] = tz; const F = rig.farm, hx = tx + fx * F, hyy = ty + fy * F, hz = tz + fz * F; aim(rig, G, P, B.farmL, B.handL, hx, hyy, hz, -nx, -ny, -nz); P[B.handL * 3] = hx; P[B.handL * 3 + 1] = hyy; P[B.handL * 3 + 2] = hz;
