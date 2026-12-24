@@ -16,7 +16,7 @@ export class Ctl {
   kick = -1; bash = -1; draw = 0; /** arrow release */ limp = [0, 0]; armR = 1; armL = 1; tired = 0; stagger = 0;
   /** something else he is doing, see ACTS; '' for nothing */ act = ''; /** seconds into it */ actT = 0; /** how fast one act melts into the next, 1/s */ actRate = 7; /** makes one man's fidgeting unlike another's */ seed = Math.random();
 }
-interface Foot { x: number; z: number; yaw: number; t: number; dur: number; sx: number; sz: number; syaw: number; tx: number; tz: number; tyaw: number }
+interface Foot { x: number; z: number; yaw: number; t: number; dur: number; sx: number; sz: number; syaw: number; tx: number; tz: number; tyaw: number; /** held to the ground at lx, lz; what that moves it by */ on: boolean; slid: boolean; lx: number; lz: number; ox: number; oz: number }
 export type Ground = (x: number, z: number) => number;
 
 const tA = new Pose(), tB = new Pose(), G0 = new Float32Array(NB * 4), P0 = new Float32Array(NB * 3), q1 = new Float32Array(4), q2 = new Float32Array(4), q3 = new Float32Array(4), v1 = new Float32Array(3), v2 = new Float32Array(3), v3 = new Float32Array(3), H1 = new Hold(), BR: Brace = { ex: 0, ey: -1, ez: 0, nx: 0, ny: 0, nz: 1, fx: 1, fy: 0, fz: 0 };
@@ -36,7 +36,7 @@ export class Animator {
   /** current hold in the character's frame */ readonly h = new Hold(); private hp = new Float32Array(3); private hv = new Float32Array(3); private hq = new Float32Array([0, 0, 0, 1]); private hw = new Float32Array(3);
   private oP = new Float32Array(3); private oQ = new Float32Array([0, 0, 0, 1]); private oT = [0, 0, 0]; private lastPhase = 0; private shift = new Float32Array(3);
   readonly tyaw = new Spring(); readonly tpitch = new Spring(); readonly troll = new Spring(); private left = new Spring(); private leftOn = 0;
-  private hip = 0; private back = false; private mv = 0; phase = Math.random(); private idleT = Math.random() * 9; private sp0 = 0; private leanX = new Spring(); private leanZ = new Spring(); private drop = new Spring(); private lunge = new Spring(); private vlx = 0; private vlz = 0;
+  private hip = 0; private go = 0; private back = false; private mv = 0; phase = Math.random(); private idleT = Math.random() * 9; private sp0 = 0; private leanX = new Spring(); private leanZ = new Spring(); private drop = new Spring(); private lunge = new Spring(); private vlx = 0; private vlz = 0;
   private br: Brace = { ex: 0.3, ey: -0.9, ez: 0.1, nx: 0.9, ny: 0, nz: 0.3, fx: 0, fy: -0.7, fz: 0.7 }; private hl = new Float32Array(3); private hlv = new Float32Array(3); private hy = 0; private hpz = 0;
   readonly feet: Foot[]; /** set for one frame when a foot lands: 1 left, 2 right */ stepped = 0; private started = false; private airW = 0;
   /** hits shake the body: pitch, yaw, roll, head, knees */ readonly shake = [new Wobble(2.6, 0.42), new Wobble(2.4, 0.42), new Wobble(2.6, 0.42), new Wobble(3.4, 0.38), new Wobble(2.2, 0.5)];
@@ -45,7 +45,7 @@ export class Animator {
   /** where the man must be put, relative to his hips, for the rise begun by riseFrom */ riseX = 0; riseZ = 0; riseYaw = 0;
   shout = 0; pain = 0; dead = 0; blink = 0; gripL = 1; gripR = 1; swayX = 0; swayY = 0; swayZ = 0;
 
-  constructor(rig: Rig, clips: Record<string, Clip>, soldierHeight: number) { this.rig = rig; this.clips = clips; this.k = rig.height / soldierHeight; const f = (): Foot => ({ x: 0, z: 0, yaw: 0, t: 1, dur: 0.22, sx: 0, sz: 0, syaw: 0, tx: 0, tz: 0, tyaw: 0 }); this.feet = [f(), f()]; this.h.set(-0.3, 0.85, 0.05, 0, -0.5, 0.86, 0, -0.86, -0.5); this.hp.set([-0.3, 0.85, 0.05]); qBasisHold(this.hq, this.h); }
+  constructor(rig: Rig, clips: Record<string, Clip>, soldierHeight: number) { this.rig = rig; this.clips = clips; this.k = rig.height / soldierHeight; const f = (): Foot => ({ x: 0, z: 0, yaw: 0, t: 1, dur: 0.22, sx: 0, sz: 0, syaw: 0, tx: 0, tz: 0, tyaw: 0, on: false, slid: false, lx: 0, lz: 0, ox: 0, oz: 0 }); this.feet = [f(), f()]; this.h.set(-0.3, 0.85, 0.05, 0, -0.5, 0.86, 0, -0.86, -0.5); this.hp.set([-0.3, 0.85, 0.05]); qBasisHold(this.hq, this.h); }
   /** A push, in the character's frame, at a height: turns into bending and stumbling. */
   jolt(x: number, y: number, z: number, k: number) { const s = this.shake, up = clamp((y - 1.0) * 1.6, -0.4, 1); s[0].v += z * k * (1.3 + 2.2 * up); s[2].v += -x * k * (1.3 + 2.2 * up); s[1].v += (x * 1.6 + z * 0.7 * Math.sign(x || 1)) * k; s[3].v += z * k * Math.max(0, up) * 3.2; s[4].v += k * 1.5; }
   play(name: string, from: number, rate: number, strip = false) { this.over = { clip: this.clips[name], f: from, rate, strip }; }
@@ -60,7 +60,7 @@ export class Animator {
     // ---- where the legs are going
     const lx = c.vx * cs - c.vz * sn, lz = c.vx * sn + c.vz * cs, v = Math.hypot(lx, lz) / S; this.sp0 += (v - this.sp0) * damp(14, dt); const sp = this.sp0, attack = c.phase === 1 || c.phase === 2;
     const wantMv = c.air > 0 ? 0 : smooth((v - 0.22) / 0.55) * (attack ? smooth((v - 1.7) / 1.2) : 1); this.mv += (wantMv - this.mv) * damp(wantMv > this.mv ? 11 : 13, dt); let mv = this.mv; if (mv < 0.002) mv = 0;
-    const ma = Math.atan2(lx, lz); if (v > 0.25) { const a = Math.abs(ma); if (a > 1.95) this.back = true; else if (a < 1.5) this.back = false; } const ha = v > 0.25 ? clamp(this.back ? wrapAngle(ma - Math.PI) : ma, -1.12, 1.12) : 0; this.hip = angleLerp(this.hip, ha * mv, damp(9, dt));
+    const ma = Math.atan2(lx, lz); if (v > 0.25) { const a = Math.abs(ma); if (a > 1.95) this.back = true; else if (a < 1.5) this.back = false; } const ha = v > 0.25 ? clamp(this.back ? wrapAngle(ma - Math.PI) : ma, -1.12, 1.12) : 0; this.hip = angleLerp(this.hip, ha * mv, damp(9, dt)); { const g = v > 0.25 ? (this.back ? wrapAngle(ma - Math.PI) : ma) : 0; this.go = angleLerp(this.go, g * mv, damp(13, dt)); }
     // ---- gait
     this.idleT += dt * (1 + c.tired * 0.9); const idle = this.clips.idle, id = sampleClip(idle, (this.idleT / idle.duration) * idle.frames, tA, true); id.pos[0] *= 0.55; id.pos[2] *= 0.5; mixPose(id, id, 0, pose);
     if (mv > 0) {
@@ -181,7 +181,7 @@ export class Animator {
 
   private legs(dt: number, c: Ctl, ground: Ground, mv: number, st: number, act: Float32Array, lw: number) {
     const { rig, G, P, k } = this, cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), S = c.scale; if (!this.started) { this.started = true; for (let i = 0; i < 2; i++) { const f = this.feet[i], o = i ? -0.13 : 0.13; f.x = f.tx = c.x + o * cs * S; f.z = f.tz = c.z - o * sn * S; f.yaw = f.tyaw = c.yaw; f.t = 1; } }
-    const strike = c.phase === 2 || c.phase === 1, air = (this.airW += ((c.air > 0 ? 1 : 0) - this.airW) * damp(c.air > 0 ? 16 : 22, dt)), hx = Math.cos(this.hip), hs = Math.sin(this.hip); let lowest = 0; const tgt: number[][] = [];
+    const strike = c.phase === 2 || c.phase === 1, air = (this.airW += ((c.air > 0 ? 1 : 0) - this.airW) * damp(c.air > 0 ? 16 : 22, dt)), hx = Math.cos(this.go), hs = Math.sin(this.go); let lowest = 0; const tgt: number[][] = [];
     for (let i = 0; i < 2; i++) {
       const f = this.feet[i], sd = i ? -1 : 1, F = i ? B.footR : B.footL, wide = 1 + 0.35 * c.crouch; // where the foot wants to stand
       let ox = (i ? lerp(-0.125, -0.165, c.guard) : lerp(0.125, 0.115, c.guard)) * wide, oz = i ? -0.23 * c.guard - 0.02 : 0.24 * c.guard + 0.02, oy = i ? lerp(-0.22, -0.72, c.guard) : lerp(0.2, 0.10, c.guard); if (c.phase === 2 && !i) oz += 0.30; else if (c.phase === 3 && !i) oz += 0.22 * (1 - c.u); ox *= k * S; oz *= k * S;
@@ -193,6 +193,10 @@ export class Animator {
       // blend captured foot and planted foot, both in the character's frame
       const wdx = (f.x - c.x) / S, wdz = (f.z - c.z) / S, px = wdx * cs - wdz * sn, pz = wdx * sn + wdz * cs, lift = f.t < 1 ? Math.sin(f.t * Math.PI) * 0.085 * k : 0, a = P0[F * 3], b = P0[F * 3 + 2], gx = a * hx + b * hs, gz = -a * hs + b * hx; let X = lerp(px, gx, mv), Y = lerp(rig.ankle + lift, P0[F * 3 + 1], mv), Z = lerp(pz, gz, mv);
       const gw = (ground(c.x + (X * cs + Z * sn) * S, c.z + (-X * sn + Z * cs) * S) - c.y) / S, dy = clamp(gw, -0.45, 0.45) * (1 - air); Y += dy; lowest = Math.min(lowest, dy);
+      // a foot that has come down stays where it came down until it is lifted
+      { const E = F + 1, low = P0[E * 3 + 1] < 0.050 * k, hold = mv > 0.55 && air < 0.1 && lw < 0.3 && c.kick < 0; const e0 = P0[E * 3], e2 = P0[E * 3 + 2], ex = e0 * hx + e2 * hs, ez = -e0 * hs + e2 * hx, tx = c.x + (ex * cs + ez * sn) * S, tz = c.z + (-ex * sn + ez * cs) * S;
+        if (hold && low) { if (!f.on && !f.slid) { f.on = true; f.lx = tx + f.ox; f.lz = tz + f.oz; } if (f.on) { const ox = f.lx - tx, oz = f.lz - tz, l = Math.hypot(ox, oz), m = 0.24 * k * S; if (l > m) { f.on = false; f.slid = true; } else { f.ox = ox; f.oz = oz; } } } else { f.on = false; f.slid = false; } if (!f.on) { const q = 1 - damp(hold ? 11 : 16, dt); f.ox *= q; f.oz *= q; }
+        if (f.ox || f.oz) { X += ((f.ox * cs - f.oz * sn) / S) * mv; Z += ((f.ox * sn + f.oz * cs) / S) * mv; } }
       if (air > 0.01) { X = lerp(X, (i ? -0.12 : 0.12) * k, air); Y = lerp(Y, (i ? 0.42 : 0.30) * k, air); Z = lerp(Z, (i ? -0.38 : 0.28) * k, air); }
       let pitch = 0, roll = 0; if (mv < 1) { pitch = f.t < 1 ? 0.45 * Math.sin(f.t * Math.PI) * (f.t < 0.5 ? 1 : -0.4) : 0; }
       const e = 0.12; if (air < 0.5) { const y1 = ground(c.x + ((X) * cs + (Z + e) * sn) * S, c.z + (-(X) * sn + (Z + e) * cs) * S), y0 = ground(c.x + ((X) * cs + (Z - e) * sn) * S, c.z + (-(X) * sn + (Z - e) * cs) * S); pitch -= Math.atan2(y1 - y0, 2 * e * S) * (1 - sat((Y - dy - rig.ankle) * 8)); }
