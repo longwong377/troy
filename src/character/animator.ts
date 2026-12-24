@@ -4,6 +4,7 @@ import type { Clip } from '../core/assets.ts';
 import { aim, B, fk, limbIK, NB, PARENT, Pose, type Rig, rigidRow, skin, toLocal } from './skeleton.ts';
 import type { Guard } from '../combat/arms.ts';
 import { type Blow, blowPose, type Brace, bracePose, guardPose, Hold } from '../combat/path.ts';
+import { ACTS, Stance } from './acts.ts';
 
 /** What the fighter asks of his body this frame. World space unless it says otherwise. */
 export class Ctl {
@@ -13,7 +14,7 @@ export class Ctl {
   weapon: Guard | null = null; shield = false; bigShield = false; left: number | undefined = undefined; hands: 1 | 2 = 1;
   blow: Blow | null = null; /** 0 none, 1 winding, 2 striking, 3 recovering */ phase = 0; u = 0; /** seconds a full wind-up takes */ wind = 0.3;
   kick = -1; bash = -1; draw = 0; /** arrow release */ limp = [0, 0]; armR = 1; armL = 1; tired = 0; stagger = 0;
-  /** gestures: 'cheer' | 'beat' | 'point' | 'kneel' … with weight */ act = ''; actT = 0; actW = 0; sit = 0;
+  /** something else he is doing, see ACTS; '' for nothing */ act = ''; /** seconds into it */ actT = 0; /** how fast one act melts into the next, 1/s */ actRate = 7; /** makes one man's fidgeting unlike another's */ seed = Math.random();
 }
 interface Foot { x: number; z: number; yaw: number; t: number; dur: number; sx: number; sz: number; syaw: number; tx: number; tz: number; tyaw: number }
 export type Ground = (x: number, z: number) => number;
@@ -39,13 +40,20 @@ export class Animator {
   private br: Brace = { ex: 0.3, ey: -0.9, ez: 0.1, nx: 0.9, ny: 0, nz: 0.3, fx: 0, fy: -0.7, fz: 0.7 }; private hl = new Float32Array(3); private hlv = new Float32Array(3); private hy = 0; private hpz = 0;
   readonly feet: Foot[]; /** set for one frame when a foot lands: 1 left, 2 right */ stepped = 0; private started = false; private airW = 0;
   /** hits shake the body: pitch, yaw, roll, head, knees */ readonly shake = [new Wobble(2.6, 0.42), new Wobble(2.4, 0.42), new Wobble(2.6, 0.42), new Wobble(3.4, 0.38), new Wobble(2.2, 0.5)];
-  /** whole-body clip played over everything */ over: { clip: Clip; f: number; rate: number; w: number; out: number } | null = null; private overPose = new Pose();
+  /** whole-body clip played over everything */ over: { clip: Clip; f: number; rate: number; strip: boolean } | null = null; private overPose = new Pose(); /** speed the clip itself travels at in the man's frame, for whoever moves him */ rootX = 0; rootZ = 0;
+  /** what was last shown, and what it was when he changed his way of moving: the change is eased */ private readonly shown = new Pose(); private readonly snap = new Pose(); private snapT = 9; private snapLen = 0.2; private wasWhole = false; private snapGo = 0;
+  /** where the man must be put, relative to his hips, for the rise begun by riseFrom */ riseX = 0; riseZ = 0; riseYaw = 0;
   shout = 0; pain = 0; dead = 0; blink = 0; gripL = 1; gripR = 1; swayX = 0; swayY = 0; swayZ = 0;
 
   constructor(rig: Rig, clips: Record<string, Clip>, soldierHeight: number) { this.rig = rig; this.clips = clips; this.k = rig.height / soldierHeight; const f = (): Foot => ({ x: 0, z: 0, yaw: 0, t: 1, dur: 0.22, sx: 0, sz: 0, syaw: 0, tx: 0, tz: 0, tyaw: 0 }); this.feet = [f(), f()]; this.h.set(-0.3, 0.85, 0.05, 0, -0.5, 0.86, 0, -0.86, -0.5); this.hp.set([-0.3, 0.85, 0.05]); qBasisHold(this.hq, this.h); }
   /** A push, in the character's frame, at a height: turns into bending and stumbling. */
-  jolt(x: number, y: number, z: number, k: number) { const s = this.shake, up = clamp((y - 1.0) * 1.6, -0.4, 1); s[0].v += z * k * (0.4 + up); s[2].v += -x * k * (0.4 + up); s[1].v += (x * 0.5 + z * 0.2 * Math.sign(x || 1)) * k; s[3].v += z * k * Math.max(0, up) * 1.1; s[4].v += k * 0.5; }
-  play(name: string, from: number, rate: number, w = 1) { this.over = { clip: this.clips[name], f: from, rate, w, out: 0 }; }
+  jolt(x: number, y: number, z: number, k: number) { const s = this.shake, up = clamp((y - 1.0) * 1.6, -0.4, 1); s[0].v += z * k * (1.3 + 2.2 * up); s[2].v += -x * k * (1.3 + 2.2 * up); s[1].v += (x * 1.6 + z * 0.7 * Math.sign(x || 1)) * k; s[3].v += z * k * Math.max(0, up) * 3.2; s[4].v += k * 1.5; }
+  play(name: string, from: number, rate: number, strip = false) { this.over = { clip: this.clips[name], f: from, rate, strip }; }
+  /** Stand up: `G`,`P` is the pose in the world that the physics left, `gy` the ground there. */
+  riseFrom(name: string, f0: number, G: Float32Array, P: Float32Array, gy: number, scale: number, rate: number) {
+    const rig = this.rig, N = B.neck * 3, s = this.snap; sampleClip(this.clips[name], f0, tA, false); tA.pos[1] *= rig.hipY / 0.96689; fk(rig, tA.rot, tA.pos, G0, P0); const a = this.riseYaw = wrapAngle(Math.atan2(P[N] - P[0], P[N + 2] - P[2]) - Math.atan2(P0[N] - P0[0], P0[N + 2] - P0[2])), cs = Math.cos(a), sn = Math.sin(a), x = P0[0] * scale, z = P0[2] * scale; this.riseX = x * cs + z * sn; this.riseZ = -x * sn + z * cs;
+    for (let b = 1; b < NB; b++) toLocal(s.rot, G, b); qAxis(q1, 0, 0, 1, 0, -a); qMul(s.rot, 0, q1, 0, G, 0); s.pos[0] = P0[0]; s.pos[1] = (P[1] - gy) / scale; s.pos[2] = P0[2]; this.play(name, f0, rate); this.wasWhole = true; this.snapT = 0; this.snapLen = 0.5; this.snapGo = 1; for (const w of this.shake) { w.x = 0; w.v = 0; }
+  }
 
   update(dt: number, c: Ctl, ground: Ground) {
     const { rig, pose, G, P, k } = this, cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), sc = c.scale, S = k * sc; this.stepped = 0;
@@ -62,36 +70,41 @@ export class Animator {
       if (limp && mv > 0.3) pose.pos[1] -= Math.abs(limp) * 0.035 * Math.max(0, Math.sin((this.phase + (limp > 0 ? 0 : 0.5)) * TAU));
     }
     if (k !== 1) { pose.pos[0] *= k; pose.pos[1] *= rig.hipY / 0.96689; pose.pos[2] *= k; }
-    if (this.over) { const o = this.over; o.f += o.rate * dt * (o.clip.frames / o.clip.duration); sampleClip(o.clip, o.f, this.overPose, false); if (o.f >= o.clip.frames - 1) o.out += dt; const w = o.w * (1 - smooth(o.out / 0.25)); if (w <= 0) this.over = null; else { this.overPose.pos[1] *= rig.hipY / 0.96689; if (w >= 1) return this.whole(c, this.overPose); } }
+    if (this.over) {
+      const o = this.over, a = o.f, n = o.clip.frames; o.f += o.rate * dt * (n / o.clip.duration); if (o.f >= n - 1) { this.over = null; this.rootX = this.rootZ = 0; }
+      else { const p = this.overPose; if (o.strip) { sampleClip(o.clip, a, p, false); const x = p.pos[0], z = p.pos[2]; sampleClip(o.clip, o.f, p, false); this.rootX = ((p.pos[0] - x) * k) / Math.max(1e-3, dt); this.rootZ = ((p.pos[2] - z) * k) / Math.max(1e-3, dt); p.pos[0] = p.pos[2] = 0; } else sampleClip(o.clip, o.f, p, false); p.pos[1] *= rig.hipY / 0.96689; return this.whole(dt, c, p); }
+    }
     // ---- trunk intentions
     this.holdStep(dt, c);
     const st = (1 - mv) * c.guard, ty = this.tyaw.x, tp = this.tpitch.x, tr = this.troll.x, s = this.shake; for (let i = 0; i < 5; i++) s[i].step(0, dt);
     // leaning into speed and turns
     const ax = (lx - this.vlx) / Math.max(dt, 1e-3), az = (lz - this.vlz) / Math.max(dt, 1e-3); this.vlx = lx; this.vlz = lz; this.leanZ.to(clamp(az * 0.012 + sp * 0.010 * (this.back ? -1 : 1), -0.16, 0.24), 8, dt); this.leanX.to(clamp(ax * 0.012, -0.16, 0.16), 8, dt);
-    const crouch = clamp(c.crouch + c.sit, 0, 1), dropTo = (0.045 * c.guard + 0.30 * crouch + (c.phase === 2 ? 0.085 : c.phase === 1 ? 0.05 : 0) + 0.05 * c.tired + s[4].x * 0.05 + 0.02 * c.ward) * k; this.drop.to(dropTo, 13, dt);
+    const act = this.actStep(dt, c), aw = this.actW, lw = aw * act[8], crouch = clamp(c.crouch, 0, 1), dropTo = (0.045 * c.guard + 0.30 * crouch + (c.phase === 2 ? 0.085 : c.phase === 1 ? 0.05 : 0) + 0.05 * c.tired + s[4].x * 0.05 + 0.02 * c.ward) * k; this.drop.to(dropTo, 13, dt);
     fk(rig, pose.rot, pose.pos, G0, P0);
     // ---- pelvis
-    const py = this.hip - 0.30 * st + ty * 0.44 * (1 - mv * 0.6), pp = this.leanZ.x * 0.55 + tp * 0.22 + crouch * 0.25, pr = -this.leanX.x * 0.6 + tr * 0.3; qEuler(q1, 0, pp, py, pr); qMul(G, 0, q1, 0, G0, 0); const bend = clamp(crouch, 0, 1);
-    this.lunge.to(c.phase === 2 ? 0.17 * smooth(c.u * 1.8) : c.phase === 1 ? -0.075 : c.phase === 3 ? 0.10 * (1 - c.u) : 0, c.phase === 2 ? 26 : 11, dt); const shz = this.lunge.x; P[0] = P0[0] * (1 - 0.5 * c.guard) + (attack ? ty * 0.02 : 0); P[1] = P0[1] - this.drop.x; P[2] = P0[2] + (shz + tp * -0.10 - bend * 0.10) * k * (1 - mv);
+    const py = this.hip - 0.30 * st * (1 - aw) + ty * 0.44 * (1 - mv * 0.6) + act[4] * aw * 0.4, pp = this.leanZ.x * 0.55 + tp * 0.22 + crouch * 0.25 + act[2] * lw, pr = -this.leanX.x * 0.6 + tr * 0.3; qEuler(q1, 0, pp, py, pr); qMul(G, 0, q1, 0, G0, 0); const bend = clamp(crouch, 0, 1);
+    this.lunge.to(c.phase === 2 ? 0.17 * smooth(c.u * 1.8) : c.phase === 1 ? -0.075 : c.phase === 3 ? 0.10 * (1 - c.u) : 0, c.phase === 2 ? 26 : 11, dt); const shz = this.lunge.x; P[0] = P0[0] * (1 - 0.5 * c.guard) + (attack ? ty * 0.02 : 0); P[1] = lerp(P0[1] - this.drop.x, act[0] * (rig.hipY / 0.967) + (P0[1] - rig.hipY) * 0.4, lw); P[2] = P0[2] + (shz + tp * -0.10 - bend * 0.10) * k * (1 - mv) + act[1] * k * lw;
     // ---- spine: rotations about the man's own upright axes, shared out along the back
-    const Y = ty + s[1].x * 0.35, PT = tp + 0.03 * c.guard + this.leanZ.x + s[0].x * 0.35 + 0.10 * c.tired + crouch * 0.30 + c.lean, RL = tr - this.leanX.x * 0.5 + s[2].x * 0.35; const damping = 1 - 0.55 * Math.max(c.guard, 0) * mv;
+    const Y = ty + s[1].x * 0.35 + act[4] * aw, PT = tp + 0.03 * c.guard + this.leanZ.x + s[0].x * 0.35 + 0.10 * c.tired + crouch * 0.30 + c.lean + act[3] * aw, RL = tr - this.leanX.x * 0.5 + s[2].x * 0.35 + act[5] * aw; const damping = 1 - 0.55 * Math.max(c.guard, 0) * mv;
     for (let i = 1; i <= 3; i++) {
       const f = i === 1 ? 0.35 : i === 2 ? 0.7 : 1, o = PARENT[i] * 3; qRot(v1, 0, G, PARENT[i] * 4, rig.off[i * 3], rig.off[i * 3 + 1], rig.off[i * 3 + 2]); P[i * 3] = P[o] + v1[0]; P[i * 3 + 1] = P[o + 1] + v1[1]; P[i * 3 + 2] = P[o + 2] + v1[2];
       // captured sway, calmed when on guard, then ours on top
       qNlerp(q2, 0, ID, 0, G0, i * 4, damping); qEuler(q1, 0, lerp(pp, PT, f), lerp(py, Y, f), lerp(pr, RL, f)); qMul(G, i * 4, q1, 0, q2, 0);
     }
     // ---- head: looks where the man looks
-    let hy = Y * 0.35, hp = PT * 0.25; if (c.look > 0) { const dx = c.lookX - c.x, dz = c.lookZ - c.z, dy = c.lookY - (c.y + 1.62 * S), a = wrapAngle(Math.atan2(dx, dz) - c.yaw), e = -Math.atan2(dy, Math.hypot(dx, dz)); hy = lerp(hy, clamp(a, Y - 1.15, Y + 1.15), c.look); hp = lerp(hp, clamp(e, -0.7, 0.75), c.look); } else hp += c.aimPitch * 0.5; hp += s[3].x * 0.5 + 0.12 * c.tired; this.hy += (hy - this.hy) * damp(12, dt); this.hpz += (hp - this.hpz) * damp(14, dt);
+    let hy = Y * 0.35, hp = PT * 0.25; if (c.look > 0) { const dx = c.lookX - c.x, dz = c.lookZ - c.z, dy = c.lookY - (c.y + 1.62 * S), a = wrapAngle(Math.atan2(dx, dz) - c.yaw), e = -Math.atan2(dy, Math.hypot(dx, dz)); hy = lerp(hy, clamp(a, Y - 1.15, Y + 1.15), c.look); hp = lerp(hp, clamp(e, -0.7, 0.75), c.look); } else hp += c.aimPitch * 0.5; hp += s[3].x * 0.5 + 0.12 * c.tired; if (aw > 0) { hy = lerp(hy, Y + act[7], aw * (1 - 0.6 * c.look)); hp = lerp(hp, PT + act[6], aw * (1 - 0.6 * c.look)); } this.hy += (hy - this.hy) * damp(12, dt); this.hpz += (hp - this.hpz) * damp(14, dt);
     for (const b of [B.neck, B.head]) { const p = PARENT[b]; qRot(v1, 0, G, p * 4, rig.off[b * 3], rig.off[b * 3 + 1], rig.off[b * 3 + 2]); for (let i = 0; i < 3; i++) P[b * 3 + i] = P[p * 3 + i] + v1[i]; const f = b === B.neck ? 0.45 : 1; qNlerp(q2, 0, ID, 0, G0, b * 4, 0.35 * damping); qEuler(q1, 0, lerp(PT, this.hpz, f), lerp(Y, this.hy, f), lerp(RL, RL * 0.2, f)); qMul(G, b * 4, q1, 0, q2, 0); }
     // ---- arms as captured, hung on the new trunk
     for (let b: number = B.clavL; b <= B.farmRollR; b++) { const p = PARENT[b]; if (b === B.uarmL || b === B.uarmR) { qAxis(q3, 0, 0, 0, 1, (b === B.uarmL ? -1 : 1) * 0.16); qMul(q2, 0, q3, 0, pose.rot, b * 4); qMul(G, b * 4, G, p * 4, q2, 0); } else qMul(G, b * 4, G, p * 4, pose.rot, b * 4); qRot(v1, 0, G, p * 4, rig.off[b * 3], rig.off[b * 3 + 1], rig.off[b * 3 + 2]); for (let i = 0; i < 3; i++) P[b * 3 + i] = P[p * 3 + i] + v1[i]; }
     qMul(G, B.handR * 4, G, B.farmR * 4, pose.rot, B.handR * 4); qRot(v1, 0, G, B.farmR * 4, rig.off[B.handR * 3], rig.off[B.handR * 3 + 1], rig.off[B.handR * 3 + 2]); for (let i = 0; i < 3; i++) P[B.handR * 3 + i] = P[B.farmR * 3 + i] + v1[i];
     // ---- weapon and shield
-    this.arms(dt, c);
+    this.arms(dt, c); if (aw > 0.01) for (const s of [0, 1] as const) { const w = aw * act[9 + s], o = 27 + s * 9; if (w < 0.01) continue; this.hand(s, act[o] * k, (act[o + 1] - 0.967 * 0) * k * 1 + 0, act[o + 2] * k, act[o + 3], act[o + 4], act[o + 5], act[o + 6], act[o + 7], act[o + 8], w); if (s) this.regripR(c, w); else this.regripL(c, w); }
     // ---- feet
-    this.legs(dt, c, ground, mv, st);
-    this.finish(c);
+    this.legs(dt, c, ground, mv, st, act, lw);
+    for (const b of [B.uarmL, B.uarmR, B.handL, B.handR, B.farmL, B.farmR]) toLocal(pose.rot, G, b); this.ease(dt, c, false); this.finish(c);
   }
+  private actNow = new Stance(); private actTo = new Stance(); private actW = 0;
+  private actStep(dt: number, c: Ctl): Float32Array { const f = c.act ? ACTS[c.act] : undefined; if (f) { this.actTo.reset(); f(c.actT, this.actTo, c.seed); if (this.actW < 0.01) this.actNow.v.set(this.actTo.v); else this.actNow.toward(this.actTo, damp(c.actRate * 1.6, dt)); } this.actW += ((f ? 1 : 0) - this.actW) * damp(c.actRate, dt); if (!f && this.actW < 0.005) this.actW = 0; else if (f && this.actW > 0.995) this.actW = 1; return this.actNow.v; }
   /** Springs that carry the weapon between poses; blows are followed exactly. */
   private holdStep(dt: number, c: Ctl) {
     const h = H1, g = c.weapon ?? 'fist'; let w = 11; if (c.phase === 1 && c.blow) { blowPose(c.blow, 1, 0, h); w = clamp(3.6 / Math.max(0.08, c.wind), 8, 24); } else if (c.phase === 2 && c.blow) blowPose(c.blow, 2, c.u, h); else { guardPose(g, c.guard, c.ward, c.shield, c.aimPitch, c.wardX, c.wardY, c.left, h); if (c.phase === 3) w = 9.5; else if (c.ward > 0.5) w = 19; const br = Math.sin(this.idleT * 1.9) * (0.004 + 0.012 * c.tired); h.py += br; h.pz += br * 0.4; if (c.bash >= 0) { h.pz -= 0.05; h.yaw = -0.7 * Math.sin(sat(c.bash) * 3.14); h.pitch += 0.2; } }
@@ -153,7 +166,7 @@ export class Animator {
   private gp = new Float32Array(3);
   /** Close a fist at a point, the haft along y and the knuckles towards z, and bring the arm there. */
   private hand(s: 0 | 1, gx: number, gy: number, gz: number, yx: number, yy: number, yz: number, zx: number, zy: number, zz: number, w: number, side = s ? -1 : 1, lift = 0, tuck = 0) {
-    const { rig, G, P } = this, U = s ? B.uarmR : B.uarmL, F = s ? B.farmR : B.farmL, H = s ? B.handR : B.handL, Cl = s ? B.clavR : B.clavL, g = rig.grip[s]; let l = 1 / Math.hypot(yx, yy, yz); yx *= l; yy *= l; yz *= l; const d = zx * yx + zy * yy + zz * yz; zx -= yx * d; zy -= yy * d; zz -= yz * d; l = Math.hypot(zx, zy, zz); if (l < 1e-3) { zx = 0; zy = -yz; zz = yy; l = Math.hypot(zy, zz) || 1; } l = 1 / l; zx *= l; zy *= l; zz *= l;
+    const { rig, G, P } = this, U = s ? B.uarmR : B.uarmL, F = s ? B.farmR : B.farmL, H = s ? B.handR : B.handL, Cl = s ? B.clavR : B.clavL, g = rig.grip[s]; q4.set(G.subarray(H * 4, H * 4 + 4)); let l = 1 / Math.hypot(yx, yy, yz); yx *= l; yy *= l; yz *= l; const d = zx * yx + zy * yy + zz * yz; zx -= yx * d; zy -= yy * d; zz -= yz * d; l = Math.hypot(zx, zy, zz); if (l < 1e-3) { zx = 0; zy = -yz; zz = yy; l = Math.hypot(zy, zz) || 1; } l = 1 / l; zx *= l; zy *= l; zz *= l;
     const xx = yy * zz - yz * zy, xy = yz * zx - yx * zz, xz = yx * zy - yy * zx; qFromBasis(q1, 0, xx, xy, xz, yx, yy, yz, zx, zy, zz); qMulConjB(q2, 0, q1, 0, this.basis(s), 0); qRot(v1, 0, q2, 0, g[0], g[1], g[2]); let tx = gx - v1[0], ty = gy - v1[1], tz = gz - v1[2];
     // the shoulder goes with the arm
     const dx = tx - P[U * 3], dy = ty - P[U * 3 + 1], dz = tz - P[U * 3 + 2], up = clamp(dy * 0.9 + 0.12, -0.12, 0.45) * w, fw = clamp(dz * 0.55, -0.22, 0.42) * w; if (Math.abs(up) + Math.abs(fw) > 0.01) { qEuler(q3, 0, 0, side * -fw, side * up); qMul(v4, 0, q3, 0, G, Cl * 4); G.set(v4, Cl * 4); qRot(v2, 0, G, Cl * 4, rig.off[U * 3], rig.off[U * 3 + 1], rig.off[U * 3 + 2]); for (let i = 0; i < 3; i++) P[U * 3 + i] = P[Cl * 3 + i] + v2[i]; } void dx;
@@ -161,15 +174,15 @@ export class Animator {
     const hi = clamp((ty - P[U * 3 + 1]) * 2.2 + lift, -0.3, 1); limbIK(rig, G, P, U, F, H, tx, ty, tz, side * lerp(0.85 + 0.2 * hi, 0.22, tuck), lerp(-0.75 + 0.85 * hi, -1, tuck), lerp(-0.45 + 0.1 * hi, -0.6, tuck));
     // the wrist bends only so far
     const fx = P[H * 3] - P[F * 3], fy = P[H * 3 + 1] - P[F * 3 + 1], fz = P[H * 3 + 2] - P[F * 3 + 2], fl = 1 / (Math.hypot(fx, fy, fz) || 1); qRot(v2, 0, q2, 0, g[6], g[7], g[8]); const co = clamp((fx * v2[0] + fy * v2[1] + fz * v2[2]) * fl, -1, 1), a = Math.acos(co), lim = 1.05; if (a > lim) { qFromTo(q3, 0, v2[0], v2[1], v2[2], fx * fl, fy * fl, fz * fl); qLog(v3, 0, q3, 0); const r = (a - lim) / a; qExp(q3, 0, v3[0] * r, v3[1] * r, v3[2] * r); qMul(v4, 0, q3, 0, q2, 0); q2.set(v4); }
-    G.set(q2, H * 4); if (w < 1) qNlerp(G, H * 4, G0, H * 4, q2, 0, w); qRot(v1, 0, G, H * 4, g[0], g[1], g[2]); for (let i = 0; i < 3; i++) this.gp[i] = P[H * 3 + i] + v1[i];
+    G.set(q2, H * 4); if (w < 1) qNlerp(G, H * 4, q4, 0, q2, 0, w); qRot(v1, 0, G, H * 4, g[0], g[1], g[2]); for (let i = 0; i < 3; i++) this.gp[i] = P[H * 3 + i] + v1[i];
   }
 
-  private legs(dt: number, c: Ctl, ground: Ground, mv: number, st: number) {
+  private legs(dt: number, c: Ctl, ground: Ground, mv: number, st: number, act: Float32Array, lw: number) {
     const { rig, G, P, k } = this, cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), S = c.scale; if (!this.started) { this.started = true; for (let i = 0; i < 2; i++) { const f = this.feet[i], o = i ? -0.13 : 0.13; f.x = f.tx = c.x + o * cs * S; f.z = f.tz = c.z - o * sn * S; f.yaw = f.tyaw = c.yaw; f.t = 1; } }
     const strike = c.phase === 2 || c.phase === 1, air = (this.airW += ((c.air > 0 ? 1 : 0) - this.airW) * damp(c.air > 0 ? 16 : 22, dt)), hx = Math.cos(this.hip), hs = Math.sin(this.hip); let lowest = 0; const tgt: number[][] = [];
     for (let i = 0; i < 2; i++) {
       const f = this.feet[i], sd = i ? -1 : 1, F = i ? B.footR : B.footL, wide = 1 + 0.35 * c.crouch; // where the foot wants to stand
-      let ox = (i ? lerp(-0.125, -0.165, c.guard) : lerp(0.125, 0.115, c.guard)) * wide, oz = i ? -0.23 * c.guard - 0.02 : 0.24 * c.guard + 0.02, oy = i ? lerp(-0.22, -0.72, c.guard) : lerp(0.2, 0.10, c.guard); if (c.phase === 2 && !i) oz += 0.30; else if (c.phase === 3 && !i) oz += 0.22 * (1 - c.u); if (c.sit) { oz += 0.22 * c.sit; } ox *= k * S; oz *= k * S;
+      let ox = (i ? lerp(-0.125, -0.165, c.guard) : lerp(0.125, 0.115, c.guard)) * wide, oz = i ? -0.23 * c.guard - 0.02 : 0.24 * c.guard + 0.02, oy = i ? lerp(-0.22, -0.72, c.guard) : lerp(0.2, 0.10, c.guard); if (c.phase === 2 && !i) oz += 0.30; else if (c.phase === 3 && !i) oz += 0.22 * (1 - c.u); ox *= k * S; oz *= k * S;
       const lead = Math.min(0.24, f.dur + 0.04), wx = c.x + ox * cs + oz * sn + c.vx * lead, wz = c.z - ox * sn + oz * cs + c.vz * lead, wy = c.yaw + oy;
       if (mv > 0.9 || c.air > 0) { // the gait decides; keep the print under the foot
         const a = P0[F * 3], b = P0[F * 3 + 2], ax = a * hx + b * hs, az = -a * hs + b * hx; f.x = c.x + (ax * cs + az * sn) * S; f.z = c.z + (-ax * sn + az * cs) * S; f.yaw = c.yaw + this.hip + oy * 0.3; f.t = 1; f.tx = f.x; f.tz = f.z; f.tyaw = f.yaw;
@@ -183,12 +196,13 @@ export class Animator {
       const e = 0.12; if (air < 0.5) { const y1 = ground(c.x + ((X) * cs + (Z + e) * sn) * S, c.z + (-(X) * sn + (Z + e) * cs) * S), y0 = ground(c.x + ((X) * cs + (Z - e) * sn) * S, c.z + (-(X) * sn + (Z - e) * cs) * S); pitch -= Math.atan2(y1 - y0, 2 * e * S) * (1 - sat((Y - dy - rig.ankle) * 8)); }
       if (i === 1 && c.kick >= 0) { // the sole goes in first
         const t = c.kick, ch = smooth(t / 0.38) * (1 - smooth((t - 0.62) / 0.38)), ex = smooth((t - 0.30) / 0.18) * (1 - smooth((t - 0.58) / 0.25)); X = lerp(X, lerp(-0.13, -0.03, ex) * k, ch); Y = lerp(Y, lerp(0.62, 0.98 - c.aimPitch * 0.5, ex) * k, ch); Z = lerp(Z, lerp(0.22, 0.92, ex) * k, ch); pitch = lerp(pitch, -1.25, ch); this.shake[0].v -= dt * 4 * ch; }
-      tgt.push([X, Y, Z, pitch, roll, lerp(wrapAngle(f.yaw - c.yaw), this.hip, mv)]);
+      let ty = lerp(wrapAngle(f.yaw - c.yaw), this.hip, mv); if (lw > 0) { const o = 11 + i * 8, ax = act[o] * k, az = act[o + 2] * k, gh = (ground(c.x + (ax * cs + az * sn) * S, c.z + (-ax * sn + az * cs) * S) - c.y) / S; X = lerp(X, ax, lw); Y = lerp(Y, act[o + 1] * k + clamp(gh, -0.45, 0.45), lw); Z = lerp(Z, az, lw); pitch = lerp(pitch, act[o + 3], lw); ty = lerp(ty, act[o + 4], lw); if (lw > 0.9) { f.x = f.tx = c.x + (X * cs + Z * sn) * S; f.z = f.tz = c.z + (-X * sn + Z * cs) * S; f.yaw = f.tyaw = c.yaw + ty; f.t = 1; } }
+      tgt.push([X, Y, Z, pitch, roll, ty]);
     }
     P[1] += lowest * 0.9; if (lowest) for (let b = 1; b < NB; b++) if (b < B.thighL) P[b * 3 + 1] += lowest * 0.9; if (lowest) { this.wp[1] += lowest * 0.9; this.sp[1] += lowest * 0.9; }
     for (let i = 0; i < 2; i++) {
       const T = i ? B.thighR : B.thighL, C = T + 1, F = T + 2, E = T + 3, [X, Y, Z, pitch, , yaw] = tgt[i]; qRot(v1, 0, G, 0, rig.off[T * 3], rig.off[T * 3 + 1], rig.off[T * 3 + 2]); for (let j = 0; j < 3; j++) P[T * 3 + j] = P[j] + v1[j];
-      const ky = lerp(yaw, this.hip, 0.3), kn = i ? -0.16 : 0.10, a = ky + (i ? -1 : 1) * (0.10 + 0.25 * c.crouch) * (1 - mv) + kn * (1 - mv); limbIK(rig, G, P, T, C, F, X, Y, Z, Math.sin(a), 0.12, Math.cos(a), 0.992);
+      const ky = lerp(yaw, this.hip, 0.3), kn = i ? -0.16 : 0.10, a = ky + (i ? -1 : 1) * (0.10 + 0.25 * c.crouch) * (1 - mv) + kn * (1 - mv); const o = 11 + i * 8; limbIK(rig, G, P, T, C, F, X, Y, Z, lerp(Math.sin(a), act[o + 5], lw), lerp(0.12, act[o + 6], lw), lerp(Math.cos(a), act[o + 7], lw), 0.992);
       // foot: flat on the ground when planted, as captured when walking
       qEuler(q1, 0, pitch, yaw, 0); qMul(q2, 0, q1, 0, ID, 0); if (mv > 0) { qEuler(q3, 0, pitch, this.hip, 0); qMul(v4, 0, q3, 0, G0, F * 4); qNlerp(G, F * 4, q2, 0, v4, 0, mv); } else G.set(q2, F * 4);
       if (c.air > 0) { qEuler(q3, 0, 0.6, yaw, 0); qNlerp(G, F * 4, G, F * 4, q3, 0, this.airW); }
@@ -196,15 +210,22 @@ export class Animator {
     } void st;
   }
   /** Captured whole-body motion (rolls, rising): no corrections, hands keep what they hold. */
-  private whole(c: Ctl, p: Pose) {
-    const { G, P, rig } = this; fk(rig, p.rot, p.pos, G, P); this.pose.copy(p);
-    if (c.weapon && c.weapon !== 'bow') { const g = rig.grip[1], H = B.handR; qRot(v1, 0, G, H * 4, g[0], g[1], g[2]); for (let i = 0; i < 3; i++) this.wp[i] = P[H * 3 + i] + v1[i]; qMul(this.wq, 0, G, H * 4, this.basis(1), 0); this.hq.set(this.wq); this.hp.set(this.wp); }
-    if (c.shield) { const E = B.farmL * 3, H = B.handL * 3; let fx = P[H] - P[E], fy = P[H + 1] - P[E + 1], fz = P[H + 2] - P[E + 2]; const l = 1 / Math.hypot(fx, fy, fz); fx *= l; fy *= l; fz *= l; qRot(v2, 0, G, B.farmL * 4, -0.208, 0.339, 0.918); let nx = v2[0], ny = v2[1], nz = v2[2]; const d = nx * fx + ny * fy + nz * fz; nx -= fx * d; ny -= fy * d; nz -= fz * d; const m = 1 / Math.hypot(nx, ny, nz); nx *= m; ny *= m; nz *= m; const X = -fx, Y = -fy, Z = -fz; qFromBasis(this.sq, 0, X, Y, Z, ny * Z - nz * Y, nz * X - nx * Z, nx * Y - ny * X, nx, ny, nz); this.sp[0] = P[E] + fx * 0.09 + nx * 0.055; this.sp[1] = P[E + 1] + fy * 0.09 + ny * 0.055; this.sp[2] = P[E + 2] + fz * 0.09 + nz * 0.055; }
-    this.started = false; this.mv = 0; this.finish(c);
+  private whole(dt: number, c: Ctl, p: Pose) { const { G, P, rig } = this; fk(rig, p.rot, p.pos, G, P); this.pose.copy(p); this.regripR(c, 1); this.regripL(c, 1); this.hq.set(this.wq); this.hp.set(this.wp); this.hv.fill(0); this.hw.fill(0); this.started = false; this.mv = 0; this.ease(dt, c, true); this.finish(c); }
+  /** Weapon and shield go where the hands are, by a share of w. */
+  private regripR(c: Ctl, w: number) {
+    const { G, P, rig } = this; if (c.weapon && c.weapon !== 'bow') { const g = rig.grip[1], H = B.handR; qRot(v1, 0, G, H * 4, g[0], g[1], g[2]); for (let i = 0; i < 3; i++) this.wp[i] = P[H * 3 + i] + v1[i]; qMul(q1, 0, G, H * 4, this.basis(1), 0); qNlerp(this.wq, 0, this.wq, 0, q1, 0, w); }
+  }
+  private regripL(c: Ctl, w: number) {
+    const { G, P } = this; if (c.shield) { const E = B.farmL * 3, H = B.handL * 3; let fx = P[H] - P[E], fy = P[H + 1] - P[E + 1], fz = P[H + 2] - P[E + 2]; const l = 1 / Math.hypot(fx, fy, fz); fx *= l; fy *= l; fz *= l; qRot(v2, 0, G, B.farmL * 4, -0.208, 0.339, 0.918); let nx = v2[0], ny = v2[1], nz = v2[2]; const d = nx * fx + ny * fy + nz * fz; nx -= fx * d; ny -= fy * d; nz -= fz * d; const m = 1 / Math.hypot(nx, ny, nz); nx *= m; ny *= m; nz *= m; const X = -fx, Y = -fy, Z = -fz; qFromBasis(q1, 0, X, Y, Z, ny * Z - nz * Y, nz * X - nx * Z, nx * Y - ny * X, nx, ny, nz); qNlerp(this.sq, 0, this.sq, 0, q1, 0, w); const o = 0.09, u = 0.055; this.sp[0] = lerp(this.sp[0], P[E] + fx * o + nx * u, w); this.sp[1] = lerp(this.sp[1], P[E + 1] + fy * o + ny * u, w); this.sp[2] = lerp(this.sp[2], P[E + 2] + fz * o + nz * u, w); }
+  }
+  /** Going from one way of moving to another starts from the pose he was last seen in. */
+  private ease(dt: number, c: Ctl, whole: boolean) {
+    const { G, P, rig, shown: o, snap } = this; if (whole !== this.wasWhole) { this.wasWhole = whole; snap.copy(o); this.snapT = 0; this.snapLen = whole ? 0.12 : 0.26; }
+    o.rot.set(G.subarray(0, 4), 0); for (let b = 1; b < NB; b++) toLocal(o.rot, G, b); o.pos[0] = P[0]; o.pos[1] = P[1]; o.pos[2] = P[2]; if (this.snapT >= this.snapLen) return; if (this.snapGo) this.snapGo = 0; else this.snapT += dt; const w = 1 - smooth(this.snapT / this.snapLen); if (w <= 0) return; mixPose(o, snap, w, o); fk(rig, o.rot, o.pos, G, P); this.pose.rot.set(o.rot); this.regripR(c, w); this.regripL(c, w);
   }
   /** To the world. */
   private finish(c: Ctl) {
-    const { G, P, wG, wP, pose } = this, S = c.scale; for (const b of [B.uarmL, B.uarmR, B.handL, B.handR, B.farmL, B.farmR]) toLocal(pose.rot, G, b); qAxis(q1, 0, 0, 1, 0, c.yaw);
+    const { G, P, wG, wP } = this, S = c.scale; qAxis(q1, 0, 0, 1, 0, c.yaw);
     const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), pt = (o: Float32Array, i: number, a: Float32Array, j: number) => { const x = a[j] * S, y = a[j + 1] * S, z = a[j + 2] * S; o[i] = c.x + x * cs + z * sn; o[i + 1] = c.y + y; o[i + 2] = c.z - x * sn + z * cs; };
     for (let b = 0; b < NB; b++) { qMul(wG, b * 4, q1, 0, G, b * 4); pt(wP, b * 3, P, b * 3); } v1.set(this.wp); pt(this.wp, 0, v1, 0); v1.set(this.sp); pt(this.sp, 0, v1, 0); q2.set(this.wq); qMul(this.wq, 0, q1, 0, q2, 0); q2.set(this.sq); qMul(this.sq, 0, q1, 0, q2, 0);
   }
@@ -221,6 +242,6 @@ export class Animator {
     const x = ((h.px + this.oP[0] * r) * k + this.shift[0] * 0.6) * S, y = ((h.py + this.oP[1] * r) * k + this.shift[1]) * S, z = ((h.pz + this.oP[2] * r) * k + this.shift[2] * 0.6) * S; p[0] = c.x + x * cs + z * sn; p[1] = c.y + y; p[2] = c.z - x * sn + z * cs;
   }
 }
-const ID = new Float32Array([0, 0, 0, 1]), v4 = new Float32Array(4), tC = new Pose(), KEYS = ['ex', 'ey', 'ez', 'nx', 'ny', 'nz', 'fx', 'fy', 'fz'] as const;
+const ID = new Float32Array([0, 0, 0, 1]), v4 = new Float32Array(4), q4 = new Float32Array(4), tC = new Pose(), KEYS = ['ex', 'ey', 'ez', 'nx', 'ny', 'nz', 'fx', 'fy', 'fz'] as const;
 function qBasisHold(q: Float32Array, h: Hold) { const xx = h.yy * h.zz - h.yz * h.zy, xy = h.yz * h.zx - h.yx * h.zz, xz = h.yx * h.zy - h.yy * h.zx; qFromBasis(q, 0, xx, xy, xz, h.yx, h.yy, h.yz, h.zx, h.zy, h.zz); qNormalize(q, 0); }
 void qMulConjA;

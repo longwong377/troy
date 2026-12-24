@@ -13,7 +13,7 @@ import { type Phys, type Prop, propShape, type Ragdoll, type Shape } from '../ph
 export interface Kit { body: number; face: number; gear: string[]; weapon: string | null; shield: string | null; /** worn at the hip, for later */ spare?: string | null; look: Partial<Look>; scale?: number }
 /** A corpse or limb still being drawn from its own row of bones. */
 export interface Piece { mask: number; row: number; look: number }
-export interface Stuck { gear: GearGeo; bone: number; /** in the frame of the bone */ p: Float32Array; q: Float32Array; look: number; len: number }
+export interface Stuck { gear: GearGeo; name: string; /** -1: in his shield */ bone: number; /** in the frame of the bone */ p: Float32Array; q: Float32Array; look: number; len: number }
 
 /** Shared tools every actor needs. */
 export class Stagehand {
@@ -22,6 +22,8 @@ export class Stagehand {
   constructor(cast: Cast, ward: Wardrobe, clips: Record<string, Clip>, phys: Phys) {
     this.cast = cast; this.ward = ward; this.clips = clips; this.phys = phys; this.h0 = cast.gpu.rigs[0].height; const id = cast.gpu.ident, l: number[][] = Array.from({ length: 11 }, () => []); for (let i = 0; i < cast.gpu.n; i++) if ((id[i * 4 + 2] & 7) === 0 && id[i * 4] < 11) l[id[i * 4]].push(i); this.segs = l.map((x) => Uint16Array.from(x));
   }
+  /** Whoever wants to know what falls to the ground, and what is sticking in it. */
+  onDrop: ((prop: Prop, name: string, gear: GearGeo, a: Actor, scale: number, load: Stuck[]) => void) | null = null;
   /** Body vertex nearest to a point of the rest pose. */
   nearest(body: number, seg: number, x: number, y: number, z: number): number { const P = this.cast.gpu.pos[body]; let best = 0, bd = 1e9; for (const i of this.segs[seg]) { const dx = P[i * 3] - x, dy = P[i * 3 + 1] - y, dz = P[i * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; best = i; } } return best; }
   /** Which patches of skin a piece of equipment protects. */
@@ -55,6 +57,8 @@ export class Actor {
   carry(name: string | null) { this.shield = name; this.sdef = name ? SHIELDS[name] : null; this.sg = name ? this.S.ward.get(name) : null; this.c.shield = !!name; this.c.bigShield = !!name && SHIELDS[name].hy > 0.5; }
   dress() { const w = this.S.ward; this.gear = this.worn.map((n) => w.get(n)); this.look.hidden = w.hidden(this.worn); this.hair = !w.covers(this.worn); this.beard = this.look.beard > 0.1; this.lookDirty = true; }
   touch() { this.lookDirty = true; }
+  /** A look for something of his that leaves him for good (a thrown spear). */
+  keepLook(): number { const S = this.S, l = S.cast.allocLook(); if (l >= 0) writeLook(S.cast, l, { ...this.look, wounds: [], hidden: 0, vis: ALL_SEGS }); return l; }
 
   update(dt: number, ground: (x: number, z: number) => number) {
     this.dt = dt; if (this.doll) return; this.pG.set(this.anim.wG); this.pP.set(this.anim.wP); this.anim.update(dt, this.c, ground);
@@ -64,18 +68,18 @@ export class Actor {
     const i = this.worn.indexOf(name); if (i < 0) return null; this.worn.splice(i, 1); const slot = PIECES[name].slot; if (slot === 'head') { const j = this.worn.findIndex((n) => PIECES[n].slot === 'crest'); if (j >= 0) name = `${name}+${this.worn.splice(j, 1)[0]}`; } this.dress(); const b = slot === 'head' || slot === 'crest' ? B.head : slot === 'legs' ? B.calfL : slot === 'arms' ? B.farmR : B.spine3; return this.toss(this.S.ward.get(name), name, b, push, spin);
   }
   private toss(g: GearGeo, name: string, bone: number, push: number[], spin: number): Prop | null {
-    const G = this.bonesG, P = this.bonesP, J = this.rig.joint, S = this.c.scale, dx = g.pivot.x - J[bone * 3], dy = g.pivot.y - J[bone * 3 + 1], dz = g.pivot.z - J[bone * 3 + 2]; qRot(v1, 0, G, bone * 4, dx * S, dy * S, dz * S); const v = this.boneSpeed(bone); return this.S.phys.prop(this.S.shape(name), [P[bone * 3] + v1[0], P[bone * 3 + 1] + v1[1], P[bone * 3 + 2] + v1[2]], G.subarray(bone * 4, bone * 4 + 4), [v[0] + push[0], v[1] + push[1], v[2] + push[2]], [(Math.random() - 0.5) * spin * 2, (Math.random() - 0.5) * spin, (Math.random() - 0.5) * spin * 2], S);
+    const G = this.bonesG, P = this.bonesP, J = this.rig.joint, S = this.c.scale, dx = g.pivot.x - J[bone * 3], dy = g.pivot.y - J[bone * 3 + 1], dz = g.pivot.z - J[bone * 3 + 2]; qRot(v1, 0, G, bone * 4, dx * S, dy * S, dz * S); const v = this.boneSpeed(bone), o = this.S.phys.prop(this.S.shape(name), [P[bone * 3] + v1[0], P[bone * 3 + 1] + v1[1], P[bone * 3 + 2] + v1[2]], G.subarray(bone * 4, bone * 4 + 4), [v[0] + push[0], v[1] + push[1], v[2] + push[2]], [(Math.random() - 0.5) * spin * 2, (Math.random() - 0.5) * spin, (Math.random() - 0.5) * spin * 2], S); if (o) this.S.onDrop?.(o, name, g, this, S, []); return o;
   }
   boneSpeed(b: number): Float32Array { const k = 1 / Math.max(1e-3, this.dt), P = this.anim.wP; for (let i = 0; i < 3; i++) v2[i] = this.doll ? 0 : clamp((P[b * 3 + i] - this.pP[b * 3 + i]) * k, -10, 10); return v2; }
   dropWeapon(push: [number, number, number] = [0, 0, 0]): Prop | null {
-    const g = this.wg, n = this.weapon; if (!g || !n) return null; const a = this.anim, k = a.k * this.c.scale; qRot(v1, 0, a.wq, 0, g.pivot.x * k, g.pivot.y * k, g.pivot.z * k); const v = this.boneSpeed(B.handR), p = this.S.phys.prop(this.S.shape(n), [a.wp[0] + v1[0], a.wp[1] + v1[1], a.wp[2] + v1[2]], a.wq, [v[0] * 0.6 + push[0], v[1] * 0.6 + push[1], v[2] * 0.6 + push[2]], [(Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6], k); this.arm(null); return p;
+    const g = this.wg, n = this.weapon; if (!g || !n) return null; const a = this.anim, k = a.k * this.c.scale; qRot(v1, 0, a.wq, 0, g.pivot.x * k, g.pivot.y * k, g.pivot.z * k); const v = this.boneSpeed(B.handR), p = this.S.phys.prop(this.S.shape(n), [a.wp[0] + v1[0], a.wp[1] + v1[1], a.wp[2] + v1[2]], a.wq, [v[0] * 0.6 + push[0], v[1] * 0.6 + push[1], v[2] * 0.6 + push[2]], [(Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6], k); if (p) this.S.onDrop?.(p, n, g, this, k, []); this.arm(null); return p;
   }
   dropShield(push: [number, number, number] = [0, 0, 0]): Prop | null {
-    const g = this.sg, n = this.shield; if (!g || !n) return null; const a = this.anim, k = a.k * this.c.scale; qRot(v1, 0, a.sq, 0, g.pivot.x * k, g.pivot.y * k, g.pivot.z * k); const v = this.boneSpeed(B.farmL), p = this.S.phys.prop(this.S.shape(n), [a.sp[0] + v1[0], a.sp[1] + v1[1], a.sp[2] + v1[2]], a.sq, [v[0] * 0.6 + push[0], v[1] * 0.6 + push[1], v[2] * 0.6 + push[2]], [(Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3], k); this.carry(null); return p;
+    const g = this.sg, n = this.shield; if (!g || !n) return null; const a = this.anim, k = a.k * this.c.scale; qRot(v1, 0, a.sq, 0, g.pivot.x * k, g.pivot.y * k, g.pivot.z * k); const v = this.boneSpeed(B.farmL), p = this.S.phys.prop(this.S.shape(n), [a.sp[0] + v1[0], a.sp[1] + v1[1], a.sp[2] + v1[2]], a.sq, [v[0] * 0.6 + push[0], v[1] * 0.6 + push[1], v[2] * 0.6 + push[2]], [(Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3], k); const load = this.stuck.filter((s) => s.bone < 0); for (let i = this.stuck.length - 1; i >= 0; i--) if (this.stuck[i].bone < 0) this.stuck.splice(i, 1); if (p) this.S.onDrop?.(p, n, g, this, k, load); this.carry(null); return p;
   }
   /** Let go of the bones: from here on the physics carries him. */
   fall(tone = 0.6, fade = 2.4, lift = 0.25): Ragdoll | null {
-    if (this.doll) return this.doll; const a = this.anim, d = this.S.phys.ragdoll(this.rig, this.c.scale, a.wG, a.wP, this.pG, this.pP, this.dt); if (!d) return null; d.tone = tone; d.toneFade = fade; d.lift = lift; this.doll = d; for (const s of this.stuck) this.weigh(s); return d;
+    if (this.doll) return this.doll; const a = this.anim, d = this.S.phys.ragdoll(this.rig, this.c.scale, a.wG, a.wP, this.pG, this.pP, this.dt); if (!d) return null; d.tone = tone; d.toneFade = fade; d.lift = lift; this.doll = d; for (const s of this.stuck) if (s.bone >= 0) this.weigh(s); return d;
   }
   private weigh(s: Stuck) { if (!this.doll || s.len <= 0) return; const seg = BONE_SEG[s.bone], b = this.doll.b[seg]; const out: number[] = []; for (const y of [-s.len * 0.5, s.len * 0.5]) { qRot(v1, 0, s.q, 0, 0, y, 0); const J = this.rig.joint, com = this.doll.shapes.com, k = this.c.scale; out.push(s.p[0] + v1[0] + (J[s.bone * 3] - com[seg * 3]) * k, s.p[1] + v1[1] + (J[s.bone * 3 + 1] - com[seg * 3 + 1]) * k, s.p[2] + v1[2] + (J[s.bone * 3 + 2] - com[seg * 3 + 2]) * k, 0.012); } this.S.phys.attach(b, out); }
   /** Get the bones back from the physics (to stand up again). */
@@ -93,7 +97,7 @@ export class Actor {
   /** Leave a mark: world points of the cut's ends, half width, 0 cut 1 hole 2 dent. */
   mark(bone: number, a: ArrayLike<number>, b: ArrayLike<number>, w: number, kind: number) { const p = this.toBind(bone, a[0], a[1], a[2], new Float32Array(3)), q = this.toBind(bone, b[0], b[1], b[2], new Float32Array(3)), l = this.look.wounds; if (l.length >= 8) { const i = l.findIndex((x) => x[7] >= 2); l.splice(Math.max(0, i), 1); } l.push([p[0], p[1], p[2], w, q[0], q[1], q[2], kind + 0.05]); this.lookDirty = true; }
   /** Something stays in him: weapon geometry with its world place. */
-  pierce(g: GearGeo, bone: number, p: ArrayLike<number>, q: Float32Array, len: number, look: number) { const G = this.bonesG, P = this.bonesP, s: Stuck = { gear: g, bone, p: new Float32Array(3), q: new Float32Array(4), look, len }; qRotInv(s.p, 0, G, bone * 4, p[0] - P[bone * 3], p[1] - P[bone * 3 + 1], p[2] - P[bone * 3 + 2]); const c = [-G[bone * 4], -G[bone * 4 + 1], -G[bone * 4 + 2], G[bone * 4 + 3]]; qMul(s.q, 0, c, 0, q, 0); this.stuck.push(s); if (this.doll) this.weigh(s); return s; }
+  pierce(g: GearGeo, bone: number, p: ArrayLike<number>, q: Float32Array, len: number, look: number, name = '') { const G = this.bonesG, P = this.bonesP, s: Stuck = { gear: g, name, bone, p: new Float32Array(3), q: new Float32Array(4), look, len }; qRotInv(s.p, 0, G, bone * 4, p[0] - P[bone * 3], p[1] - P[bone * 3 + 1], p[2] - P[bone * 3 + 2]); const c = [-G[bone * 4], -G[bone * 4 + 1], -G[bone * 4 + 2], G[bone * 4 + 3]]; qMul(s.q, 0, c, 0, q, 0); this.stuck.push(s); if (this.doll) this.weigh(s); return s; }
 
   private bleedT = 0;
   /** Wounds open and run for a while after the blow. */
@@ -111,7 +115,7 @@ export class Actor {
       if (p.mask >> SEG.head & 1 && lod < 2) { if (this.hair) cast.drawHair(`scalp${lod}`, ward.shells('scalp', lod as 0 | 1), this.S.K, p.row, p.look); if (this.beard) cast.drawHair(`beard${lod}`, ward.shells('beard', lod as 0 | 1), this.S.KB, p.row, p.look); }
       if (i === 0) { if (this.wg && !d) cast.drawGear(this.wg, p.row, p.look, lod); if (this.sg) cast.drawGear(this.sg, p.row, p.look, lod); }
     }
-    this.frozen = !!d && d.asleep; const G = this.bonesG, P = this.bonesP; for (const s of this.stuck) { qRot(v1, 0, G, s.bone * 4, s.p[0], s.p[1], s.p[2]); qMul(q1, 0, G, s.bone * 4, s.q, 0); cast.drawLoose(s.gear, lod, [P[s.bone * 3] + v1[0], P[s.bone * 3 + 1] + v1[1], P[s.bone * 3 + 2] + v1[2], 1], q1, s.look); }
+    this.frozen = !!d && d.asleep; const G = this.bonesG, P = this.bonesP; const vis = this.pieces[0].mask, an = this.anim; for (const s of this.stuck) { if (s.bone < 0) { if (this.sg) { qRot(v1, 0, an.sq, 0, s.p[0], s.p[1], s.p[2]); qMul(q1, 0, an.sq, 0, s.q, 0); cast.drawLoose(s.gear, lod, [an.sp[0] + v1[0], an.sp[1] + v1[1], an.sp[2] + v1[2], 1], q1, s.look); } continue; } if (!(vis >> BONE_SEG[s.bone] & 1)) continue; qRot(v1, 0, G, s.bone * 4, s.p[0], s.p[1], s.p[2]); qMul(q1, 0, G, s.bone * 4, s.q, 0); cast.drawLoose(s.gear, lod, [P[s.bone * 3] + v1[0], P[s.bone * 3 + 1] + v1[1], P[s.bone * 3 + 2] + v1[2], 1], q1, s.look); }
   }
   /** What a fallen man still holds goes with his hand and arm. */
   private held(out: Float32Array, o: number, G: Float32Array, P: Float32Array) {
