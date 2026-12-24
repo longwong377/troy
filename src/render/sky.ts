@@ -81,18 +81,19 @@ const float C0 = 1300., C1 = 3700.;
 float remapf(float x, float a, float b, float c, float d){ return c + (x - a) / (b - a) * (d - c); }
 float cloudD(vec3 p, float h, bool fine){
   vec2 w = p.xz + uWind.xy * uCloudT * 14.;
-  float cov = textureLod(uNoise, vec3(w * 1.15e-5, .37), 0.).r * .62 + textureLod(uNoise, vec3(w * 4.3e-5, .81), 0.).r * .38;
+  float cov = textureLod(uNoise, vec3(w * 1.15e-5, .37), 0.).r * .68 + textureLod(uNoise, vec3(w * 4.3e-5, .81), 0.).r * .32;
   cov = sat(remapf(cov, 1. - uCover, 1. - uCover * .35, 0., 1.));
   if(cov <= 0.) return 0.;
   float prof = smoothstep(0., .12, h) * (1. - smoothstep(.35 + .5 * cov, 1., h));
   vec3 q = vec3(w.x, p.y * 1.25, w.y);
   float b = textureLod(uNoise, q * 1.25e-4, 0.).r * .78 + textureLod(uNoise, q * 3.4e-4 + .3, 0.).r * .22;
-  float d = sat(remapf(b * prof, 1. - cov * .82, 1., 0., 1.));
-  if(d <= 0. || !fine) return d * uDense;
-  vec3 e = textureLod(uNoise, q * 9.3e-4 + vec3(0, -uCloudT * .003, 0), 0.).gba;
-  float er = e.x * .55 + e.y * .3 + e.z * .15;
+  float d = sat(remapf(b * prof, 1. - cov * .82, 1., 0., 1.)), thin = uDense * mix(.16, 1., smoothstep(.10, .52, cov)); // a stray scrap is a veil, not a stone
+  if(d <= 0. || !fine) return d * thin;
+  vec3 curl = textureLod(uNoise, q.zxy * 2.6e-4 + .17, 0.).rgb - .5; // the wind has pulled the edges about
+  vec3 e = textureLod(uNoise, (q + curl * 420. * (1.2 - h)) * 9.3e-4 + vec3(0, -uCloudT * .003, 0), 0.).gba, e2 = textureLod(uNoise, (q * vec3(1., 1.7, 1.) + curl * 260.) * 2.9e-3, 0.).gba;
+  float er = e.x * .46 + e.y * .24 + e.z * .10 + e2.x * .20;
   er = mix(er, 1. - er, sat(h * 4.));
-  return sat(remapf(d, er * .52, 1., 0., 1.)) * uDense;
+  return sat(remapf(d, er * mix(.72, .50, smoothstep(.1, .6, cov)), 1., 0., 1.)) * thin;
 }
 float hg(float mu, float g){ return (1. - g*g) / (4. * PI * pow(1. + g*g - 2.*g*mu, 1.5)); }
 void main(){
