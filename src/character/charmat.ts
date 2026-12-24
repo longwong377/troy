@@ -215,6 +215,60 @@ void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout 
 }
 #endif
 
+#ifndef BANK
+/** The muscles under the skin, as heights in metres over the body at rest. Every belly is an oval on an unrolled limb; where two meet there is a furrow. */
+float dome(float k){ k = max(0., 1. - k); return k * (1.55 - .55 * k); }
+float oval(vec2 p, vec2 c, vec2 r){ vec2 q = (p - c) / (r * 1.12); return dome(dot(q, q)); }
+float slantO(vec2 p, vec2 c, vec2 r, float a){ vec2 d = p - c; float s = sin(a), k = cos(a); return oval(vec2(d.x * k + d.y * s, d.y * k - d.x * s), vec2(0), r); }
+float bar(vec2 p, vec2 a, vec2 b, float w){ vec2 d = b - a, q = p - a; float t = clamp(dot(q, d) / dot(d, d), 0., 1.), l = length(q - d * t) / w; return exp(-l * l); }
+float swell(float a, float b){ return a + b - a * b * .55 - min(a, b) * .45; }
+vec3 roll(vec3 b, vec3 a, vec3 e, vec3 f){ vec3 d = e - a; float L = length(d); d /= L; vec3 q = b - a; float t = dot(q, d); q -= d * t; f = normalize(f - d * dot(f, d)); vec3 o = cross(f, d); return vec3(t / L, atan(dot(q, o), dot(q, f)), length(q)); }
+float around(float a, float b){ return abs(mod(a - b + PI, TAU) - PI); }
+/** x height, y how deep in a furrow, z where veins show */
+vec3 brawn(vec3 b, float seed){
+  float s = b.x < 0. ? -1. : 1.; b.x = abs(b.x); float h = 0., v = 0.;
+  float out_ = dot(b - vec3(.222, 1.43, .022), vec3(.666, -.746, -.008));
+  vec3 off_ = b - vec3(.222, 1.43, .022) - vec3(.666, -.746, -.008) * out_; float arm = b.y < 1. ? 0. : max(smoothstep(.31, .35, b.x), smoothstep(-.090, -.020, out_) * smoothstep(.108, .080, length(off_))); vec3 armS = vec3(0);
+  if(arm > 0.){
+    vec3 E = vec3(.396, 1.235, .020), W = vec3(.532, 1.105, .212); float past = dot(b - E, normalize(vec3(.31, -.325, .19)));
+    vec3 u = roll(b, vec3(.222, 1.43, .022), E, vec3(0, 0, 1)); float t = u.x, a = u.y; float A = 0.;
+    { float k = sat((t + .25) / .80), wd = mix(1.75, .16, k * k); float dl = dome(pow(around(a, 1.57) / wd, 2.)) * smoothstep(-.30, .0, t) * smoothstep(.60, .40, t); float part = exp(-pow((around(a, 1.05)) / .07, 2.)) + exp(-pow((around(a, 2.15)) / .07, 2.)); dl -= .16 * part * smoothstep(-.05, .1, t) * smoothstep(.42, .25, t); A = max(A, dl * .0062); }
+    A = max(A, oval(vec2(t, around(a, -.05)), vec2(.60, 0.), vec2(.36, .74)) * .0074); A = max(A, oval(vec2(t, around(a, 1.05)), vec2(.80, 0.), vec2(.24, .32)) * .0036);
+    A = max(A, oval(vec2(t, around(a, 2.25)), vec2(.44, 0.), vec2(.34, .58)) * .0066); A = max(A, oval(vec2(t, around(a, 3.72)), vec2(.46, 0.), vec2(.40, .60)) * .0060); A -= .0016 * exp(-pow(around(a, 2.98) / .10, 2.)) * smoothstep(.45, .7, t) * smoothstep(1., .9, t);
+    vec3 w = roll(b, E, W, vec3(.746, .666, 0.)); float q = w.x, g = w.y + q * .55; float F = 0.;
+    F = max(F, oval(vec2(q, around(g, .15)), vec2(.22, 0.), vec2(.42, .52)) * .0066); F = max(F, oval(vec2(q, around(g, 1.05)), vec2(.30, 0.), vec2(.40, .40)) * .0054); F = max(F, oval(vec2(q, around(g, 1.80)), vec2(.32, 0.), vec2(.42, .34)) * .0046); F = max(F, oval(vec2(q, around(g, 2.55)), vec2(.30, 0.), vec2(.38, .38)) * .0044);
+    F = max(F, oval(vec2(q, around(g, -.85)), vec2(.28, 0.), vec2(.40, .50)) * .0060); F = max(F, oval(vec2(q, around(g, -1.75)), vec2(.32, 0.), vec2(.40, .46)) * .0050); F = max(F, oval(vec2(q, around(g, -2.6)), vec2(.34, 0.), vec2(.42, .38)) * .0042);
+    F += .0011 * smoothstep(.60, .85, q) * smoothstep(1.02, .95, q) * (exp(-pow(around(w.y, -1.35) / .09, 2.)) + exp(-pow(around(w.y, -1.72) / .08, 2.)) - .6 * exp(-pow(around(w.y, -1.53) / .07, 2.))); // the two cords of the wrist
+    float k = smoothstep(-.012, .012, past); h = mix(A, F, k) ; h += .0024 * exp(-dot(b - vec3(.405, 1.222, -.018), b - vec3(.405, 1.222, -.018)) / .00022); v = mix(smoothstep(.25, .5, t) * smoothstep(1.4, .7, around(a, .15)), smoothstep(1.03, .9, q), k); v *= step(b.x, .56);
+    float ref = mix(.0040, .0036, k); armS = vec3(h, sat(1. - h / ref) * smoothstep(1.05, .85, mix(t * .5, q, k)), v); if(arm > .99) return armS; h = v = 0.;
+  }
+  if(b.y < .93 && b.x > .02 || b.y < .84){
+    bool low = b.y < .526; vec3 H = vec3(.111, .967, -.004), K = vec3(.148, .526, .031), A = vec3(.200, .074, .018); float T = 0., F = 0.;
+    vec3 u = roll(b, H, K, vec3(0, 0, 1)); float t = u.x, a = -u.y; if(b.y > .44){ T = max(T, oval(vec2(t, around(a, .10)), vec2(.42, 0.), vec2(.44, .40)) * .0074); T = max(T, oval(vec2(t, around(a, .95)), vec2(.55, 0.), vec2(.40, .52)) * .0076); T = max(T, oval(vec2(t, around(a, -.72)), vec2(.80, 0.), vec2(.17, .46)) * .0082);
+      T = max(T, oval(vec2(t, around(a, -1.55)), vec2(.28, 0.), vec2(.42, .62)) * .0058); T = max(T, oval(vec2(t, around(a, 2.62)), vec2(.52, 0.), vec2(.42, .42)) * .0070); T = max(T, oval(vec2(t, around(a, -2.60)), vec2(.55, 0.), vec2(.42, .44)) * .0068); T -= .0014 * exp(-pow(around(a, 1.62) / .10, 2.)) * smoothstep(.2, .5, t); }
+    float g = sat(-(b.y - .526) / .452); { vec3 w = roll(b, K, A, vec3(0, 0, 1)); a = -w.y; t = w.x; F = max(F, oval(vec2(t, around(a, -2.45)), vec2(.27, 0.), vec2(.27, .66)) * .0092); F = max(F, oval(vec2(t, around(a, 2.62)), vec2(.24, 0.), vec2(.24, .58)) * .0082); F = max(F, oval(vec2(t, around(a, 3.14)), vec2(.52, 0.), vec2(.26, 1.05)) * .0044); F = max(F, oval(vec2(t, around(a, .62)), vec2(.34, 0.), vec2(.36, .40)) * .0056); F = max(F, oval(vec2(t, around(a, 1.42)), vec2(.36, 0.), vec2(.40, .34)) * .0046);
+      F += .0020 * exp(-pow(around(a, .02) / .10, 2.)) * smoothstep(.10, .2, t) * smoothstep(.95, .7, t); F += .0042 * exp(-pow(around(a, 3.14) / .30, 2.)) * smoothstep(.60, .85, t) * smoothstep(1.06, .98, t) - .0022 * (exp(-pow(around(a, 2.35) / .24, 2.)) + exp(-pow(around(a, -2.35) / .24, 2.))) * smoothstep(.68, .9, t) * smoothstep(1.06, .98, t); v = smoothstep(.3, .6, t) * .5 * smoothstep(1.02, .92, t); }
+    h = mix(T, F, smoothstep(.535, .500, b.y)); if(b.z > .02){ vec2 k = vec2(b.x - .149, b.y - .532); h += .0062 * oval(k, vec2(0), vec2(.027, .033)) - .0030 * (exp(-dot(k - vec2(.036, -.012), k - vec2(.036, -.012)) / .00028) + exp(-dot(k - vec2(-.036, -.012), k - vec2(-.036, -.012)) / .00028)) + .0022 * bar(k, vec2(0, -.03), vec2(.004, -.072), .010); }
+    return vec3(h, sat(1. - h / .0040) * .8 * smoothstep(.09, .16, b.y), v);
+  }
+  if(b.y > .95 && b.y < 1.62){
+    vec2 p = b.xy; float fr = smoothstep(-.012, .030, b.z - .012 * smoothstep(.10, .2, p.x)), F = 0., K = 0., d = 0.;
+    if(fr > 0.){
+      float pec = slantO(p, vec2(.088, 1.368), vec2(.092, .062), .16) * smoothstep(.004, .016, p.x); F = max(F, pec * .0085); d += .0022 * exp(-pow(p.x / .007, 2.)) * smoothstep(.98, 1.02, p.y) * smoothstep(1.43, 1.38, p.y);
+      float ab = dome(pow((p.x - .037) / .040, 2.)) * smoothstep(.97, 1.0, p.y) * smoothstep(1.300, 1.275, p.y); float wv = .006 * (vnoise(vec2(p.x * 40. * s, p.y * 9.) + seed) - .5) + s * .0035, cut = exp(-pow((p.y - 1.243 + wv) / .0085, 2.)) + exp(-pow((p.y - 1.188 - p.x * .10 - wv) / .0085, 2.)) + .8 * exp(-pow((p.y - 1.128 - p.x * .06 + wv) / .0085, 2.)); F = max(F, ab * (.0066 - .0036 * cut));
+      for(int i = 0; i < 4; i++){ float y = 1.285 - .033 * float(i), x = .146 - .004 * float(i); F = max(F, slantO(p, vec2(x, y), vec2(.026, .0140), -.55) * .0036); } F = max(F, slantO(p, vec2(.112, 1.10), vec2(.040, .10), .20) * .0046); d += .0022 * bar(p, vec2(.028, 1.295), vec2(.118, 1.205), .010);
+      F += .0032 * bar(p, vec2(.030, 1.452), vec2(.158, 1.474), .0075) * step(p.y, 1.56); d += .0030 * bar(p, vec2(.060, 1.478), vec2(.105, 1.492), .012) + .0014 * bar(p, vec2(.060, 1.434), vec2(.150, 1.446), .009) + .0050 * exp(-dot(p - vec2(0., 1.462), p - vec2(0., 1.462)) / .00016); F += .0042 * bar(p, vec2(.014, 1.468), vec2(.050, 1.585), .0095);
+    }
+    if(fr < 1.){
+      K = max(K, dome(pow((p.x - .036) / .034, 2.)) * smoothstep(.96, 1.04, p.y) * smoothstep(1.34, 1.20, p.y) * .0068); K = max(K, slantO(p, vec2(.112, 1.230), vec2(.052, .118), -.30) * .0066); K = max(K, slantO(p, vec2(.128, 1.368), vec2(.052, .040), .35) * .0070); K = max(K, slantO(p, vec2(.140, 1.315), vec2(.046, .017), .55) * .0056); K = max(K, slantO(p, vec2(.045, 1.385), vec2(.036, .090), .12) * .0058); K = max(K, slantO(p, vec2(.080, 1.470), vec2(.085, .034), -.32) * .0062);
+      d += (1. - fr) * (.0050 * exp(-pow(p.x / .010, 2.)) * smoothstep(1.0, 1.05, p.y) * smoothstep(1.47, 1.40, p.y) + .0026 * bar(p, vec2(.082, 1.415), vec2(.090, 1.300), .008) + .0018 * bar(p, vec2(.072, 1.345), vec2(.014, 1.190), .008)); K += .0014 * exp(-pow(p.x / .006, 2.)) * pow(sat(sin(p.y * 200.)), 2.) * smoothstep(1.0, 1.05, p.y);
+    }
+    h = mix(K, F, fr) - d; return mix(vec3(h, sat(1. - (h + d * .3) / .0045) * .8 * smoothstep(1.52, 1.47, p.y), .35 * fr * smoothstep(1.32, 1.42, p.y)), armS, arm);
+  }
+  return armS * arm;
+}
+#endif
+
 void main(){
   vec3 N = normalize(vN), V = normalize(uCam - vP); if(!gl_FrontFacing) N = -N;
   Surf s = newSurf(vP, N, V); float fp = footprint(vB);
@@ -228,7 +282,7 @@ void main(){
     else if(kind == 3){ s.albedo = vec3(.60, .50, .36) * (.8 + .3 * vnoise3(vB * 400.)); s.rough = .25; s.ao = vPa.x * .6; }
     else if(kind == 4){ s.albedo = vec3(.36, .10, .08); s.rough = .3; s.ao = vPa.x * .5; s.sss = 1.; }
     else {
-      living = true; vec3 b = vB; float near = smoothstep(.0016, .0004, fp);
+      living = true; float furrow = 0.; vec3 b = vB; float near = smoothstep(.0016, .0004, fp);
       float n1 = fbm3(b * 13. + seed), n2 = fbm3(b * 52. + seed), n3 = vnoise3(b * 420.); vec3 c = l1.rgb;
       vec4 e = uJoints[18 + vI.z]; vec3 h = b - vec3(0., e.y, e.z); float ax = abs(h.x);
       // blood close to the surface: cheeks, nose, ears, knuckles, knees, elbows
@@ -239,6 +293,10 @@ void main(){
       c *= mix(vec3(.60, .40, .33), vec3(1), sqrt(sat(vPa.x * 1.25))); // creases hold colour
       // skin is never one colour: yellower where it is thin over bone, bluer round the eyes and the jaw, blotched by weather
       { float mo = vnoise3(b * 31. + seed * 2.) - .5, mo2 = fbm3(b * 120. + seed) - .5; c *= vec3(1. + .10 * mo + .10 * mo2, 1. - .05 * mo + .02 * mo2, 1. - .16 * mo - .06 * mo2); float under = exp(-dot((vec3(ax, h.y, h.z) - vec3(.034, -.017, .012)) * vec3(1., 1.8, .6), (vec3(ax, h.y, h.z) - vec3(.034, -.017, .012)) * vec3(1., 1.8, .6)) / .00022); c = mix(c, c * vec3(.80, .74, .80), under * .55); }
+      #ifndef BANK
+      { vec3 bw3 = brawn(b, seed); float str = vI.z == 1 || vI.z == 2 ? .95 : vI.z == 0 ? .78 : vI.z == 3 ? .55 : .15; str *= .82 + .36 * fract(seed * .73); float dim = smoothstep(.012, .003, fp); s.N = bump(s.N, vP, bw3.x * str * dim, 1.); c *= 1. - .10 * bw3.y * str; s.ao *= 1.; furrow = bw3.y * str;
+        if(near > 0. && vI.z != 4){ vec3 q = b * vec3(1); float w1 = vnoise3(q * 34. + seed), w2 = vnoise3(q * 17. + seed * 1.7 + 4.), ln = abs(w1 * .6 + w2 * .8 - .70), ve = smoothstep(.030, .0, ln) * bw3.z * smoothstep(.35, .55, vnoise3(q * 9. + seed)); s.N = bump(s.N, vP, ve * .0009 * near * str, 1.); c = mix(c, c * vec3(.86, .92, .98), ve * .5); } }
+      #endif
       // the plain comes up as far as the knees, and the hands are never clean
       if(h.y < -.2){ float low = smoothstep(.72, .10, b.y + .10 * n1), gr = smoothstep(.38, .72, fbm3(b * vec3(19., 11., 19.) + seed * 4.)); c = mix(c, vec3(.30, .235, .165) * (.8 + .4 * n2), low * gr * .62); c = mix(c, c * vec3(.62, .55, .48), .35 * smoothstep(.50, .74, fbm3(b * 23. + seed)) * smoothstep(.30, .62, abs(b.x))); }
       // freckles and sun
@@ -251,7 +309,7 @@ void main(){
       c = mix(c, hc * (.35 + .7 * hs), sat(stub * (.55 + .7 * hs))); // eyebrows: thick and level on a man, narrow and arched on a woman, hairs lying outward
       float fem = step(3.5, float(vI.z)), bt = sat((ax - .008) / .050), bd = (vPa.w - .5) * .036 - fem * (.0016 * sin(bt * 2.6) + .0004), bh = vnoise3(vec3(ax * 520. - h.y * 900., ax * 160. + h.y * 1500., seed)) * .6 + vnoise3(vec3(ax * 1100. - h.y * 1700., h.y * 900., seed + 4.)) * .4;
       float hw = mix(mix(.0050, .0062, fract(seed * .37)), mix(.0030, .0036, fract(seed * .37)), fem) * mix(1., .34, bt * bt) * smoothstep(-.05, .16, bt), bw = step(.02, vPa.w) * step(-.05, h.z) * smoothstep(.062, .050, ax) * smoothstep(.004, .010, ax) * smoothstep(1.15, .45, abs(bd + (bh - .5) * .0016) / max(hw, .0004)); c = mix(c, hc * vec3(.62, .58, .55) * (.45 + .7 * bh), bw * mix(.80, .55 + .45 * smoothstep(.25, .55, bh), near) * .92);
-      s.albedo = c; s.sss = 1. - .7 * stub; s.f0 = .028; s.ao = pow(sat(vPa.x * 1.08), .75);
+      s.albedo = c; s.sss = 1. - .7 * stub; s.f0 = .028; s.ao = pow(sat(vPa.x * 1.08), .75) * (1. - .22 * furrow);
       float sweat = l1.a; s.rough = .56 - .10 * n2 - .10 * vPb.x - .16 * vPb.z; s.rough = mix(s.rough, .33 + .14 * n2, sweat * smoothstep(.42, .70, n1 + .2 * n2)); s.rough = mix(s.rough, .30, vPb.w); { float tz = exp(-pow(h.x / .026, 2.)) * smoothstep(-.075, -.03, h.y) * step(-.02, h.z) + .6 * smoothstep(.03, .06, h.y) * step(-.03, h.z); s.rough -= .11 * sat(tz) * (.6 + .8 * n2); } // brow and nose shine
       float pores = (vnoise3(b * 900.) * .5 + vnoise3(b * 380.) * .5); s.N = bump(s.N, vP, pores * .00036 * near + n2 * .0010 + bw * bh * .0011 * near, 1.);
     }
