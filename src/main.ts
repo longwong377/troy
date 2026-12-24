@@ -8,7 +8,7 @@ const $ = <T extends Element>(id: string) => document.getElementById(id) as unkn
 /** A band of clay on which one more man is painted for every part of the world that is ready. */
 class Frieze {
   private c: CanvasRenderingContext2D; private at = -1; private line: HTMLElement; k = 0; private shown = 0; private run = true;
-  constructor() { const cv = $<HTMLCanvasElement>('boot-frieze'); this.c = cv.getContext('2d')!; this.line = $<HTMLElement>('boot-line'); const h = $<HTMLElement>('boot-title'); h.replaceChildren(inscribe('KLEOS', { fill: 'currentColor', write: 1.6, label: 'Kleos', size: 80 }) as unknown as Node); this.paint(0); const tick = () => { if (!this.run) return; this.shown += (this.k - this.shown) * 0.08; this.paint(this.shown); requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+  constructor() { const cv = $<HTMLCanvasElement>('boot-frieze'); this.c = cv.getContext('2d')!; this.line = $<HTMLElement>('boot-line'); const h = $<HTMLElement>('boot-title'); h.replaceChildren(inscribe('KLEOS', { fill: 'currentColor', write: 1.6, label: 'Kleos', size: 80 }) as unknown as Node); this.paint(0); const tick = () => { if (!this.run) return; if (this.k > 0) this.k += Math.max(0, 0.985 - this.k) * 0.0011; /* the painter never puts his brush down */ this.shown += (this.k - this.shown) * 0.08; this.paint(this.shown); requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
   set(line: string, k: number) { this.k = Math.max(this.k, k); this.line.textContent = `${line}.`; }
   end() { this.run = false; const b = $<HTMLElement>('boot'); b.classList.add('gone'); setTimeout(() => b.remove(), 1300); }
   private paint(k: number) {
