@@ -21,7 +21,7 @@ const sentence = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export class Menu {
-  readonly g: Game; readonly pages: Pages; private scene: Living | Stand | null = null; private between: HTMLElement; private rng = new Rng((Date.now() % 99991) + 3); /** what to start again, and what to do when it is over */ private again: (() => void) | null = null; busy = false; private woke = false;
+  readonly g: Game; readonly pages: Pages; private scene: Living | Stand | null = null; private between: HTMLElement; rng = new Rng((Date.now() % 99991) + 3); /** what to start again, and what to do when it is over */ private again: (() => void) | null = null; busy = false; private woke = false;
   constructor(g: Game) {
     this.g = g; this.pages = new Pages(g.ui); this.pages.tick = (k) => { void this.wake(); g.snd?.play(k === 'move' ? 'ui_move' : k === 'back' ? 'ui_back' : 'ui_ok', { gain: k === 'move' ? 0.25 : 0.5 }); }; this.between = el('div', 'between', '', g.ui); g.onPause = () => this.pause();
     let from = 0, drag = false; g.canvas.addEventListener('pointerdown', (e) => { if (this.scene instanceof Stand) { drag = true; from = e.clientX; } }); this.pages.root.addEventListener('pointerdown', (e) => { if (this.scene instanceof Stand && !(e.target as HTMLElement).closest('button, input, .col')) { drag = true; from = e.clientX; } }); addEventListener('pointermove', (e) => { if (drag && this.scene instanceof Stand) { this.scene.rotate(e.clientX - from); from = e.clientX; } }); addEventListener('pointerup', () => { drag = false; });

@@ -3,13 +3,13 @@
 import type { Deed, DeedKind, Person, RunRecord } from '../deeds.ts';
 import { Rng, clamp, hashStr } from '../../core/math.ts';
 import { KILLS, YOU, an, atPlace, cap, lineSyl, lineate, mark, men, num, other, placeWords, poss, pro, rhythm, sideName, tidy, unmark, weaponWords, type Pro, type WeaponWords } from './grammar.ts';
-import { epithetFor, fullName, heroOf, townNote } from './names.ts';
+import { fullName, heroOf, townNote } from './names.ts';
 import { fateOf, giftOf, noteWords, omenOf } from './fates.ts';
 import { ART, CUT, FALL, FLIGHT, REAP, STRIKE, THROUGH, THRUST, WEIGHT, WOUND } from './verse_kills.ts';
 import { DEEDS, FELL, FELLER, KNOTS, LASTLY, PASS, VOCATIVE } from './verse_deeds.ts';
 import { HOMES, SIMILES, TAGS } from './verse_similes.ts';
-import { ARMING, BRIDGES, CATALOGUE, COUNT, COUPLETS, EPITAPHS, FAR_HOMES, GNOMES, HOURS, INVOCATIONS, OUTCOME, PLACES_IN, RINGS, ROLL, SCENES, TITLES, VINTRO, WHO, WHO_HERO, WHO_YOU } from './verse_frame.ts';
-import { AFTER_SAVED, AFTER_SPARED, ANON, BACK, DARK, NAMED, NEWS, OBITS, SHOUTS, UNNAMED } from './verse_lines.ts';
+import { ARMING, CATALOGUE, COUNT, COUPLETS, EPITAPHS, FAR_HOMES, GNOMES, HOURS, INVOCATIONS, OUTCOME, PLACES_IN, RINGS, ROLL, SCENES, TITLES, VINTRO, WHERE, WHO, WHO_HERO, WHO_YOU } from './verse_frame.ts';
+import { AFTER_SAVED, AFTER_SPARED, ANON, BACK, DARK, NEWS, OBITS, SHOUTS, UNNAMED } from './verse_lines.ts';
 
 /** A finished song. `invocation` and `couplet` hold their line breaks as '\n'; the epitaph is for the foot of the jar. */
 export interface Poem { title: string; invocation: string; stanzas: string[][]; epitaph: string; couplet: string }
@@ -39,12 +39,12 @@ function parse(pool: readonly string[], acts = false): Tpl[] {
   parsed.set(pool, out); return out;
 }
 /** Things that stand out when they turn up twice. */
-const IMAGE = new Set('door gate child boy dog goat ox cow bread loaf house roof jar potter fire lamp boat ship oar rope net fish water river sea wave bird horse mule plough furrow vine barley harvest snow rain mother father brother woman neighbour supper table cloak sandal thread loom wool honey bee tree oak olive knife wood stone hill well bucket feast guest cat sheep lamb wall song sleep bed dance smith market tooth stair cart wheel handle shoulder grass thistle healer finger'.split(' '));
+const IMAGE = new Set('door gate child boy dog goat ox cow bread loaf house roof jar potter fire lamp boat ship oar rope net fish water river sea wave bird horse mule plough furrow vine barley harvest snow rain mother father brother woman neighbour supper table cloak sandal thread loom wool honey bee tree oak olive knife wood stone hill well bucket feast guest cat sheep lamb wall song sleep bed dance smith market tooth stair cart wheel handle shoulder grass thistle healer finger nine winter'.split(' '));
 const images = (s: string) => new Set((unmark(s).toLowerCase().match(/[a-z]+/g) ?? []).map((w) => (IMAGE.has(w) ? w : w.replace(/e?s$/, ''))).filter((w) => IMAGE.has(w)));
 const likes = (s: string) => (s.match(/\blike (a|the|some|one|somebody|someone|two|an)\b|\bas (you|a|though|if|one|men|people|they|animals)\b|\bthe way (that )?(you|a|men)\b/g) ?? []).length;
 /** Marks “you” where it is the subject, so that its verb can be mended. */
 const SUBJ = '\u2061', PLURAL: Record<string, string> = { was: 'were', is: 'are', has: 'have', does: 'do', 'wasn’t': 'weren’t', 'isn’t': 'aren’t', 'hasn’t': 'haven’t', 'doesn’t': 'don’t' };
-const conjugate = (s: string) => s.replace(/(\u2061(?:,? who[^,]*,| \w+ly| never| always| only| just| also| still| already)?) (was|is|has|does|wasn’t|isn’t|hasn’t|doesn’t)\b/g, (_, a: string, v: string) => `${a} ${PLURAL[v]}`).replace(/\b(so|then|and|there|where|how|what|whom) was (you\u2061)/gi, '$1 were $2').replace(/\u2061’s\b/g, '’re').replaceAll(SUBJ, '');
+const conjugate = (s: string) => s.replace(/(\u2061(?:,? who[^,]*,| \w+ly| never| always| only| just| also| still| already)?) (was|is|has|does|wasn’t|isn’t|hasn’t|doesn’t)\b/g, (_, a: string, v: string) => `${a} ${PLURAL[v]}`).replace(/(you\u2061[^.;:!?“”]*(?:,| and| but) (?:and |but )?)was\b/gi, '$1were').replace(/\b(so|then|and|there|where|how|what|whom) was (you\u2061)/gi, '$1 were $2').replace(/\u2061’s\b/g, '’re').replaceAll(SUBJ, '');
 
 // ---------------------------------------------------------------- people
 const pid = (p: Person) => `${p.name}|${p.parent}|${p.town}`, same = (a?: Person, b?: Person) => !!a && !!b && pid(a) === pid(b);
@@ -58,10 +58,10 @@ function facts(p: Person): Set<string> {
   if (heroOf(p)) t.add('hero'); else if (h < 16 && p.side === 'trojan') t.add('young').add('unwed'); else t.add(h < 45 ? 'unwed' : 'married'); if (h > 58) t.add('child'); return t;
 }
 /** The thing a person left behind: the same in the obituary as in the song, unless the song has used it already. */
-function homeFor(p: Person, skip: ReadonlySet<string>): Tpl | null {
+function homeFor(p: Person, skip: ReadonlySet<string>, nine = false): Tpl | null {
   const h = heroOf(p); if (h) return skip.has(h.home) ? null : parse([h.home])[0];
   const f = facts(p), k = hashStr(pid(p) + '~'), ok = parse(HOMES).filter((t) => t.yes.every((c) => f.has(c === 'single' ? 'unwed' : c)) && !t.no.some((c) => f.has(c))), own = ok.filter((t) => t.yes.some((c) => c === 'city' || !PERSONAL.test(c === 'single' ? 'man' : c)));
-  const from = (l: Tpl[]) => { for (let i = 0; i < l.length; i++) { const t = l[(k + i * 7) % l.length]; if (!skip.has(t.src)) return t; } }; return (k % 5 < 2 && from(own)) || from(ok) || null;
+  const from = (l: Tpl[]) => { for (let i = 0; i < l.length; i++) { const t = l[(k + i * 7) % l.length]; if (!skip.has(t.src) && !(nine && /\bnine\b/i.test(t.src))) return t; } }; return (k % 10 <= own.length && from(own)) || from(ok) || null;
 }
 const ownWeapon = (p: Person) => (/bow/i.test(p.weapon) ? 'bow' : weaponWords(p.weapon)?.noun ?? (p.weapon.toLowerCase() || 'spear'));
 
@@ -125,7 +125,7 @@ class Teller {
   simile(acts: readonly string[], c: Cast): string | null {
     if (this.similes.length >= 4) return null; const s = this.say(parse(SIMILES, true).filter((t) => t.acts.some((a) => acts.includes(a))), c, { end: 'vic', bias: (t) => (t.acts.includes(acts[0]) ? 2 : 1) / Math.sqrt(t.acts.length) }); if (s) { this.similes.push(s); this.likes++; } return s;
   }
-  home(p: Person, c: Cast, role: Role, you?: Focus): string | null { const t = homeFor(p, this.used), r = t && this.fill(t, { ...c, as: role, ...(you ? { you } : {}) }); return r && this.commit(t!, r, role); }
+  home(p: Person, c: Cast, role: Role, you?: Focus): string | null { const t = homeFor(p, this.used, this.seen.has('nine')), r = t && this.fill(t, { ...c, as: role, ...(you ? { you } : {}) }); return r && this.commit(t!, r, role); }
   free(text: string, c: Cast, end?: Focus): string | null { const t = parse([text])[0], r = this.fill(t, c); return r && this.commit(t, r, end); }
 }
 
@@ -219,8 +219,11 @@ export function tellPoem(run: RunRecord, avoid: ReadonlySet<number> = NEVER): Te
   const openRing = (t: Teller) => t.free(ring!.open, opener, 'none'), shutRing = (t: Teller) => t.free(D.dead ? ring!.dead : ring!.live, base), fate = run.fates.map((x) => fateOf(x)?.verse).find((x) => !!x);
   st = -1; line('invocation', MUST, 2, INVOCATIONS, { me: multi ? who0 : last, v: h0 ? { hadj: h0.adj } : {} }, { ...FRAME, bias: (x) => (x.yes.includes('duelmode') ? 3 : 1) * (plan === 'question' && x.yes.includes('named2') ? 4 : 1) }); st = 0;
   const introduce = (t: Teller): string | null => {
-    if (you) return t.say(parse(WHO_YOU), opener, { end: 'me' }); if (!h0) return t.say(parse(WHO), { ...opener, tags: facts(who0) }, { end: 'me' });
-    const s = t.say(parse(WHO_HERO), { ...opener, v: { hadj: h0.adj, hadjcap: cap(h0.adj), hepi: t.rng.pick(h0.epithets.filter((x) => !x.includes(who0.parent) && !/\bson\b|daughter/.test(x))), home: '~~' } }, { end: 'me' }); return s && s.replace('~~', t.home(who0, opener, 'me') ?? '');
+    if (you) return t.say(parse(WHO_YOU), opener, { end: 'me' }); return present(t, who0);
+  };
+  const present = (t: Teller, p: Person): string | null => {
+    const h = heroOf(p), c: Cast = { me: p }; if (!h) return t.say(parse(WHO), { ...c, tags: facts(p) }, { end: 'me' });
+    const s = t.say(parse(WHO_HERO), { ...c, v: { hadj: h.adj, hadjcap: cap(h.adj), hepi: t.rng.pick(h.epithets.filter((x) => !x.includes(p.parent) && !/\bson\b|daughter/.test(x))), home: '~~' } }, { end: 'me' }); return s && s.replace('~~', t.home(p, c, 'me') ?? '');
   };
   const opening = (order: string) => { for (const x of order.split(' ')) {
     const [k, p] = x.split(':'), prio = Number(p ?? MUST);
@@ -232,10 +235,11 @@ export function tellPoem(run: RunRecord, avoid: ReadonlySet<number> = NEVER): Te
   else { if (far) { add('far', MUST, 2.4, (t) => t.free(far.open, { ...base, vic: hv }, 'none')); stanza(); } opening(far ? 'hour:78 place:74 who' : rng.pick(['ring hour:66 place:74 who', 'hour:78 place:74 ring who', 'who hour:74 place:76 ring', 'place:78 who hour:60 ring', 'hour:78 who place:74 ring'])); }
 
   // when little happened there is more time to look about
-  if (!quiet && all.length < 3) { line('scene', 17, 1.8, SCENES.plain, base, NONE); line('gnome', 14, 1.1, GNOMES, base, NONE); line('scene', 12, 1.8, SCENES.plain, base, NONE); }
+  const town = SCENES[zone === 'city' || zone === 'wall' || (zone !== 'ships' && last.side === 'trojan') ? 'city' : 'camp'];
+  if (!quiet) [17, 15, 13, 12, 11].forEach((p, i) => { if (all.length < 3 || i > 1) line(i === 1 ? 'gnome' : 'scene', p, 1.6, i === 1 ? GNOMES : i > 2 ? town : SCENES.plain, base, NONE); });
 
   // ---- the deeds
-  const wounders = new Map<number, Person[]>(), letGo = new Set<string>(); let prevT = -1, prevWhere = '', hurt = false;
+  const wounders = new Map<number, Person[]>(), letGo = new Set<string>(); let prevWhere = '';
   const castOf = (e: Ev): Cast => { const d = e.d; return { me: lives[e.life].p, vic: e.who, d, w: e.w, tags: strokeTags(e.kind, d, e.w, e.who, doomed), v: { N: d.n ? num(d.n) : null, Ncap: d.n ? cap(num(d.n)) : null, Nm: d.n ? men(d.n) : null, X: thing(d) } }; };
   /** What this has to do with what went before. */
   const knot = (e: Ev, c: Cast): boolean => {
@@ -243,16 +247,16 @@ export function tellPoem(run: RunRecord, avoid: ReadonlySet<number> = NEVER): Te
     if (!aboutHim(e.kind)) { if (lives.some((x, j) => j < e.life && same(x.p, V))) line('knot', 84, 1.2, KNOTS.former, c, NONE); return false; } let need = '', pool: readonly string[] | undefined;
     const bro = V.parent && !V.daughter && earlier((p) => p.parent === V.parent && p.town === V.town && !p.daughter), from = !facts(V).has('city') && earlier((p) => p.town === V.town);
     if (k) pool = e.kind === 'spared' ? KNOTS.forgive : KNOTS.avenge; else if (letGo.has(`${e.life}${pid(V)}`)) pool = KNOTS.mercy_wasted; else if (wounders.get(e.life)?.some((p) => same(p, V))) pool = KNOTS.settle; else if (!heroOf(me) && heroOf(V)) pool = KNOTS.hero_falls;
-    else if (bro) { pool = KNOTS.brothers; need = pid(bro.who!); } else if (V.parent && V.parent === me.parent && V.town !== me.town) pool = KNOTS.namesake; else if (from) { pool = KNOTS.neighbours; need = V.town; }
+    else if (bro) { pool = KNOTS.brothers; need = pid(bro.who!); } else if (from) { pool = KNOTS.neighbours; need = V.town; }
     if (pool) add('knot', k ? 97 : 90, 1.6, (t) => (need && !t.met.has(need) ? null : t.say(parse(pool), k ? { ...c, prev: k.p } : c, NONE))); return !!pool;
   };
   const VIC: Say = { end: 'vic' }, ME: Say = { end: 'me' };
   const brief = (t: Teller, e: Ev, c: Cast): string | null => { const s = t.say(parse(STRIKE), c, VIC); if (!s) return t.free('{S} killed {VF}.', c, 'vic'); return `${s} ${(e.d.place && t.rng.chance(0.6) && t.say(parse(WOUND[e.d.place]), c, VIC)) || (t.say(parse(FALL), c, VIC) ?? '')}`; };
   const stroke = (t: Teller, e: Ev, c: Cast, main: boolean): string | null => (!main && e.kind === 'kill' && t.rng.chance(0.45) ? null : t.say(mains(e.kind, e.w), c, { end: 'vic', bias: (x) => (/\{(VF|T)\}/.test(x.text) && !t.met.has(pid(e.who!)) ? 1.5 : 1) * (e.d.place || !/\{(AT|IN)\}/.test(x.text) ? 1 : 0.3) })) ?? brief(t, e, c);
   const tell = (e: Ev, order: string) => {
-    const d = e.d, V = e.who, c = castOf(e), k = e.kind, big = e === heart, gap = prevT < 0 ? 50 : d.t - prevT, tick = new Set([gap < 20 ? 'quick' : gap > 100 ? 'later' : '', d.where && d.where !== prevWhere && d.where !== run.where ? 'where' : '', hurt ? 'hurt' : ''].filter(Boolean)); e.told = true; let p0 = big ? MUST : clamp(52 + e.rank * 4, 55, 95); ev = ++evs;
-    if (tick.size) line('bridge', tick.has('where') ? 58 : 22, 1, parse(BRIDGES).some((x) => x.yes.some((y) => tick.has(y))) ? () => parse(BRIDGES).filter((x) => x.yes.some((y) => tick.has(y))) : [], { ...c, tags: tick }, NONE);
-    prevT = d.t; prevWhere = d.where ?? prevWhere; if (k === 'wounded') noteWound(e); if (!V && ANON[k]) { line('anon', p0, 1.6, ANON[k]!, c); return; } if (V && knot(e, c)) p0 = Math.max(p0, 91);
+    const d = e.d, V = e.who, c = castOf(e), k = e.kind, big = e === heart; e.told = true; let p0 = big ? MUST : clamp(52 + e.rank * 4, 55, 95); ev = ++evs;
+    if (d.where && d.where !== prevWhere && d.where !== run.where) line('bridge', 58, 1, WHERE, c, NONE);
+    prevWhere = d.where ?? prevWhere; if (k === 'wounded') noteWound(e); if (!V && ANON[k]) { line('anon', p0, 1.6, ANON[k]!, c); return; } if (V && knot(e, c)) p0 = Math.max(p0, 91);
     if (!aboutHim(k)) {
       const pool = parse(DEEDS[(k === 'race_won' ? 'race' : k === 'contest_won' ? 'contest' : k) as keyof typeof DEEDS]), heard = k === 'omen' && omenOf(d.note)?.heard; line(k, p0, 2, () => (heard ? pool.filter((x) => !/\bsaw\b/.test(x.text)) : pool), c, ME);
       if (V && k !== 'wounded' && !lives.some((x) => same(x.p, V))) house('homeF', k === 'saved' ? 34 : 57, V, c, 'vic'); if (!c.tags!.has('v_held')) like(46 + e.rank * 4, acts(e), c); return;
@@ -266,7 +270,7 @@ export function tellPoem(run: RunRecord, avoid: ReadonlySet<number> = NEVER): Te
     if (way === 'voc') add('homeV', homely, 1.6, (t) => t.home(V, c, 'vic', t.focus === 'none' ? 'vic' : undefined)); if (e.dead) like(big ? 93 : 42 + e.rank * 3.4, acts(e), c); if (way === 'after' || way === 'plain') house('homeV', homely, V, c, 'vic');
     if (duel && e.dead) line('duelend', 60, 1.4, DEEDS.duel_end, c, ME); if (e.flags.has('stripped')) line('strip', 47, 1.7, DEEDS.stripped, c, ME); if (way === 'plain') line('fall', 18, 1, FALL, c, VIC);
   };
-  const known0 = far ? heart : undefined, noteWound = (e: Ev) => { hurt = true; if (e.who) wounders.set(e.life, [...wounders.get(e.life) ?? [], e.who]); };
+  const known0 = far ? heart : undefined, noteWound = (e: Ev) => { if (e.who) wounders.set(e.life, [...wounders.get(e.life) ?? [], e.who]); };
   const catalogue = (list: Ev[], seq: boolean) => {
     if (!list.length) return; const me = lives[list[0].life].p; if (list.length === 1) { const e = list[0], c = castOf(e); add('one', 44 + e.rank, 1.8, (t) => brief(t, e, c)); return; }
     add('catalogue', 80 + list.length, 1.6 + Math.min(6, list.length) * 0.75, (t) => {
@@ -300,7 +304,7 @@ export function tellPoem(run: RunRecord, avoid: ReadonlySet<number> = NEVER): Te
     }); flush();
   };
   if (quiet) {
-    stanza(); const pools = [SCENES[zone === 'city' || zone === 'wall' || (zone !== 'ships' && last.side === 'trojan') ? 'city' : 'camp'], SCENES.plain]; [88, 86, 84, 60, 50, 40].forEach((p, i) => { line('scene', p, 1.8, pools[i % 3 === 2 ? 1 : 0], base, NONE); if (i === 2) { stanza(); live(end, 4); stanza(); } });
+    stanza(); [88, 86, 84, 60, 50, 40, 24, 20, 16, 12].forEach((p, i) => { line('scene', p, 1.8, i % 3 === 2 ? SCENES.plain : town, base, NONE); if (i === 2) { stanza(); live(end, 4); stanza(); } });
   } else if (plan === 'roll') {
     // a long line: most get a sentence, one or two get their day
     const score = (L: Life) => L.evs.reduce((s, e) => s + Math.max(0, e.rank), 0), full = new Set(lives.filter((L) => !L.vague && L !== end).sort((a, b) => score(b) - score(a)).slice(0, lives.length > 7 ? 1 : 2)).add(end); let shown = 0, over = 0;
@@ -310,18 +314,17 @@ export function tellPoem(run: RunRecord, avoid: ReadonlySet<number> = NEVER): Te
         const pool = parse(ROLL).filter((t) => t.yes.every((x) => K.has(x)) && t.yes.includes('vague') === K.has('vague') && (d?.place || !t.text.includes('{AT}'))); add('roll', i ? 97 : MUST, 1.6, (t) => { t.focus = 'none'; const x: Cast = { ...c, vic: d?.who, d, w, tags: K, v: { N: num(kills), Nm: men(kills) } }; return t.say(pool, x, NONE) ?? t.free('{NF}, out of {HT}.', x, 'none'); }); return;
       }
       const k = over; over = 0; if (k) add('more', MUST, 1, (t) => t.free(t.rng.pick([`Then there ${k === 1 ? 'was one' : `were ${num(k)}`} more, and it went the same way.`, `${cap(num(k))} more ${k === 1 ? 'was' : 'were'} called, and got up, and went; I have the ${k === 1 ? 'name' : 'names'} somewhere.`, `After that came ${num(k)} of whom I know nothing but that ${k === 1 ? 'he' : 'they'} got up.`]), base, 'none')); stanza();
-      if (prev?.fell && full.has(prev)) pass(prev, L); else { line('who', MUST, 1.8, WHO, { ...c, tags: facts(L.p) }, ME); house('homeR', 58, L.p, c, 'me'); } live(L, 2); stanza(); fall(L);
+      if (prev?.fell && full.has(prev)) pass(prev, L); else { add('who', MUST, 1.8, (t) => present(t, L.p)); if (!heroOf(L.p)) house('homeR', 58, L.p, c, 'me'); } live(L, 2); stanza(); fall(L);
     });
   } else lives.forEach((L, i) => {
-    const prev = lives[i - 1]; hurt = false; prevT = -1; stanza(); if (i) { if (prev.fell && !prev.vague) pass(prev, L); else line('who', MUST, 1.8, WHO, { me: L.p, tags: facts(L.p) }, ME); }
+    const prev = lives[i - 1]; stanza(); if (i) { if (prev.fell && !prev.vague) pass(prev, L); else add('who', MUST, 1.8, (t) => present(t, L.p)); }
     const n = L.evs.length, slain = L.evs.filter((e) => e.dead).length; live(L, multi ? (lives.length > 2 ? 2 : 3) : slain > 5 ? 4 : clamp(2 + Math.ceil(n * 0.45), 3, 6)); stanza(); fall(L);
   });
 
   // ---- how it came out, and what is left
-  stanza(); const rest = D.kills - named; if (rest > 0 && named) line('unnamed', rest > 2 ? 62 : 46, 1.8, UNNAMED, { ...base, tags: new Set([rest > 1 ? 'many' : 'one']), v: { N: num(rest), Ncap: cap(num(rest)) } }); if (D.kills >= 3) line('count', D.kills > 5 ? 64 : 48, 1.5, COUNT, base, NONE);
+  stanza(); const rest = D.kills - named; if (rest > 0 && named) line('unnamed', rest > 2 ? 62 : 46, 1.8, UNNAMED, { ...base, tags: new Set([rest > 1 ? 'many' : 'one']), v: { N: num(rest), Ncap: cap(num(rest)) } }); if (D.kills >= 3 && !quiet) line('count', D.kills > 5 ? 64 : 48, 1.5, COUNT, base, NONE);
   if (!quiet && !solo && run.mode !== 'ares') { if (run.won !== null) line('outcome', 96, 1.6, run.won ? OUTCOME.won : OUTCOME.lost, base, NONE); else if (run.mode === 'long_war') line('outcome', 66, 1.6, OUTCOME.draw, base, NONE); }
   if (freed) line('freed', ring || far ? 58 : 78, 2, AFTER_SPARED, { ...base, vic: freed }); else if (kept) line('kept', 72, 1.8, AFTER_SAVED, { ...base, vic: kept });
-  if (end.evs.length && !quiet && last !== SOMEBODY && !heroOf(last)) { const epi = epithetFor(last, end.evs.map((e) => e.d), rng); line('named', 36, 1.6, NAMED, { ...base, v: { epi } }, ME); }
   const mourn = (p?: Person) => p?.town && p.parent && !heroOf(p), sad = D.dead ? (mourn(last) ? last : undefined) : mourn(hv) ? hv : undefined; if (sad) line('news', ring || far ? 30 : 88, 2, NEWS, { ...base, vic: hv, as: sad === last ? 'me' : 'vic', tags: facts(sad) }, NONE);
   line('gnome', ring || far || sad ? 20 : 70, 1.2, GNOMES, base, NONE); if (far) add('far', MUST, 2.2, (t) => t.free(far.dead, { ...base, vic: hv }, 'none')); if (ring) add('ring', MUST, 2.4, plan === 'backward' ? openRing : shutRing);
 

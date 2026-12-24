@@ -41,7 +41,7 @@ export class Teller {
   mark(kind: string, id?: string): [number, number, number, number] { const m = this.g.world.mark(kind, id); return m ? [m.x, m.z, m.yaw, m.y] : [0, 0, 0, 0]; }
   /** Walk him there and wait till he has come. */
   send(f: Fighter, x: number, z: number, run = false, yaw?: number) { const B = f.brain; if (!B) return; B.duty = 'march'; B.goal = { x, z, r: 0.7, run, yaw }; B.act = ''; }
-  *change(build: () => Mode, line = ''): Script { const g = this.g; let ok = false; void (async () => { await g.fade(1, 0.6); if (line) g.hud.verse(line, true); ok = true; })(); while (!ok) yield; build(); g.play(); void g.fade(0, 1.2); yield; }
+  *change(build: () => unknown, line = ''): Script { const g = this.g; let ok = false; void (async () => { await g.fade(1, 0.6); if (line) g.hud.verse(line, true); ok = true; })(); while (!ok) yield; build(); g.play(); void g.fade(0, 1.2); yield; }
   shot(s: Omit<Shot, 't'>) { this.g.eye.play({ ...s, t: 0 }); }
 }
 /** A time at Troy with nobody's army in it: whoever writes the script says what happens. */

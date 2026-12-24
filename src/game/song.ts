@@ -1,1 +1,98 @@
-export {};
+// The Song: twelve parts, an old singer, and what you did when he got to the part about you.
+import type { Mood } from '../audio/api.ts';
+import { type Fighter, ST } from '../combat/fighter.ts';
+import type { BandDef } from '../ai/army.ts';
+import { Battle, type Ground, type Setup, type Task } from './battle.ts';
+import { count, host } from './field.ts';
+import type { Game, Mode } from './game.ts';
+import { type Bout, Single } from './single.ts';
+import { type Episode, EPISODES, epilogue } from './lore/episodes.ts';
+import { HOUR_NAMES, MODES } from './lore/ui.ts';
+import { type Script, Story, Teller } from './story.ts';
+import { HEROKIT } from './troops.ts';
+import { el } from '../ui/hud.ts';
+import { heading, type Menu } from '../ui/menu.ts';
+import { choice, say } from '../ui/pages.ts';
+import { STAGES } from './stages.ts';
+import { Rng } from '../core/math.ts';
+
+/** One step of an episode: its name in the text, where to stand him when it is begun from here, and what happens. */
+export type Beat = [id: string, run: (t: Telling) => Script, set?: (t: Telling) => void];
+export interface Do { mark?: Task['mark']; until?: () => boolean; run?: () => Script; note?: () => string; part?: () => number; max?: number }
+/** An empty stage for the parts with no armies in them. */
+class Bare extends Story { readonly id = 'song'; readonly where: Parameters<Bare['open']>[0]; constructor(g: Game, m: Menu, o: Parameters<Bare['open']>[0]) { super(g, m); this.where = o; } *script(): Script { yield; } start() { this.open(this.where); return this; } update() { /* the teller does it all */ } }
+
+export class Telling extends Teller {
+  readonly ep: Episode; readonly marks: Set<string>; mode: Mode | null = null; private gen: Script | null = null; at = 0; readonly beats: Beat[]; mood: [Mood, number?] | null = null; private fin = false; readonly over: (won: boolean, mark?: string) => void; private spoken = new Set<string>(); lost: string | null = null; private k: Game['kleos'] = null;
+  constructor(g: Game, m: Menu, ep: Episode, from: number, marks: Iterable<string>, over: (won: boolean, mark?: string) => void) { super(g, m, ep.n * 31 + from); this.ep = ep; this.marks = new Set(marks); this.beats = STAGES[ep.id]; this.over = over; this.at = from; }
+  start() { this.gen = this.run(); this.gen.next(0); if (!this.mode) throw new Error(`${this.ep.id}: nothing on the stage`); this.g.hud.title(this.ep.title, `${this.ep.roman}. ${HOUR_NAMES[this.ep.hour]}.`, 5); return this.mode; }
+  private *run(): Script { const first = this.beats[this.at]; let i = this.at; while (i > 0 && !this.beats[i][2]) i--; this.at = i; (this.beats[i][2] ?? first[2])?.(this); for (; i < this.beats.length; i++) { this.at = i; yield* this.beats[i][1](this); } yield* this.wait(2.5); this.done(true); }
+  private tick = (dt: number) => { if (this.fin) return; if (this.gen) { const r = this.gen.next(dt); if (r.done) this.gen = null; } if (!(this.mode instanceof Battle)) this.show(); };
+  done(won: boolean, mark?: string) { if (this.fin) return; this.fin = true; const k = this.g.kleos; if (k) k.rec.won = won; this.g.hud.unpointAll(); this.over(won, mark); }
+  get you() { return { id: this.ep.who as string, side: this.ep.side === 'trojan' ? 1 : 0, alt: false }; }
+  get side() { return this.ep.side === 'trojan' ? 1 : 0; }
+
+  // ---- stages
+  private bind<T extends Mode>(m: T): T { const g = this.g; this.mode = m; g.ticks.push(this.tick); if (this.k) g.kleos = this.k; else this.k = g.kleos; m.prompt = () => this.prompt(); m.use = () => this.useNow(); const music = m.music?.bind(m); m.music = () => this.mood ?? music?.() ?? ['eve', 0.3]; if (!(m instanceof Battle)) m.heir = () => null; m.over = () => this.done(false); return m; }
+  private rec() { return { mode: 'song' as const, where: this.ep.where, battle: this.ep.battle, day: this.ep.n }; }
+  /** Two hosts and a ground. */
+  battle(ground: string | Ground, o: Partial<Setup> & { size?: number; only?: string[]; foes?: string[]; alt?: boolean } = {}): Battle {
+    const g = this.g, n = Math.round(count(g, 1) * (o.size ?? 1)), r = new Rng(this.ep.n * 7), lanes = typeof ground === 'string' ? 3 : ground.lanes, me = this.side, you = this.you.id in HEROKIT ? '' : this.you.id, L = Math.floor(lanes / 2), b = new Battle(g, { ground, hour: this.ep.hour, seed: this.ep.n * 13, you: { ...this.you, alt: o.alt, lane: L }, a: o.a ?? host(r, 0, lanes, n, me ? '' : you, L, me ? o.foes : o.only), t: o.t ?? host(r, 1, lanes, n, me ? you : '', L, me ? o.only : o.foes), title: this.ep.title, sub: `${this.ep.roman}.`, open: 'fight', rec: this.rec(), heirs: 6, challenges: 0, tasks: () => [], ...o }); b.scripted = true; b.tasks = this.tasks; b.start(); g.army.endless = true; this.bind(b); b.onOver = () => this.done(false); if (this.you.id in HEROKIT) b.heir = () => null; return b;
+  }
+  single(o: Partial<Bout> & Pick<Bout, 'foe'>): Single { const s = new Single(this.g, { you: this.you, place: 'between', hour: this.ep.hour, ladder: false, seed: this.ep.n, title: this.ep.title, sub: this.ep.roman, rec: this.rec(), ...o }); s.start(); this.bind(s); s.close = () => { /* the teller closes */ }; const up = s.update.bind(s); s.update = (dt) => { up(dt); }; s.g.hud.setGoals([]); s.plain = true; return s; }
+  bare(o: Partial<Parameters<Bare['open']>[0]> & { x: number; z: number; yaw: number }) { const s = new Bare(this.g, this.m, { id: this.you.id, side: this.side, hour: this.ep.hour, where: this.ep.where, battle: this.ep.battle, ...o }).start(); this.bind(s); return s; }
+
+  // ---- telling
+  cue(id: string) { if (this.spoken.has(id)) return; this.spoken.add(id); for (const c of this.ep.cues) if (c.at === id) this.say(c.who, c.say); }
+  *obj(id: string, o: Do = {}): Script {
+    const g = this.g, q = this.ep.objectives.find((x) => x.id === id)!; g.hud.verse(q.why, true); g.snd?.play('verse', { gain: 0.5 }); const t = this.task(id, q.text, { mark: o.mark }); let t0 = 0, cued = false; const dress = () => { if (o.note) t.note = o.note(); if (o.part) t.part = o.part(); };
+    if (o.run) { const r = o.run(); let s = r.next(); while (!s.done) { const dt = yield; t0 += dt; if (!cued && t0 > 2) { cued = true; this.cue(id); } dress(); s = r.next(dt); } } else while (!o.until!()) { const dt = yield; t0 += dt; if (!cued && t0 > 2) { cued = true; this.cue(id); } dress(); if (o.max && t0 > o.max) break; }
+    if (!cued) this.cue(id); t.state = 'done'; t.part = undefined; g.snd?.play('ui_ok', { gain: 0.4 }); g.hud.unpoint(id); const c = this.ep.choices.find((x) => x.at === id); if (c && !c.options.some((x) => this.marks.has(x.id))) { yield* this.wait(0.8); }
+  }
+  /** What will you do? Returns the mark it leaves. */
+  *choose(id: string): Script<string> { const c = this.ep.choices.find((x) => x.id === id)!, i = yield* this.ask(c.ask, c.options.map((o) => ({ say: o.say }))), o = c.options[i]; for (const q of c.options) this.marks.delete(q.id); this.marks.add(o.id); this.last = o.then; this.g.kleos?.deed(/spared|bound|woke|pulled|freed|unhelmed|drag$|gave/.test(o.id) ? 'spared' : 'omen', { note: o.id }); return o.id; }
+  private last = '';
+  /** …and how that went. */
+  *then(): Script { if (this.last) yield* this.read('', [this.last]); this.last = ''; }
+
+  // ---- useful things
+  mean(k: number) { const n = this.g.kleos!.rec.kills; return () => (this.g.kleos!.rec.kills - n) / k; }
+  /** Put some of them there, and set them on. */
+  foes(ids: string[], x: number, z: number, o: { spread?: number; skill?: number; y?: number } = {}): Fighter[] { const p = this.p, l = ids.map((id, i) => { const a = (i / ids.length) * 6.283, r = ids.length > 1 ? o.spread ?? 1.3 : 0, fx = x + Math.cos(a) * r, fz = z + Math.sin(a) * r, f = this.man(id, 1 - this.side, fx, fz, Math.atan2(p.x - x, p.z - z), o.skill === undefined ? {} : { traits: { skill: o.skill } }); this.hunt(f); return f; }); return l; }
+  /** He knows where you are. */
+  hunt(f: Fighter) { const B = f.brain; if (!B) return; B.duty = 'march'; const T = this; B.goal = { get x() { return T.p.x; }, get z() { return T.p.z; }, r: 1.6, run: true }; f.target = this.p; }
+  left(l: Fighter[]) { return l.filter((f) => f.alive && !f.gone && f.brain?.duty !== 'flee').length; }
+  /** Arrows, or stones, coming down where he is. */
+  rain(n: number, from: [number, number, number], spread = 5, name = 'arrow', v = 38) { const p = this.p, W = this.g.W, r = this.rng; for (let i = 0; i < n; i++) { const x = from[0] + r.range(-3, 3), z = from[2] + r.range(-6, 6), y = from[1], tx = p.x + p.vx * 0.9 + r.range(-spread, spread), tz = p.z + p.vz * 0.9 + r.range(-spread, spread), dx = tx - x, dz = tz - z, dy = p.y + 0.4 - y, d = Math.hypot(dx, dz) || 1, q = v * v, k = q * q - 9.81 * (9.81 * d * d + 2 * dy * q); if (k < 0) continue; const a = Math.atan2(q - Math.sqrt(k), 9.81 * d); W.missiles.shoot(name, x, y, z, (dx / d) * Math.cos(a) * v, Math.sin(a) * v, (dz / d) * Math.cos(a) * v, null, 1 - this.side, -1, 1, true); } this.g.snd?.play(name === 'arrow' ? 'bow_loose' : 'spear_throw', { x: from[0], y: from[1], z: from[2], gain: 1 }); }
+  /** Goes on doing something beside the story, until told to stop. */
+  meanwhile(f: (dt: number) => void) { this.g.ticks.push(f); return () => { const i = this.g.ticks.indexOf(f); if (i >= 0) this.g.ticks.splice(i, 1); }; }
+  at3(x: number, z: number, label = '', up = 1.6): Task['mark'] { const y = this.g.W.sol.floor(x, z, this.g.world.y(x, z) + 6) + up; return () => [x, y, z, label]; }
+  over3(f: Fighter, label?: string): Task['mark'] { return () => (f.alive ? [f.x, f.y + 2.3, f.z, label ?? f.who.name] : null); }
+  still(f: Fighter, act = '') { const B = f.brain; if (B) { B.duty = 'still'; B.goal = null; B.act = act; B.will = null; } f.target = null; f.i.clear(); }
+  get calm() { return this.p.s === ST.free; }
+}
+
+const done = (m: Menu) => { const S = m.g.save.song; return (e: Episode) => S[e.id]; };
+/** The twelve parts, and which have been sung. */
+export function songPage(m: Menu) {
+  const g = m.g, S = g.save, p = el('div', 'episodes'), c = el('div', 'col wide', '', p), D = done(m); heading(MODES.song.name, c); say('p', MODES.song.text, c, 'soft'); const l = el('div', 'list parts', '', c); let first: HTMLElement | null = null, open = true;
+  for (const e of EPISODES) { const won = !!D(e), prev = EPISODES.filter((q) => q.n < e.n), ok = prev.every((q) => D(q) || EPISODES.some((x) => x.n === q.n && x !== q && D(x))); const b = choice(l, `${e.roman}. ${e.title}`, () => void begin(m, e, 0), { note: `${e.side === 'trojan' ? 'From the wall' : 'From the ships'}. ${HOUR_NAMES[e.hour]}, ${e.where}.${won ? ' Sung.' : ''}`, off: !ok && !won }); if (ok && !won && open) { first = b; open = false; b.classList.add('next'); } }
+  const f = el('div', 'row', '', c); if (EPISODES.filter((e) => e.n === 12).some((e) => D(e))) choice(f, 'What became of them', () => void ending(m)); choice(f, 'Back', () => m.title(), { quiet: true }); m.pages.show({ el: p, theme: 'clay', back: () => m.title(), first: first ?? l.querySelector('button') }); void S; first?.scrollIntoView({ block: 'center' });
+}
+const marksOf = (g: Game) => Object.values(g.save.song).flatMap((v) => v.split(' ')).filter(Boolean);
+export async function begin(m: Menu, e: Episode, from: number) {
+  const g = m.g, play = async (at: number) => { m.quiet = true; await m.go(e.title, async () => { sweep(g); await g.world.era(e.id === 'landing'); const t = new Telling(g, m, e, at, marksOf(g), (won, mark) => void close(m, e, t, won, mark)); return t.start(); }, () => void play(at), e.objectives[at].text + '.'); };
+  if (from > 0) { await play(from); return; }
+  const p = el('div'), c = el('div', 'col', '', p); say('p', `${e.roman}.`, c, 'soft'); heading(e.title, c); const v = el('div', 'telling', '', c); say('p', e.open, v); const f = el('div', 'row', '', c), b = choice(f, 'Go there', () => void play(0)); b.classList.add('go'); choice(f, 'Not that one', () => songPage(m), { quiet: true }); m.pages.show({ el: p, theme: 'clay', back: () => songPage(m), first: b });
+}
+/** Take away whatever was put up for the telling. */
+export function sweep(g: Game) { for (const n of ['ladders', 'horse', 'hold', 'mast', 'cart']) g.world.raze(n); g.world.flood = 0; g.world.gate('scaean', true, true); }
+async function close(m: Menu, e: Episode, t: Telling, won: boolean, mark?: string) {
+  const g = m.g; g.input.enabled = false; g.input.touch.show(false); g.state = 'menu'; g.input.unlock(); await g.fade(1, 1.4); g.hud.show(false); sweep(g); if (won) { const mine = e.choices.flatMap((c) => c.options.map((o) => o.id)).filter((id) => t.marks.has(id)); g.save.song[e.id] = mine.join(' ') || 'sung'; g.keep(); }
+  const p = el('div'), c = el('div', 'col', '', p), text = won ? e.close[mark ?? [...t.marks].find((k) => k in e.close) ?? 'won'] ?? e.close.won : e.close.lost; heading(e.title, c); const v = el('div', 'telling', '', c); say('p', text, v); const f = el('div', 'list', '', c), next = EPISODES.find((q) => q.n === e.n + 1), leave = async () => { m.quiet = false; await g.world.era(false); await m.leave(); };
+  if (won) { if (next) choice(f, 'And then?', () => { m.quiet = false; void begin(m, next, 0); }, { note: `${next.roman}. ${next.title}`, big: true }); else choice(f, 'And what became of them?', () => void ending(m), { big: true }); const alt = EPISODES.find((q) => q.n === e.n && q !== e && !g.save.song[q.id]); if (alt) choice(f, 'And on the other side of the wall?', () => void begin(m, alt, 0), { note: alt.title }); choice(f, 'See it on a jar', () => { m.quiet = false; void m.told(() => { void g.world.era(false); songPage(m); void m.leave(); }); }); choice(f, 'Leave it there', () => void leave(), { quiet: true }); }
+  else { if (t.at > 0) choice(f, 'Go back to that part', () => void begin(m, e, t.at), { note: e.objectives[Math.min(t.at, e.objectives.length - 1)].text, big: true }); choice(f, 'From the beginning', () => void begin(m, e, 0), { big: t.at === 0 }); choice(f, 'Let him rest', () => void leave(), { quiet: true }); }
+  m.pages.show({ el: p, theme: 'clay', back: () => void leave(), first: f.querySelector('button') }); void g.fade(0, 0.8);
+}
+function ending(m: Menu) { const p = el('div'), c = el('div', 'col', '', p); heading('What became of them', c); const v = el('div', 'telling', '', c); for (const t of epilogue(marksOf(m.g))) say('p', t, v); choice(el('div', 'row', '', c), 'Good night', () => void m.leave()).classList.add('go'); m.pages.show({ el: p, theme: 'clay', back: () => void m.leave() }); }
+export type { BandDef };

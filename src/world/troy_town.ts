@@ -4,6 +4,7 @@ import { CITADEL, citadelR, WALL } from './layout.ts';
 import type { Rng } from '../core/math.ts';
 import { beam, C, disc, jitter, lay, shade, strut, WOOD, type Paint } from './troy_kit.ts';
 import * as P from './troy_props.ts';
+import { around } from './troy_folk.ts';
 import { foot, Ground, STREET_PLAN, type Site, type Street, type XZ } from './troy_plan.ts';
 import { house, type Plot } from './troy_houses.ts';
 import type { Trade } from './troy_rooms.ts';
@@ -125,7 +126,7 @@ export function town(b: Builder) {
   for (const [id, list] of TRADES) { const c = plots.filter((p) => p.sid === id && p.w >= (id === 'main' ? 7.5 : 8.4) && p.d >= 7.4 && !p.open).map((p) => ({ p, l: lift(p) })).filter((q) => q.l < 1.15).sort((x, y) => (x.l > 0.75 ? 1 : 0) - (y.l > 0.75 ? 1 : 0) || Math.hypot(x.p.x - 340, x.p.z) - Math.hypot(y.p.x - 340, y.p.z)); list.forEach((t, i) => { if (c[i]) c[i].p.open = t; }); }
   const kid = plots.filter((p) => p.sid === 'r1s' && !p.open && p.w > 6).sort((p, q) => Math.hypot(p.x - 345, p.z - 12) - Math.hypot(q.x - 345, q.z - 12))[0]; if (kid) kid.toy = true;
   for (const p of plots) { if (p.x > 384 && p.x < 402 && Math.abs(p.z) < 42) p.low = true; house(b, p); } for (const q of yards) yard(b, r, q);
-  for (const s of SQUARES) { const y = b.ground(s.x, s.z) + 0.05; b.at(s.x, y, s.z, r.range(0, 6), () => { if (s.k === 'well') well(b, r); else if (s.k === 'shrine') shrine(b, r, r.pick([C.lapis, C.oxide])); else { P.tree(b, r, 7.5, 'fig', 90); b.use('rubble', [1.15, 1.1, 1.05]); b.lathe([[1.7, -0.7], [1.65, 0.42], [1.25, 0.42]], 14); b.use('dirt'); disc(b, 1.27, 0.36, 14); b.post(0, 0, 1.65, -0.7, 0.42); for (let i = 0; i < 3; i++) { const a = i * 1.7 + 0.4; b.mark('idle', Math.sin(a) * 1.72, 0, Math.cos(a) * 1.72, a, { pose: 'sit', seat: 0.42 }); } } }); }
+  for (const s of SQUARES) { const y = b.ground(s.x, s.z) + 0.05; b.at(s.x, y, s.z, r.range(0, 6), () => { if (s.k === 'well') well(b, r); else if (s.k === 'shrine') shrine(b, r, r.pick([C.lapis, C.oxide])); else { P.tree(b, r, 7.5, 'fig', 90); b.use('rubble', [1.15, 1.1, 1.05]); b.lathe([[1.7, -0.7], [1.65, 0.42], [1.25, 0.42]], 14); b.use('dirt'); disc(b, 1.27, 0.36, 14); b.post(0, 0, 1.65, -0.7, 0.42); for (const a of around(b, 1.65, 0.42, 3)) b.mark('idle', Math.sin(a) * 1.5, 0, Math.cos(a) * 1.5, a, { pose: 'sit', seat: 0.42 }); } }); }
   avenue(b, r.fork(2), plots, g); folk(b, r.fork(3));
   // trees and thorns on the leftover ground
   let trees = 0; for (let i = 0; i < 900 && trees < 95; i++) { const x = r.range(300, 648), z = r.range(-204, 206), clear = (d: number) => [[0, 0], [d, 0], [-d, 0], [0, d], [0, -d]].every(([u, v]) => g.get(x + u, z + v) === 0); if (!clear(1.4) || !inside(x, z) || citadelR(x, z) < 1.12) continue; trees++; g.line([[x, z], [x + 0.1, z]], 2.2, 6); b.at(x, b.ground(x, z), z, r.range(0, 6), () => { if (r.chance(0.62)) b.detail(1, () => P.tree(b, r, r.range(3.2, 6), r.pick(['olive', 'fig', 'fruit', 'olive'] as const), 44)); else if (r.chance(0.35)) P.cypress(b, r, r.range(6, 9)); else b.detail(2, () => shrub(b, r, r.range(0.8, 1.5))); }); }

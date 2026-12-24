@@ -6,13 +6,10 @@ const L = (s: string): readonly string[] => s.trim().split('\n').map((x) => x.tr
 
 export const DEEDS = {
   disarm: L(`
-{S} struck at the hand, not the man, and {Vs} {VW} went ringing away on the stones, and {ve} looked at {vs} hand, which was empty and stinging.|
 The {VW} jumped out of the fist of {VF} like a fish, and was anyone’s.|
-{V} was left holding air, in the stance that {ve}’d learned for the {VW}, and you’d have to have laughed, some other place.|
 {S} caught the {VW} of {VF} just where it was weakest, and turned, and {ve} let go of it, as you let go of a pot-handle.|
 There was {V}, with {vs} feet set apart, and {vs} jaw set, and nothing at all in {vs} fingers. The {VW} was down in the thistles.|
 {S} took the {VW} away from {VF}, as you’d take one from somebody’s child: with a twist, and no temper.|
-A blow on the wrist, and the {VW} was gone; and {V}, who had thought of it always as part of {vs} arm, was corrected.|
 `),
   duel: L(`
 They had cleared them a space, and both armies sat down on the grass round it, as if there’d be music. It was {H} and {VF}.
@@ -84,11 +81,9 @@ Nobody brought {VF} in. {S} told them at supper that nobody had; and then told t
 Three times {S} went in for {VF}, and got a bit nearer each time; and the third time {he} got near enough to see that it was no good.
 `),
   stripped: L(`
-{S} took the bronze off {VF}. It was warm still, as pots are. {He} had not thought of that.
 {S} had the armour off {VF}, and under it there was a shirt that some woman had darned at the elbow, with wool of a slightly wrong colour.
 {He} knelt and undid all the straps of {VF}; and they were good knots. {V} had been careful that morning.
 The gear that {VF} had come out in went back on another man’s arm. It had been {VPs}, once.
-{He} took {VF} out of {vs} bronze, as you’d shell a nut; and the thing that was left was much smaller, and ticklish-looking, and white.
 The armour of {VF} was good, and {S} took it. It fitted. {He} tried not to think about how well it fitted.
 `),
   champion: L(`
@@ -206,7 +201,6 @@ export const FELL = L(`
 [who !bow] Then there was something {AT}. {S} put down a hand to it. {V} had already gone on, and was shouting at somebody.
 [who !bow] {VF} had been waiting, as you’d wait to get through a gateway. {S} stopped for a breath, and was struck {AT}.
 [who !bow] {V} of {VT} came from the left. {S} had {his} mouth open to say so, and said it; it came out as breath, for the {W} had gone in {AT}.
-[who] And then it was {Hs} turn. There’s no more to it. {VF} had the {W}, and it went in {AT}.
 [who !bow] {S} knew. There’s a look that the other one has, and {VF} had it. The {W} went in {AT}. {S} said, “Well, then,” and knelt.
 [who !v_hero !v_woman !bow] The one who killed {H} was {VF}, of {VT}. He was very young, and was sick after, holding on to the {W}.
 [who bow !v_hero !v_woman] The one who killed {H} was {VF}, of {VT}. He was very young. When he saw where the arrow had gone, he looked round for somebody older.
@@ -214,7 +208,6 @@ export const FELL = L(`
 [who killer] What {S} had been doing to others, {VF} did to {him}; and it went in the same way, {AT}.
 [who !v_hero] {VF} never knew who it was {ve} had killed. {vE} wiped off the {W}. It was {NF}, of {HT}. Somebody ought to have told {vm}.
 [who] {VF} struck {him} {AT}; and {S} sat down with {his} back to a stone there, as if it were evening, and watched it go on for a little.
-[who !bow] There were two of them. {S} took the one of them, as you must do; the other was {VF}, and the {W} went in {AT}.
 [bow] It came from a long way away, out of no one: an arrow. {S} looked at the feathers, {AT}; and they were well made.
 [bow who] {VF} had let go of an arrow, and had {vs} hand out for the next one. It’s there that this stops; for {S} had it, {AT}.
 [bow who] {S} had got through all the edges there were. Someone, {VF}, standing well back, let go of a string; and it was {AT}.
@@ -223,8 +216,6 @@ export const FELL = L(`
 [crush who] {VF} brought down the {W}, and it landed {AT}; and a great many things that {S} knew were not known any longer.
 [hew who] The {W} came round wide, in the hands of {VF}, and {S} saw the light run the length of it; that was as far as {he} got. It was {AT}.
 [nowho] Nobody saw who it was. There was dust, and then {S} was not standing; and when it had cleared there was still the place, and it was empty.
-[nowho] How it was done no one told me. I asked, and was given a shrug and a cup, and the name of a man who might know, who was dead too.
-[nowho] It was one of a number of blows, and the others had missed. It was {AT}. There’s no name goes with it. {S} stood for a moment, and didn’t.
 [fire] It was fire. {S} had gone in to it once, and come out again. That would have done; no one asked for it. {He} went in again.
 [fire] The smoke had {him} first, as a kindness; the fire came later, and found that there wasn’t much left there to argue with.
 [fall] {S} went off the edge of it. People below there said {he} seemed to be taking {his} time, and that {he} didn’t call out.
@@ -233,7 +224,6 @@ export const FELL = L(`
 [water] {S} went under. Bronze is no friend in the water. They saw a hand, open, and thought it was waving, and somebody waved to it.
 [bow nowho] It was an arrow. There’s nobody’s name on an arrow. {S} sat down, as though {he} had been meaning to sit for some time now.
 [bow nowho] Somebody loosed, over there, at the whole of them, not at a person. {S} was the person.
-[fire] There was fire on both sides, and {S} went the way that looked shorter. It was, and there wasn’t a door there.
 [fire] They could hear {him} in it. {He} wasn’t in pain, they decided. They’d all of them heard {him}, and that was what they had decided.
 [fall] {S} put {his} foot where the wall was, and that was the end of the wall there. The sky had been leaning on nothing.
 [fall] There’s a sound that comes up, from the bottom; the ones who were up there kept waiting to hear it, and heard it.
@@ -241,13 +231,10 @@ export const FELL = L(`
 [water] {S} had crossed it so often. The river, that day, was not crossed; it was in a bad temper, and {he} was in armour.
 [wheels] The horses were nobody’s then; they had lost him some way back, their driver; they went where the noise wasn’t; {S} was there.
 [wheels] A chariot’s light. You can lift one yourself. But it’s two horses also, and all of the hill that they came down; and {S} was under it.
-[wheels] It was wheels. There’s a noise, and you think it is somewhere else. {S} did; and the horses had no more to do with it, really, than {he} had.
 [induel !bow] In the end it was {S} who was late, by the width of a breath. {VF} had the {W}; it was {AT}.
 [induel] And then there was one on {vs} feet, and it wasn’t {H}. {V} stood there looking. It had gone in {AT}.
-[induel !bow] {S} had the last stroke all ready, and {V} had the one that came just before it. The {W} went in {AT}.
 [induel !bow] One of the two of them has to. They’d both of them known it. {VF} held {him} up for a moment, and lowered {him}.
 [induel !bow] It was even, and even, and even; and then it was {H} on the ground there, and {VF} with the {W}, and both of them breathing.
-[who] So it was {V} of {VT}. It might have been any of twenty. It was {AT}, with {aW}, on a day like the others.
 [who !bow] {S} had just turned to say something. No one knows what. It was {VF}, and the {W} went in {AT}, and they never did hear it.
 [who] What stopped {him} was small, when you saw it. {VF} had {aW}, and it went in {AT}; you could cover the place with a hand.
 [who !bow] {VF} was not even the best of them. That’s how it is with it. {S} stepped on something that rolled, and the {W} went in {AT}.
@@ -338,7 +325,6 @@ You will remember {VF}, who had put an end to {PREV}. {S} did.
 “That one is mine,” {S} had told them; and nobody asked {him} the reason, for all of them there had seen {V} standing over {PREV}.
 There’s a debt that you pay, and it does no one good, and you pay it. {V} had killed {PREV}, and {S} had come for {vm}.
 There was still some of {PREV} on {Vs} arms. {S} saw it. {V} saw {him} see it, and set {vs} feet for {him}.
-{PREV} had been killed by {VF}. The song hasn’t forgotten it. Neither had {S}, who was coming now.
 They will tell you that no one can find a man twice in a battle. {S} found {VF}, who’d killed {PREV}, by the way that {ve} walked.
 {V} was tired. It is work, killing men; and one of them had been {PREV}. {vE} looked up, and there was somebody else in the same place.
 `),
@@ -369,9 +355,6 @@ If you have heard {vs} {vfa}’s name in this song before, it’s because there 
   neighbours: L(`
 {V} also was from {VT}. It is not a large place. They’d have drunk at one well, and thrown sticks for the same dogs.
 That was a bad day for {VT}, when they heard. For here was another one: {VF}.
-`),
-  namesake: L(`
-{V} was a {vson} of a {VP}. So was {S}; not the same one, of course. But they both would have looked round, if someone had called it.
 `),
   hero_falls: L(`
 And now I must tell you a thing that I shouldn’t have been believed in, if there had been fewer to see it.

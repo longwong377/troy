@@ -23,12 +23,10 @@ In went the {W}, {AT}, and out, with the sound of a foot leaving mud, and {VF} s
 {S} made the {W} say one thing and do quite another; and {V}, who was listening still to the first thing, was struck {AT}.
 “Come on, then,” said {VF}. They were ordinary words, and they did to go out on. The {W} went {IN}.
 {V} was pushed to the front by the men at the back, as it happens; and {S}, who’d been pushed there as well, was the quicker.
-{S} took {VF} {AT}, and pulled, and the {W} came away, and what had been holding {V} upright went with it.
 {VF} drew back {vs} arm for the stroke, and it opened {vm}, just as a door does. {S} went in {AT}.
 [spear] One of them had to be first, and {V} was a brave {vman}. {S} set the {W} in {his} hip and let {vm} run on it. It went {IN}.
 {V} called for {vs} brother. The brother was two spears away, and the {W} had gone {IN} by the time that he looked.
 {S} struck without looking, they say, as you’d swat at a fly, and it went {IN}: {VF}, who had been going past.
-For a moment they looked at each other, {S} and {V}, as men do when they meet on a narrow path; then one went by, and the other lay down with a hole {AT}.
 {V} knew what {ve} was doing; be fair to {vm}. {S} knew it half of a heartbeat sooner, and that was {AT}.
 [spear] The {W} is a plain thing, a tree with a purpose. It went in {AT}, and {VF} was the whole of its purpose.
 [spear] {S} felt through the wood how it went into {V}, and stopped, and went in: it is told to the hands before anyone else.~
@@ -38,7 +36,6 @@ For a moment they looked at each other, {S} and {V}, as men do when they meet on
 /** Sword and axe: the edge. */
 export const CUT = L(`
 {S} caught {VF} {AT}, and {ve} spun half about, like a {vman} who’s been called by {vs} name in a crowd, and went down.
-The {W} came round with the whole of {H} behind it, and {V}, who had thought there was time, was struck {AT}.
 {S} opened {VF} {AT}. It was not a good stroke, {he} would say so {self}; but it did what the good ones do.^
 {V} got {vs} guard up a finger too late, and the {W} went by it and took {vm} {AT}, and a finger was all it had needed.
 {VF} gave ground, as you should, and gave ground, and {vs} heel met a body. {S} struck {vm} {AT}.
@@ -47,7 +44,6 @@ There was one blow that {V} turned, and one that {ve} very near turned. The next
 The {W} that had jointed an ox for the captains last evening went in {AT}, and into {VF}, and cared just as little.
 {V} had blood in {vs} eyes, which was somebody else’s, and wiped it, and that was the moment. {S} struck {AT}.
 {S} and {V} went round one another, twice round, like two dogs by a midden; then {S} had stepped in, and {V} was on {vs} knees, struck {AT}.
-{VF} stood in the road of it. Down came the {W}, and the {PL} was the place that it came to.
 Someone was shouting to {V} to look to the right. It was kindly meant, and too late. The {W} had come in {AT}.
 Woodcutters know it, the stroke that goes in without jarring the elbow. {S} had one like that, and {V} was the place it was spent on.
 {S} beat down {vs} arm, and stepped over it, close as a dancer, and let {vm} have it {AT}. That was {V}, of {VT}.
@@ -64,7 +60,6 @@ Down on {VF} it came, {AT}; and a {vman} who had never left anything half done w
 The edge went in {AT}, and {V} said, quite clearly, “Oh,” like a {vman} who remembers a thing {ve} had left on the fire.
 Bronze will take any edge that you give it, and keep it a morning. {S} had sat late with the whetstone; and {VF} was struck {AT}.
 [sunny] {VF} had the reach, and the better feet, and the sun at {vs} shoulder. None of it helped when the {W} came across and went in {AT}.
-They were shoulder to shoulder and too close to swing. {S} let {self} be pushed, and went with it, and turned, and struck {V} {AT}.
 {S} struck, and the {W} bit on bronze, and slid, and then was not sliding. It was {VF}. It was {AT}. {vE} said nothing.
 `);
 
@@ -72,7 +67,6 @@ They were shoulder to shoulder and too close to swing. {S} let {self} be pushed,
 export const FLIGHT = L(`
 [bow] The string spoke once. A long way off, {VF}, in the middle of saying something to somebody, had it {AT}.
 [bow] An arrow has no opinion. {S} let go of it only. It went where it went, and {V} of {VT} was there.
-[bow] {S} drew till the bronze touched {his} knuckle, and held it, and breathed, and let go of the breath and the string; and {V} was hit {AT}.
 [bow] {VF} never saw who had done it. {vE} looked for him, left and right, almost politely, with feathers {AT}.
 [bow] It is not far, for an arrow. To {V} it was all the way home. {vE} was struck {AT}, and sat down at once, to save time.
 [bow] It went up, and it leaned on the air, and came down among hundreds, and chose. It was {VF}. It was {AT}.
@@ -86,10 +80,8 @@ export const FLIGHT = L(`
 [bow] The arrow went {IN}, and {V} took hold of the end and broke it off, neatly, and threw it away, and then lay down beside it.
 [thrown] {S} threw. It had four men’s good wishes behind it, and flew a bit left, and {VF} was a bit to the left.
 [thrown] The {W} left {Hs} hand, and was nobody’s; then it was {Vs}, and {ve} held it close to {vself}, {AT}.
-[thrown] {S} ran three steps, and leaned back, and let go of the whole of {his} shoulder. {V} had it {AT} before {he} had caught up with {his} feet.
 [thrown] {V} saw it come. That is the worst of a {W}: you can watch it. {vE} watched it grow larger and larger, and stop {AT}.
 [thrown spear] There were ten men between them. The {W} went over the ten of them, nodding, and came down {AT} on {VF}.
-[thrown sunny] {V} was well back, where it’s safe, with a hand up for shade. {S} threw, and the safe place was gone, and the hand stayed a moment.
 [thrown] The throw was too high, and {S} swore at it; then a {vman} stood up on the bank to see better, and that was {VF}.
 [thrown spear] It stood up in {V}, {AT}, and swayed there a little, as barley does. {vS} friends took a step from it, left and right, leaving {vm} room.
 [thrown] {S} looked at {VF} the way that you look at a post you’re about to drive in; and then threw; and it took {vm} {AT}.
@@ -105,14 +97,12 @@ export const WEIGHT = L(`
 [swung] There is not much to know about {aW}: you lift it, and let it come down. {S} let it come down on {VF}.
 [swung] It makes one sound on a door and another on men. {S} struck {V} {AT}, and it was the second sound.
 [swung trunk] {VF} had good bronze, and the {W} did not go through it. It had no need to. It went in as a dent, and the dent was enough.
-[swung] {S} hit {vm} {AT}, as you’d hit at a peg in hard ground; and {VF} was shorter, and swayed, and lay down.
 [swung] Nothing was cut. {V} lay with no mark that a mother could point to, only the {PL} was a shape that it had not been that morning.
 [head] The bone of the temple is thin as a cup. {S} found that out, and {VF}, the both of them, just at the same time.
 [stone !thrown] The stone fitted {Hs} hand as though someone had made it for that, and for {V}. {S} brought it down {AT}, and then put it back where it was.^
 [swung] Down came the {W}, and {V} got an arm to it; down, and the arm was no use; and then down, and it didn’t much matter.
 [swung !v_woman] {V} was a big man. {S} hit him {AT}, and he stood for a time, as a wall does, to think of it; then came the whole wall.
 [swung] It knocked {vm} clean out of {vs} name. There was {V}, who had been {VPs} {vson}, with {vs} mouth open, nobody’s, breathing, then not.
-[shield] {S} had no room for a blade, so {he} used what {he} had, and that was the rim of {his} shield, and {V} had it {AT}.
 [shield] The shield is for keeping things off, as a rule. {S} put {his} weight in behind it, and {VF} was kept off for good.
 [shield high] Rim under jaw: it is done with the legs, like most of the things that are done well. {V} went up on {vs} toes, and came down on nothing.
 [shield] {S} shut the shield like a door, and {V} was between it and what {ve} was leaning on. Somebody’s teeth were found after.
@@ -157,7 +147,7 @@ export const REAP = L(`
 [sever] {S} hewed through the {LIMB}, and {V} did not shout. {vE} said, to {vself}, in the voice that you use to a mule, “Now then. Now then.”
 [sever upper] {V} had won prizes in {VT} for throwing, and this was the {LIMB} that {ve} won them with. {S} cut it off, and the grass had it.
 [sever] The {LIMB} was off; and {VF} was a {vman} with a great deal to do in a very short time, and {ve} sat down to do it.
-[sever] It fell with a clap on the stones. “That is mine,” said {V}, and reached for it; and {S} very nearly picked it up for {vm}.
+[sever] The {LIMB} of {VF} fell with a clap on the stones. “That is mine,” said {V}, and reached for it; and {S} very nearly picked it up for {vm}.
 [sever] The {W} came down at the {PL}, and the {LIMB} lay apart, very white on the one side. {V} watched it, the way you’d watch somebody leave.
 `);
 
@@ -185,7 +175,6 @@ export const THROUGH = L(`
 [gut] It is a wound that the healers just look at, and send for some water, and sit. {V} had it from {H}. There was nobody near {vm} with water.
 [gut] {V}, holding {vs} belly, walked off a few paces to be by {vself}, as animals do, and lay on {vs} side in a dip of the ground there.
 [gut] {S} cut upward. All that had lived in the dark in {VF}, and done its work there without thanks, came out to the light, and was useless.
-[gut] The cut went from hip-bone to rib. {V} of {VT} took one step, and the step was a mistake; and {ve} lay with {vs} knees up.
 [gut] {VF} bent over it, holding it in, with that look that you see on a woman who hears the child crying, and can’t, for a moment, get up.
 [gut] {S} drew the {W} across and stepped back from the mess of it, minding {his} feet; and {V} looked at {vs} own.
 [gut] The belly is where we keep fear, and the {W} let it out; for {V}, at the end, was not frightened. The men who were with {vm} all say so.
@@ -196,21 +185,17 @@ export const ART = L(`
 [leap] {S} left the ground. That is all. There was {V}, looking level, at where {he} had been; and then {he} was coming down.
 [leap] Nobody looks up. In the whole of a battle there’s nobody looks up. {S} came from there, and {VF} was under {him}.
 [leap] Three steps, and something to go off from, and {S} was over the shields, with the {W} coming down like a tile from a roof, onto {VF}.
-[leap] {S} sprang, and the {W} and the weight of {him} came down together on {VF}, {AT}, and the dust jumped.
 [leap] For a moment {S} was higher than anyone there, and could see both the sea and the city. And then there was {V}.
 [leap !v_woman] It’s a boy’s trick, to jump at a man; and {VF} had put up {vs} guard for a man’s. It came down {AT}.
 [leap] Goat-fashion, all four feet in the air, went {H}; and {V} of {VT} broke {his} fall, and {his} fall broke {vm}.
-[leap] {V} heard a shout in the air, and the air was where it was coming from. Then {S} had landed, and {ve} was beneath it.
 [leap] {S} jumped, as you’d jump from a wall with the orchard’s owner behind you, not thinking, and struck as {he} landed, {AT}; and that had been {VF}.
 [leap sunny] Down out of the sun came {H} with the {W} held in front like a torch, and {V}, who had squinted to see, had it {AT}.
 [leap] They still show the place, and they pace it out, five of a tall man’s strides, where {S} had leapt, and the place where {V} was standing.~
 [riposte] {V} struck first, and struck hard, and {S} took it and turned it, and in the same turn, like a mill-wheel, the {W} had come round, {AT}.
 [riposte] It was {Vs} own blow, if you think of it. {S} only bent it, and gave it back to {vm}, {AT}.
-[riposte] {VF} overreached by the width of a hand. {S} beat down the stroke, and went in past the hand, {AT}.
 [riposte] Bronze upon bronze, a clear note, like a cup that is flicked with a finger; and while it was ringing {V} had been struck {AT}.
 [riposte] {S} had seen it begin in {Vs} shoulder, before {V} {vself} had quite thought of it; met it, and slid down it, and struck {AT}.
 [riposte] There’s a question you ask with a blade, and {V} had asked it. The answer was short. It was given {AT}.
-[riposte] {V} hit nothing, with all of {vs} strength, and went on for a step into nothing, and there was {H} at {vs} shoulder, who struck {AT}.
 [riposte] The stroke came that was meant to end {H}, and it rang, and slid off {him}, and ended {VF}.
 [riposte] Catch and return: it is how they teach boys with a ball. {S} caught it, and {VF} had the return, {AT}.
 [riposte] {S} gave back a step, and {V} took it, as anyone would, and it wasn’t a gift. The {W} was behind it, {AT}.
@@ -221,7 +206,6 @@ export const ART = L(`
 [execute] There’s a thing that is done for a horse, and they did it for {V}, who had had the same look for some time; it was {H} who did it.
 [execute] On the ground {VF} said something. {S} bent down and listened, and nodded, and finished it. Nobody’s heard what was said.
 [execute] {V} would not have lived. It is likely. {S} put the {W} down through {vm}, and leaned on it there with {his} eyes shut.^
-[execute] The ground had {VF} already, and {S} only put the seal on it.
 [execute] {V} was trying to get to {vs} knees. {S} let {vm} get to {vs} knees, since {ve} wanted it so; then the {W} came down.
 [execute] {S} stood over {V} for as long as it takes to say this, and then {ve} was dead, and {H} was still standing there.^
 [execute] “Do it,” said {VF}, and shut {vs} eyes, as you do for the healer; and {S}, who’d been hoping that {ve}’d say some other thing, did it.
@@ -239,38 +223,30 @@ export const STRIKE = L(`
 [pierce !flying] {VF}, {aVN}, got the point of the {W} {AT}.
 [pierce !flying] Then {VF} was in front of {him}; then the {W} was {IN}.
 [hew !flying] {S} hewed at {VF}, and hit {vm} {AT}.
-[hew !flying] {VF} was next, and the {W} took {vm} {AT}.
-[hew !flying] {S} let the {W} go down, and it found {VF} {AT}.
 [hew !flying] The {W} came down on {VF}, {aVN}, {AT}.
 [crush !hands !shield !flying] {S} swung, and the {W} caught {VF} {AT}.
 [crush !hands !shield !flying] The {W} fell on {VF}, {AT}.
 [bow] {S} loosed, and the arrow took {VF} {AT}.
 [bow] An arrow of {Hhs} went to {VF}, {AT}.
-[bow] {S} sent an arrow, and {VF} received it {AT}.
 [thrown] {S} threw, and the {W} took {VF} {AT}.
-[thrown] {S} let fly with the {W}, and {VF} was hit {AT}.
 [close] {S} killed {VF}, {aVN} from {T}.
 [close] After that it was {VF}, {AT}.
-[close] There {S} brought down {VF}, who came out of {T}.
 [close] {VF} came in {his} way, and was struck {AT}.
 `);
 /** What the wound was, by place. */
 export const WOUND: Record<string, readonly string[]> = {
   head: L(`All that was stored there, the way home, the names of the cattle, was spilled.
-{vS} eyes stayed open, and stopped being for anything.
 The whole of a house went dark at one breath, with the food on the table.`),
   face: L(`Not even {vs} mother, who’d know {vm} by the back of the head in a crowd, could have said who it was.
 {vE} had been handsome, they say. They were careful to say it.
 {vS} face was the thing that people had loved, and the bronze had not known it.`),
   neck: L(`The breath {ve} had drawn for a shout went out by the wrong door.
 What {ve} was going to say next, {ve} took with {vm}.
-{vE} put up a hand, as you’d settle a cloak-pin, and brought it down red.
 It is not a wide road, the throat, and everything travels by it.`),
   shoulder: L(`The arm hung down then as if it belonged to somebody else.
 {vE} reached with the other hand after the thing {ve} had dropped, for tidiness’ sake.
 That is where you would carry a child, or a lamb, or a plough-beam.`),
   chest: L(`The heart, that had never once stopped to be thanked for it, stopped.
-You could hear the air leave, as it does when a smith sets the bellows down.
 {vE} breathed in, and found it was no use, and tried it again.`),
   belly: L(`That is a slow wound. {vE} had the time to think, and was seen to be thinking.
 {vE} folded around it, the way that you’d curl round a child who is sleeping.
@@ -294,30 +270,20 @@ A small wound, a splinter’s wound, nearly; but nobody there was waiting for {v
 };
 /** How a man falls. */
 export const FALL = L(`
-The dark came down over {vs} eyes like the lid on a jar.
 {vE} took a good handful of ground, as though someone would ask {vm} to prove {ve} had been there.
 {vE} lay there, and took up more of the field than {ve} had when {ve} stood on it.
 [sunny] {vS} shadow ran up to {vm}, quick, like a dog, and lay down where {ve} did.
-{vS} knees were undone like a knot.
-The noise went away from {vm}, as a cart does that goes over a hill.
 {vE} lay with one arm flung out, as you do for the cool side of the bed.
 The dust settled down on {vs} eyes, and {ve} let it.
 So {ve} was done with the cold and the lentils, and done with the spring.
 [!v_lightly] {vS} bronze made one loud remark on {vm}, and then was quiet.
 Somebody’s foot came down on {vs} hand, and it was not the hand’s business.
-[cold] {vS} last breath stood in the air by itself, and was looked through, and gone.
 It had been a long way to come for so narrow a place.
-{vE} lay as the fallen lie always, a little untidily, one sandal turning.
 The earth, which is patient, had {vm}.
 Then there was one the fewer to answer when names were called over.
 The world shut, that had opened for {vm} on a mat, among women, with shouting.
-And {ve} was as old there as any man living will be.
 {vE} went where the quarrels are over, and bread is not any use.
-[river] The water went on round {vm}, making its plans for the sea.
 [sand] The sand drank what it was given.
-{vE} looked at the sky then with great attention.
 {vE} did not get up. It is what the word means.
-[night] There were stars, and {ve} had {vs} eyes open, and no use for either.
-[storm] The rain fell into {vs} mouth, and {ve} did not swallow.
 There was more of the day, and {ve} was not in it.
 `);

@@ -9,20 +9,16 @@ export const INVOCATIONS = L(`
 [single !walk named2] Tell it in order, daughter of Memory: who was the first man {NAME} met there, and who was the last, and what sort of a light there was over it.
 [single !walk !hero] Somebody asked at the fire who had stood on the left there, {P}; and nobody answered, and so I will. It was {NF}.
 [single !walk !hero dead] I had this from the man who stood next to {him}. He told it just once, looking down at his hands, and got up to see to the fire.
-[single !walk !hero alive] {NAME} never spoke of it. This I had from the man who stood next to {him}, who told it just once, looking down at his hands.
 Wine on the ground first, a little, for those who are under it. Quiet. Now. It was {P}; and these are the people who were there.
 [!walk] Do not ask me if the war was a just one. Wiser have answered. Ask who was in it. I have a few of them here, by their names.
 [multi] {Lcap} people, one place in the line. It is all that they had in common, a space that a shield fills. This is the song of the space.
 [!hero single dead] Goddess, it isn’t the anger this time, and not the long road home. Sing me one day, and a {man} who was in it, and not at the end of it.
-[!hero single alive !walk] Goddess, it isn’t the anger this time, and not the long road home. Sing me a {man} who went down to the fighting, and came up again.
 [single] The jar that this goes on is round, so the story has no place to stop at. Put in your finger here, anywhere. Here. It was {NF}.
 [trojan !walk] They will be telling it one way, down there on the beach, with the meat on. This is the way that we tell it in here, with the gate shut.
 [achaean !walk] Up on the wall they will tell it another way, over their dead men. This is how it was told on the beach, with the wind getting up.
 [hero single] You know the name already. Children play at being {NAME}. This is a day that the children leave out; as it happened; in order.
-[hero single !walk] Sing {hadj} {NAME}, {HPs} {son}; but sing it no louder than life is. Nobody stands any taller than noon lets his shadow.
 [hero single] Everyone knows how it started, and everyone knows how it finishes. {NF}: sing me the middle; the dust, and the breath, and the hands.
 [walk] Nobody dies in this song. I will say it at once, so that you can breathe easy. There was a day in the war when there wasn’t a war, and I saw it.
-[walk] Sing, if you like, of the days in between, which are most of them: lentils, and straps to be mended, and dogs, and the light on the water.
 [walk] You will be wanting the spears. There were spears; they were leaned on a wall, and had washing on. This is the song of that afternoon.
 [nokill !walk !hero single] This is not long, for there isn’t a great deal to tell. But you asked me. It’s {NF}, who was in the war, for a little.
 [!walk] Let the lyre be, for a moment. This part is better when spoken. Nobody ought to be able to dance to it. It was {P}.
@@ -49,19 +45,17 @@ export const RINGS: readonly Ring[] = [
   R('bowl', `[!walk] Somebody had the pot on, and was setting the bowls round it, each in its place, by the feel of it, talking of something or other.`, `And that night somebody set out the bowls, and had set them all out before anyone noticed. And nobody said it. They turned the one over.`, `And that night the bowl was still there, in its place, with a cloth on it. {S} ate all of it, standing, and wept, and had some more of it.`),
   R('loaf', `[single !hero !walk] {H} had left half of a loaf on a stone, with a leaf put on top of it, meaning to come back. You think of such things. It was barley, and yesterday’s.`, `The half of the loaf was still there on its stone, with the leaf on. The ants had just got to the edge of it. Nobody liked to disturb them.`, `The half of the loaf was still there on its stone, with the leaf on. {S} ate it. {He} said it was good. It was barley, and yesterday’s.`),
   R('goats', `[dawn single !hero] In {HT} it was the hour when the goats are let up to the hill, and somebody stands at the gap with a stick, saying numbers.`, `In {HT} it was getting toward the time when the goats are brought down again; and somebody counted, and none of them missing, and put up the hurdle.`, `In {HT} they were bringing the goats down. And somebody counted, and stopped for a moment, not knowing the reason, and put up the hurdle.`),
-  R('bones', `[single !hero !walk] They broke off a game for it. {H} had the knucklebones next, and was winning. They left them just so in the sand, with a shield on, for fairness.`, `The game was still there, with the shield on. The next throw was {NAME}’s. They looked at it, night after night, till the wind got it finished.`, `The game was still there, with the shield on. “It’s your throw,” they told {him}. {S} threw, and lost everything: two belts and a whetstone; and could not stop laughing.`),
+  R('bones', `[single !hero !walk] They broke off a game for it. {S} had the knucklebones next, and was winning. They left them just so in the sand, with a shield on, for fairness.`, `The game was still there, with the shield on. The next throw was {Hhs}. They looked at it, night after night, till the wind got it finished.`, `The game was still there, with the shield on. “It’s your throw,” they told {him}. {S} threw, and lost everything: two belts and a whetstone; and could not stop laughing.`),
   R('cloak', `[single !hero !walk cool] It was cold at the start, and {S} gave {his} cloak to the man at {his} shoulder, who hadn’t one. “Only a loan,” {he} said. “Mind, I’ll be wanting it.”`, `The man with the cloak has it still. He has asked in two camps who to give it to. He’s had it mended since then, and was careful to match the colour.`, `“Here,” said the man with the cloak. “No, you keep it a while,” answered {H}. They argued about it till neither was cold any longer.`),
   R('women', `[trojan !walk !night] The women were up on the wall, as they are, calling names down to cousins, and each of them watching one man, and each of them talking of others.`, `The women went in, one by one, with the light. There was one who stayed longer. Somebody put down a lamp by her feet, and did not say anything.`, `The women went in, one by one, with the light. There was one who ran down all the steps, and stopped at the last one, and walked, and said, “Well. So you’re late.”`),
   R('hinge', `[trojan !walk] The gate has one cry on its hinge, and it gave it, and let them go down through. A dog got out with them, and someone went back with the dog.`, `The gate has one cry, and it gave it again, letting fewer come in by it. They put up the bar. Then someone said, “Wait,” and they listened a little.`, `The gate has one cry, and it gave it again, and let {H} come in by it. {S} put a hand on the post, as you’d touch at a cow, to get by her.`),
   R('gulls', `[achaean !night] The gulls were at work on the tide-line, each with its own small opinion, and got up, and swore, and came down again, when the men passed them.`, `The gulls were at work in the evening, but not on the tide-line. They got up, and swore, and came down again. Somebody threw a stone at them.`, `The gulls were at work on the tide-line. {S} walked through the middle; and they would not get up for {him}; and {he} was obliged to them for it.`),
-  R('hammer', `[!walk !dark] You could hear how a hammer was going, somewhere behind them, closing up rivets; it stopped, and went on, like a man with a question.`, `And after the dark came, the hammer went on. It was taking the dents out. You do it from inside; you hold up the breastplate, empty, and tap it.`, `And after the dark came the hammer went on, taking dents out. {S} gave in {his} own, and was asked, “Did it hurt?” and considered, and said, “Which one?”`),
   R('jar', `[trojan !night] That day, in the street of the potters, a man had a jar on the wheel there, and wetted his hands, and leaned in, and the jar began standing up for him.`, `The jar was a good one. It’s dry now, and fired, and has somebody on it, small, and quite black, with an arm up, for ever about to, for ever.`, `The jar was a good one. He painted it later, with {H} on the side of it. {S} said the nose wasn’t {his}, and it wasn’t. The arm was, exactly.`),
   R('border', `[single !hero !woman] In {HT} that same day, a woman had counted the threads for a border, and lost count, for no reason at all, and had had to begin again.`, `In {HT} she had got to the end of the border. She held it out from her. It was for a man of that height, and that breadth. It had come out quite perfect.`, `In {HT} she had got to the end of it, after all; and she held it out from her, and said it would do for him, if he had not got any thinner.`),
   R('dogs', `[achaean !walk] The camp-dogs knew it for a bad day, and lay with their chins on their paws there, and wouldn’t get up, though the cook had a bone, and was calling.`, `The dogs came out after dark, and went down through the tents, to the doorways that each of them had as its own. There was one that lay down by an empty one.`, `The dogs came out after dark. There was one that had waited, and smelled {him}, all of {him}, sandals and knees, very thoroughly, twice, and was satisfied.`),
   R('shadows_east', `[trojan dawn !walk] The sun was just up at their backs, and their shadows went down to it well before them, enormous and thin, and arrived there, and waited.`, `By evening the shadows had all gone round to the east again, home to the wall; and some of them got there that had no one with them.`, `By evening the shadows had turned, and went home up the hill well before them. {Hhs} was up at the gate while {S} was still down in the thistles.`),
   R('shadows_west', `[achaean dawn !walk] The sun was just up, in their eyes, and their shadows hung back from the business, long, on the sand, with their heads still among the ships’ timbers.`, `By evening the shadows had turned, and lay over the field to the city, some with a man at the one end, and some of them starting from nothing.`, `By evening the sun was in front, going down to the sea, and it dazzled. {S} walked at it, holding a hand up, until {he} heard water.`),
   R('fires', `[dark !walk] They lit all the fires that they had, and then lit some for nobody, so that whoever was counting would count up more men than there were.`, `The fires burned down. There were some of them lit, as I told you, for nobody. One of them, now, was for {NAME}; and it looked like the others.`, `The fires burned down. {S} came, and sat down by the first that {he} came to; and nobody asked; and they moved up; and that was the whole of the welcome.`),
-  R('star', `[dark] The star that the shepherds go home by was up, over Ida, and steady, with no more to do with them all than it has with a sheepfold.`, `The star that the shepherds go home by was just where it had been. It went home, in a while. It had not been consulted.`, `The star that the shepherds go home by was up there. {S} looked at it, reckoned how many more nights, and got lost in it, somewhere past ninety.`),
   R('river', `[river] The river came down out of Ida that day with its mind on the sea, as it always is, talking to stones, and polite to the willows.`, `The river ran red, as they say; it was brown, to be honest, till midnight. By morning the stones were all clean, and it talked to them just as politely.`, `The river ran red, as they say; it was brown, to be honest. {S} knelt down upstream of it, drinking; and went on a long time then, washing clean hands.`),
   R('barley', `[plain] There’s a strip on the plain where a man had once tried to grow barley. It still comes up there by itself, every year, among everyone’s feet.`, `The barley comes thicker this year, in one place. The man who had sown it is dead too, I think. It is excellent barley. Nobody cuts it.`, `It came up again the next year; and {S}, who was passing it, stopped there, and pulled off one ear of it, rubbed it, and blew off the chaff, and said nothing.`),
   R('strap', `[single !walk] {S} had the strap of one sandal to tie, and {he} tied it, and tied it again; for {he} didn’t intend to be killed for the sake of a sandal.`, `The strap held. They noticed it, laying {him} straight: how {he}’d tied it, and tied it again. It would not come undone. They had to cut through it.`, `The strap held. {S} sat on a stone, and {his} fingers were stupid; and someone knelt down there, and undid it for {him}, as you do for a child.`),
@@ -78,11 +72,9 @@ export const WHO = L(`
 {NF} had come there from {HX}, with {aHW}, and {his} {parent}’s opinion of wars, which was short.
 There was one out of {HX}, {NF}, who fought with {aHW}, and sang flat, and was liked.
 {HP} of {HT} had a {son}, and they gave {him} the name of {NAME}. It is all that is known of the start of it. Somebody gave {him} {aHW}.
-{NF} carried {aHW}. The grip had been worn by {his} own hand to {his} own hand’s shape, and never would sit right for anyone after.
 {NF}: say it as they would have called it in {HT}, with the weight on the front, down a hill, with the supper on.
 No one had ever looked at {NF} and thought of a hero. {He} came out of {HX}. {He} had big ears.
 {NF} was from {HT}. There were others more handsome, but none that the mules there were gladder to see in the morning.
-This was {NF}, {aHN}, and {he} came out of {HX}; and {he}’d told them {he} would not be long.
 They have a word in {HT} for the quiet that comes after shearing. It was one of the few things that {NF} had brought there.
 [achaean !late] {NF} had {aHW}, two good knees, and a cough. {He} had been nine winters under a boat there.
 [near trojan] {NF} was a small child when first the sails came. {He} had asked could {he} go down and see them.
@@ -120,14 +112,11 @@ export const HOURS: Record<string, readonly string[]> = {
   dawn: L(`Dawn had come over the mountain, with red on her fingers, like somebody’s daughter home from the dye-vats.
 It was dawn, or the grey thing that stands at the door before dawn does.
 The light was just getting a hand on the tops of the towers, one at a time, like a man coming over a wall there.
-It was early. The bronze was still cold enough then to be holding the dew.
 First light: it’s the colour a knife is; and then, very slowly, the colour of people.`),
   morning: L(`It was morning, and wide, and the larks were all up, and as loud as if nothing was wanted of anyone.
-The sun had got over the shoulder of Ida, and everything had its own edge.
 It was morning: at home it’s the hour that the yoke goes on, and the first furrow opens.
 The morning was blue, the whole height of it. You would have hung out your washing.`),
   noon: L(`It was noon, and the heat lay down on the plain like a dog that has chosen its doorway.
-The sun was straight up, and nobody had any shadow to speak of.
 It was noon, when the goats stand with noses together, and stones tick.
 At noon the whole sky is one shield, and you fight on the under-side of it.`),
   gold: L(`It was late, it was honey: the sort of a light that forgives anyone’s face.
@@ -139,7 +128,6 @@ The sun was gone under the sea, and the sky had not yet been told of it.
 It was the hour when you can’t tell a friend from a gatepost.
 The light was going, the way that a guest does, with long conversations in doorways.`),
   night: L(`It was night, with no moon, and you knew who was near by the smell of his leather.
-Night was on everything, ships, and the hill, and the road in between, like one blanket.
 The moon had come up, late and lopsided, to look for whatever it looks for.
 It was dark; and the dark, as it does, had got larger than what there was in it.`),
   storm: L(`The wind had gone round, and the whole of the west was the colour a bruise is, and coming.
@@ -174,7 +162,6 @@ export const ARMING = L(`
 The bronze was as cold as a well when {he} put it on; then it was warm as {he} was, and you forget it.
 {S} spat on the bronze, and wiped it, and looked at {his} face in it, briefly. It was the one {he}’d been expecting.
 {S} got into {his} gear, saying nothing, and each of the straps had its say.
-{S} shut {his} eyes, and went over the names of the hills around {HT}, from the left to the right; and then opened them.
 Somebody tightened the strap at {his} back, and then hit it twice with a palm, as you do with a horse; and that was the blessing.
 {S} had a stone in one sandal, and left it; it gave {him} a thing to be angry at.
 `);
@@ -218,15 +205,11 @@ If you want numbers, it’s {N}. It is not a large number, until you have said i
 That made {N}. If they’d all sat to supper together, somebody would have run out of bread for them.
 {Ncap} is what they made it, who walk round after, and turn people over, and count.
 [multi] {Ncap} had gone down to that place in the line, in the end, whoever was in it.
-[multi] They’d killed {Nm} between them. None of them ever would know what it came to.
 `);
 export const GNOMES = L(`
-A name is a small thing to carry, and takes the whole tongue.
 Bronze does not know whose it is. It’s the hand that remembers.
-[!dark] There’s always a day that looks just like the others.
 Men who have both killed and buried will tell you which one is the heavier.
 The brave and the frightened lie down to one size.
-The war was like weather: you asked after it, and you took in the washing.
 It is quickly said. It was quickly done. It’s the rest that is long.
 What anyone is takes a year of a woman’s life only to start it.
 No one comes home with the face he went out in, not even the ones who come home.
@@ -238,7 +221,6 @@ There isn’t a word for the time between lifting an arm and its landing.
 Somebody bore every one of them; think of it; each with a cord to be cut.
 It takes a whole village to bring up a man, and one other to stop him.
 Nobody there was the hero of anyone else’s day.
-Courage is mostly not wanting to be the one who’s first seen going.
 If you take away all of the shouting, a battle is carpentry.
 An enemy’s only a man you have not had the time to be bored by.
 `);
@@ -263,8 +245,6 @@ A man was teaching another to swim in the shallows, a hand under his belly, and 
 Somebody’s shirts were stretched out on the oars, and the wind had got into them: four of them, headless and cheerful.
 The shipwright was going round the hull with his mallet, and knocking, and laying his ear to it, just like a healer.
 There were women in front of a tent, with a loom, and they stopped talking as anyone passed, and went on again, low, in their own words.
-Two kings went by with their heads bent, not talking. A goat stood and watched them, its jaw going round.
-An old man was cutting a boy’s hair; he turned the head this way and that, with two fingers, as though he might buy it.
 Someone had planted three onions in half of a helmet, and stood there, and turned it a little, to give them the sun.
 They’d got a big fish in, and none of them knew what to call it; each man gave the name that they had for it where he had come from.
 Two men who had not spoken since the winter were mending the one sail, from opposite sides, and had nearly got to the middle.
@@ -275,7 +255,6 @@ Some girls had a rope, and were skipping; the song that they did it to had all o
 A woman was washing a doorstep. There wasn’t a great deal of water. She did the one half of it.
 Two old men on the wall had the whole of the war laid out, with olives for ships; and then one of them ate the left wing.
 The potter had set out his jars in the sun for the day, and a cat had considered them, each in turn, and got into one.
-A piper was playing for nobody much, and a horse put its head over somebody’s wall to find out.
 There was bread on a sill, and a child looking up at the bread, and a grandmother looking down at the child, and all three of them waiting.
 Somebody’s sheets had been hung on the wall-walk, and flapped at the enemy, white, like a very large, very clean insult.
 A man was asleep in a cart full of melons, his mouth open; and people who came by there went quietly round him.
@@ -298,7 +277,7 @@ Here is {NAME}. {He} did not owe anyone, after that day.
 I was {NAME}, of {HT}. You are standing where I was. Go carefully.
 {NAME}. {HPs}. From {HT}. No one’s fool; and in nobody’s way now.
 [kills3 single] {NF}, of {HT}, who killed {Nm}, and makes one more.
-Plough round this, farmer. The corner is {NAME}’s. {He} will not want more of it.
+Plough round this, farmer. The corner is {Hhs}. {He} will not want more of it.
 {NAME}, of {HT}. {He} had meant to see to the roof.
 {NF}. {He} is only as far as the next man will carry {his} name.
 [nokill] {NF}. {He} killed no one. Cut that in the larger letters.
@@ -310,7 +289,6 @@ This is where {NF} stopped. It was not where {he} had been going.
 [lost] {NF}. It was lost; and {he} did not lose it.
 [hero] Here is {NAME}. You were expecting a bigger mound. So was {he}.
 [multi] {NF}: the last of {L}, and no less than the first one.
-[night] {NF}, of {HT}. It was dark. {He} went first.
 [river] {NAME}, of {HT}. The river has most of this. Pour what you like in it.
 [trojan city] {NF}. {He} lies so near home you could call {him} to supper.
 [achaean far] {NF}, of {HT}. Turn {him} so that {he} can look at the sea.
@@ -321,14 +299,12 @@ Nothing to carve yet. {NAME} is asleep, with {his} sandals on.
 For {NF}: not yet. Keep it under a cover.
 {NAME}, of {HT}, is well, and is asking for onions.
 No stone. You’ll find {NAME} down at the water there, washing.
-{NF}, of {HT}. Cut only the name now. The rest of it’s {hs}.
 This space had been measured for {NAME}. {He} came and looked at it, whistling.
 Write: {NAME}, of {HT}, came home from this one. Leave room for some more.
 {NAME} was measured for this, and is slightly too tall for it. Try again later.
 {NF}. Returned to {his} supper. The supper was cold, and {he} ate it.
 There’s nobody under here. {NAME}, of {HT}, was seen on the road, going down it.
 [far] {NAME}, of {HT}, is still owed the voyage. Whoever is keeping the ships, keep {hs}.
-[kills3] {NF}. {Ncap} are lying round here who could tell you which way {he} went after.
 [won] {NAME} saw the end of it, that day, and stood there, and asked if they might sit.
 [hero] The mason has been here for {NAME} before. He was sent home, with dinner.
 `),
@@ -343,13 +319,11 @@ Black men on red clay. The painter has left them an eye each, and with it / they
 [!walk] If you should drink from it, drink to the side where the paint has come off it: / somebody stood there as well, and was somebody, and is worn away.
 So it is told. And the wind from the strait has gone over the telling / as it goes over the barley, which bows, and gets up, and is bread.
 [dead] Here the song sets {NAME} down, as you set down a child who’s got heavy: / not for good; only to change to the other arm, and to go on.
-[multi] War is a loom; and the thread that runs out, and the thread that comes after, / look, from the front, like the one line of red going over the cloth.
 [multi] Count them: there’s {FIRST} at the one end, and {NAME} is there at the other; / and never a gap in between them you’d get a knife into. The line.
 [alive !walk] Singers like endings. There isn’t one. {NAME} got up the next morning, / and asked what there was to be eaten, and ate it, and then went outside.
 [alive !walk] This is a jar that was made for the tomb; but {he} got it while living. / {He} keeps {his} onions in this one. It stands where they’re out of the light.
 [won] Glory’s a lamp, and it burns on an oil that is pressed out of people. / I don’t say you shouldn’t hold up your two hands to it. I say what it burns.
 [lost] Losers have this: that the song, which goes everywhere, visits them also, / and sits itself down, and asks for their names, and takes longer about it.
-[walk] Somebody, after, will dig up this jar, and will see on the one side / a man, and a dog, and a wall in the sun, and will ask what it’s for.
 [walk] Paint what you like on the front of it: chariots, kings. On the under-side, / where it is set down, and nobody looks, put an afternoon. This one.
 [spared !walk] Two names, then: {NAME}, and one who was let get up off the ground, {SPARED}. / Of all that was done on that field it’s the thing that I’d paint on the front.
 [saved] Somewhere there’s bread being broken by {SAVED}, who would not have been there. / You can’t paint a thing that did not take place. So look closely. It’s there.
@@ -357,11 +331,9 @@ So it is told. And the wind from the strait has gone over the telling / as it go
 [fire] Timber remembers the hill that it came from, they say, when you burn it; / and that is the sound that it makes. And the men? They remembered as well.
 [duel] Two of them went in, and one’s on the jar who is standing. The other / is under his feet; he is drawn just as carefully. Look at the hands.
 [hero dead] Names such as {NAME} go about by themselves, like a wind or a season. / This was the one it was tied to. {He} stood about so high. {He} was tired.
-[hero alive] Names such as {NAME} go about by themselves, like a wind or a season. / This was the one it was tied to; who sat down, and asked for {his} shoes off.
 Take it away now, and put something in it: some oil, or some barley. / {NAME} would have said it {self}: look at that; it’s a waste of a jar.
 Out of the whole of that year, which has gone, they have kept you one morning: / small enough, black enough, baked enough, now, to be carried about.
 [night] Paint it all black, said the potter, and scratch in the edges of people. / So he did; and that’s them; and the rest of it’s night, as it was at the time.
-[storm] Rain has no memory. That’s why it falls in the same place, and freshly. / The jar has been standing outside in it. See how the names have come up.
 [river] All that the river has carried away it has never once looked at. / This jar can’t hold water. It leaks at the foot. But it holds what it holds.
 [dead] Water it, somebody; set down a crust by it; talk to it, going past. / They like to be told what the price is of oil now, and who has been married.
 Turn it around. There’s a side without anyone on it, a handle, / a crack; and then somebody’s heel, and it’s all of it starting again.
@@ -379,7 +351,7 @@ export const TITLES = L(`
 [dead single] What Happened to {NAME}
 [dead single] The Place {NAME} Had
 [single] {NAME}, {Son} of {HP}
-[single !walk] A Day of {NAME}’s
+[single !walk] A Day of {Hhs}
 [single] {NAME}, out of {HT}
 [dead single !hero] The Short Road from {HT}
 [single alive] {NAME} Comes Back
@@ -444,23 +416,11 @@ export const VINTRO = L(`
 [v_hero] {VF} was in it by then. You could tell by the way that the noise went.|
 [v_hero] Everyone looks for {VF}, in a song. Here {ve} is. {vE} looked much as {ve} should do.|
 `);
-/** Short joints between one deed and the next. */
-export const BRIDGES = L(`
-[quick] There was no time between that and the next thing.~
-[quick] Nobody there had let go of a breath yet.~
-[quick] It did not stop there. It doesn’t.~
-[quick] The one led on to the other, as stairs do.~
-[later] After that there was a time when it all went on some way away from them.~
-[later sunny] The sun moved. It does, whatever is under it.~
-[later] A long while went by then in shoving, and nobody sings about shoving.~
-[later] Water came round, and had somebody’s blood in it. All of them drank it.~
-[later] It slackened, as rain does, and then it came on again.~
-[later] They leaned on their knees for a while, the both sides of it, looking across at each other.~
-[hurt] {He} was favouring that side, and knew it, and so did the others.
-[hurt] {He} had begun to be careful of steps.
-[where] That part of it happened {WH}.~
-[where] It had moved, by then, and was {WH}.~
-[where] You would find the place still; it is {WH}.~
+/** When the next deed was done somewhere else. */
+export const WHERE = L(`
+That part of it happened {WH}.~
+It had moved, by then, and was {WH}.~
+You would find the place still; it is {WH}.~
 `);
 export const CATALOGUE = {
   open: L(`
@@ -474,7 +434,6 @@ Down went
 [!seq] And these, in between, whom I haven’t had time for:
 [seq] The next of them were
 I was given these too, in this order:
-[seq] Then it was
 {S} killed
 Put these in, please; there is room for them:
 `),
@@ -485,7 +444,6 @@ That was between the one horn and the next one.
 You may have a name there you know. I am sorry.
 Not one of them had got up that day to be part of a list.
 And there went the whole of a supper-table.
-Say them again, some time. It isn’t far out of your way.
 That is a great many mothers.
 I’ve left nobody out that I know of.
 They lay where they were, like a sentence that nobody finished.
@@ -495,17 +453,14 @@ They lay where they were, like a sentence that nobody finished.
 export const ROLL = L(`
 [kills who] {NF}, out of {HT}, killed {Nm}; and {V} of {VT} killed {him}.
 [nokill who] {NF}, out of {HX}, had it no longer than you’d hold a hot pan. {V} of {VT} had the {W}.
-[kills who] {NF}, from {HX}, put down {Nm}, and had just begun thinking that {he} was good at it. {V} struck {him} {AT}.
 [nokill who] {NF}, of {HT}, never struck one blow that met anybody. {VF} struck one, and it met {him} {AT}.
 [kills] {NF}, out of {HT}, got through {Nm} before {he} was got to.
 [nokill nowho] {NF}, of {HT}, was there, and then wasn’t.
-[kills nowho] {NF}, out of {HX}, killed {Nm}. And nobody’s certain who killed {him}.
 [bow] {NF}, of {HT}, was talking, and then had an arrow {AT}.
 [who] {NF}, out of {HX}: it was {VF} who finished it, {AT}.
 [nokill] {NF}, out of {HT}, had {his} feet set just right, as they’d taught {him}. That was the one thing that there was the time to do right.
 [kills] {NF}, of {HT}, did well; there were {N} who could have told you so, if you could ask them. And then it was {he} who was lying there.
 [who] {NF}, {aHN}, looked to the left for one moment, and {V} was on {his} right.
-[nokill] {NF}, from {HX}, was so light, said the ones who had carried {him}, they looked to see if they’d left something.
 [who] {NF}, from {HT}, went forward the usual distance. {VF} came forward the usual distance; and {ve} had the {W}.
 [who kills] {NF}, out of {HX}: {Nm}, and {he}’d meant to slow down after that. It was {V} who slowed {him}.
 [who nokill] {NF}, {aHN}, was finding {his} feet still. {V}, out of {VT}, had found {vs}.

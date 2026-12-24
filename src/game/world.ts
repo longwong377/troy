@@ -33,6 +33,7 @@ export class World {
   }
   /** Run a builder and put what it makes on stage; a name lets it be taken away again. */
   build(name: string, seed: number, f: (b: Builder) => void, extra = false) {
+    if (extra) this.raze(name);
     const n0 = this.sol.list.length, b = new Builder(this.sol, new Rng(seed)); try { f(b); } catch (e) { console.error(`building ${name}:`, e); } const st = extra ? new Stage(this.view) : this.stage; st.add(b.build()); this.marks.push(...b.marks); this.lights.push(...b.lights); if (extra) this.extras.set(name, { st, solids: this.sol.list.slice(n0), marks: b.marks, lights: b.lights }); this.view.shadows.invalidate(); return b;
   }
   raze(name: string) { const e = this.extras.get(name); if (!e) return; e.st.clear(); for (const s of e.solids) this.sol.remove(s); for (const m of e.marks) { const i = this.marks.indexOf(m); if (i >= 0) this.marks.splice(i, 1); } for (const l of e.lights) { const i = this.lights.indexOf(l); if (i >= 0) this.lights.splice(i, 1); } this.extras.delete(name); this.view.shadows.invalidate(); }

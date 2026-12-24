@@ -29,7 +29,6 @@ Bronze through the {LIMB}. {V} sits down to think.`),
   gut: L(`
 {V} is holding {vself} together with both hands.
 It is out in the light now, all that was dark in {V}.
-Everyone can see what {V} had for breakfast.
 Under the ribs, and along. {V} kneels.`),
   impale: L(`
 In at the front of {V}, and out at the back.
@@ -259,7 +258,6 @@ In {HT} there’s a woman who always has said, “No news is good news.” She s
 `);
 /** What became of the one who was let go. {V} is he. */
 export const AFTER_SPARED = L(`
-As for {V}: they say {ve} got home. {vE} tells it at shearings; and stops, every time, where the {W} was; and somebody pours for {vm}.~
 {V}, I have heard, has a wall with a gate in it. Every so often {ve} opens and shuts it, for nothing, and looks at {vs} hands.~
 And {V}? {vE} is somewhere, and cross about something: a drain, or the price of a heifer; and does not know that {ve} is the song’s happy ending.~
 They say there’s a child, now, in {VT}, and what it is called isn’t anyone’s name in the family; {V} would not tell them.~
@@ -271,14 +269,6 @@ export const AFTER_SAVED = L(`
 And {V}, whom {he} pulled out of it, has sat with {vs} back to that wall every night since then, so as to face the way in.~
 There is a place at the fire where {V} always puts down a second cup, and says it’s for flies.~
 {V} is alive. {vE} complains of the food. If you want a memorial, listen to that for a while.~
-`);
-/** A name that stuck. {epi} from epithetFor. */
-export const NAMED = L(`
-[alive] After that day they had something to call {him}: {NAME}, {epi}.
-[alive] It is how you get names in an army. They called {him}, from then on, {epi}. {He} did not answer.
-[alive] Then somebody called {him} {epi}, and somebody laughed, and it stuck to {him}.
-[dead] They speak of {him} now as {NAME}, {epi}. {He} would not have known who was meant by it.
-[dead] When they have need of {him}, telling it, {he} is called {epi}. Really {he} mostly was hungry.
 `);
 export const UNNAMED = L(`
 [many] And there were {N} more. I have asked, and nobody knew. I leave them a space here, as wide as a breath.~

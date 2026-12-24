@@ -67,7 +67,7 @@ export const SFX: Record<Sfx, Spec> = {
 
 export interface CrySpec { ref: number; reach: number; near: number; far: number; rank: number; db: number }
 const c = (ref: number, reach: number, near: number, far: number, rank: number, db: number): CrySpec => ({ ref, reach, near, far, rank, db });
-export const CRIES: Record<Cry, CrySpec> = { effort: c(3.2, 26, 5, 1.5, 0.9, -5), hurt: c(4, 60, 5, 2, 1.4, -3), death: c(5, 90, 4, 2, 2, -1), choke: c(2.6, 18, 2, 0.5, 1.5, -8), rage: c(6, 130, 3, 2, 1.6, 0), taunt: c(5, 80, 2, 1, 1.3, -3), fear: c(5, 90, 3, 1.5, 1.4, -2), cheer: c(6, 130, 4, 2, 1.2, -1), order: c(7, 150, 2, 1, 1.8, -1), laugh: c(4, 50, 2, 0.6, 1, -7), groan: c(3, 30, 3, 1, 1, -7), breath: c(2, 8, 3, 0.2, 0.7, -8) };
+export const CRIES: Record<Cry, CrySpec> = { effort: c(3.2, 26, 5, 1.5, 0.9, -5), hurt: c(4, 60, 5, 2, 1.4, -3), death: c(5, 90, 4, 2, 2, -1), choke: c(2.6, 18, 2, 0.5, 1.5, -8), rage: c(6, 130, 3, 2, 1.6, 0), taunt: c(5, 80, 2, 1, 1.3, -3), fear: c(5, 90, 3, 1.5, 1.4, -2), cheer: c(6, 130, 4, 2, 1.2, -1), order: c(7, 150, 2, 1, 1.8, -1), laugh: c(4, 50, 2, 0.6, 1, -7), groan: c(3, 30, 3, 1, 1, -7), breath: c(2.8, 14, 3, 0.4, 0.9, -2) };
 
 /** What air does to a far sound: loudness by distance, then the top end going first. */
 export const attenuate = (d: number, ref: number) => (d <= ref ? 1 : ref / d);

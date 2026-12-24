@@ -100,7 +100,7 @@ export class Builder {
   }
   /** Upright prism over an anticlockwise (seen from above) outline of [x, z]. */
   prism(pts: readonly (readonly [number, number])[], y0: number, y1: number, o: { top?: Layer; topTint?: RGB; foot?: number; skipTop?: boolean } = {}): this {
-    const n = pts.length; for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; this.quad([b[0], y0, b[1]], [a[0], y0, a[1]], [a[0], y1, a[1]], [b[0], y1, b[1]], { v: y0, ao0: o.foot ?? 1 }); }
+    const n = pts.length; let turn = 0; for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; turn += a[0] * b[1] - b[0] * a[1]; } if (turn > 0) pts = [...pts].reverse(); for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; this.quad([a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]], { v: y0, ao0: o.foot ?? 1 }); }
     if (!o.skipTop) { const L = this.layer, T = this.tint; if (o.top) this.layer = LAYERS[o.top][0]; if (o.topTint) this.tint = o.topTint; const tris = THREE.ShapeUtils.triangulateShape(pts.map((p) => new THREE.Vector2(p[0], -p[1])), []); this.reserve(n, tris.length * 3); const b = this.cur!.nv; for (const p of pts) this.vert([p[0], y1, p[1]], [0, 1, 0], p[0], -p[1]); let ar = 0; for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; ar += p[0] * -q[1] - q[0] * -p[1]; } for (const t of tris) if (ar > 0) this.idx(b + t[0], b + t[1], b + t[2]); else this.idx(b + t[0], b + t[2], b + t[1]); this.layer = L; this.tint = T; } return this;
   }
 
