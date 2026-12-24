@@ -36,7 +36,7 @@ export class View {
     this.gl.info.autoReset = false;
     this.scene.matrixWorldAutoUpdate = true;
     this.sky = new Sky(this.gl, q.tier);
-    this.shadows = new Shadows(q.shadow, q.tier === 0 ? 3 : 4);
+    this.shadows = new Shadows(q.shadow, q.tier === 0 ? 3 : 4); if (q.tier === 0) this.shadows.beat = [[1, 0], [2, 0], [6, 1], [12, 5]];
     this.post = new Post(this.gl);
     this.post.opt.samples = q.samples; this.post.opt.ao = q.ao; this.post.opt.vol = q.vol;
     this.scene.add(this.sky.dome);

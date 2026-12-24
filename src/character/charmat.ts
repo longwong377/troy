@@ -160,7 +160,7 @@ void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout 
   vec3 A = l3.rgb, Bc = l4.rgb; float dye = vPa.w;
   hard = 0.;
   if(m == ${MAT.linen} || m == ${MAT.wool} || m == ${MAT.lino}){
-    float k = m == ${MAT.wool} ? 900. : 1900.; vec2 w = uv * k; float we = (sin(w.x) * .5 + .5) * (sin(w.y) * .5 + .5) * smoothstep(.0010, .0003, fp);
+    float k = m == ${MAT.wool} ? 2500. : 4200.; vec2 w = uv * k; float slub = fbm(vec2(uv.x * 420., uv.y * 9.)) * .5 + fbm(vec2(uv.x * 9., uv.y * 420.)) * .5, we = (.5 + .5 * sin(w.x + 1.5 * slub) * sin(w.y + 1.5 * slub)) * (.55 + .9 * slub); we = mix(slub * .95, we, smoothstep(1.7, .7, fp * k)); /* a thread is a millimetre or two, and none of them is even */
     vec3 c = mix(A, Bc, step(.5, dye)); int pat = int(l4.w + .5);
     if(dye < .25 && pat > 0 && uv.y > -.5){ // woven borders: v is metres above the hem
       float y = uv.y; vec3 b2 = Bc; if(y > .012 && y < .017) c = b2; if(y > .055 && y < .060) c = b2;
@@ -269,6 +269,20 @@ vec3 brawn(vec3 b, float seed){
 }
 #endif
 
+#ifndef GEAR
+/* what years do to a face: the depth of the lines in it, at a point given from between the eyes. x how deep, y what is thrown forward beside it */
+float seg2(vec2 p, vec2 a, vec2 b, float w){ vec2 d = b - a; float t = clamp(dot(p - a, d) / dot(d, d), 0., 1.); float q = length(p - a - d * t) / (w * (1. - .55 * abs(t * 2. - 1.))); return exp(-q * q); }
+vec2 years(float ax, vec3 h, float seed, float ag){
+  if(h.y < -.17 || h.z < -.06) return vec2(0.); vec2 p = vec2(ax, h.y) + (vec2(vnoise3(h * 85. + seed), vnoise3(h * 85. + seed + 7.)) - .5) * .0042; float d = 0., f = 0.;
+  d += 1.0 * seg2(p, vec2(.0165, -.034), vec2(.0305, -.066), .0024); f += .8 * seg2(p, vec2(.024, -.034), vec2(.040, -.066), .0085); /* from the nose to the corner of the mouth, and the cheek that hangs over it */
+  d += .75 * ag * seg2(p, vec2(.0285, -.078), vec2(.031, -.103), .0024); f += .7 * ag * seg2(p, vec2(.040, -.080), vec2(.044, -.104), .009);
+  d += .8 * seg2(p, vec2(.017, -.0165), vec2(.045, -.0185), .0022) + .5 * ag * seg2(p, vec2(.021, -.0225), vec2(.043, -.0245), .0022); f += .75 * seg2(p, vec2(.021, -.0125), vec2(.042, -.0135), .0048); /* bags */
+  for(int i = 0; i < 4; i++){ float a = -.55 + .42 * float(i) + .2 * fract(seed * (1.3 + float(i))); d += .55 * seg2(p, vec2(.0465, -.001) + vec2(cos(a), sin(a)) * .003, vec2(.0465, -.001) + vec2(cos(a), sin(a)) * (.013 + .009 * ag), .0013); }
+  float br = smoothstep(.022, .031, h.y) * smoothstep(.082, .060, h.y) * smoothstep(.056, .034, ax), wv = h.y - 1.9 * ax * ax + .0022 * sin(h.x * 70. + seed) + .0035 * (vnoise3(vec3(ax * 40., h.y * 60., seed)) - .5); d += .62 * br * pow(.5 + .5 * sin((wv + .10 * h.y * h.y / .08 + .004 * fract(seed * 3.1)) * (560. + 150. * fract(seed * .7)) + 1.3 * sin(h.y * 260. + seed)), 6.) * smoothstep(.28, .66, vnoise3(vec3(h.x * 30., h.y * 170., seed * 3.)));
+  d += .7 * seg2(p, vec2(.0062, .008), vec2(.0078, .029), .0016); /* between the brows */ d += .35 * ag * smoothstep(-.050, -.056, h.y) * smoothstep(-.066, -.061, h.y) * smoothstep(.022, .015, ax) * pow(.5 + .5 * sin(ax * 2600. + seed), 4.); /* over the lip */
+  return vec2(d, f); }
+#endif
+
 void main(){
   vec3 N = normalize(vN), V = normalize(uCam - vP); if(!gl_FrontFacing) N = -N;
   Surf s = newSurf(vP, N, V); float fp = footprint(vB);
@@ -300,8 +314,10 @@ void main(){
       // the plain comes up as far as the knees, and the hands are never clean
       if(h.y < -.2){ float low = smoothstep(.72, .10, b.y + .10 * n1), gr = smoothstep(.38, .72, fbm3(b * vec3(19., 11., 19.) + seed * 4.)); c = mix(c, vec3(.30, .235, .165) * (.8 + .4 * n2), low * gr * .62); c = mix(c, c * vec3(.62, .55, .48), .35 * smoothstep(.50, .74, fbm3(b * 23. + seed)) * smoothstep(.30, .62, abs(b.x))); }
       // freckles and sun
-      c *= 1. - .25 * smoothstep(.66, .80, vnoise3(b * 210. + seed)) * smoothstep(.4, .6, n1) * near;
-      c = mix(c, c * vec3(.98, .60, .55) * .86, vPb.x * .62); // lips
+      c *= 1. - .13 * smoothstep(.66, .86, vnoise3(b * 340. + seed)) * smoothstep(.45, .7, n1) * near;
+      float ag = l7.z; vec2 yr = vec2(0.); if(ag > .02 && fp < .0035 && vI.z != 9 && h.y > -.17){ yr = years(ax, h, seed, ag); float k = ag * smoothstep(.0035, .0012, fp); s.N = bump(s.N, vP, (yr.y * .0016 - yr.x * .0021) * k, 1.); s.ao *= 1.; furrow += yr.x * .9 * k; c *= 1. - vec3(.30, .38, .40) * min(1., yr.x) * k; }
+      if(ag > .3 && h.y > -.3){ float sp = smoothstep(.68, .84, vnoise3(b * 118. + seed * 5.)) * smoothstep(.45, .7, n1); c = mix(c, c * vec3(.72, .62, .54), sp * (ag - .3) * near); c = mix(c, vec3(dot(c, vec3(.4, .4, .2))) * vec3(1.13, .97, .84), .26 * ag); }
+      c = mix(c, c * mix(vec3(.98, .60, .55), vec3(.94, .76, .70), ag) * .86, vPb.x * .62 * (1. - .45 * ag)); // lips
       c = mix(c, c * vec3(.80, .60, .56), vPb.y * .55);
       c = mix(c, c * 1.25 + .05, vPb.z);
       c = mix(c, vec3(.10, .018, .014), vPb.w);

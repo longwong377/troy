@@ -10,7 +10,7 @@ export class Shadows {
   private last = this.radii.map(() => new THREE.Vector3(1e9, 0, 0));
   private lastSun = this.radii.map(() => new THREE.Vector3());
   private size: number;
-  count: number;
+  count: number; /** how often each is drawn again, and on which frame of that */ beat = [[1, 0], [1, 0], [2, 0], [12, 5]];
   private bias = new THREE.Matrix4();
   private a = new THREE.Vector3(); private b = new THREE.Vector3(); private c = new THREE.Vector3();
 
@@ -42,8 +42,8 @@ export class Shadows {
       const R = this.radii[i];
       // push the centre ahead of the camera: no use shadowing what is behind you
       const ctr = this.a.copy(focus).addScaledVector(view, R * (i === 0 ? 0.25 : 0.55));
-      const moved = ctr.distanceTo(this.last[i]), period = [1, 1, 2, 12][i];
-      if (!(frame % period === (i === 3 ? 5 : 0) || moved > R * 0.3) && this.lastSun[i].distanceToSquared(sun) < 1e-7) continue;
+      const moved = ctr.distanceTo(this.last[i]), [period, at] = this.beat[i];
+      if (!(frame % period === at || moved > R * 0.3) && this.lastSun[i].distanceToSquared(sun) < 1e-7) continue;
       const cam = this.cams[i];
       const up = Math.abs(sun.y) > 0.99 ? this.b.set(0, 0, 1) : this.b.set(0, 1, 0);
       const D = i === 3 ? 420 : 160 + R;

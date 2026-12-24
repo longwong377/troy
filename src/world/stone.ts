@@ -65,7 +65,7 @@ export class Stage {
   readonly far = [Infinity, 190, 70]; private list: { m: THREE.Mesh; s: THREE.Mesh; c: Chunk; r: number }[] = []; private view: View;
   constructor(view: View) { this.view = view; }
   add(chunks: Chunk[]) {
-    const M = worldMaterials(); for (const c of chunks) { const m = new THREE.Mesh(c.geo, M.main), s = new THREE.Mesh(c.geo, M.cast); if (c.lod === 1) Shadows.only(s, 0, 1, 2); if (c.lod === 2) Shadows.only(s, 0, 1); m.matrixAutoUpdate = s.matrixAutoUpdate = false; this.view.scene.add(m); this.view.shadows.casters.add(s); this.list.push({ m, s, c, r: c.geo.boundingSphere!.radius }); }
+    const M = worldMaterials(); for (const c of chunks) { const m = new THREE.Mesh(c.geo, M.main), s = new THREE.Mesh(c.geo, M.cast); const low = this.view.q.tier === 0; if (c.lod === 1) Shadows.only(s, ...(low ? [0, 1] : [0, 1, 2])); if (c.lod === 2) Shadows.only(s, ...(low ? [] : [0, 1])); m.matrixAutoUpdate = s.matrixAutoUpdate = false; this.view.scene.add(m); this.view.shadows.casters.add(s); this.list.push({ m, s, c, r: c.geo.boundingSphere!.radius }); }
   }
   get tris() { return this.list.reduce((n, l) => n + l.c.tris, 0); }
   update(x: number, z: number, k = 1) { for (const l of this.list) if (l.c.lod) { const b = l.c.geo.boundingSphere!.center, v = Math.hypot(b.x - x, b.z - z) - l.r < this.far[l.c.lod] * k; l.m.visible = l.s.visible = v; } }

@@ -76,7 +76,7 @@ export class World {
   private roofed(x: number, y: number, z: number) { if (this.roofT-- <= 0) { this.roofT = 12; const h = this.sol.ray(x, y, z, 0, 1, 0, 9, false); this.roof = lerp(this.roof, h ? 1 : 0, 0.4); } return this.roof; }
 
   update(dt: number, focus: THREE.Vector3) {
-    this.land.update(focus); this.sea.update(dt, focus); this.flora.update(focus); this.stage.update(focus.x, focus.z, this.view.q.tier === 0 ? 0.6 : 1); for (const e of this.extras.values()) e.st.update(focus.x, focus.z);
+    this.land.update(focus); this.sea.update(dt, focus); this.flora.update(focus); this.stage.update(focus.x, focus.z, this.view.q.tier === 0 ? 0.44 : 1); for (const e of this.extras.values()) e.st.update(focus.x, focus.z);
     for (const g of this.gates.values()) if (g.open !== g.want) { g.open = clamp(g.open + Math.sign(g.want - g.open) * dt * g.speed, 0, 1); if (Math.abs(g.want - g.open) < dt * g.speed) g.open = g.want; this.shut(g); this.turn(g); } void damp; void CITADEL;
   }
 }
