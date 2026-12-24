@@ -40,7 +40,7 @@ export class Fighter {
   get busy() { return this.s !== ST.free; }
   /** Can do something about what is coming. */
   get able() { return this.s < ST.down && this.s !== ST.reel && !this.held; }
-  get up() { return this.s < ST.down || this.s === ST.bound; }
+  get up() { return !this.yielded && (this.s < ST.down || this.s === ST.bound); }
   /** his guard is broken for good reason: out of breath or off his feet, not just jostled */ beaten = false; /** how lately and how often he has been knocked about: he sets his feet, and each shock tells less */ jar = 0; /** kicks and shield-blows begun so far */ shoves = 0; /** he has a dead man by the wrists */ haul = false; /** on his knees, with nothing in his hands */ yielded = false; /** something asked for while he was busy, done as soon as he can */ private want: { a: 'kick' | 'bash' | 'dodge' | 'jump' | 'finish'; mx: number; mz: number; sprint: boolean; t: number } | null = null;
   get open() { return this.s === ST.reel || (this.s === ST.flinch && this.hp < this.hpMax * 0.3); }
   place(x: number, z: number, yaw: number, y: number) { this.x = x; this.y = y; this.z = z; this.yaw = this.i.yaw = yaw; const c = this.a.c; c.x = x; c.y = y; c.z = z; c.yaw = yaw; }
