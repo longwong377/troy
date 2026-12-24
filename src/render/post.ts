@@ -135,7 +135,7 @@ vec3 vase(vec2 uv, vec3 col){
   mask /= 9.; l0 /= 9.; avg /= 9.; float g = length(vec2(lx, ly)) / (l0 * 3. + .25);
   float line = smoothstep(.25, .6, e), inc = smoothstep(.38, .85, g);
   vec2 q = uv * uRes / uRes.y; float grain = fbm(q * 160. + uVaseSeed), cloud = fbm(q * 3. + uVaseSeed);
-  float craq = smoothstep(.035, .0, abs(vnoise(q * 34. + 2. * fbm(q * 9.)) - .5)) * .22;
+  float craq = 0.; { vec2 cq = q * 21. + .5 * fbm(q * 40.), ci = floor(cq), cf = fract(cq); float d1 = 9., d2 = 9.; for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ vec2 g = vec2(x, y), o = g + .5 + .45 * (vec2(hash12(ci + g), hash12(ci + g + 37.)) * 2. - 1.) - cf; float dd = dot(o, o); if(dd < d1){ d2 = d1; d1 = dd; } else d2 = min(d2, dd); } craq = smoothstep(.030, .004, sqrt(d2) - sqrt(d1)) * smoothstep(.42, .62, fbm(q * 3.3 + 5.)) * .16; } // the glaze has crazed in places: straight-sided plates, not worms
   vec3 clay = mix(vec3(.70, .31, .125), vec3(.86, .46, .215), cloud * .8 + .2) * (.88 + .24 * grain); clay *= 1. - craq;
   vec3 glaze = vec3(.030, .023, .021) + vec3(.05, .032, .022) * smoothstep(.55, 1., cloud) ; glaze += vec3(.16, .13, .11) * pow(sat(1. - abs(uv.x - .33 - .1 * cloud) * 3.2), 6.) * .4;
   float fig = smoothstep(.35, .62, mask);

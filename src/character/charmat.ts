@@ -231,6 +231,10 @@ void main(){
       vec3 red = vec3(.80, .42, .36); c *= mix(vec3(1), red * 1.18, sat(flush) * .62);
       c *= .80 + .24 * n1 + .22 * n2; c *= mix(.94, 1.05, n3 * near);
       c *= mix(vec3(.60, .40, .33), vec3(1), sqrt(sat(vPa.x * 1.25))); // creases hold colour
+      // skin is never one colour: yellower where it is thin over bone, bluer round the eyes and the jaw, blotched by weather
+      { float mo = vnoise3(b * 31. + seed * 2.) - .5, mo2 = fbm3(b * 120. + seed) - .5; c *= vec3(1. + .10 * mo + .10 * mo2, 1. - .05 * mo + .02 * mo2, 1. - .16 * mo - .06 * mo2); float under = exp(-dot((vec3(ax, h.y, h.z) - vec3(.034, -.017, .012)) * vec3(1., 1.8, .6), (vec3(ax, h.y, h.z) - vec3(.034, -.017, .012)) * vec3(1., 1.8, .6)) / .00022); c = mix(c, c * vec3(.80, .74, .80), under * .55); }
+      // the plain comes up as far as the knees, and the hands are never clean
+      if(h.y < -.2){ float low = smoothstep(.72, .10, b.y + .10 * n1), gr = smoothstep(.38, .72, fbm3(b * vec3(19., 11., 19.) + seed * 4.)); c = mix(c, vec3(.30, .235, .165) * (.8 + .4 * n2), low * gr * .62); c = mix(c, c * vec3(.62, .55, .48), .35 * smoothstep(.50, .74, fbm3(b * 23. + seed)) * smoothstep(.30, .62, abs(b.x))); }
       // freckles and sun
       c *= 1. - .25 * smoothstep(.66, .80, vnoise3(b * 210. + seed)) * smoothstep(.4, .6, n1) * near;
       c = mix(c, c * vec3(.98, .60, .55) * .86, vPb.x * .62); // lips
@@ -242,8 +246,8 @@ void main(){
       float fem = step(3.5, float(vI.z)), bt = sat((ax - .008) / .050), bd = (vPa.w - .5) * .036 - fem * (.0016 * sin(bt * 2.6) + .0004), bh = vnoise3(vec3(ax * 520. - h.y * 900., ax * 160. + h.y * 1500., seed)) * .6 + vnoise3(vec3(ax * 1100. - h.y * 1700., h.y * 900., seed + 4.)) * .4;
       float hw = mix(mix(.0050, .0062, fract(seed * .37)), mix(.0030, .0036, fract(seed * .37)), fem) * mix(1., .34, bt * bt) * smoothstep(-.05, .16, bt), bw = step(.02, vPa.w) * step(-.05, h.z) * smoothstep(.062, .050, ax) * smoothstep(.004, .010, ax) * smoothstep(1.15, .45, abs(bd + (bh - .5) * .0016) / max(hw, .0004)); c = mix(c, hc * vec3(.62, .58, .55) * (.45 + .7 * bh), bw * mix(.80, .55 + .45 * smoothstep(.25, .55, bh), near) * .92);
       s.albedo = c; s.sss = 1. - .7 * stub; s.f0 = .028; s.ao = pow(sat(vPa.x * 1.08), .75);
-      float sweat = l1.a; s.rough = .56 - .10 * n2 - .10 * vPb.x - .16 * vPb.z; s.rough = mix(s.rough, .33 + .14 * n2, sweat * smoothstep(.42, .70, n1 + .2 * n2)); s.rough = mix(s.rough, .30, vPb.w);
-      float pores = (vnoise3(b * 900.) * .5 + vnoise3(b * 380.) * .5); s.N = bump(s.N, vP, pores * .00022 * near + n2 * .0009 + bw * bh * .0011 * near, 1.);
+      float sweat = l1.a; s.rough = .56 - .10 * n2 - .10 * vPb.x - .16 * vPb.z; s.rough = mix(s.rough, .33 + .14 * n2, sweat * smoothstep(.42, .70, n1 + .2 * n2)); s.rough = mix(s.rough, .30, vPb.w); { float tz = exp(-pow(h.x / .026, 2.)) * smoothstep(-.075, -.03, h.y) * step(-.02, h.z) + .6 * smoothstep(.03, .06, h.y) * step(-.03, h.z); s.rough -= .11 * sat(tz) * (.6 + .8 * n2); } // brow and nose shine
+      float pores = (vnoise3(b * 900.) * .5 + vnoise3(b * 380.) * .5); s.N = bump(s.N, vP, pores * .00036 * near + n2 * .0010 + bw * bh * .0011 * near, 1.);
     }
   #endif
 
