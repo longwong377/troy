@@ -51,10 +51,12 @@ E(2, 'until_dark', 'Until Dark', 'trojan', 'hector', 'dusk', 'duel', 'the open g
 `ring | Stand in the middle | Both armies can see you there; and so can the tower, and whoever is on the tower.
 shield | Get past the great shield | Seven hides and a skin of bronze. He made his name behind it. Find an edge.
 stone | Stay on your feet | He throws rocks that other men would build with.
+mend | Get another shield | That was the last of yours. Someone in your own front rank is holding his out at arm's length.
 dark | Fight until the heralds come | When the light goes they will put their staffs between you. Be standing.`,
 `ring | Ajax | I'm no great talker. Shall we?
 shield | Ajax | That was good. Do that again.
 stone | A Trojan | Get up! Get up! Your father's watching!
+mend | Ajax | I'd let you fetch it. But they're all looking.
 dark | The heralds | That is all the light there is. Nobody fights by ear.`,
 [C('gift', 'dark', `He is leaning on his spear and blowing like a horse. He says that he hasn't enjoyed an evening so much in years.`,
 `gave_sword | Give him your sword | He turns it over in those hands as if he might hurt it. He gives you his belt, purple, still warm, long enough to go twice round. You will both be wearing them when it matters. Neither of you knows it.
@@ -106,10 +108,12 @@ E(5, 'borrowed_armour', 'Borrowed Armour', 'achaean', 'patroclus', 'gold', 'batt
 `It is a little too big for you. You've put wool in the helmet. He did up the buckles himself, and said nothing, and then said it all at once: drive them off the ships, and come back. Not the wall. Come back. Outside there's a ship on fire, and men whom you've been bandaging since the morning are holding one another up by the belt. You go out to them. And the noise changes. All down the line, like wind going over barley, they turn to look at you; and what they see is him.`,
 `ships | Drive them off the ships | They think that you're Achilles. Don't speak.
 ditch | Chase them over the ditch | It is full already. They're climbing over one another.
+caught | Cut Eurypylus out | He'd run out ahead to tell you to come back, and they have closed up behind him.
 sarpedon | Stand against Sarpedon | He's the only one who hasn't run. He would like to know who is in there.
 back | Get back | You promised. But the wall is just there. It is just there.`,
 `ships | An Achaean | It's him! He's come out! Oh, now you'll see!
 ditch | Automedon | That's far enough. He said that was far enough.
+caught | Eurypylus | Mind your back! No, the other side of it!
 sarpedon | Sarpedon | You aren't him. He would have said something by now.
 sarpedon | A Lycian | Take him up! All of you! We're taking him home!
 back | Automedon | Patroclus! Look where the sun is!
