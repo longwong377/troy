@@ -12,7 +12,7 @@ export class Ctl {
   /** 0 at rest .. 1 ready to fight */ guard = 0; /** warding with shield or weapon */ ward = 0; wardX = 0; wardY = 0; /** the shield has been struck aside */ loose = 0; crouch = 0; lean = 0;
   aimPitch = 0; lookX = 0; lookY = 0; lookZ = 1; /** is there something to look at */ look = 0;
   /** which way he holds it when he is waiting: 0..3 */ style = 0;
-  weapon: Guard | null = null; shield = false; bigShield = false; left: number | undefined = undefined; hands: 1 | 2 = 1;
+  weapon: Guard | null = null; shield = false; bigShield = false; /** held by a bar behind the boss, out in the fist */ centre = false; left: number | undefined = undefined; hands: 1 | 2 = 1;
   blow: Blow | null = null; /** 0 none, 1 winding, 2 striking, 3 recovering */ phase = 0; u = 0; /** seconds a full wind-up takes */ wind = 0.3;
   kick = -1; bash = -1; draw = 0; /** arrow release */ limp = [0, 0]; armR = 1; armL = 1; tired = 0; stagger = 0;
   /** something else he is doing, see ACTS; '' for nothing */ act = ''; /** seconds into it */ actT = 0; /** how fast one act melts into the next, 1/s */ actRate = 7; /** makes one man's fidgeting unlike another's */ seed = Math.random();
@@ -159,7 +159,7 @@ export class Animator {
       const u = rig.uarm, tx = P[L] + (ex * cw + ez * sw) * u, ty = P[L + 1] + ey * u, tz = P[L + 2] + (-ex * sw + ez * cw) * u; let nx = b.nx * cw + b.nz * sw, ny = b.ny, nz = -b.nx * sw + b.nz * cw; l = 1 / Math.hypot(nx, ny, nz); nx *= l; ny *= l; nz *= l; let fx = b.fx * cw + b.fz * sw, fy = b.fy, fz = -b.fx * sw + b.fz * cw; const d = fx * nx + fy * ny + fz * nz; fx -= nx * d; fy -= ny * d; fz -= nz * d; l = 1 / Math.hypot(fx, fy, fz); fx *= l; fy *= l; fz *= l;
       aim(rig, G, P, B.uarmL, B.farmL, tx, ty, tz, ex * 0.3 + 0.5, -1, -0.4); P[B.farmL * 3] = tx; P[B.farmL * 3 + 1] = ty; P[B.farmL * 3 + 2] = tz; const F = rig.farm, hx = tx + fx * F, hyy = ty + fy * F, hz = tz + fz * F; aim(rig, G, P, B.farmL, B.handL, hx, hyy, hz, -nx, -ny, -nz); P[B.handL * 3] = hx; P[B.handL * 3 + 1] = hyy; P[B.handL * 3 + 2] = hz;
       // X = -f, Y = N x X
-      const X = -fx, Y = -fy, Z = -fz, ux = ny * Z - nz * Y, uy = nz * X - nx * Z, uz = nx * Y - ny * X; qFromBasis(this.sq, 0, X, Y, Z, ux, uy, uz, nx, ny, nz); const o = 0.09 * k, w = 0.055 * k; this.sp[0] = tx + fx * o + nx * w; this.sp[1] = ty + fy * o + ny * w; this.sp[2] = tz + fz * o + nz * w;
+      const X = -fx, Y = -fy, Z = -fz, ux = ny * Z - nz * Y, uy = nz * X - nx * Z, uz = nx * Y - ny * X; qFromBasis(this.sq, 0, X, Y, Z, ux, uy, uz, nx, ny, nz); const o = (c.centre ? 0.268 : 0.09) * k, w = 0.055 * k; this.sp[0] = tx + fx * o + nx * w; this.sp[1] = ty + fy * o + ny * w; this.sp[2] = tz + fz * o + nz * w;
       // fist round the grip at the rim
       const ax = uy * fz - uz * fy, ay = uz * fx - ux * fz, azz = ux * fy - uy * fx; qFromBasis(q1, 0, ax, ay, azz, ux, uy, uz, fx, fy, fz); qMulConjB(G, B.handL * 4, q1, 0, this.basis(0), 0); this.gripL = 1; this.hl[0] = hx; this.hl[1] = hyy; this.hl[2] = hz;
     } else if (bow) {
@@ -239,7 +239,7 @@ export class Animator {
     const { G, P, rig } = this; if (c.weapon && c.weapon !== 'bow') { const g = rig.grip[1], H = B.handR; qRot(v1, 0, G, H * 4, g[0], g[1], g[2]); for (let i = 0; i < 3; i++) this.wp[i] = P[H * 3 + i] + v1[i]; qMul(q1, 0, G, H * 4, this.basis(1), 0); qNlerp(this.wq, 0, this.wq, 0, q1, 0, w); }
   }
   private regripL(c: Ctl, w: number) {
-    const { G, P } = this; if (c.shield) { const E = B.farmL * 3, H = B.handL * 3; let fx = P[H] - P[E], fy = P[H + 1] - P[E + 1], fz = P[H + 2] - P[E + 2]; const l = 1 / Math.hypot(fx, fy, fz); fx *= l; fy *= l; fz *= l; qRot(v2, 0, G, B.farmL * 4, -0.208, 0.339, 0.918); let nx = v2[0], ny = v2[1], nz = v2[2]; const d = nx * fx + ny * fy + nz * fz; nx -= fx * d; ny -= fy * d; nz -= fz * d; const m = 1 / Math.hypot(nx, ny, nz); nx *= m; ny *= m; nz *= m; const X = -fx, Y = -fy, Z = -fz; qFromBasis(q1, 0, X, Y, Z, ny * Z - nz * Y, nz * X - nx * Z, nx * Y - ny * X, nx, ny, nz); qNlerp(this.sq, 0, this.sq, 0, q1, 0, w); const o = 0.09, u = 0.055; this.sp[0] = lerp(this.sp[0], P[E] + fx * o + nx * u, w); this.sp[1] = lerp(this.sp[1], P[E + 1] + fy * o + ny * u, w); this.sp[2] = lerp(this.sp[2], P[E + 2] + fz * o + nz * u, w); }
+    const { G, P } = this; if (c.shield) { const E = B.farmL * 3, H = B.handL * 3; let fx = P[H] - P[E], fy = P[H + 1] - P[E + 1], fz = P[H + 2] - P[E + 2]; const l = 1 / Math.hypot(fx, fy, fz); fx *= l; fy *= l; fz *= l; qRot(v2, 0, G, B.farmL * 4, -0.208, 0.339, 0.918); let nx = v2[0], ny = v2[1], nz = v2[2]; const d = nx * fx + ny * fy + nz * fz; nx -= fx * d; ny -= fy * d; nz -= fz * d; const m = 1 / Math.hypot(nx, ny, nz); nx *= m; ny *= m; nz *= m; const X = -fx, Y = -fy, Z = -fz; qFromBasis(q1, 0, X, Y, Z, ny * Z - nz * Y, nz * X - nx * Z, nx * Y - ny * X, nx, ny, nz); qNlerp(this.sq, 0, this.sq, 0, q1, 0, w); const o = c.centre ? 0.268 : 0.09, u = 0.055; this.sp[0] = lerp(this.sp[0], P[E] + fx * o + nx * u, w); this.sp[1] = lerp(this.sp[1], P[E + 1] + fy * o + ny * u, w); this.sp[2] = lerp(this.sp[2], P[E + 2] + fz * o + nz * u, w); }
   }
   /** Going from one way of moving to another starts from the pose he was last seen in. */
   private ease(dt: number, c: Ctl, whole: boolean) {

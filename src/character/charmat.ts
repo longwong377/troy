@@ -90,7 +90,7 @@ void main(){
   if(seg < 32 && (mask >> seg & 1) == 0){ gl_Position = GONE; return; }
   vec3 p = position;
   if(bd > 0 && gid.x < 60000u) p += body(int(uL.y) + bd, int(gid.x)).xyz;
-  int hz = int(L(5).z + .5); if((fl & 16) == 16 && (hz >> 20 & 1) == 1 && seg < 2) p -= normal * (.0065 + .0175 * smoothstep(1.32, 1.14, p.y)); // the tunic is pressed flat under armour
+  int hz = int(L(5).z + .5); if((fl & 16) == 16 && (hz >> 20 & 1) == 1 && seg < 2) p -= normal * (.0065 + .0175 * smoothstep(1.32, 1.14, p.y) + .034 * smoothstep(1.028, 1.055, p.y) * smoothstep(1.27, 1.17, p.y)); // the tunic is pressed flat under armour
   if((fl & 32) == 32 && (hz & 1) == 1){ vec2 c = p.xz; float l = length(c); p.xz -= c / max(l, 1e-3) * min(.030, l * .2) * smoothstep(1.06, .98, p.y); } // and hangs close under the strips
   vB = p;
   bones(skinIndex, skinWeight);
@@ -177,7 +177,7 @@ void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout 
       s.albedo *= mix(1., .66 + .62 * fold, .7 * smoothstep(.0, .05, vPa.z)); s.N = bump(s.N, vP, (fold - .5) * .021 * smoothstep(.0, .04, vPa.z) + drape + we * .00025, 1.); }
     if(l5.y > 0.) s.albedo *= 1.;
   } else if(m == ${MAT.leather} || m == ${MAT.hide}){
-    vec2 c = cell(uv * 260.); float g = smoothstep(.05, .35, c.y - c.x) * near, fold = 1. - abs(2. * vnoise(uv * vec2(17., 26.) + 1.6 * vec2(vnoise(uv * 9.), vnoise(uv * 9. + 5.))) - 1.), crease = pow(fold, 7.), scuff = smoothstep(.56, .74, fbm(uv * 21. + 4.)); vec3 c0 = m == ${MAT.hide} ? vec3(.40, .26, .15) : vec3(.155, .075, .036); c0 = mix(c0, Bc * vec3(.50, .42, .36), dye * .85);
+    vec2 c = cell(uv * 260.); float g = smoothstep(.05, .35, c.y - c.x) * smoothstep(.0009, .0003, fp), fold = 1. - abs(2. * vnoise(uv * vec2(17., 26.) + 1.6 * vec2(vnoise(uv * 9.), vnoise(uv * 9. + 5.))) - 1.), crease = pow(fold, 7.), scuff = smoothstep(.56, .74, fbm(uv * 21. + 4.)); vec3 c0 = m == ${MAT.hide} ? vec3(.40, .26, .15) : vec3(.155, .075, .036); c0 = mix(c0, Bc * vec3(.50, .42, .36), dye * .85);
     s.albedo = c0 * (.62 + .6 * n1) * (.85 + .3 * n2); s.albedo = mix(s.albedo, s.albedo * 1.7 + .02, wear * .55); s.albedo *= 1. - .34 * crease; s.albedo = mix(s.albedo, s.albedo * 1.55 + vec3(.022, .014, .008), scuff * .6); s.rough = mix(.62, .45, wear) + .12 * n2 + .16 * scuff; s.N = bump(s.N, vP, g * .0005 + n1 * .002 - crease * .0016 - scuff * .0003, 1.);
   } else if(m == ${MAT.bronze} || m == ${MAT.dark} || m == ${MAT.silver} || m == ${MAT.gold} || m == ${MAT.scale} || m == ${MAT.iron}){
     hard = 1.; float pol = l6.x; vec3 c = vec3(.80, .52, .245); vec3 ta = vec3(.23, .125, .062);
