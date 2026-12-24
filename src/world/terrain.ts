@@ -305,7 +305,7 @@ void main(){
   // colour of the country: burnt gold, bleached, or still green where there is water
   float green = grass * greenAt(rd, p.y, n0, n1, n2), tone = n0.r * .30 + n1.r * .42 + n2.r * .28, away = smoothstep(32., 60., dist), graze = grass * away * smoothstep(.50, .06, V.y);
   alb = mix(alb, mix(vec3(.200, .160, .095), vec3(.305, .252, .158), tone) * (.8 + .4 * col.a), graze * .8); // past the drawn blades the field is still made of them
-  alb *= mix(vec3(1), mix(vec3(.76, .72, .66), vec3(1.20, 1.15, 1.06), tone), grass + .45 * earth + .3 * sand); alb = mix(alb, lum(alb) * vec3(.86, 1.08, .46), green * .80); alb *= 1. + (.5 - n2.a) * (.16 + .40 * grass * away) + (n3.b - .5) * .16;
+  alb *= mix(vec3(1), mix(vec3(.52, .50, .43), vec3(1.16, 1.09, .97), smoothstep(.22, .78, tone)), grass + .45 * earth + .3 * sand); alb = mix(alb, lum(alb) * vec3(.86, 1.08, .46), green * .80); alb *= 1. + (.5 - n2.a) * (.16 + .40 * grass * away) + (n3.b - .5) * .16;
   alb = mix(alb, alb * vec3(1.12, .90, .70), .32 * earth * (1. - way) * smoothstep(.45, .85, n0.a * .3 + n0.b * .7)); // red earth in places
   alb *= mix(1., mix(.80, 1.24, worn), yard * camp * (1. - city));
   // what has been sown: rows of stubble, turned earth, vines, beans
@@ -316,7 +316,7 @@ void main(){
   alb = mix(alb, alb * vec3(.78, .75, .73), camp * yard * (.35 + .5 * n1.r)); // ash and dung
 
   // hills covered with thorn and holm oak, painted because no one goes there
-  float open_ = smoothstep(262., 320., max(abs(p.y) * 1.95, abs(p.x - 32.) * 1.02)), far_ = max(hill * smoothstep(90., 240., dist), smoothstep(130., 230., dist) * sat(W[0] + W[1]) * (1. - way) * (1. - camp)) * (1. - steep * .7), bush = 0.; if(far_ > 0.){ vec4 b1 = texture(uNoi, p / 118. + .2); float ida = (1. - in_) * smoothstep(900., 2600., p.x + p.y * .6) * smoothstep(520., 260., P.y), cover = mix(mix(-.06, .10, open_) * sat(W[0] + W[1]), mix(.26, .60, n0.r) + .34 * (.46 - wd.z) * (1. - in_) + .30 * ida, hill), m = smoothstep(cover + .06, cover - .16, b1.b) * smoothstep(.95, .55, b1.r * .6 + .2); bush = mix(m, sat(cover * .78), smoothstep(1100., 2600., dist)) * far_ * smoothstep(1., 6., P.y); alb = mix(alb, mix(vec3(.070, .074, .036), vec3(.125, .120, .060), b1.a), bush * .9); }
+  float open_ = smoothstep(262., 320., max(abs(p.y) * 1.95, abs(p.x - 32.) * 1.02)), far_ = max(hill * smoothstep(90., 240., dist), smoothstep(130., 230., dist) * sat(W[0] + W[1]) * (1. - way) * (1. - camp)) * (1. - steep * .7), bush = 0.; if(far_ > 0.){ vec4 b1 = texture(uNoi, p / 118. + .2); float ida = (1. - in_) * smoothstep(900., 2600., p.x + p.y * .6) * smoothstep(520., 260., P.y), cover = mix(mix(.03, .16, open_) * sat(W[0] + W[1]), mix(.26, .60, n0.r) + .34 * (.46 - wd.z) * (1. - in_) + .30 * ida, hill), m = smoothstep(cover + .06, cover - .16, b1.b) * smoothstep(.95, .55, b1.r * .6 + .2); bush = mix(m, sat(cover * .78), smoothstep(1100., 2600., dist)) * far_ * smoothstep(1., 6., P.y); alb = mix(alb, mix(vec3(.070, .074, .036), vec3(.125, .120, .060), b1.a), bush * .9); }
 
   // water has been here
   vec3 sw = swash(s, p.y); float damp_ = smoothstep(sw.z + 3.5 + jag * 3., uSwell.z * .35, s) * smoothstep(1.4, .6, P.y), film = exp(-sw.y / 3.8) * step(P.y, 1.6);
@@ -332,7 +332,7 @@ void main(){
   if(uMarkRect.w > 0. || uFieldS.z > 0.){ float lo = 1. - col.a; alb = mix(alb, lum(alb) * vec3(.60, .44, .30), sat(mk.g * 1.1)); alb = mix(alb, vec3(.022, .020, .019) * (.7 + .8 * n3.a), mk.b * smoothstep(.0, .5, mk.b + fine * .5)); float bl = smoothstep(.18, .62, mk.r * 1.25 + (lo - .5) * .45 * step(.01, mk.r)); alb = mix(alb, mix(alb * vec3(.40, .075, .050), vec3(.036, .006, .0045), smoothstep(.30, .95, mk.r + lo * .2)), bl * .95); /* soaked in at the rim, standing in the middle */ rough = mix(rough, .28 + .30 * (1. - mk.r), bl * .9); Nd = normalize(mix(Nd, N, bl * .6)); }
 
   Surf sf = newSurf(P, Nd, normalize(V + Nd * (.5 * grass + 1.6 * smoothstep(60., 500., dist)) * (1. - wet))); sf.albedo = alb; /* rough country does not shine at a shallow angle */ sf.rough = clamp(rough + .10 * smoothstep(40., 300., dist) * (1. - wet), .04, 1.); sf.ao = mix(1., q.w, .85 * smoothstep(400., 60., dist)) * pl.r * (1. - .35 * bush) * mix(1., .62 + .7 * wd.z, (1. - in_) * .8); sf.sheen = grass * .5; sf.f0 = mix(.035, .025, mk.r); sf.f0 = mix(sf.f0, .045, film);
-  float sh = shadowAt(P, N); if(dist > 260.){ float cl = texture(uNoi, (p - uWind.xy * uTime * 9.) / 3100.).r; sh *= mix(1., mix(.42, 1., smoothstep(.40, .62, cl)), smoothstep(260., 900., dist) * .75); } // clouds pass over the far fields
+  float sh = shadowAt(P, N); if(dist > 70.){ vec2 cp = p - uWind.xy * uTime * 9.; float cl = texture(uNoi, cp / 1900.).r * .72 + texture(uNoi, cp / 610. + .37).g * .28; sh *= mix(1., mix(.30, 1., smoothstep(.40, .58, cl)), smoothstep(70., 330., dist) * .82); } // clouds pass over the fields
   sh *= 1. - .42 * grass * (1. - away) * (1. - mk.g); sf.emissive = alb * vec3(1.25, 1.2, .7) * graze * (.08 + .55 * pow(sat(dot(-V, uSunDir)), 3.)) * uSunCol * sh / PI; o = vec4(applyFog(haze(shade(sf, sh), P, dist), P), 0.);
 }`;
 
