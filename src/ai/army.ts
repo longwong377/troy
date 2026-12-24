@@ -19,7 +19,7 @@ export interface Band { id: number; side: number; lane: number; troop: string; b
 /** wall: shields locked, giving nothing and taking little. push: everyone at once, for a few breaths. back: out of reach, to get their wind. */
 export type Order = 'wall' | 'push' | 'back';
 export interface Lane { l: number; front: number; phase: 'apart' | 'clash' | 'lull'; t: number; T: number; press: number }
-const SPX = 1.0, SPZ = 1.3;
+const SPX = 0.88, SPZ = 1.2;
 
 export class Army {
   readonly W: War; readonly C: Crowd; def: FieldDef | null = null; readonly bands: Band[] = []; readonly lanes: Lane[] = []; readonly men = new Map<Fighter, { b: Band; m: Man }>(); readonly rng = new Rng(3); names = new NamePool(); awakeMax = 40; private ax = 1; private az = 0; private tick = 0; private waking: { b: Band; m: Man; d: number }[] = []; /** dead on each side, all told */ readonly lost = [0, 0]; readonly start = [0, 0]; /** 0..1 heart of each host */ readonly heart = [1, 1]; won: number | null = null; /** both sides told to stay where they are */ halt = false; /** a story's battle: nobody wins it by himself, and there are always more of them */ endless = false; /** which way the story wants the line to go, and how much: + toward the city */ tide = 0; readonly named = new Map<number, Person>(); heroes: Fighter[] = []; ring: Ring | null = null; onVolley: ((side: number, secs: number, x: number, z: number) => void) | null = null; onRout: ((b: Band) => void) | null = null; onFlank: ((b: Band, foe: Band) => void) | null = null; /** a line has begun to bend */ onWaver: ((b: Band) => void) | null = null; onOrder: ((b: Band, k: Order) => void) | null = null; /** which side takes its orders from the player in his own lane */ told = -1; private mind = 9; onFell: ((x: number, y: number, z: number, side: number) => void) | null = null; onPhase: ((l: Lane, p: Lane['phase']) => void) | null = null; /** lanes keep clashing without a pause */ relentless = false; lateSpawns = true; center = { x: 0, z: 0 };
@@ -31,7 +31,7 @@ export class Army {
   across(x: number, z: number) { const d = this.def!; return -(x - d.x) * this.az + (z - d.z) * this.ax; }
   /** which way a side looks */ facing(side: number) { return Math.atan2(this.ax, this.az) + (side ? Math.PI : 0); }
 
-  clear() { this.fresh.clear(); for (const f of [...this.men.keys()]) if (!f.player) this.W.remove(f); this.men.clear(); this.C.clear(); this.C.runs.length = 0; this.bands.length = 0; this.lanes.length = 0; this.heroes = []; this.lost[0] = this.lost[1] = 0; this.heart[0] = this.heart[1] = 1; this.won = null; this.ring = null; this.def = null; this.halt = false; this.endless = false; this.tide = 0; this.named.clear(); this.relentless = false; }
+  clear() { this.fresh.clear(); for (const f of [...this.men.keys()]) if (!f.player) this.W.remove(f); this.men.clear(); this.doomed.length = 0; this.C.clear(); this.C.runs.length = 0; this.bands.length = 0; this.lanes.length = 0; this.heroes = []; this.lost[0] = this.lost[1] = 0; this.heart[0] = this.heart[1] = 1; this.won = null; this.ring = null; this.def = null; this.halt = false; this.endless = false; this.tide = 0; this.named.clear(); this.relentless = false; }
   deploy(d: FieldDef) {
     this.clear(); this.def = d; this.ax = Math.sin(d.yaw); this.az = Math.cos(d.yaw); this.rng.s = (d.seed ?? 5) >>> 0; this.names = new NamePool(); const lw = d.width / d.lanes; for (let i = 0; i < d.lanes; i++) this.lanes.push({ l: (i - (d.lanes - 1) / 2) * lw, front: 0, phase: 'apart', t: 0, T: 0, press: 0 });
     for (const [side, defs] of [[0, d.a], [1, d.t]] as const) for (const b of defs) this.addBand(side, b); this.start[0] = this.sum(0); this.start[1] = this.sum(1);
@@ -55,7 +55,7 @@ export class Army {
   order(side: number, st: 'march' | 'charge' | 'hold' | 'rout') { for (const b of this.bands) if (b.side === side && b.state !== 'rout' && b.state !== 'gone') { if (st === 'rout') this.rout(b); else if (!b.bow || st === 'hold') { b.state = st; this.C.runs[b.id] = st === 'charge'; } } }
 
   update(dt: number) {
-    const d = this.def, W = this.W, p = W.player; if (!d) return; this.tick++; this.arrows(dt);
+    const d = this.def, W = this.W, p = W.player; if (!d) return; this.tick++; this.arrows(dt); this.doom(dt);
     if (this.ring) this.ring.update(dt, this); for (const l of this.lanes) this.runLane(l, dt); for (const b of this.bands) this.runBand(b, dt);
     if (this.tick % 5 === 0) for (const b of this.bands) this.drill(b); if (p) { this.wakeNear(p); if (this.tick % 20 === 0) { this.sleepFar(p); this.letGo(p); } }
     if (this.tick % 30 === 0) { for (const s of [0, 1]) { let m = 0, n = 0; for (const b of this.bands) if (b.side === s && b.state !== 'rout' && b.state !== 'gone') { m += b.morale * b.alive; n += b.alive; } const h = n / Math.max(1, this.start[s]) * 0.55 + 0.45 * (n ? m / n : 0); this.heart[s] += (h - this.heart[s]) * 0.35; } if (this.endless && this.won === null) this.feed(); else if (this.won === null && !this.halt) { const lineless = [0, 1].map((s) => !this.bands.some((b) => b.side === s && !b.bow && b.state !== 'rout' && b.state !== 'gone')); if (lineless[0] !== lineless[1]) this.finish(lineless[0] ? 1 : 0); } }
@@ -138,7 +138,7 @@ export class Army {
       const m = b.cells[c]; if (!m) { this.stepUp(b, c); continue; } const [x, z] = this.place(b, m, L);
       if (m.f) { this.duty(b, m, m.f, x, z, yaw, run); continue; } if (m.i < 0 || C.st[m.i] >= DO.dying) continue; const i = m.i;
       if (flee) { C.gx[i] = x + Math.sin(i * 7.7) * 9 - (b.side ? -1 : 1) * this.ax * 26; C.gz[i] = z + Math.cos(i * 5.1) * 9 - (b.side ? -1 : 1) * this.az * 26; C.st[i] = DO.flee; continue; }
-      const mel = b.state === 'melee'; C.gx[i] = x + (mel && m.k === 0 ? Math.sin(this.W.time * 0.7 + i) * 0.22 : 0); C.gz[i] = z + (mel && m.k === 0 ? Math.cos(this.W.time * 0.6 + i * 1.3) * 0.22 : 0); C.gyaw[i] = yaw + (mel ? Math.sin(i * 3.1) * 0.3 : Math.sin(i * 3.1) * 0.08); C.st[i] = mel ? (m.k === 0 ? DO.melee : DO.go) : st;
+      const mel = b.state === 'melee'; /* the line heaves: stretches of it lean in together and are pushed back, and single men dart out and in */ const T = this.W.time, dir = b.side ? -1 : 1, sg = mel ? 0.42 * Math.sin(m.j * 0.42 + T * 0.55 + b.id) + (m.k === 0 ? 0.55 * Math.max(0, Math.sin(T * 0.9 + i * 2.4) - 0.55) / 0.45 : 0) : 0, sd = mel && m.k === 0 ? Math.sin(T * 0.7 + i) * 0.2 : 0; C.gx[i] = x + this.ax * dir * sg - this.az * sd; C.gz[i] = z + this.az * dir * sg + this.ax * sd; C.gyaw[i] = yaw + (mel ? Math.sin(i * 3.1) * 0.3 : Math.sin(i * 3.1) * 0.08); C.st[i] = mel ? (m.k === 0 ? DO.melee : DO.go) : st;
     }
   }
   /** The man behind takes the place of the man who fell. */
@@ -147,7 +147,14 @@ export class Army {
     const B = f.brain; if (!B || f.player || f.hero) return; if (this.ring && !this.ring.over && this.ring.holds(f)) return; if (B.duty === 'flee') return; if (b.state === 'rout') { f.fear = Math.max(f.fear, 1.1); return; } const g = (B.goal ??= { x, z, r: 0.7 }); g.x = x; g.z = z; g.yaw = yaw; g.run = run;
     B.wall = b.ord?.k === 'wall' ? b.ord.w : 0; B.push = b.ord?.k === 'push' ? b.ord.w : 0; switch (b.state) { case 'melee': B.duty = B.wall ? 'hold' : 'fight'; B.leash = B.wall ? 2.6 : 10; g.r = B.wall ? 0.5 : 1.2; break; case 'lull': case 'hold': case 'cheer': B.duty = b.state === 'cheer' ? 'ring' : 'hold'; B.leash = 6; g.r = 0.6; break; case 'form': case 'wait': B.duty = 'hold'; B.leash = 5; g.r = 0.5; break; case 'ring': B.duty = 'ring'; g.r = 0.5; break; case 'shoot': B.duty = 'shoot'; B.leash = 1e9; g.r = 1.5; break; default: B.duty = 'march'; B.leash = 14; g.r = 0.7; } if (f.a.wdef.guard === 'bow' && b.state !== 'form') B.duty = 'shoot'; void m;
   }
-  private fallOne(b: Band) { for (let t = 0; t < 6; t++) { const j = this.rng.int(0, b.files - 1); for (let k = 0; k < 3; k++) { const c = k * b.files + j, m = b.cells[c]; if (!m) continue; if (m.f) break; this.crowdDies(b, c); return; } } }
+  private fallOne(b: Band) { for (let t = 0; t < 6; t++) { const j = this.rng.int(0, b.files - 1); for (let k = 0; k < 3; k++) { const c = k * b.files + j, m = b.cells[c]; if (!m) continue; if (m.f) break; this.slay(b, c, m); return; } } }
+  /** Nobody falls over by himself: the nearest man across from him steps in and strikes, and then he goes down. */
+  private slay(b: Band, c: number, m: Man) {
+    const C = this.C, L = this.lanes[b.lane], foe = this.lead(b.lane, 1 - b.side); let best = -1, bd = 3.4; if (foe && L.phase === 'clash') for (let q = 0; q < Math.min(foe.cells.length, foe.files * 2); q++) { const o = foe.cells[q]; if (!o || o.i < 0 || C.st[o.i] >= DO.dying) continue; const d = Math.hypot(C.x[o.i] - C.x[m.i], C.z[o.i] - C.z[m.i]); if (d < bd) { bd = d; best = o.i; } }
+    if (best < 0) { this.crowdDies(b, c); return; } C.strike(best, C.x[m.i], C.z[m.i]); this.doomed.push({ b, m, t: 0.36 });
+  }
+  private doomed: { b: Band; m: Man; t: number }[] = [];
+  private doom(dt: number) { for (let k = this.doomed.length - 1; k >= 0; k--) { const d = this.doomed[k]; if ((d.t -= dt) > 0) continue; this.doomed.splice(k, 1); const c = d.b.cells.indexOf(d.m); if (c >= 0) this.crowdDies(d.b, c); } }
   private crowdDies(b: Band, c: number) { const m = b.cells[c]; if (!m || m.i < 0) return; const C = this.C, i = m.i; C.fell(i); C.band[i] = -1; b.cells[c] = null; b.alive--; this.lost[b.side]++; b.morale -= 0.36 / b.n0; this.onFell?.(C.x[i], C.y[i], C.z[i], b.side); }
 
   // ---- arrows by the hundred

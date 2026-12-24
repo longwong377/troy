@@ -52,6 +52,8 @@ export class Crowd {
   }
   /** And back again, when he has been left behind. */
   sleep(f: Fighter, band: number, slot: number): number { const k = f.mark - 1; if (k < 0) return -1; const i = this.free.pop() ?? (this.n < MAXC ? this.n++ : -1); if (i < 0) return -1; this.suit[i] = Math.floor(k / 64); this.look[i] = k % 64; this.place(i, f.side, f.x, f.z, f.yaw, band, slot); this.y[i] = f.y; return i; }
+  /** He goes for that man, now. */
+  strike(i: number, x: number, z: number) { this.yaw[i] = this.gyaw[i] = Math.atan2(x - this.x[i], z - this.z[i]); this.next[i] = 1.4; this.go(i, this.rng.chance(0.5) ? 'hitA' : 'hitB', true); }
   fell(i: number) { if (this.st[i] >= DO.dying) return; this.st[i] = DO.dying; this.t[i] = 0; this.go(i, `die${this.rng.int(0, 4)}` as Move, true); }
   /** Lay a long-dead fighter down among the crowd's own dead, so that the field stays covered. */
   inter(f: Fighter) { const i = this.sleep(f, -1, 0); if (i < 0) return; const c = this.bank.strips[this.suits[this.suit[i]].cls], m = `die${this.rng.int(0, 4)}` as Move; this.move[i] = this.moves.indexOf(m); this.phase[i] = c[m].n - 1; this.st[i] = DO.corpse; this.t[i] = 0; }
