@@ -69,7 +69,9 @@ void main(){
     float g = seg == 4 ? ex.x : ex.y; if(g > 0.){ vec4 q = body(int(uGripL) + bd, id); p = mix(p, q.xyz, g); n = normalize(mix(n, unpackN(q.w), g)); }
   }
   vB = p;
-  if(kind == 0){ int hz = int(l5.z + .5); float sink = (hz >> zone & 1) == 1 ? float(ident.z >> 3u) / 31. : 0.; if(seg == 2 && (hz >> 1 & 1) == 1) sink = max(sink, smoothstep(1.690, 1.712, body(0, id).y)); p -= n * (zone == 5 ? .030 : .020) * sink; if(seg >= 7 && (hz >> 21 & 1) == 1){ float y = body(0, id).y, h = (hz >> 23 & 1) == 1 ? .15 : (hz >> 22 & 1) == 1 ? .53 : .635; p -= n * (seg == 7 || seg == 9 ? .052 : .022) * smoothstep(h, h + .09, y); } if((hz >> 21 & 1) == 1 && seg != 2){ vec3 q = body(0, id).xyz; float ax = abs(q.x); p -= n * .016 * smoothstep(.095, .135, ax) * smoothstep(.27, .22, ax) * smoothstep(1.10, 1.22, q.y) * (1. - sink); } if(seg == 1 && (hz >> 21 & 1) == 1) p -= n * max(0., .046 - (zone == 5 ? .030 : 0.) * sink) * (1. - smoothstep(.99, 1.06, body(0, id).y)); }
+  if(kind == 0){ int hz = int(l5.z + .5); float sink = (hz >> zone & 1) == 1 ? float(ident.z >> 3u) / 31. : 0.; if(seg == 2 && (hz >> 1 & 1) == 1) sink = max(sink, smoothstep(1.690, 1.712, body(0, id).y)); p -= n * (zone == 5 ? .030 : .020) * sink; if(seg >= 7 && (hz >> 21 & 1) == 1){ float y = body(0, id).y, h = (hz >> 23 & 1) == 1 ? .15 : (hz >> 22 & 1) == 1 ? .53 : .635; p -= n * (seg == 7 || seg == 9 ? .052 : .022) * smoothstep(h, h + .09, y); } if((hz >> 21 & 1) == 1 && seg != 2){ vec3 q = body(0, id).xyz; float ax = abs(q.x); p -= n * .016 * smoothstep(.095, .135, ax) * smoothstep(.27, .22, ax) * smoothstep(1.10, 1.22, q.y) * (1. - sink); } if((seg == 3 || seg == 5) && (hz >> 18 & 3) != 0){ // the arm inside a sleeve
+      int sl = hz >> 18 & 3; vec3 q = body(0, id).xyz; q.x = abs(q.x); vec3 a = vec3(.222, 1.430, .022), d = vec3(.174, -.195, -.002); float t = dot(q - a, d) / dot(d, d), e = sl == 1 ? .30 : sl == 2 ? .46 : .84; p -= n * .013 * smoothstep(e, e - .10, t); }
+    if(seg == 1 && (hz >> 21 & 1) == 1) p -= n * max(0., .046 - (zone == 5 ? .030 : 0.) * sink) * (1. - smoothstep(.99, 1.06, body(0, id).y)); }
   bones(skinIndex, skinWeight);
   vec3 w = toWorld(skinM * vec4(p, 1.), l0.z);
   vP = w; vN = dirWorld(mat3(skinM) * n); vPa = paintA; vPb = paintB; vUv = uv * 4.; vI = ivec4(int(aI.w + .5), kind, bd, pr);
@@ -86,7 +88,8 @@ void main(){
   if(seg < 32 && (mask >> seg & 1) == 0){ gl_Position = GONE; return; }
   vec3 p = position;
   if(bd > 0 && gid.x < 60000u) p += body(int(uL.y) + bd, int(gid.x)).xyz;
-  if((fl & 16) == 16 && (int(L(5).z + .5) >> 20 & 1) == 1) p -= normal * .0065; // the tunic is pressed flat under armour
+  int hz = int(L(5).z + .5); if((fl & 16) == 16 && (hz >> 20 & 1) == 1 && seg < 2) p -= normal * .0065; // the tunic is pressed flat under armour
+  if((fl & 32) == 32 && (hz & 1) == 1){ vec2 c = p.xz; float l = length(c); p.xz -= c / max(l, 1e-3) * min(.030, l * .2) * smoothstep(1.06, .98, p.y); } // and hangs close under the strips
   vB = p;
   bones(skinIndex, skinWeight);
   vec3 q = skinM * vec4(p, 1.); vec3 n = mat3(skinM) * normal;

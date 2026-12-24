@@ -59,6 +59,8 @@ export const PIECES: Record<string, PieceDef> = {
 };
 void paint;
 
+/** How far down the arm the sleeves come: 1 a short tunic, 2 to the elbow, 3 to the wrist. */
+const SLEEVE: Record<string, number> = { chiton: 1, chitonLong: 2, tunicWool: 2, robe: 3 };
 export class Wardrobe {
   readonly fit: Fit; private far: Fit; private made = new Map<string, GearGeo>(); private hair = new Map<string, THREE.BufferGeometry>();
   constructor(gpu: BodyGPU) { this.fit = new Fit(gpu, 1); this.far = new Fit(gpu, 2); }
@@ -71,7 +73,7 @@ export class Wardrobe {
   }
   has(name: string) { return this.made.has(name); }
   shells(which: 'scalp' | 'beard', lod: 0 | 1) { const k = `${which}${lod}`; let g = this.hair.get(k); if (!g) { g = H.hairShells(this.fit, which, lod ? 7 : 14, lod); this.hair.set(k, g); } return g; }
-  hidden(names: readonly string[]) { let h = 0; for (const n of names) { h |= PIECES[n]?.hide ?? 0; if (PIECES[n]?.slot === 'body') h |= 1 << 20; if (PIECES[n]?.slot === 'under') h |= 1 << 21 | (n === 'robe' || n === 'peplos' ? 1 << 23 : n === 'chitonLong' || n === 'tunicWool' ? 1 << 22 : 0); } return h; }
+  hidden(names: readonly string[]) { let h = 0; for (const n of names) { h |= PIECES[n]?.hide ?? 0; if (PIECES[n]?.slot === 'body') h |= 1 << 20; if (PIECES[n]?.slot === 'skirt') h |= 1; if (SLEEVE[n]) h |= SLEEVE[n] << 18; if (PIECES[n]?.slot === 'under') h |= 1 << 21 | (n === 'robe' || n === 'peplos' ? 1 << 23 : n === 'chitonLong' || n === 'tunicWool' ? 1 << 22 : 0); } return h; }
   covers(names: readonly string[]) { return names.some((n) => PIECES[n]?.covers); }
   private thin = new Map<string, THREE.BufferGeometry>();
   /** Lighter cuts for the crowd: 0 near, 1 middle, 2 far. Made once per piece. */
