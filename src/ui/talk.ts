@@ -11,7 +11,7 @@ export function hush(g: Game) { g.state = 'menu'; g.input.enabled = false; g.inp
 const box = (cls = '') => { const p = el('div', 'hold'), b = el('div', 'talk ' + cls, '', p); return { p, b }; };
 /** One question, a few answers. Resolves with the number of the one taken. */
 export function ask(m: Menu, text: string, options: { say: string; note?: string }[], who = ''): Promise<number> {
-  return new Promise((r) => { hush(m.g); const { p, b } = box('ask-big'); if (who) say('b', who, b); say('p', text, b); const l = el('div', 'list', '', b); options.forEach((o, i) => choice(l, o.say, () => { m.pages.show(null); m.g.play(); r(i); }, { note: o.note })); m.pages.show({ el: p, theme: 'dark', first: l.querySelector('button') }); });
+  return new Promise((r) => { hush(m.g); const { p, b } = box('ask-big'); if (who) say('b', who, b); say('p', text, b); const l = el('div', 'list', '', b); options.forEach((o, i) => choice(l, o.say, () => { m.pages.show(null); m.g.play(); r(i); }, { note: o.note })); const up = () => m.pages.show({ el: p, theme: 'dark', first: l.querySelector('button'), back: () => m.pause(up) }); up(); });
 }
 /** Something read aloud; one way on. */
 export function read(m: Menu, title: string, paras: string[], button = 'Go on', extra: { say: string; id: number }[] = []): Promise<number> {

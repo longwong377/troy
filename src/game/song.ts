@@ -18,7 +18,7 @@ import { Rng } from '../core/math.ts';
 
 /** One step of an episode: its name in the text, where to stand him when it is begun from here, and what happens. */
 export type Beat = [id: string, run: (t: Telling) => Script, set?: (t: Telling) => void];
-export interface Do { mark?: Task['mark']; until?: () => boolean; run?: () => Script; note?: () => string; part?: () => number; max?: number }
+export interface Do { mark?: Task['mark']; until?: () => boolean; run?: () => Script; note?: () => string; part?: () => number; max?: number; /** seconds before the reason for it is told */ late?: number }
 /** An empty stage for the parts with no armies in them. */
 class Bare extends Story { readonly id = 'song'; readonly where: Parameters<Bare['open']>[0]; constructor(g: Game, m: Menu, o: Parameters<Bare['open']>[0]) { super(g, m); this.where = o; } *script(): Script { yield; } start() { this.open(this.where); return this; } update() { /* the teller does it all */ } }
 
@@ -26,7 +26,7 @@ export class Telling extends Teller {
   readonly ep: Episode; readonly marks: Set<string>; mode: Mode | null = null; private gen: Script | null = null; at = 0; readonly beats: Beat[]; mood: [Mood, number?] | null = null; private fin = false; readonly over: (won: boolean, mark?: string) => void; private spoken = new Set<string>(); lost: string | null = null; private k: Game['kleos'] = null;
   constructor(g: Game, m: Menu, ep: Episode, from: number, marks: Iterable<string>, over: (won: boolean, mark?: string) => void) { super(g, m, ep.n * 31 + from); this.ep = ep; this.marks = new Set(marks); this.beats = STAGES[ep.id]; this.over = over; this.at = from; }
   start() { this.gen = this.run(); this.gen.next(0); if (!this.mode) throw new Error(`${this.ep.id}: nothing on the stage`); this.g.hud.title(this.ep.title, `${this.ep.roman}. ${HOUR_NAMES[this.ep.hour]}.`, 5); return this.mode; }
-  private *run(): Script { const first = this.beats[this.at]; let i = this.at; while (i > 0 && !this.beats[i][2]) i--; this.at = i; (this.beats[i][2] ?? first[2])?.(this); for (; i < this.beats.length; i++) { this.at = i; yield* this.beats[i][1](this); } yield* this.wait(2.5); this.done(true); }
+  private *run(): Script { const first = this.beats[this.at]; let i = this.at; while (i > 0 && !this.beats[i][2]) i--; this.at = i; (this.beats[i][2] ?? first[2])?.(this); for (; i < this.beats.length; i++) { this.at = i; this.g.save.at = { id: this.ep.id, beat: i }; this.g.keep(); yield* this.beats[i][1](this); } yield* this.wait(2.5); this.done(true); }
   private tick = (dt: number) => { if (this.fin) return; if (this.gen) { const r = this.gen.next(dt); if (r.done) this.gen = null; } if (!(this.mode instanceof Battle)) this.show(); };
   done(won: boolean, mark?: string) { if (this.fin) return; this.fin = true; const k = this.g.kleos; if (k) k.rec.won = won; this.g.hud.unpointAll(); this.over(won, mark); }
   get you() { return { id: this.ep.who as string, side: this.ep.side === 'trojan' ? 1 : 0, alt: false }; }
@@ -45,8 +45,8 @@ export class Telling extends Teller {
   // ---- telling
   cue(id: string) { if (this.spoken.has(id)) return; this.spoken.add(id); for (const c of this.ep.cues) if (c.at === id) this.say(c.who, c.say); }
   *obj(id: string, o: Do = {}): Script {
-    const g = this.g, q = this.ep.objectives.find((x) => x.id === id)!; g.hud.verse(q.why, true); g.snd?.play('verse', { gain: 0.5 }); const t = this.task(id, q.text, { mark: o.mark }); let t0 = 0, cued = false; const dress = () => { if (o.note) t.note = o.note(); if (o.part) t.part = o.part(); };
-    if (o.run) { const r = o.run(); let s = r.next(); while (!s.done) { const dt = yield; t0 += dt; if (!cued && t0 > 2) { cued = true; this.cue(id); } dress(); s = r.next(dt); } } else while (!o.until!()) { const dt = yield; t0 += dt; if (!cued && t0 > 2) { cued = true; this.cue(id); } dress(); if (o.max && t0 > o.max) break; }
+    const g = this.g, q = this.ep.objectives.find((x) => x.id === id)!; const why = () => { told = true; g.hud.verse(q.why, true); g.snd?.play('verse', { gain: 0.5 }); }; let told = false; if (!o.late) why(); const t = this.task(id, q.text, { mark: o.mark }); let t0 = 0, cued = false; const dress = () => { if (o.note) t.note = o.note(); if (o.part) t.part = o.part(); };
+    if (o.run) { const r = o.run(); let s = r.next(); while (!s.done) { const dt = yield; t0 += dt; if (!told && t0 > o.late!) why(); if (!cued && t0 > 2) { cued = true; this.cue(id); } dress(); s = r.next(dt); } } else while (!o.until!()) { const dt = yield; t0 += dt; if (!cued && t0 > 2) { cued = true; this.cue(id); } dress(); if (o.max && t0 > o.max) break; }
     if (!cued) this.cue(id); t.state = 'done'; t.part = undefined; g.snd?.play('ui_ok', { gain: 0.4 }); g.hud.unpoint(id); const c = this.ep.choices.find((x) => x.at === id); if (c && !c.options.some((x) => this.marks.has(x.id))) { yield* this.wait(0.8); }
   }
   /** What will you do? Returns the mark it leaves. */
@@ -75,7 +75,7 @@ export class Telling extends Teller {
 const done = (m: Menu) => { const S = m.g.save.song; return (e: Episode) => S[e.id]; };
 /** The twelve parts, and which have been sung. */
 export function songPage(m: Menu) {
-  const g = m.g, S = g.save, p = el('div', 'episodes'), c = el('div', 'col wide', '', p), D = done(m); heading(MODES.song.name, c); say('p', MODES.song.text, c, 'soft'); const l = el('div', 'list parts', '', c); let first: HTMLElement | null = null, open = true;
+  const g = m.g, S = g.save, p = el('div', 'episodes'), c = el('div', 'col wide', '', p), D = done(m); heading(MODES.song.name, c); say('p', MODES.song.text, c, 'soft'); const l = el('div', 'list parts', '', c); let first: HTMLElement | null = null, open = true; { const a = S.at, e = a && a.beat > 0 ? EPISODES.find((q) => q.id === a.id) : null; if (a && e) { first = choice(l, 'Go on from where you stopped', () => void begin(m, e, a.beat), { note: `${e.roman}. ${e.title}. ${e.objectives[Math.min(a.beat, e.objectives.length - 1)].text}`, big: true }); open = false; } }
   for (const e of EPISODES) { const won = !!D(e), prev = EPISODES.filter((q) => q.n < e.n), ok = prev.every((q) => D(q) || EPISODES.some((x) => x.n === q.n && x !== q && D(x))); const b = choice(l, `${e.roman}. ${e.title}`, () => void begin(m, e, 0), { note: `${e.side === 'trojan' ? 'From the wall' : 'From the ships'}. ${HOUR_NAMES[e.hour]}, ${e.where}.${won ? ' Sung.' : ''}`, off: !ok && !won }); if (ok && !won && open) { first = b; open = false; b.classList.add('next'); } }
   const f = el('div', 'row', '', c); if (EPISODES.filter((e) => e.n === 12).some((e) => D(e))) choice(f, 'What became of them', () => void ending(m)); choice(f, 'Back', () => m.title(), { quiet: true }); m.pages.show({ el: p, theme: 'clay', back: () => m.title(), first: first ?? l.querySelector('button') }); void S; first?.scrollIntoView({ block: 'center' });
 }
@@ -88,7 +88,7 @@ export async function begin(m: Menu, e: Episode, from: number) {
 /** Take away whatever was put up for the telling. */
 export function sweep(g: Game) { for (const n of ['ladders', 'horse', 'hold', 'mast', 'cart']) g.world.raze(n); g.world.flood = 0; g.world.gate('scaean', true, true); }
 async function close(m: Menu, e: Episode, t: Telling, won: boolean, mark?: string) {
-  const g = m.g; g.input.enabled = false; g.input.touch.show(false); g.state = 'menu'; g.input.unlock(); await g.fade(1, 1.4); g.hud.show(false); sweep(g); if (won) { const mine = e.choices.flatMap((c) => c.options.map((o) => o.id)).filter((id) => t.marks.has(id)); g.save.song[e.id] = mine.join(' ') || 'sung'; g.keep(); }
+  const g = m.g; g.input.enabled = false; g.input.touch.show(false); g.state = 'menu'; g.input.unlock(); await g.fade(1, 1.4); g.hud.show(false); sweep(g); if (won) { const mine = e.choices.flatMap((c) => c.options.map((o) => o.id)).filter((id) => t.marks.has(id)); g.save.song[e.id] = mine.join(' ') || 'sung'; g.save.at = null; g.keep(); }
   const p = el('div'), c = el('div', 'col', '', p), text = won ? e.close[mark ?? [...t.marks].find((k) => k in e.close) ?? 'won'] ?? e.close.won : e.close.lost; heading(e.title, c); const v = el('div', 'telling', '', c); say('p', text, v); const f = el('div', 'list', '', c), next = EPISODES.find((q) => q.n === e.n + 1), leave = async () => { m.quiet = false; await g.world.era(false); await m.leave(); };
   if (won) { if (next) choice(f, 'And then?', () => { m.quiet = false; void begin(m, next, 0); }, { note: `${next.roman}. ${next.title}`, big: true }); else choice(f, 'And what became of them?', () => void ending(m), { big: true }); const alt = EPISODES.find((q) => q.n === e.n && q !== e && !g.save.song[q.id]); if (alt) choice(f, 'And on the other side of the wall?', () => void begin(m, alt, 0), { note: alt.title }); choice(f, 'See it on a jar', () => { m.quiet = false; void m.told(() => { void g.world.era(false); songPage(m); void m.leave(); }); }); choice(f, 'Leave it there', () => void leave(), { quiet: true }); }
   else { if (t.at > 0) choice(f, 'Go back to that part', () => void begin(m, e, t.at), { note: e.objectives[Math.min(t.at, e.objectives.length - 1)].text, big: true }); choice(f, 'From the beginning', () => void begin(m, e, 0), { big: t.at === 0 }); choice(f, 'Let him rest', () => void leave(), { quiet: true }); }

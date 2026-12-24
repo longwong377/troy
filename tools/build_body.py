@@ -646,15 +646,17 @@ def smooth(a, b, x):
 y, z, x = Pn[:, 1], Pn[:, 2], np.abs(Pn[:, 0])
 # hairline: high on the brow, sweeping down in front of the ear, round to the nape
 at = np.abs(theta)
-hairline = np.interp(at, [0, .5, .85, 1.15, 1.35, 1.6, 2.0, 2.6, 3.14], [7.98, 7.95, 7.75, 7.35, 7.15, 7.05, 6.85, 6.55, 6.45])
-scalp = smooth(-0.05, 0.12, y - hairline) * isHead
+hairline = np.interp(at, [0, .5, .85, 1.15, 1.35, 1.6, 2.0, 2.6, 3.14], [7.96, 8.05, 7.86, 7.42, 7.17, 7.05, 6.85, 6.55, 6.45])
+scalp = np.clip((y - hairline + 0.17) / 0.40, 0, 1) * isHead  # a slope, so that the shader can put a soft, uneven edge on it
 beardtop = np.interp(at, [0, .25, .45, .7, .95, 1.2, 1.35, 1.6], [6.72, 6.76, 6.72, 6.78, 6.95, 7.2, 7.3, 6.0])
 beard = smooth(0.08, -0.06, y - beardtop) * smooth(1.5, 1.3, at) * smooth(5.95, 6.15, y - 0.0) * isHead
 mous = np.exp(-((y - 6.80) / 0.055) ** 2) * smooth(0.34, 0.24, x) * (z > 1.2) * isHead
 beard = np.maximum(beard, mous)
 lips_f = E(mask_lips)
 beard *= (1 - np.clip(lips_f * 1.5, 0, 1))
-brow = np.exp(-((y - (7.50 + 0.10 * np.sin(np.clip((x - 0.1) / 0.45, 0, 1) * np.pi * 0.75))) / 0.045) ** 2) * smooth(0.08, 0.16, x) * smooth(0.62, 0.48, x) * (z > 1.1) * isHead
+# height above or below the line of the eyebrow, which follows the ridge of bone over the eye; the shader draws the hairs
+browline = np.interp(x, [0, .10, .20, .33, .42, .52, .62], [7.415, 7.43, 7.465, 7.50, 7.49, 7.43, 7.35])
+brow = np.clip(0.5 + (y - browline) / 0.36, 0, 1) * (z > 0.8) * isHead
 zone[(scalp > 0.5) & isHead] = ZI['scalp']
 lids_f, nails_f, mouth_f = E(mask_lids), E(mask_nails), E(mask_mouth)
 

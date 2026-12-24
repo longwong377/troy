@@ -20,6 +20,6 @@ async function boot() {
   const canvas = $<HTMLCanvasElement>('c'), ui = $<HTMLElement>('ui'), f = new Frieze(); void document.fonts?.load('17px Neo'); const game = new Game(canvas, ui); (window as unknown as { game: Game }).game = game;
   try { await game.load((l, k) => f.set(l, k), { parts: q.get('parts') ?? undefined, quality: q.get('q') ?? undefined, bare: q.has('dev') }); } catch (e) { console.error(e); const b = $<HTMLElement>('boot-line'); b.textContent = !(document.createElement('canvas').getContext('webgl2')) ? 'This browser cannot draw it. The game needs WebGL 2, which current versions of Chrome, Edge, Firefox and Safari have.' : `Something went wrong while loading: ${(e as Error).message}. Reloading the page usually helps.`; return; }
   if (q.has('dev')) { const { bench } = await import('./dev/bench.ts'); f.end(); await bench(game, q); return; }
-  const { Menu } = await import('./ui/menu.ts'); f.end(); new Menu(game).title();
+  const { Menu } = await import('./ui/menu.ts'); f.end(); new Menu(game).first();
 }
 const ready = boot(); (window as unknown as { lab: { ready: Promise<void> } }).lab = { ready };

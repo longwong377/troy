@@ -21,7 +21,7 @@ import { Bank, CLASSES } from '../ai/bank.ts';
 import { Crowd } from '../ai/crowd.ts';
 import { Army } from '../ai/army.ts';
 import { Brain } from '../ai/brain.ts';
-import { Input } from './input.ts';
+import { Input, LATCHES } from './input.ts';
 import { Eye } from './camera.ts';
 import { Hand } from './player.ts';
 import { Kleos } from './kleos.ts';
@@ -33,6 +33,7 @@ import type { Hour, Person, Side } from './deeds.ts';
 import { fullName, type HeroId, HEROES, heroPerson, makePerson } from './lore/names.ts';
 import { deathLine, lineFor, obituary } from './lore/poem.ts';
 import { Hud } from '../ui/hud.ts';
+import { tint } from '../ui/figures.ts';
 
 export type State = 'load' | 'menu' | 'play' | 'pause' | 'photo';
 /** One way of spending time at Troy. The game asks it what to do; everything is optional but its name. */
@@ -62,10 +63,12 @@ export class Game {
   private prepare(ms: number) { const t = performance.now(); while (this.stock.length && performance.now() - t < ms) { try { this.stock.shift()!(); } catch { /* it will be made when it is worn */ } } }
   /** Have the graphics card learn every trick now, and not in the middle of a fight. */
   private async compile() { const v = this.view, all: THREE.Object3D[] = []; for (const s of [v.scene, v.fx, v.shadows.casters]) s.traverse((o) => { if (!o.visible) { o.visible = true; all.push(o); } }); try { await Promise.race([Promise.all([v.gl.compileAsync(v.scene, v.cam), v.gl.compileAsync(v.fx, v.cam)]), new Promise((r) => setTimeout(r, 12000))]); } catch (e) { console.warn('no early shaders', e); } for (const o of all) o.visible = false; }
-  fit() { const d = window.devicePixelRatio || 1; this.view?.resize(innerWidth, innerHeight, d); }
+  fit() { this.size(); const d = window.devicePixelRatio || 1; this.view?.resize(innerWidth, innerHeight, d); }
   /** Take the settings to heart. */
-  apply() { const s = this.set, I = this.input; I.binds = s.binds; I.index(); I.sens = s.sens; I.padSens = s.padSens; I.invert = s.invert; this.eye.base = s.fov; this.eye.shakeK = s.shake; if (this.fx) this.fx.gore = [0, 0.5, 1][s.gore] ?? 1; if (this.W) { const d = DIFFS[clamp(s.difficulty, 0, DIFFS.length - 1)], w = clamp(s.wits, -1, 1); this.W.diff = { ...d, skill: d.skill + w * 0.3, ward: d.ward * (1 + w * 0.25), floor: d.floor * (1 - w * 0.12), toPlayer: d.toPlayer * clamp(s.harm, 0.25, 2.5) }; } this.hud.captions = s.captions; if (this.snd) for (const b of ['master', 'sfx', 'music', 'voice', 'ambience'] as const) this.snd.setVolume(b, s[b]); storeSettings(s); }
-  keep() { storeSave(this.save); }
+  apply() { const s = this.set, I = this.input; I.binds = s.binds; I.pad = s.pad; I.latch = new Set(LATCHES.filter((a) => s.latch.includes(a))); I.index(); document.documentElement.classList.toggle('apart', s.colours === 'apart'); document.documentElement.classList.toggle('plate', s.plate); tint(s.colours === 'apart'); this.size(); I.sens = s.sens; I.padSens = s.padSens; I.invert = s.invert; this.eye.base = s.fov; this.eye.shakeK = s.shake; this.eye.calm = s.calm; if (this.fx) this.fx.gore = [0, 0.5, 1][s.gore] ?? 1; if (this.W) { const d = DIFFS[clamp(s.difficulty, 0, DIFFS.length - 1)], w = clamp(s.wits, -1, 1); this.W.diff = { ...d, skill: d.skill + w * 0.3, ward: d.ward * (1 + w * 0.25), floor: d.floor * (1 - w * 0.12), toPlayer: d.toPlayer * clamp(s.harm, 0.25, 2.5) }; } this.hud.captions = s.captions; if (this.snd) for (const b of ['master', 'sfx', 'music', 'voice', 'ambience'] as const) this.snd.setVolume(b, s[b]); storeSettings(s); }
+  keep() { storeSave(this.save); } /** hold the moment and walk round it */ photo: (() => void) | null = null;
+  /** The writing grows with the window, and with what the player asked for. */
+  size() { const w = innerWidth, h = innerHeight; document.documentElement.style.setProperty('--ui', String(clamp(Math.min(w / 1280, h / 760), w < 700 || h < 520 ? 1 : 0.92, 2.6) * clamp(this.set.text, 0.8, 1.8))); }
   /** From the first click: sound may begin. */
   async wakeSound() { if (!this.snd) { try { const { Audio } = await import('../audio/engine.ts'); this.snd = new Audio(); if (this.W) this.W.snd = this.snd; } catch (e) { console.warn('no sound', e); return; } } await this.snd.start(); this.apply(); }
 
@@ -97,7 +100,7 @@ export class Game {
   become(f: Fighter, o: { kleos?: boolean; snap?: boolean; yaw?: number } = {}) {
     if (!this.hand) this.hand = new Hand(f, this.input, this.eye, this.W); else this.hand.into(f); if (f.brain) { f.brain = null; } f.gift ||= f.hero ?? this.army.men.get(f)?.b.troop ?? ''; f.i.clear(); f.i.block = f.i.hold = f.i.aim = f.i.crouch = false; f.linen = Math.max(f.linen, 2); const T = this.W.diff; f.hpMax = T.life * f.tr.tough; f.hp = f.hpMax; if (o.snap !== false) this.eye.reset(f, o.yaw ?? f.yaw); if (o.kleos !== false && this.kleos && this.kleos.you !== f.who) this.kleos.next(f.who); this.name(f);
   }
-  name(f: Fighter) { const p = f.who; this.hud.setYou(p.name, p.hero ? HEROES[f.hero as HeroId]?.adj ?? p.people : `${p.daughter ? 'daughter' : 'son'} of ${p.parent}, of ${p.town}`); }
+  name(f: Fighter) { const p = f.who; this.hud.setYou(p.name, p.hero ? HEROES[f.hero as HeroId]?.adj ?? p.people : p.parent ? `${p.daughter ? 'daughter' : 'son'} of ${p.parent}${p.town ? `, of ${p.town}` : ''}` : p.people ?? ''); }
   private down(f: Fighter, H: Hurt | null, by: Fighter | null) {
     this.save.deaths++; this.kleos?.fall(by?.who, H); if (by && by !== f) by.mark ||= -1; h_slow(this, 0.25, 1.4); this.snd?.play('darkness', { gain: 1 }); this.input.rumble(1, 500); const line = deathLine(this.kleos?.rng ?? rngOf(), f.who, this.kleos?.rec.deeds.at(-1)); this.elegy.replaceChildren(); const p = document.createElement('p'); p.textContent = line; const s = document.createElement('small'); s.textContent = by ? `${fullName(f.who)}, by the hand of ${fullName(by.who)}` : fullName(f.who); this.elegy.append(p, s); setTimeout(() => { if (this.falling) this.elegy.classList.add('on'); }, 900); this.falling = { t: 0, f, next: null, asked: false, T: this.mode?.quiet ?? 5.2 }; this.hud.show(false); this.hud.clear(); this.mode && (this.vaseWant = 0);
   }
@@ -129,7 +132,7 @@ export class Game {
   private tune(dt: number) { this.dynT += dt; if (!this.set.dynamic || this.dynT < 0.7 || this.state === 'load') return; this.dynT = 0; const goal = 1000 / 58; if (this.ema > goal * 1.18) this.dyn = Math.max(0.5, this.dyn - 0.08); else if (this.ema < goal * 1.02 && this.dyn < 1) this.dyn = Math.min(1, this.dyn + 0.05); this.view.setDyn(this.dyn); }
   /** Everything, once. Also called by the tests with a clock of their own. */
   step(dt: number, draw = true) {
-    if (this.stock.length && this.state === 'menu') this.prepare(5); this.time += dt; this.input.poll(dt); const play = this.state === 'play', I = this.input, p = this.hand?.f; if (play && I.hit('pause')) { this.pause(); }
+    if (this.stock.length && this.state === 'menu') this.prepare(5); this.time += dt; this.input.poll(dt); const play = this.state === 'play', I = this.input, p = this.hand?.f; if (play && I.hit('pause')) { this.pause(); } else if (play && I.hit('photo') && !this.dying) { this.photo?.(); }
     let g = 0; if (play || (this.state === 'menu' && this.mode)) {
       this.slowT -= dt; const want = this.slowT > 0 ? this.slowK : 1; this.hold += (want - this.hold) * damp(want < this.hold ? 30 : 7, dt); const blaze = this.kleos && this.kleos.blaze > 0 ? 0.62 : 1; this.pace += (blaze - this.pace) * damp(5, dt); g = dt * this.hold * this.pace; if (p && p.alive) { p.haste = blaze < 1 ? 1.42 : 1; p.might = blaze < 1 ? 1.5 : 1; }
       if (play && this.hand && !this.falling) { this.context(dt); this.hand.update(dt); } if (this.falling) this.passing(dt);

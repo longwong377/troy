@@ -44,7 +44,7 @@ kbd { font: 700 15px/1 'Neo', Georgia, serif; min-width: 28px; padding: 6px 8px;
 /* thumbs */
 .touch { position: fixed; inset: 0; pointer-events: auto; touch-action: none; }
 .tb { position: absolute; width: 60px; height: 60px; border-radius: 50%; border: 2px solid rgba(234, 220, 194, .55); background: rgba(21, 16, 13, .42); font-size: 14px; padding: 0; } .tb.on { background: rgba(196, 104, 58, .7); }
-.b1 { right: 26px; bottom: 82px; width: 92px; height: 92px; font-size: 17px; } .b2 { right: 128px; bottom: 34px; width: 74px; height: 74px; } .b3 { right: 28px; bottom: 14px; } .b4 { right: 134px; bottom: 124px; } .b5 { right: 60px; bottom: 190px; } .b6 { right: 210px; bottom: 26px; } .b7 { right: 132px; bottom: 194px; } .b8 { right: 208px; bottom: 98px; width: 50px; height: 50px; } .b9 { right: 12px; bottom: 262px; width: 50px; height: 50px; } .b10 { right: 76px; bottom: 262px; width: 50px; height: 50px; } .b11 { right: 12px; top: 12px; width: 44px; height: 44px; } .b12 { left: 22px; bottom: 210px; width: 54px; height: 54px; }
+.b1 { right: 26px; bottom: 82px; width: 92px; height: 92px; font-size: 17px; } .b2 { right: 128px; bottom: 34px; width: 74px; height: 74px; } .b3 { right: 28px; bottom: 14px; } .b4 { right: 134px; bottom: 124px; } .b5 { right: 60px; bottom: 190px; } .b6 { right: 210px; bottom: 26px; } .b7 { right: 132px; bottom: 194px; } .b8 { right: 208px; bottom: 98px; width: 50px; height: 50px; } .b9 { right: 12px; bottom: 262px; width: 50px; height: 50px; } .b10 { right: 76px; bottom: 262px; width: 50px; height: 50px; } .b11 { right: 12px; top: 12px; width: 44px; height: 44px; } .b12 { left: 22px; bottom: 210px; width: 54px; height: 54px; } .b13 { left: 86px; bottom: 210px; width: 50px; height: 50px; } .b14 { left: 22px; bottom: 274px; width: 50px; height: 50px; } .b15 { left: 82px; bottom: 270px; width: 50px; height: 50px; } .b16 { right: 204px; bottom: 156px; width: 50px; height: 50px; } .b17 { right: 72px; bottom: 324px; width: 50px; height: 50px; }
 .stick { position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 2px solid rgba(234, 220, 194, .35); left: 110px; top: calc(100% - 120px); opacity: .55; pointer-events: none; } .stick.on { opacity: 1; } .stick > i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: rgba(234, 220, 194, .5); }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
@@ -55,3 +55,16 @@ kbd { font: 700 15px/1 'Neo', Georgia, serif; min-width: 28px; padding: 6px 8px;
 .orders .push { grid-column: 1 / 4; grid-row: 1; justify-self: center; } .orders .back { grid-column: 1 / 4; grid-row: 3; justify-self: center; } .orders .wall { grid-column: 1; grid-row: 2; } .orders .with { grid-column: 3; grid-row: 2; }
 .orders b { display: block; font-size: 22px; font-weight: 500; } .orders span { font-size: 14px; opacity: .85; }
 .orders .sel { background: #b8572b; color: #fff6e4; }
+
+/* the size of the writing, chosen by the player and by the size of the window */
+.hud > :not(.mark), .page > *, .elegy { zoom: var(--ui, 1); }
+/* nothing else is written while the name of a place is */
+.hud.carded :is(.mark, .verse, .hint, .ask) { opacity: 0; }
+/* at peace nobody counts his breath */
+.hud.peace :is(.cup, .tide, .foe, .kit) { display: none; } .hud.peace .you { left: 24px; bottom: 24px; }
+/* words on a dark ground, for whoever wants them so */
+.plate .said.on, .plate .verse.on, .plate .hint.on { background: rgba(10, 6, 4, .82); padding: 8px 18px; border-radius: 3px; text-shadow: none; }
+/* colours that stay apart for eyes that mix red and green */
+:root.apart { --madder: #3f8fd8; --clay: #e0a03c; }
+
+@media (max-height: 520px) and (min-width: 600px) { .b12 { left: 186px; bottom: 84px; } .b13 { left: 188px; bottom: 26px; } .b14 { left: 18px; bottom: 206px; } .b15 { left: 76px; bottom: 206px; } .goals { top: 10px; left: 262px; max-width: 34vw; } .goals::before { inset: -30px -40px; background: radial-gradient(closest-side, rgba(12, 7, 4, .5), transparent); } .hud .you { max-width: 140px; } .said { width: 44vw; left: 46%; } }

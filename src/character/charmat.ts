@@ -69,7 +69,7 @@ void main(){
     float g = seg == 4 ? ex.x : ex.y; if(g > 0.){ vec4 q = body(int(uGripL) + bd, id); p = mix(p, q.xyz, g); n = normalize(mix(n, unpackN(q.w), g)); }
   }
   vB = p;
-  if(kind == 0){ int hz = int(l5.z + .5); float sink = (hz >> zone & 1) == 1 ? float(ident.z >> 3u) / 31. : 0.; if(seg == 2 && (hz >> 1 & 1) == 1) sink = max(sink, smoothstep(1.690, 1.712, body(0, id).y)); p -= n * (zone == 5 ? .030 : .020) * sink; if(seg >= 7 && (hz >> 21 & 1) == 1){ float y = body(0, id).y, h = (hz >> 23 & 1) == 1 ? .15 : (hz >> 22 & 1) == 1 ? .53 : .635; p -= n * (seg == 7 || seg == 9 ? .052 : .022) * smoothstep(h, h + .09, y); } if(seg == 1 && (hz >> 21 & 1) == 1) p -= n * max(0., .046 - (zone == 5 ? .030 : 0.) * sink) * (1. - smoothstep(.99, 1.06, body(0, id).y)); }
+  if(kind == 0){ int hz = int(l5.z + .5); float sink = (hz >> zone & 1) == 1 ? float(ident.z >> 3u) / 31. : 0.; if(seg == 2 && (hz >> 1 & 1) == 1) sink = max(sink, smoothstep(1.690, 1.712, body(0, id).y)); p -= n * (zone == 5 ? .030 : .020) * sink; if(seg >= 7 && (hz >> 21 & 1) == 1){ float y = body(0, id).y, h = (hz >> 23 & 1) == 1 ? .15 : (hz >> 22 & 1) == 1 ? .53 : .635; p -= n * (seg == 7 || seg == 9 ? .052 : .022) * smoothstep(h, h + .09, y); } if((hz >> 21 & 1) == 1 && seg != 2){ vec3 q = body(0, id).xyz; float ax = abs(q.x); p -= n * .016 * smoothstep(.095, .135, ax) * smoothstep(.27, .22, ax) * smoothstep(1.10, 1.22, q.y) * (1. - sink); } if(seg == 1 && (hz >> 21 & 1) == 1) p -= n * max(0., .046 - (zone == 5 ? .030 : 0.) * sink) * (1. - smoothstep(.99, 1.06, body(0, id).y)); }
   bones(skinIndex, skinWeight);
   vec3 w = toWorld(skinM * vec4(p, 1.), l0.z);
   vP = w; vN = dirWorld(mat3(skinM) * n); vPa = paintA; vPb = paintB; vUv = uv * 4.; vI = ivec4(int(aI.w + .5), kind, bd, pr);
@@ -137,10 +137,10 @@ void eyeBall(inout Surf s, vec4 l5){
   float ir = smoothstep(.50, .47, a), pu = smoothstep(.20, .17, a);
   vec3 side = d - gz * dot(d, gz); float an = atan(side.y, side.x), fib = vnoise(vec2(an * 9., a * 5. + l5.w * 9.)) * .6 + vnoise(vec2(an * 24., 3.)) * .4;
   float h = fract(l5.w * 7.31); vec3 icol = h < .55 ? vec3(.115, .052, .02) : h < .78 ? vec3(.20, .13, .045) : h < .92 ? vec3(.10, .17, .10) : vec3(.12, .22, .30);
-  vec3 iris = icol * (.55 + 1.1 * fib) * smoothstep(.52, .40, a) * (1. + .8 * smoothstep(.34, .22, a));
-  vec3 scl = vec3(.70, .64, .58) * (1. - .28 * smoothstep(.7, 1.3, a)); scl = mix(scl, vec3(.62, .22, .17), .25 * smoothstep(.55, .75, fbm(d.xy * 26. + l5.w)) * smoothstep(.5, 1.1, a));
-  s.albedo = mix(scl, mix(iris, vec3(.004), pu), ir); s.albedo *= mix(.45, 1., smoothstep(.75, .10, d.y - g.y * .5)) * mix(1., .5, g.w);
-  s.rough = .07; s.f0 = .03; s.sss = .3; s.ao = .75; // wet
+  vec3 iris = icol * .72 * (.55 + 1.1 * fib) * smoothstep(.52, .40, a) * (1. + .8 * smoothstep(.34, .22, a));
+  vec3 scl = vec3(.52, .465, .42) * (1. - .28 * smoothstep(.7, 1.3, a)); scl = mix(scl, vec3(.62, .22, .17), .25 * smoothstep(.55, .75, fbm(d.xy * 26. + l5.w)) * smoothstep(.5, 1.1, a));
+  s.albedo = mix(scl, mix(iris, vec3(.004), pu), ir); s.albedo *= mix(.22, 1., smoothstep(.55, .02, d.y - g.y * .5)) * mix(.55, 1., smoothstep(-.75, -.30, d.y)) * mix(.6, 1., smoothstep(.75, .35, abs(d.x))) * mix(1., .5, g.w);
+  s.rough = .10; s.f0 = .024; s.sss = .3; s.ao = .55; // wet
 }
 void gore(inout Surf s, float r, vec2 q){ // a cross section: bone, marrow, muscle, fat, skin
   float n = fbm(q * 7.), f = fbm(q * 23.); vec3 mu = mix(vec3(.24, .012, .010), vec3(.44, .05, .035), f) * (.6 + .7 * n);
@@ -230,11 +230,13 @@ void main(){
       c = mix(c, c * vec3(.80, .60, .56), vPb.y * .55);
       c = mix(c, c * 1.25 + .05, vPb.z);
       c = mix(c, vec3(.10, .018, .014), vPb.w);
-      vec3 hc = l2.rgb; float hs = vnoise3(b * vec3(900., 260., 900.)), stub = max(vPa.y * .92, sat(vPa.z * l2.a * 1.5) * .75);
-      c = mix(c, hc * (.35 + .7 * hs), sat(stub * (.55 + .7 * hs))); float bw = vPa.w * vPa.w, bh = vnoise3(b * vec3(420., 1500., 420.) + seed) * .55 + vnoise3(b * vec3(900., 2600., 900.)) * .45; c = mix(c, hc * (.45 + .6 * bh), sat(bw * 1.15 * smoothstep(.22, .62, bh + bw * .35)) * .86);
+      vec3 hc = l2.rgb; float hs = vnoise3(b * vec3(900., 260., 900.)), edge = (vnoise3(b * vec3(260., 90., 260.)) - .5) * .30 + (vnoise3(b * 90. + seed) - .5) * .16, stub = max(smoothstep(.30, .62, vPa.y + edge) * .92, sat(smoothstep(.10, .85, vPa.z + edge * .8) * l2.a * 1.5) * .75);
+      c = mix(c, hc * (.35 + .7 * hs), sat(stub * (.55 + .7 * hs))); // eyebrows: thick and level on a man, narrow and arched on a woman, hairs lying outward
+      float fem = step(3.5, float(vI.z)), bt = sat((ax - .008) / .050), bd = (vPa.w - .5) * .036 - fem * (.0016 * sin(bt * 2.6) + .0004), bh = vnoise3(vec3(ax * 520. - h.y * 900., ax * 160. + h.y * 1500., seed)) * .6 + vnoise3(vec3(ax * 1100. - h.y * 1700., h.y * 900., seed + 4.)) * .4;
+      float hw = mix(mix(.0050, .0062, fract(seed * .37)), mix(.0030, .0036, fract(seed * .37)), fem) * mix(1., .34, bt * bt) * smoothstep(-.05, .16, bt), bw = step(.02, vPa.w) * step(-.05, h.z) * smoothstep(.062, .050, ax) * smoothstep(.004, .010, ax) * smoothstep(1.15, .45, abs(bd + (bh - .5) * .0016) / max(hw, .0004)); c = mix(c, hc * vec3(.62, .58, .55) * (.45 + .7 * bh), bw * mix(.80, .55 + .45 * smoothstep(.25, .55, bh), near) * .92);
       s.albedo = c; s.sss = 1. - .7 * stub; s.f0 = .028; s.ao = pow(sat(vPa.x * 1.08), .75);
       float sweat = l1.a; s.rough = .56 - .10 * n2 - .10 * vPb.x - .16 * vPb.z; s.rough = mix(s.rough, .33 + .14 * n2, sweat * smoothstep(.42, .70, n1 + .2 * n2)); s.rough = mix(s.rough, .30, vPb.w);
-      float pores = (vnoise3(b * 900.) * .5 + vnoise3(b * 380.) * .5); s.N = bump(s.N, vP, pores * .00022 * near + n2 * .0009 + vPa.w * vnoise3(b * vec3(300., 900., 300.)) * .001 * near, 1.);
+      float pores = (vnoise3(b * 900.) * .5 + vnoise3(b * 380.) * .5); s.N = bump(s.N, vP, pores * .00022 * near + n2 * .0009 + bw * bh * .0011 * near, 1.);
     }
   #endif
 
@@ -292,7 +294,7 @@ flat in ivec4 vI; in vec3 vP, vN, vB; in vec4 vPa, vPb; in vec2 vUv; in float vS
 ${GLSL_LIGHT}
 vec2 cell3(vec3 p){ vec3 i = floor(p), f = fract(p); float d1 = 9., id = 0.; for(int z = -1; z <= 1; z++) for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ vec3 g = vec3(x, y, z), h = vec3(hash13(i + g), hash13(i + g + 17.), hash13(i + g + 31.)); vec3 r = g + h - f; float d = dot(r, r); if(d < d1){ d1 = d; id = h.x; } } return vec2(sqrt(d1), id); }
 void main(){
-  float m = max(vPa.y, vPa.z); vec4 l2 = texelFetch(uLook, ivec2(2, vI.x), 0); if(vPa.z >= vPa.y && l2.a < .02) discard;
+  float fray = (vnoise3(vB * vec3(260., 90., 260.)) - .5) * .34 + (vnoise3(vB * 90. + texelFetch(uLook, ivec2(5, vI.x), 0).w * 57.) - .5) * .18, m = max(smoothstep(.26, .80, vPa.y + fray), smoothstep(.05, .80, vPa.z + fray * .7)); vec4 l2 = texelFetch(uLook, ivec2(2, vI.x), 0); if(vPa.z >= vPa.y && l2.a < .02) discard;
   float c1 = uHairK.y; vec3 q = vB + c1 * .010 * vShell * vec3(sin(vB.y * 160. + vB.z * 60.), sin(vB.x * 170. + vB.y * 40.), sin(vB.z * 150. + vB.x * 80.));
   vec2 c = cell3(q * 330.); float cl = vnoise3(q * 75.); float dens = smoothstep(.10, .45, m);
   float r = mix(.92, .20, pow(vShell, .8)) * dens * (.65 + .7 * cl) + (vShell < .02 ? 1. : 0.) * step(.25, m);

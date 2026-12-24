@@ -1,24 +1,30 @@
 // What the player has chosen and what the player has done, kept in the browser and nowhere else.
-import { type Action, ACTIONS, DEFAULTS } from './input.ts';
+import { type Action, ACTIONS, DEFAULTS, LATCHES, PAD } from './input.ts';
 import type { RunRecord } from './deeds.ts';
 import type { Poem } from './lore/poem.ts';
 
 export interface Settings {
   quality: 'auto' | 'low' | 'medium' | 'high' | 'ultra'; /** render size, 0.5..1.25 */ scale: number; dynamic: boolean; /** index into DIFFS */ difficulty: number; /** the enemy's wits, -1 dull to 1 sharp, on top of that */ wits: number; /** how hard their blows land on you, times this */ harm: number; /** settings written by an older game are brought up to date */ v: number; /** 0 none, 1 blood, 2 everything */ gore: number; shake: number; slowmo: boolean; fov: number; sens: number; padSens: number; invert: boolean;
-  master: number; sfx: number; music: number; voice: number; ambience: number; /** marks on the screen in a fight */ marks: boolean; hints: boolean; captions: boolean; calm: boolean; binds: Record<Action, string[]>;
+  master: number; sfx: number; music: number; voice: number; ambience: number; /** marks on the screen in a fight */ marks: boolean; hints: boolean; captions: boolean; calm: boolean; /** size of the writing */ text: number; /** words on a dark ground */ plate: boolean; colours: 'usual' | 'apart'; /** pressed once instead of held */ latch: Action[]; pad: (Action | null)[]; /** has been told what is in it */ told: boolean; binds: Record<Action, string[]>;
 }
 const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
-export const defaults = (): Settings => ({ quality: 'auto', scale: 1, dynamic: true, difficulty: 1, wits: 0, harm: 1, v: 2, gore: 2, shake: calm() ? 0.2 : 0.8, slowmo: true, fov: 58, sens: 1, padSens: 1, invert: false, master: 0.9, sfx: 1, music: 0.8, voice: 0.9, ambience: 0.9, marks: true, hints: true, captions: true, calm: calm(), binds: structuredClone(DEFAULTS) });
+export const defaults = (): Settings => ({ quality: 'auto', scale: 1, dynamic: true, difficulty: 1, wits: 0, harm: 1, v: 2, gore: 2, shake: calm() ? 0.2 : 0.8, slowmo: true, fov: 58, sens: 1, padSens: 1, invert: false, master: 0.9, sfx: 1, music: 0.8, voice: 0.9, ambience: 0.9, marks: true, hints: true, captions: true, calm: calm(), text: 1, plate: false, colours: 'usual', latch: [], pad: [...PAD], told: false, binds: structuredClone(DEFAULTS) });
 
 /** One life or many, told and fired. The picture is a strip of the jar. */
 export interface Jar { rec: RunRecord; poem: Poem; art: string; at: number; hands: string }
-export interface Save { jars: Jar[]; /** episodes finished, best way */ song: Record<string, string>; seen: string[]; met: string[]; kills: number; deaths: number; best: { days: number; kills: number; duels: number }; /** the lines the last poems used */ lines: number[][]; lesson: boolean; war: unknown }
-const fresh = (): Save => ({ jars: [], song: {}, seen: [], met: [], kills: 0, deaths: 0, best: { days: 0, kills: 0, duels: 0 }, lines: [], lesson: false, war: null });
+export interface Save { jars: Jar[]; /** episodes finished, best way */ song: Record<string, string>; seen: string[]; met: string[]; kills: number; deaths: number; best: { days: number; kills: number; duels: number }; /** the lines the last poems used */ lines: number[][]; lesson: boolean; war: unknown; /** where a telling was broken off */ at: { id: string; beat: number } | null }
+const fresh = (): Save => ({ jars: [], song: {}, seen: [], met: [], kills: 0, deaths: 0, best: { days: 0, kills: 0, duels: 0 }, lines: [], lesson: false, war: null, at: null });
 
 const get = <T,>(k: string): Partial<T> => { try { return JSON.parse(localStorage.getItem(k) ?? '{}') as Partial<T>; } catch { return {}; } };
 const put = (k: string, v: unknown): boolean => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
-export function loadSettings(): Settings { const d = defaults(), s = get<Settings>('kleos.settings'), r = { ...d, ...s, v: 2 }; if (!s.v && (s.difficulty ?? 0) >= 2) r.difficulty = s.difficulty! + 1; r.binds = { ...d.binds }; for (const a of ACTIONS) if (Array.isArray(s.binds?.[a])) r.binds[a] = s.binds![a]; return r; }
+export function loadSettings(): Settings { const d = defaults(), s = get<Settings>('kleos.settings'), r = { ...d, ...s, v: 2 }; if (!s.v && (s.difficulty ?? 0) >= 2) r.difficulty = s.difficulty! + 1; r.binds = { ...d.binds }; for (const a of ACTIONS) if (Array.isArray(s.binds?.[a])) r.binds[a] = s.binds![a].filter((c) => typeof c === 'string'); r.pad = Array.isArray(s.pad) && s.pad.length === PAD.length ? s.pad.map((a) => (a && ACTIONS.includes(a) ? a : null)) : [...PAD]; r.latch = LATCHES.filter((a) => Array.isArray(s.latch) && s.latch.includes(a));
+  for (const k of Object.keys(d) as (keyof Settings)[]) if (typeof r[k] !== typeof d[k] || (typeof d[k] === 'number' && !Number.isFinite(r[k]))) (r as Record<string, unknown>)[k] = d[k]; return r; }
 export const storeSettings = (s: Settings) => put('kleos.settings', s);
-export function loadSave(): Save { return { ...fresh(), ...get<Save>('kleos.save') }; }
+/** Whatever is in the browser's keeping, made whole: a damaged part is dropped, and the rest is kept. */
+export function mend(s: Partial<Save> | null): Save {
+  const d = fresh(); if (!s || typeof s !== 'object') return d; const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v), words = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []), n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0), b = obj(s.best) ? s.best as Partial<Save['best']> : {};
+  return { jars: Array.isArray(s.jars) ? s.jars.filter((j) => obj(j) && obj(j.rec) && Array.isArray(j.rec.lives) && Array.isArray(j.rec.deeds) && obj(j.poem)) : d.jars, song: obj(s.song) ? Object.fromEntries(Object.entries(s.song).filter(([, v]) => typeof v === 'string')) : d.song, seen: words(s.seen), met: words(s.met), kills: n(s.kills), deaths: n(s.deaths), best: { days: n(b.days), kills: n(b.kills), duels: n(b.duels) }, lines: Array.isArray(s.lines) ? s.lines.filter((l) => Array.isArray(l)) : d.lines, lesson: s.lesson === true, war: obj(s.war) ? s.war : null, at: obj(s.at) && typeof s.at.id === 'string' ? { id: s.at.id, beat: n(s.at.beat) } : null };
+}
+export function loadSave(): Save { return mend(get<Save>('kleos.save')); }
 /** The shelf is not endless: when the browser runs out of room the oldest jars go. */
 export function storeSave(s: Save) { for (let i = 0; i < 40; i++) { if (put('kleos.save', s)) return true; if (!s.jars.length) return false; s.jars.pop(); } return false; }

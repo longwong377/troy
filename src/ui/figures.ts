@@ -1,7 +1,9 @@
 // Small painted men: black glaze on clay, a few scratched lines, for the corner of the screen and the edges of the menus.
 import { clamp, lerp, sat } from '../core/math.ts';
 
-export const INK = { glaze: '#15100d', clay: '#c4683a', bone: '#eadcc2', gold: '#d3a552', madder: '#a32a1c', wine: '#4a1720', lapis: '#35568c', dusk: '#6b3a24' } as const;
+export const INK: Record<'glaze' | 'clay' | 'bone' | 'gold' | 'madder' | 'wine' | 'lapis' | 'dusk' | 'alarm', string> = { glaze: '#15100d', clay: '#c4683a', bone: '#eadcc2', gold: '#d3a552', madder: '#a32a1c', wine: '#4a1720', lapis: '#35568c', dusk: '#6b3a24', alarm: '#e0452c' };
+/** Red for danger, or a blue that nobody mixes up with the gold. */
+export const tint = (apart: boolean) => { INK.madder = apart ? '#3f8fd8' : '#a32a1c'; INK.alarm = apart ? '#4aa8ff' : '#e0452c'; INK.wine = apart ? '#173a5c' : '#4a1720'; };
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 export const mixInk = (a: string, b: string, k: number) => { const x = hex(a), y = hex(b); return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], sat(k)))).join(',')})`; };
 type C2 = CanvasRenderingContext2D;
