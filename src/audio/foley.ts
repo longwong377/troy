@@ -130,12 +130,12 @@ add(0.5, 0.55, 0.4); add(1, 1.5, 0.5); add(1.5, 1.1, 0.26); add(2, 1.75, 0.55); 
     rattle(b, 0.03, 0.12, 3, 0.09); return drive(scale(b.o, 0.9 / peak(b.o)), 1.9);
   },
   block_hide(r, sr) {
-    const b = bench(0.55, sr, r); b.hit(0, 0.0012, skinModes(r, r.range(92, 128), r.range(0.13, 0.19)), 0.5); b.hit(0.0004, 0.0008, timber(r, r.range(210, 290), 12), 0.4); b.thump(0, r.range(64, 82), 1.7, 0.13, 0.95);
-    b.air(0, 0.028, r.range(700, 1200), 0.8, 0.8, { att: 0.0004 }); b.air(0.001, 0.012, 2700, 0.9, 0.35); b.creak(0.03, 0.09, [0, 190, 1, 90], timber(r, 420, 9, 5), 0.18, [0, 1, 1, 0]); return drive(scale(b.o, 0.9 / peak(b.o)), 1.7);
+    const b = bench(0.55, sr, r); b.hit(0, 0.0016, skinModes(r, r.range(84, 118), r.range(0.20, 0.30)), 1.0); b.hit(0.0004, 0.0011, timber(r, r.range(170, 230), 9), 0.14); b.thump(0, r.range(56, 74), 1.9, 0.19, 1.05); // a drum that somebody lives behind
+    b.air(0, 0.034, r.range(420, 760), 0.8, 0.7, { att: 0.0007 }); b.air(0.001, 0.010, 1700, 0.9, 0.16); b.creak(0.03, 0.09, [0, 190, 1, 90], timber(r, 420, 9, 5), 0.18, [0, 1, 1, 0]); return drive(scale(b.o, 0.9 / peak(b.o)), 1.7);
   },
   block_wood(r, sr) {
-    const b = bench(0.5, sr, r); b.hit(0, 0.0007, timber(r, r.range(150, 215), 20), 0.8, r.int(0, 2), 0.018); b.hit(0.0003, 0.0004, timber(r, r.range(420, 600), 18, 6), 0.4); b.thump(0, r.range(70, 90), 1.5, 0.12, 0.8);
-    b.air(0, 0.02, 1700, 0.8, 0.7, { att: 0.0003 }); if (r.chance(0.6)) snap(b, r.range(0.004, 0.02), 2, 0.02, (q) => timber(q, q.range(700, 1100), 9, 5), 0.25); return drive(scale(b.o, 0.9 / peak(b.o)), 1.7);
+    const b = bench(0.5, sr, r); b.hit(0, 0.0005, timber(r, r.range(280, 380), 26), 0.9, r.int(0, 2), 0.016); b.hit(0.0002, 0.0003, timber(r, r.range(760, 1080), 22, 6), 0.6); b.thump(0, r.range(96, 120), 1.3, 0.05, 0.4); // a door knocked on with an axe
+    b.air(0, 0.011, 2800, 0.8, 0.8, { att: 0.0002 }); if (r.chance(0.6)) snap(b, r.range(0.004, 0.02), 2, 0.02, (q) => timber(q, q.range(700, 1100), 9, 5), 0.25); return drive(scale(b.o, 0.9 / peak(b.o)), 1.7);
   },
   shield_break(r, sr) {
     const b = bench(1.35, sr, r); b.thump(0, 58, 1.8, 0.24, 1); b.hit(0, 0.0008, timber(r, 140, 18), 0.8, 2, 0.02); snap(b, 0.002, 9, 0.24, (q) => timber(q, q.range(260, 900), 11, 7), 0.75, 0.9);

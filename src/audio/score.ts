@@ -19,7 +19,9 @@ export const MODES = { dorian: [0, 1, 3, 5, 7, 8, 10], phrygian: [0, 2, 3, 5, 7,
 interface Key { tonic: number; mode: readonly number[] }
 export const D3 = 146.832;
 const hz = (k: Key, d: number) => { const o = Math.floor(d / 7), i = d - o * 7; return k.tonic * 2 ** o * PYTH[k.mode[i]]; };
-const key = (mode: keyof typeof MODES, up = 0): Key => ({ tonic: D3 * (up === 0 ? 1 : up === 5 ? 4 / 3 : up === 7 ? 3 / 2 : up === -2 ? 8 / 9 : 2 ** (up / 12)), mode: MODES[mode] });
+/** Where the players have moved the final for this telling of the piece. */
+let moved = 1;
+const key = (mode: keyof typeof MODES, up = 0): Key => ({ tonic: moved * D3 * (up === 0 ? 1 : up === 5 ? 4 / 3 : up === 7 ? 3 / 2 : up === -2 ? 8 / 9 : 2 ** (up / 12)), mode: MODES[mode] });
 
 // ------------------------------------------------------------------------------------------
 // Melody
@@ -210,14 +212,19 @@ const PIECES: Record<Exclude<Mood, 'silence'>, (song: Song, r: Rng) => Piece> = 
 /** After so many bars the players come back to the same tune with other rhythms and other ornaments. */
 const VARY: Record<Exclude<Mood, 'silence'>, number> = { menu: 44, camp: 40, city: 48, eve: 24, march: 32, battle: 32, duel: 24, aristeia: 32, mourning: 16, victory: 32, defeat: 16, sack: 32 };
 /** Hands out bars. Asking for a new mood starts its piece from the top. */
+/** Who takes over whose part. */
+const HANDS: Partial<Record<Inst, Inst>> = { lyre: 'kithara', kithara: 'lyre', solo_f: 'solo_m', solo_m: 'solo_f' };
 export class Score {
-  song: Song; r: Rng; mood: Mood = 'silence'; piece: Piece | null = null; i = 0;
+  song: Song; r: Rng; mood: Mood = 'silence'; piece: Piece | null = null; i = 0; private others: Song[]; private told = 0; private pace = 1; private swap = false;
   /** `song` 1148 was chosen among 1500: it climbs from the final to the octave, rests on the fourth, and comes home by step. */
-  constructor(song = 1148, evening = 1) { this.song = writeSong(song); this.r = new Rng(evening ^ 0x7f4a7c15); }
-  begin(m: Mood) { this.mood = m; this.i = 0; this.piece = m === 'silence' ? null : PIECES[m](this.song, this.r.fork(m.length)); }
+  constructor(song = 1148, evening = 1) { this.song = writeSong(song); this.r = new Rng(evening ^ 0x7f4a7c15); this.others = [311, 1720, 2057, 904, 2666].map(writeSong); }
+  /** The great tune comes first and every second time; between, the players go to another, move the final, take it faster or slower, change hands. */
+  private write(m: Exclude<Mood, 'silence'>, salt: number) { const n = this.told++, r = this.r.fork(salt); moved = n === 0 ? 1 : r.pick([1, 9 / 8, 8 / 9, 1, 3 / 4, 256 / 243]); this.pace = n === 0 ? 1 : r.range(0.94, 1.07); this.swap = n > 0 && r.chance(0.45); this.piece = PIECES[m](n % 2 === 0 ? this.song : r.pick(this.others), r); moved = 1; }
+  begin(m: Mood) { this.mood = m; this.i = 0; this.piece = null; if (m !== 'silence') this.write(m, m.length + 31 * this.told); }
   next(x: number): Bar {
     const m = this.mood; if (!this.piece || m === 'silence') return { dur: 0.5, cuts: [0], clips: [] };
-    if (this.i && this.i % VARY[m] === 0) this.piece = PIECES[m](this.song, this.r.fork(this.i)); return this.piece(this.i++, Math.round(sat(x) * 8) / 8);
+    if (this.i && this.i % VARY[m] === 0) this.write(m, this.i + 97 * this.told); const b = this.piece!(this.i++, Math.round(sat(x) * 8) / 8), q = this.pace; if (q === 1 && !this.swap) return b;
+    return { dur: b.dur * q, cuts: b.cuts.map((t) => t * q), clips: b.clips.map((c) => ({ ...c, inst: this.swap ? HANDS[c.inst] ?? c.inst : c.inst, at: c.at * q, notes: c.notes.map((n) => ({ ...n, t: n.t * q, d: n.d * q })) })) };
   }
 }
 export { hz as pitch, key as keyOf, notes as perform, line as compose, total };
