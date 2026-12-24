@@ -48,5 +48,5 @@ export function* speaking(line: string, v: Voice, seed: number, sr: number): Gen
     t += L + (c.end === ',' ? r.range(0.10, 0.18) : r.range(0.24, 0.40)) * (ci === C.length - 1 ? 0 : 1);
   });
   const o = sec(t + 0.05, sr); for (const p of parts) yield* uttering(o, sr, p.at, w, p.act, r.int(1, 2e9), 1);
-  filt(o, sr, 'hp', 75, 0.7); filt(o, sr, 'loshelf', 210, 0.7, 2); filt(o, sr, 'hishelf', 3200, 0.6, 3.5); scale(o, 0.85 / (peak(o) || 1)); yield; return yield* finishing(o, sr, -18, 0.94, 0.004, 0.05);
+  filt(o, sr, 'hp', 75, 0.7); filt(o, sr, 'loshelf', 210, 0.7, 0.5); filt(o, sr, 'hishelf', 1900, 0.6, 3); filt(o, sr, 'hishelf', 3600, 0.6, 4); /* what is lost first in the noise of a camp is the edge of the consonants */ scale(o, 0.85 / (peak(o) || 1)); yield; return yield* finishing(o, sr, -18, 0.94, 0.004, 0.05);
 }

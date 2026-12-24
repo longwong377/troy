@@ -42,7 +42,7 @@ input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 22p
 /* large writing: whatever stood beside the list goes under it, and nothing sticks that would cover the rest */
 .large .who { position: static; width: auto; max-width: 100%; text-align: left; } .large .slide { grid-template-columns: minmax(110px, 1fr) minmax(110px, 1fr) 62px; }
 @media (max-height: 820px) { .large .stick-foot { position: static; margin-top: 0; padding-top: 10px; } .large .stick-foot::before { display: none; } }
-.tabs { max-width: 100%; } .large .page.chart .col { grid-template-columns: minmax(0, 1fr); align-items: start; } .large .page.chart .legend .tabs { display: flex; flex-wrap: wrap; }
+/* large words reach further across, so the dark behind them does as well */ .large .page.dark::before { background: linear-gradient(90deg, rgba(13, 9, 7, .94) 0, rgba(13, 9, 7, .88) 62%, rgba(13, 9, 7, .30) 92%); } .tabs { max-width: 100%; } .large .page.chart .col { grid-template-columns: minmax(0, 1fr); align-items: start; } .large .page.chart .legend .tabs { display: flex; flex-wrap: wrap; }
 @media (max-width: 760px) {
   .stick-foot { position: static !important; margin-top: 0 !important; padding-top: 10px !important; } .stick-foot::before { display: none; } .legend .tabs { grid-auto-flow: row !important; display: flex !important; flex-wrap: wrap; }
   .col.two { grid-template-columns: minmax(0, 1fr); } .tab { padding: 8px 12px; font-size: 17px; }

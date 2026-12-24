@@ -199,7 +199,7 @@ vec3 shade(Surf s, float shadow){
   vec3 spec = F_Schlick(f0, vh) * D_GGX(nh, a) * V_Smith(nv, nl, a);
   vec3 wrap = vec3(nl);
   if(s.sss > 0.){ // light bleeding red through skin at the terminator
-    vec3 w = vec3(.24, .115, .075) * s.sss * mix(.06, 1., smoothstep(.05, .6, nv)); wrap = sat((vec3(nlr) + w) / ((1. + w) * (1. + w)));
+    vec3 w = vec3(.16, .092, .064) * s.sss * mix(.06, 1., smoothstep(.05, .6, nv)); wrap = sat((vec3(nlr) + w) / ((1. + w) * (1. + w)));
   }
   vec3 col = sun * (diff * wrap / PI + min(spec, vec3(60.)) * nl);
   if(s.sheen > 0.) col += sun * s.sheen * s.albedo * pow(1. - nv, 3.) * sat(nlr * .5 + .5) * .12;

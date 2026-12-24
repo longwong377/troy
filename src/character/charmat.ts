@@ -144,10 +144,10 @@ void eyeBall(inout Surf s, vec4 l5){
   float ir = smoothstep(.50, .47, a), pu = smoothstep(.20, .17, a);
   vec3 side = d - gz * dot(d, gz); float an = atan(side.y, side.x), fib = vnoise(vec2(an * 9., a * 5. + l5.w * 9.)) * .6 + vnoise(vec2(an * 24., 3.)) * .4;
   float h = fract(l5.w * 7.31); vec3 icol = h < .64 ? vec3(.15, .062, .022) : h < .86 ? vec3(.22, .125, .04) : h < .95 ? vec3(.13, .15, .075) : vec3(.10, .15, .19);
-  vec3 iris = icol * .72 * (.55 + 1.1 * fib) * smoothstep(.52, .40, a) * (1. + .8 * smoothstep(.34, .22, a));
-  vec3 scl = vec3(.52, .465, .42) * (1. - .28 * smoothstep(.7, 1.3, a)); scl = mix(scl, vec3(.62, .22, .17), .25 * smoothstep(.55, .75, fbm(d.xy * 26. + l5.w)) * smoothstep(.5, 1.1, a));
-  s.albedo = mix(scl, mix(iris, vec3(.004), pu), ir); s.albedo *= mix(.22, 1., smoothstep(.55, .02, d.y - g.y * .5)) * mix(.55, 1., smoothstep(-.75, -.30, d.y)) * mix(.6, 1., smoothstep(.75, .35, abs(d.x))) * mix(1., .5, g.w);
-  s.rough = .12; s.f0 = mix(.016, .006, ir); s.sss = .3; s.ao = .55; // wet, and shaded from the sky by the brow
+  vec3 iris = icol * .46 * (.55 + 1.1 * fib) * smoothstep(.52, .40, a) * (1. + .8 * smoothstep(.34, .22, a));
+  vec3 scl = vec3(.66, .60, .55) * (1. - .28 * smoothstep(.7, 1.3, a)); scl = mix(scl, vec3(.62, .22, .17), .25 * smoothstep(.55, .75, fbm(d.xy * 26. + l5.w)) * smoothstep(.5, 1.1, a));
+  s.albedo = mix(scl, mix(iris, vec3(.004), pu), ir); s.albedo *= mix(.40, 1., smoothstep(.55, .02, d.y - g.y * .5)) * mix(.55, 1., smoothstep(-.75, -.30, d.y)) * mix(.6, 1., smoothstep(.75, .35, abs(d.x))) * mix(1., .5, g.w);
+  s.rough = .12; s.f0 = mix(.016, .006, ir); s.sss = .3; s.ao = .82; // wet, and shaded from the sky by the brow
 }
 void gore(inout Surf s, float r, vec2 q){ // a cross section: bone, marrow, muscle, fat, skin
   float n = fbm(q * 7.), f = fbm(q * 23.); vec3 mu = mix(vec3(.24, .012, .010), vec3(.44, .05, .035), f) * (.6 + .7 * n);
@@ -305,7 +305,7 @@ void main(){
       c = mix(c, c * vec3(.80, .60, .56), vPb.y * .55);
       c = mix(c, c * 1.25 + .05, vPb.z);
       c = mix(c, vec3(.10, .018, .014), vPb.w);
-      vec3 hc = l2.rgb; float hs = vnoise3(b * vec3(900., 260., 900.)), edge = (vnoise3(b * vec3(260., 90., 260.)) - .5) * .30 + (vnoise3(b * 90. + seed) - .5) * .16, stub = max(smoothstep(.30, .62, vPa.y + edge) * .92, sat(smoothstep(.10, .85, vPa.z + edge * .8) * l2.a * 1.5) * .75);
+      vec3 hc = l2.rgb; float hs = vnoise3(b * vec3(900., 260., 900.)), edge = (vnoise3(b * vec3(260., 90., 260.)) - .5) * .30 + (vnoise3(b * 90. + seed) - .5) * .16, stub = max(smoothstep(.30, .62, vPa.y + edge) * .92, sat(smoothstep(.0, .60, vPa.z + edge * 1.2) * l2.a * 1.7) * .80);
       c = mix(c, hc * (.35 + .7 * hs), sat(stub * (.55 + .7 * hs))); // eyebrows: thick and level on a man, narrow and arched on a woman, hairs lying outward
       float fem = step(3.5, float(vI.z)), bt = sat((ax - .008) / .050), bd = (vPa.w - .5) * .036 - fem * (.0021 * (1. - bt) * (1. - bt) + .0008 * sin(bt * 2.2) + .0003) /* the inner end is lifted: a brow that comes down there is a scowl */, bh = vnoise3(vec3(ax * 520. - h.y * 900., ax * 160. + h.y * 1500., seed)) * .6 + vnoise3(vec3(ax * 1100. - h.y * 1700., h.y * 900., seed + 4.)) * .4;
       float hw = mix(mix(.0050, .0062, fract(seed * .37)), mix(.0021, .0028, fract(seed * .37)), fem) * mix(1., .34, bt * bt) * smoothstep(-.05, .16, bt), bw = step(.02, vPa.w) * step(-.05, h.z) * smoothstep(.062, .050, ax) * smoothstep(.004, .010, ax) * smoothstep(1.15, .45, abs(bd + (bh - .5) * .0016) / max(hw, .0004)); c = mix(c, hc * vec3(.62, .58, .55) * (.45 + .7 * bh), bw * mix(.80, .55 + .45 * smoothstep(.25, .55, bh), near) * mix(.92, .74, fem));
@@ -372,10 +372,10 @@ flat in ivec4 vI; in vec3 vP, vN, vB; in vec4 vPa, vPb; in vec2 vUv; in float vS
 ${GLSL_LIGHT}
 vec2 cell3(vec3 p){ vec3 i = floor(p), f = fract(p); float d1 = 9., id = 0.; for(int z = -1; z <= 1; z++) for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ vec3 g = vec3(x, y, z), h = vec3(hash13(i + g), hash13(i + g + 17.), hash13(i + g + 31.)); vec3 r = g + h - f; float d = dot(r, r); if(d < d1){ d1 = d; id = h.x; } } return vec2(sqrt(d1), id); }
 void main(){
-  float fray = (vnoise3(vB * vec3(260., 90., 260.)) - .5) * .34 + (vnoise3(vB * 90. + texelFetch(uLook, ivec2(5, vI.x), 0).w * 57.) - .5) * .18, m = max(smoothstep(.26, .80, vPa.y + fray), smoothstep(.05, .80, vPa.z + fray * .7)); vec4 l2 = texelFetch(uLook, ivec2(2, vI.x), 0); if(vPa.z >= vPa.y && l2.a < .02) discard;
+  float fray = (vnoise3(vB * vec3(260., 90., 260.)) - .5) * .34 + (vnoise3(vB * 90. + texelFetch(uLook, ivec2(5, vI.x), 0).w * 57.) - .5) * .18, m = max(smoothstep(.26, .80, vPa.y + fray), smoothstep(.04, .95, vPa.z + fray * 1.15)); /* it thins out over the cheek; it doesn't stop at a line */ vec4 l2 = texelFetch(uLook, ivec2(2, vI.x), 0); if(vPa.z >= vPa.y && l2.a < .02) discard;
   float c1 = uHairK.y; vec3 q = vB + c1 * .010 * vShell * vec3(sin(vB.y * 160. + vB.z * 60.), sin(vB.x * 170. + vB.y * 40.), sin(vB.z * 150. + vB.x * 80.));
   float fpx = length(fwidth(vB)); q.y += vShell * vPb.x * .85; /* hairs lean down as they grow */ vec3 KH = mix(vec3(640., 120., 640.), vec3(340., 125., 340.), step(.0011, fpx + .0005 * hash13(vB * 900.))); /* finer when looked at closely */ vec2 c = cell3(q * KH); float pale = sat(dot(l2.rgb, vec3(.3, .55, .15)) * 2.6); float cl = vnoise3(q * 75.); float dens = smoothstep(.10, .45, m);
-  float r = mix(.92, .20, pow(vShell, .8)) * dens * (.65 + .7 * cl) + (vShell < .02 ? 1. : 0.) * step(.25, m);
+  float r = mix(.92, .20, pow(vShell, .8)) * dens * (.65 + .7 * cl) + (vShell < .02 ? 1. : 0.) * step(.22 + .62 * c.y, m); /* hair by hair, so that the edge is hairs too */
   // the scalp is combed: strands run out from a whorl at the back of the crown, and lie along the head as the locks do
   bool scalp = vPa.y >= vPa.z && vB.y > 1.60; float comb = 0.;
   if(scalp){ vec3 d = normalize(vB - vec3(0., 1.69, .045)), pole = vec3(.10, .85, -.52); float ca = dot(d, pole), az = atan(d.x * .85 - d.y * .10, dot(d, vec3(0., .52, .85))), la = acos(clamp(ca, -1., 1.)); az += .12 * (vnoise3(d * 9.) - .5);
