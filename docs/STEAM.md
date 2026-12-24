@@ -35,10 +35,9 @@ One depot for each system, with the content root set to its folder:
 The game keeps 33 honours of its own in the save and shows them on the title page. To pass them on to Steam:
 
 1. In Steamworks, make one achievement for each row below, with the first column as its API name.
-2. In an empty folder run `npm install steamworks.js`, and copy `node_modules/steamworks.js` into each build, beside `KLEOS.exe` or `kleos`.
-3. Put a file `steam_appid.txt` beside it with the app's number in it.
+2. Put a file `steam_appid.txt` beside `KLEOS.exe` or `kleos` with the app's number in it. The library that talks to Steam (`steamworks.js`, MIT) is already packed inside the build.
 
-Without these the game still runs, and keeps the honours to itself. This has been written but not tried against Steam, which needs an app number.
+Without that file the game still runs, and keeps the honours to itself. This has been written but not tried against Steam, which needs an app number.
 
 | API name | Name | Description |
 |---|---|---|
