@@ -1,1 +1,78 @@
-export {};
+// An hour in which nobody is trying to kill you: the camp by the ships, or the city behind its wall.
+import { clamp, Rng } from '../core/math.ts';
+import type { Mood } from '../audio/api.ts';
+import type { Mark } from '../world/builder.ts';
+import type { Thing } from '../world/things.ts';
+import { type Fighter, type Hurt, ST } from '../combat/fighter.ts';
+import type { Hour } from './deeds.ts';
+import type { Game } from './game.ts';
+import { HOUR_NAMES, MODES, SIDES } from './lore/ui.ts';
+import { pickTalk, TALK_TAGS, type TalkState, type TalkTag } from './lore/talk.ts';
+import { seeThing } from './lore/things.ts';
+import { bark } from './lore/barks.ts';
+import { Folk } from './people.ts';
+import { type Script, Story } from './story.ts';
+import { HEROKIT, TROOPS } from './troops.ts';
+import { ask, converse, read } from '../ui/talk.ts';
+import { choice, pick, say } from '../ui/pages.ts';
+import { heading, type Menu, type Pick } from '../ui/menu.ts';
+import { el } from '../ui/hud.ts';
+
+const E = Math.PI / 2;
+/** Where a visit begins. */
+const DOORS: Record<string, { side: number; name: string; line: string; x: number; z: number; yaw: number; where: string }> = {
+  ships: { side: 0, name: 'The ships', line: 'Fires, dice, nets, a singer, and nine years of rubbish.', x: -330, z: 10, yaw: -E, where: 'the camp of the Achaeans' }, assembly: { side: 0, name: 'The Myrmidons’ end', line: 'Kept very tidy. They have nothing else to do.', x: -345, z: -286, yaw: Math.PI, where: 'the huts of the Myrmidons' },
+  gate: { side: 1, name: 'The street of the gate', line: 'Everything that is for sale, and who is selling it.', x: 326, z: 0, yaw: E, where: 'the lower city' }, citadel: { side: 1, name: 'The citadel', line: 'The palace, the temple, and the tower where the old men sit.', x: 470, z: 0, yaw: E, where: 'the citadel of Troy' },
+};
+export interface Visit { you: Pick; door: string; hour: Hour; state?: Partial<TalkState>; onTag?: (t: TalkTag) => void; onOver?: () => void; title?: string; sub?: string }
+export class Walk extends Story {
+  readonly id = 'walk'; readonly o: Visit; folk!: Folk; private busyWith = false; private barkT = 9; private r = new Rng(Date.now() % 9999); tags: TalkTag[] = []; seen = new Set<Thing>(); private bout: { f: Fighter; m: Mark; you: number; him: number; t: number } | null = null; private shoot: { m: Mark; hits: number; left: number; n: number } | null = null; private race: { m: Mark; t: number; on: boolean; rival: Fighter; T: number } | null = null; private hot: { text: string; f: () => void } | null = null; private had: string | null = null;
+  constructor(g: Game, m: Menu, o: Visit) { super(g, m, 9); this.o = o; }
+  start() {
+    const g = this.g, o = this.o, D = DOORS[o.door]; this.open({ id: o.you.id, side: o.you.side, x: D.x, z: D.z, yaw: D.yaw, hour: o.hour, alt: o.you.alt, arms: o.you.arms, where: D.where, battle: 'an hour of peace', mode: 'walk', peace: true, f: o.you.person ? (q) => q.man(o.you.id, o.you.side, D.x, D.z, D.yaw, { person: o.you.person, arms: o.you.arms, brain: false }) : undefined }); if (D.side) g.world.gate('scaean', false, true); this.folk = new Folk(g, D.side); this.folk.max = Math.round(this.folk.max * 1.3); g.hud.title(o.title ?? D.name, o.sub ?? HOUR_NAMES[o.hour], 4); for (let i = 0; i < 9; i++) { this.folk.update(0.4); } this.mood = [D.side ? 'city' : 'camp', 0.4]; g.W.h.finished = undefined; return this;
+  }
+  *script(): Script { yield* this.T.wait(6); this.g.hud.hint(`Walk about. ${this.g.input.name('use') || 'Use'} speaks to people, and looks at things. Pause to leave.`, 9); }
+  private state(): TalkState { const S = this.g.save, p = this.g.hand.f; return { side: this.folk.side ? 'trojan' : 'achaean', day: 1 + (S.kills % 40), hour: this.o.hour, hero: p.hero, kills: S.kills, spared: S.jars.reduce((a, j) => a + j.rec.deeds.filter((d) => d.kind === 'spared').length, 0), won_last: S.jars[0]?.rec.won ?? undefined, lost_friends: S.jars[0] ? S.jars[0].rec.lives.length > 2 : undefined, seen: new Set(S.met), ...this.o.state }; }
+  prompt() {
+    this.hot = null; const g = this.g, w = g.world, p = g.hand.f; if (this.busyWith || this.bout || this.race?.on) return this.shoot || !this.bout ? null : null; const own = super.prompt(); if (own) return own; if (this.shoot) return null;
+    const who = this.folk.before(); if (who) { const name = who.f!.who.name; this.hot = { text: `Talk to ${name || 'them'}`, f: () => void this.talk(who.role!, who.f!) }; return this.hot.text; }
+    const near = (k: string, r: number) => w.near(k, p.x, p.z, r, k === 'inspect' ? undefined : p.y), th = near('inspect', 2.5); if (th && Math.abs(th.y - p.y - 1.2) < 2) { const id = th.data?.id as Thing, t = seeThing(id, this.folk.side ? 'trojan' : 'achaean'); this.hot = { text: `Look: ${t.title}`, f: () => void this.look(id) }; return this.hot.text; }
+    const sp = near('spar', 5); if (sp) { this.hot = { text: 'Ask for a bout with sticks', f: () => this.spar(sp) }; return this.hot.text; } const ra = near('range', 3); if (ra) { this.hot = { text: 'Take a bow: six arrows', f: () => this.range(ra) }; return this.hot.text; } const rc = near('race', 6); if (rc) { this.hot = { text: 'Run the strand against somebody', f: () => this.run(rc) }; return this.hot.text; } return null;
+  }
+  use() { if (this.T.useNow()) return true; this.hot?.f(); return !!this.hot; }
+  private async talk(role: Parameters<typeof pickTalk>[0], f: Fighter) {
+    if (this.busyWith) return; this.busyWith = true; const g = this.g, s = this.state(), t = pickTalk(role, s, this.r), p = g.hand.f, side = Math.random() < 0.5 ? 1 : -1; f.a.c.act = /sit|throne|ground/.test(f.brain?.act ?? '') ? f.a.c.act : 'talk'; if (f.brain) f.brain.act = f.a.c.act; const yaw = Math.atan2(p.x - f.x, p.z - f.z), y = f.y + (f.a.c.act === 'talk' ? 1.6 : 1.15); if (f.a.c.act === 'talk') f.brain!.goal = { x: f.x, z: f.z, r: 1, yaw }; const ex = f.x + Math.sin(yaw + 0.55 * side) * 1.55, ez = f.z + Math.cos(yaw + 0.55 * side) * 1.55; g.eye.play({ T: 60, t: 0, ease: 0.7, at: (k, o) => { o.ex = ex + k * 0.8 * side; o.ey = y + 0.08; o.ez = ez; o.tx = f.x; o.ty = y - 0.16; o.tz = f.z; o.fov = 36; } }); g.snd?.cry('breath', f.voice, { x: f.x, y: f.y + 1.6, z: f.z, force: 0.4 }); const P = g.view.post.s, was = P.aperture; P.aperture = 0.35; P.focus = 1.5;
+    const got = await converse(this.m, role, t, s); P.aperture = was; g.eye.shot = null; if (!g.save.met.includes(t.id)) { g.save.met.push(t.id); g.keep(); } for (const q of got) this.leave(q); this.busyWith = false; if (got.includes('spar')) { const m = g.world.near('spar', p.x, p.z, 60); if (m) g.hud.hint('The practice ring is waiting.', 5); }
+  }
+  /** What a conversation leaves you with. */
+  private leave(t: TalkTag) { this.tags.push(t); const p = this.g.hand.f, text = TALK_TAGS[t]; if (t === 'healed' || t === 'bandaged') { p.hp = p.hpMax; p.bleed = 0; } if (t === 'linen') p.linen += 4; this.g.hud.verse(text.charAt(0).toUpperCase() + text.slice(1) + '.'); this.g.snd?.play(t.startsWith('blessing') || t === 'omen' ? 'omen' : 'coins', { gain: 0.5 }); this.o.onTag?.(t); }
+  private async look(id: Thing) { if (this.busyWith) return; this.busyWith = true; const g = this.g, t = seeThing(id, this.folk.side ? 'trojan' : 'achaean', this.folk.near(6)); this.seen.add(id); if (!g.save.seen.includes(id)) { g.save.seen.push(id); g.keep(); } const para = [t.look]; let at = 0; for (;;) { const r = await read(this.m, t.title, para, 'Leave it', t.touch && !at ? [{ say: 'Touch it', id: 1 }] : []); if (r === 1) { at = 1; para.length = 0; para.push(t.touch!); if (t.voice) para.push(`“${t.voice.line.replace(/^[“"]|[”"]$/g, '')}”`); continue; } break; } if (t.voice && !at) { const v = this.folk.list.find((q) => q.f && q.role === t.voice!.role); g.hud.say(v?.f?.who.name ?? '', t.voice.line, 6); } this.busyWith = false; }
+
+  // ---- the ring
+  private spar(m: Mark) {
+    const g = this.g, W = g.W, p = g.hand.f, side = p.side, men = Object.values(TROOPS).filter((t) => t.play && (t.side === 'trojan' ? 1 : 0) === side && !['cretan', 'lycian'].includes(t.id)), id = this.r.pick(men).id; this.had = p.a.weapon; const a = Math.atan2(p.x - m.x, p.z - m.z), f = g.man(id, 1 - side, m.x - Math.sin(a) * 2.6, m.z - Math.cos(a) * 2.6, a, { arms: 'club+aspis', traits: { skill: clamp(0.3 + 0.08 * g.save.best.duels, 0.3, 0.85) } }); if (p.a.weapon !== 'club') { p.a.arm('club'); p.weigh(); } p.hp = p.hpMax; g.hand.peace = false; W.sport = true; this.bout = { f, m, you: 0, him: 0, t: 0 }; let last = -9; W.onYield = (t) => { const b = this.bout; if (!b || this.t - last < 1) return; last = this.t; if (t === f) b.you++; else if (t === g.hand.f) b.him++; else return; W.knock(t, Math.sin(t.yaw) * -1, 0.2, Math.cos(t.yaw) * -1, 80); p.hp = p.hpMax; f.hp = f.hpMax; g.snd?.cry('cheer', f.voice, { x: p.x, y: p.y + 1, z: p.z, force: 0.5 }); g.hud.title(`${b.you} to ${b.him}`, '', 1.6); if (b.you + b.him >= 3 || b.you === 2 || b.him === 2) setTimeout(() => this.sparred(), 2200); }; g.hud.say(f.who.name, 'Best of three. Mind my teeth.', 4); for (const q of this.folk.list) if (q.f && q.f.dist(p) < 14 && q.f.brain && !q.role) q.f.brain.act = 'cheer';
+  }
+  private sparred() { const b = this.bout, g = this.g; if (!b) return; this.bout = null; const won = b.you > b.him; g.W.sport = false; g.W.onYield = null; const p = g.hand.f; if (won) { g.save.best.duels++; g.kleos?.deed('contest_won', { who: b.f.who, note: 'sticks' }); } g.hud.say(b.f.who.name, won ? 'Enough. Enough! Where did you learn that?' : 'You were thinking. Don’t think. Come back when it’s your arm that knows.', 5); if (this.had) { p.a.arm(this.had); p.weigh(); } g.hand.peace = true; g.keep(); const f = b.f; f.brain!.duty = 'still'; setTimeout(() => { if (!f.gone && this.g.mode === this) g.W.remove(f); }, 9000); }
+  // ---- arrows
+  private range(m: Mark) { const g = this.g, p = g.hand.f; this.had = p.a.weapon; if (p.a.shield) p.a.dropShield([0, 0, 0]); p.a.arm('bow'); p.missiles = 6; p.weigh(); g.hand.peace = false; this.shoot = { m, hits: 0, left: 6, n: g.W.missiles.stuck.length }; g.hud.title('Six arrows', 'Draw, and hold your breath.', 3); g.eye.yaw = m.yaw; }
+  private shooting(dt: number) { void dt; const s = this.shoot!, g = this.g, W = g.W, p = g.hand.f, d = +(s.m.data?.dist ?? 40), tx = s.m.x + Math.sin(s.m.yaw) * d, tz = s.m.z + Math.cos(s.m.yaw) * d; while (s.n < W.missiles.stuck.length) { const q = W.missiles.stuck[s.n++].p, e = Math.hypot(q[0] - tx, q[2] - tz); if (e < 1.6 && q[1] > g.world.y(tx, tz) + 0.4) { s.hits++; g.hud.verse(e < 0.8 ? 'In the straw, up to the feathers.' : 'In the straw.'); g.snd?.play('glory', { gain: 0.25 }); } } if (p.missiles <= 0 && !W.missiles.air.length && p.s === ST.free) { this.shoot = null; g.hud.title(`${s.hits} of six`, s.hits > 4 ? 'Somebody goes to fetch his brother, to see.' : s.hits > 2 ? 'The butt nods.' : 'There are a good many arrows in the hill behind.', 4); if (s.hits > 4) g.kleos?.deed('contest_won', { note: 'the bow' }); if (this.had) { p.a.arm(this.had); p.weigh(); } g.hand.peace = true; } if (Math.hypot(p.x - s.m.x, p.z - s.m.z) > 8) { p.missiles = 0; } }
+  // ---- the strand
+  private run(m: Mark) { const g = this.g, p = g.hand.f, s = Math.sin(m.yaw), c = Math.cos(m.yaw), f = g.man(p.side ? 'dardanian' : 'ithacan', p.side, m.x + c * 1.2, m.z - s * 1.2, m.yaw, { traits: { speed: 1.1, wind: 1.4 } }); p.place(m.x - c * 1.2, m.z + s * 1.2, m.yaw, g.world.y(m.x, m.z)); g.eye.yaw = m.yaw; f.brain!.duty = 'still'; f.brain!.aware = false; this.race = { m, t: -3.4, on: true, rival: f, T: 0 }; g.hand.frozen = true; g.hud.title('To the post', `${m.data?.dist ?? 100} paces, and the sea on one side.`, 3); }
+  private racing(dt: number) { const r = this.race!, g = this.g, p = g.hand.f, D = +(r.m.data?.dist ?? 100), s = Math.sin(r.m.yaw), c = Math.cos(r.m.yaw), along = (f: Fighter) => (f.x - r.m.x) * s + (f.z - r.m.z) * c, was = r.t; r.t += dt; if (was < 0 && r.t >= 0) { g.hand.frozen = false; g.snd?.play('horn', { gain: 0.7 }); this.T.send(r.rival, r.m.x + s * (D + 6), r.m.z + c * (D + 6), true); } if (r.t > 0) { p.st = Math.max(p.st, 12); g.hud.point('post', r.m.x + s * D, g.world.y(r.m.x + s * D, r.m.z + c * D) + 1.6, r.m.z + c * D, 'The post'); } const a = along(p), b = along(r.rival); if (a >= D || b >= D || r.t > 60) { const won = a >= b; g.hud.unpoint('post'); g.hud.title(won ? 'You have it' : 'By a back', won ? `${r.t.toFixed(1)} breaths. He is looking at his feet.` : 'He is very kind about it. That is the worst part.', 4); if (won) g.kleos?.deed('race_won', { who: r.rival.who }); const f = r.rival; this.race = null; setTimeout(() => { if (!f.gone && this.g.mode === this) g.W.remove(f); }, 12000); } }
+
+  hurt(h: Hurt) { void h; }
+  protected tick(dt: number) {
+    const g = this.g, p = g.hand.f; this.folk.update(dt); if (this.shoot) this.shooting(dt); if (this.race) this.racing(dt); if (this.bout) { const b = this.bout; b.t += dt; if (p.dist(b.f) > 26) this.sparred(); }
+    this.barkT -= dt; if (this.barkT < 0 && !g.hud.speaking && !this.busyWith) { this.barkT = 13 + this.r.next() * 14; const l = this.folk.list.filter((q) => q.f && !q.role && q.f.dist(p) < 8 && q.way?.act !== 'sleep'); if (l.length) { const q = this.r.pick(l), said = bark(this.o.hour === 'night' || this.o.hour === 'dusk' ? 'night_watch' : 'morning', this.folk.side ? 'trojan' : 'achaean', this.r); if (said) { g.hud.say(q.m.data?.guard ? 'A guard' : q.way?.b === 4 ? 'A woman' : 'A man', said); g.snd?.cry('breath', q.f!.voice, { x: q.f!.x, y: q.f!.y + 1.6, z: q.f!.z, force: 0.3 }); } } }
+  }
+  music(): [Mood, number?] { if (this.bout) return ['duel', 0.35]; const p = this.g.hand.f; return [this.g.world.inCity(p.x, p.z) ? 'city' : p.x < -230 ? 'camp' : 'eve', 0.4]; }
+  finish() { if (this.ended) return; this.ended = true; (this.o.onOver ?? this.onOver ?? (() => void this.m.leave()))(); }
+  end() { super.end(); this.folk?.clear(); this.g.eye.shot = null; this.g.view.post.s.aperture = 0; }
+}
+const memo = { side: 0, hour: 'dusk' as Hour, door: '' };
+/** Choosing where to go and when. */
+export function walkPage(m: Menu) {
+  const p = el('div'), c = el('div', 'col', '', p); heading(MODES.walk.name, c); say('p', MODES.walk.text, c, 'soft'); let you: Pick | null = null; const box = el('div', '', '', c); box.style.display = 'grid'; box.style.gap = '16px'; const fill = () => { box.replaceChildren(); const doors = Object.entries(DOORS).filter(([, d]) => d.side === memo.side); if (!doors.some(([k]) => k === memo.door)) memo.door = doors[0][0]; pick(box, 'Where', doors.map(([k, d]) => [k, d.name, d.line] as const), memo.door, (v) => { memo.door = v; }, { note: true }); }; pick(c, 'Side', [[0, SIDES.achaean.name], [1, SIDES.trojan.name]] as const, memo.side, (v) => { memo.side = v; you = null; fill(); }); c.append(box); fill(); pick(c, 'Hour', (['dawn', 'morning', 'noon', 'gold', 'dusk', 'night'] as Hour[]).map((h) => [h, HOUR_NAMES[h]] as const), memo.hour, (v) => { memo.hour = v; });
+  const go = (w: Pick) => { const run = () => m.go(DOORS[memo.door].name, () => { const W = new Walk(m.g, m, { you: w, door: memo.door, hour: memo.hour }); W.onOver = () => void m.leave(); return W.start(); }, null, DOORS[memo.door].line); void run(); }; const f = el('div', 'row', '', c), b = choice(f, 'Go in', () => go(you ?? { id: memo.side ? 'trojan' : 'argive', side: memo.side, alt: false })); b.classList.add('go'); choice(f, 'As somebody else', () => m.who((w) => { you = w; go(w); }, () => walkPage(m), 'Who are you?', { side: memo.side }), { quiet: true }); choice(f, 'Back', () => m.title(), { quiet: true }); m.pages.show({ el: p, theme: 'clay', back: () => m.title(), first: b });
+}
+void ask; void HEROKIT;

@@ -18,7 +18,7 @@ export function along(b: Builder, R: Room) {
   return (side: keyof typeof free, w: number, f: () => void, gap = 0.12): boolean => { for (const s of free[side]) { if (s[1] - s[0] < w) continue; const m = s[0] + w / 2; s[0] += w + gap; if (side === 'back') b.at(m, 0, 0, 0, f); else if (side === 'front') b.at(m, 0, R.z1, Math.PI, f); else if (side === 'left') b.at(R.x0, 0, m, Math.PI / 2, f); else b.at(R.x1, 0, m, -Math.PI / 2, f); return true; } return false; };
 }
 /** Somebody at home; not every chair is taken. */
-const idle = (b: Builder, x: number, z: number, yaw: number, pose: string, seat?: number) => void ((Math.round(b.world([x, 0, z])[0] * 7) % 2 || pose === 'work') && b.mark('idle', x, 0, z, yaw, seat ? { pose, seat } : { pose }));
+const idle = (b: Builder, x: number, z: number, yaw: number, pose: string, seat?: number) => void ((Math.round(b.world([x, 0, z])[0] * 7) % 3 === 0 || pose === 'work') && b.mark('idle', x, 0, z, yaw, seat ? { pose, seat } : { pose }));
 export const person = (b: Builder, role: Role, x: number, z: number, yaw: number, y = 0) => { b.mark('npc', x, y, z, yaw, { role }); };
 const once = (b: Builder, role: Role) => !b.marks.some((m) => m.data?.role === role);
 /** Clay goddess or bull on a small shelf with a lamp: every house has one. */

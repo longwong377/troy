@@ -60,8 +60,8 @@ function facts(p: Person): Set<string> {
 /** The thing a person left behind: the same in the obituary as in the song, unless the song has used it already. */
 function homeFor(p: Person, skip: ReadonlySet<string>): Tpl | null {
   const h = heroOf(p); if (h) return skip.has(h.home) ? null : parse([h.home])[0];
-  const f = facts(p), ok = parse(HOMES).filter((t) => t.yes.every((c) => f.has(c === 'single' ? 'unwed' : c)) && !t.no.some((c) => f.has(c))), own = ok.filter((t) => t.yes.some((c) => !/^(far|near|man)$/.test(c))), k = hashStr(pid(p) + '~');
-  const list = own.length && k % 3 === 0 ? [...own, ...ok] : ok; for (let i = 0; i < list.length; i++) { const t = list[(k + i * 7) % list.length]; if (!skip.has(t.src)) return t; } return ok.find((t) => !skip.has(t.src)) ?? null;
+  const f = facts(p), k = hashStr(pid(p) + '~'), ok = parse(HOMES).filter((t) => t.yes.every((c) => f.has(c === 'single' ? 'unwed' : c)) && !t.no.some((c) => f.has(c))), own = ok.filter((t) => t.yes.some((c) => c === 'city' || !PERSONAL.test(c === 'single' ? 'man' : c)));
+  const from = (l: Tpl[]) => { for (let i = 0; i < l.length; i++) { const t = l[(k + i * 7) % l.length]; if (!skip.has(t.src)) return t; } }; return (k % 5 < 2 && from(own)) || from(ok) || null;
 }
 const ownWeapon = (p: Person) => (/bow/i.test(p.weapon) ? 'bow' : weaponWords(p.weapon)?.noun ?? (p.weapon.toLowerCase() || 'spear'));
 
