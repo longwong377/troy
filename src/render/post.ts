@@ -131,8 +131,10 @@ void main(){
 #endif
       den += uDust * .020 * exp(-low * .26) * smoothstep(.32, .8, nz) * (1. - .75 * off); }
     den += veil * smoothstep(1.5, 12., t);
+    float sky = t < 34. ? skyAt(P, vec3(0)) : 1., in_ = smoothstep(.62, .22, sky); /* under a roof: no mist and no dust of the plain, but the smoke of the hearth, which has nowhere to go and hangs in layers below the beams */
+    if(in_ > 0.){ float nz = vnoise3(vec3(P.x * .55 + uTime * .03, P.y * 1.7 - uTime * .05, P.z * .55)); den = mix(den, .010 + .050 * smoothstep(.30, .78, nz), in_); }
     float s = lightAt(P); float a = 1. - exp(-den * ds);
-    acc += tr * a * (uSunCol * s * ph + amb); tr *= 1. - a;
+    acc += tr * a * (uSunCol * s * mix(ph, ph * 1.4 + .10, in_) + amb * mix(vec3(1.), dayIn(sky) * .8, in_)); tr *= 1. - a;
   }
   o = vec4(acc, tr);
 }`;
@@ -399,7 +401,7 @@ export class Post {
     }
     const c = m.comp.uniforms;
     c.uColor.value = this.main.texture; c.uAO.value = this.ao.texture; c.uVol.value = this.vol.texture; c.uFx.value = this.fx.texture; c.uHalf.value.set(1 / hw, 1 / hh);
-    c.uAOk.value = this.opt.ao ? s.ao : 0; c.uVolOn.value = air ? 1 : 0; c.uReek.value = this.reek + 0.055 * this.inside; c.uFxOn.value = this.hasFx ? 1 : 0; c.uSsr.value = this.ssr.texture; c.uSsrOn.value = mirror ? 1 : 0;
+    c.uAOk.value = this.opt.ao ? s.ao : 0; c.uVolOn.value = air ? 1 : 0; c.uReek.value = this.reek + 0.10 * this.inside; c.uFxOn.value = this.hasFx ? 1 : 0; c.uSsr.value = this.ssr.texture; c.uSsrOn.value = mirror ? 1 : 0;
     blit(r, m.comp, this.comp); let shot = this.comp;
     if (this.jit) {
       const t = m.taa.uniforms; this.flip ^= 1; const to = this.past[this.flip];

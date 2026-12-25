@@ -302,10 +302,21 @@ export function kilt(fit: Fit, d: number, o: { mat?: number; hem?: number } = {}
   const hem = o.hem ?? 0.66, g = skirt(fit, d, { top: 1.06, hem, flare: 0.05, folds: 11, depth: 0.010, mat: o.mat ?? MAT.linen, gap: 0.009, hemF: (a) => hem - 0.06 * smooth(1 - Math.abs(a - 0.25) / 0.9) }); return g;
 }
 /** Lion or wolf over the shoulders. */
+/** Tufts, standing out of whatever fur there is in `g` and lying down again under their own weight: an animal has an outline that nothing smooth has. */
+function shag(g: Geo, n: number) {
+  if (!n) return; const T = g.t.length / 3, at: number[] = []; let sum = 0; for (let i = 0; i < T; i++) { const [a, b, c] = [0, 1, 2].map((k) => g.P(g.t[i * 3 + k])), q = cross(sub(b, a), sub(c, a)); if (g.tm[i] === MAT.fur) sum += Math.hypot(...q); at.push(sum); }
+  let s = 31; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, mat = g.mat, seg = g.seg; g.mat = MAT.fur;
+  for (let j = 0; j < n; j++) { const want = ((j + rnd()) / n) * sum; let lo = 0, hi = T - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (at[m] < want) lo = m + 1; else hi = m; } const v = [0, 1, 2].map((k) => g.t[lo * 3 + k]); let u = rnd(), w = rnd(); if (u + w > 1) { u = 1 - u; w = 1 - w; } const [A0, B0, C0] = v.map((i) => g.P(i)), p = mad(mad(A0, sub(B0, A0), u), sub(C0, A0), w), N = norm(cross(sub(B0, A0), sub(C0, A0)));
+    const lay = norm(add([(rnd() - 0.5) * 0.7, -1, (rnd() - 0.5) * 0.7], mul(N, -dot([0, -1, 0], N)))), side = norm(cross(lay, N)), L = 0.024 + 0.030 * rnd(), W = (n > 1000 ? 0.0024 : 0.005) * (0.7 + 0.8 * rnd()), up = 0.35 + 0.5 * rnd(), k = rnd(), src = v[u + w < 0.5 ? 0 : u > w ? 1 : 2], ao = 0.55 + 0.45 * rnd(); g.seg = g.ts[lo]; const row: number[][] = [];
+    for (let e = 0; e < 4; e++) { const t = e / 3, m = mad(mad(p, lay, L * t), N, L * up * t * (1 - 0.55 * t) - 0.002), r: number[] = []; for (const x of e < 3 ? [-1, 1] : [0]) { const i = g.vert(mad(m, side, x * W * (1 - 0.35 * t)), k + (x + 1) * W * 0.5, k * 3 + t * L, { ao: ao * (0.55 + 0.45 * t), wear: 0.3 * t }); for (let c = 0; c < 4; c++) { g.si[i * 4 + c] = g.si[src * 4 + c]; g.sw[i * 4 + c] = g.sw[src * 4 + c]; } r.push(i); } row.push(r); }
+    for (let e = 0; e < 2; e++) g.quad(row[e][0], row[e][1], row[e + 1][1], row[e + 1][0]); g.tri(row[2][0], row[2][1], row[3][0]); }
+  g.mat = mat; g.seg = seg;
+}
 export function pelt(fit: Fit, d: number): Geo {
   // the hide itself hangs down his back to the thigh, cut to nobody's pattern; what lies over the shoulders is thick enough to stand off them
   const g = fit.shell({ mat: MAT.fur, relax: 6, off: (p) => 0.030 + 0.016 * smooth((0.02 - p[2]) * 12) + 0.006 * Math.sin(p[0] * 90) * Math.sin(p[1] * 70), segs: [SEG.chest, SEG.uarmL, SEG.uarmR], uv: torsoUV(1), keep: (p) => { const back = p[2] < 0.02 ? 1 : 0; const e = 1.31 + 0.02 * Math.sin(p[0] * 60); return Math.min(neckHole(p, 0.105, 0.086, 0.036), back ? p[1] - e : p[1] - (1.36 + 0.5 * Math.max(0, 0.12 - Math.abs(p[0]))), Math.max(0.222 - Math.abs(p[0]), 0.115 - dot(sub([Math.abs(p[0]), p[1], p[2]], fit.J(B.uarmL)), norm(sub(fit.J(B.farmL), fit.J(B.uarmL)))))); }, c: () => ({ ao: 0.9 }) });
   if (d > 0.4) g.add(rims(g, 0.012, MAT.fur, { sides: 5, smooth: 0 }));
+  shag(g, d > 0.6 ? 2600 : d > 0.4 ? 520 : 0);
   g.add(cloak(fit, d, { len: 0.80, width: 0.24, mat: MAT.fur, torn: 1 }));
   // forepaws knotted on the chest
   if (d > 0.4) for (const s of [-1, 1]) { const y = fit.strap([[0.12 * s, 1.47, 0.07], [0.07 * s, 1.40, 0.12], [0.015 * s, 1.345, 0.15]], { w: 0.045, t: 0.014, off: 0.022, mat: MAT.fur, bvh: fit.torso, step: 0.02 }); g.add(y); }
