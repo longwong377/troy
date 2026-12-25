@@ -42,6 +42,7 @@ export const G = {
   uMark: { value: null as THREE.Texture | null },
   uMarkRect: v4(0, 0, 1, 0),
   /** ground two hosts have been walking on: middle and axis, then half along, half across, how badly */ uField: v4(0, 0, 1, 0), uFieldS: v4(1, 1, 0, 0),
+  /** a grass fire: middle of the field and its axis; which way it goes, half its length, whether there is one, how far out it began */ uBurn: v4(0, 0, 1, 0), uBurnS: v4(1, 50, 0, 40), /** how far it has come, at 64 places along it */ uBurnF: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, /** rings that somebody lit himself: middle and radius */ uBurnB: { value: [new THREE.Vector4(), new THREE.Vector4()] },
   uWet: { value: 0 },
   /** the shade of clouds on the land: how dark, how much of the land has it, and how far the wind has carried it */ uDapple: v4(0, 0.5, 0, 0),
   /** how far the wind has carried anything loose since the beginning, m */ uBlow: { value: new THREE.Vector2() },
@@ -77,6 +78,10 @@ float fbm(vec2 p){ float s=0., a=.5; for(int i=0;i<4;i++){ s+=a*vnoise(p); p=mat
 float fbm3(vec3 p){ float s=0., a=.5; for(int i=0;i<3;i++){ s+=a*vnoise3(p); p=p*2.03+7.3; a*=.5; } return s; }
 uniform vec4 uField, uFieldS;
 float fieldTrod(vec2 p){ if(uFieldS.z <= 0.) return 0.; vec2 d = p - uField.xy, q = vec2(dot(d, uField.zw), dot(d, vec2(-uField.w, uField.z))) / uFieldS.xy; float l = length(q); if(l > 1.5) return 0.; float n = vnoise(p * .23) * .55 + vnoise(p * .071 + 4.) * .75, h = vnoise(p * 1.7); return uFieldS.z * smoothstep(1.18, .35, l + (n - .65) * .75) * (.70 + .45 * h); }
+uniform vec4 uBurn, uBurnS, uBurnF[16], uBurnB[2];
+/** a field on fire. x: metres behind the edge of the fire (less than nothing: it has not come yet); y: how much of the long grass is, or was, here; z: how hot it still is */
+vec3 burnAt(vec2 p){ if(uBurnS.z <= 0.) return vec3(-99., 0., 0.); vec2 d = p - uBurn.xy; float s = dot(d, uBurn.zw), l = dot(d, vec2(-uBurn.w, uBurn.z)) * uBurnS.x, k = clamp((s / uBurnS.y * .5 + .5) * 63., 0., 62.99), f0 = floor(k); int i = int(f0), j = i + 1; float n = vnoise(p * .43), f = mix(uBurnF[i >> 2][i & 3], uBurnF[j >> 2][j & 3], k - f0), side = min(uBurnS.y + 3. - abs(s), min(l, -l) + uBurnS.w + 3.) + (n - .5) * 9.;
+  float e = min(f - l, side), hot = exp(-max(0., f - l) * .22); for(int q = 0; q < 2; q++) if(uBurnB[q].z > 0.){ float r = uBurnB[q].z - length(p - uBurnB[q].xy); if(r > e){ e = r; hot = uBurnB[q].w * exp(-max(0., r) * .3); } } return vec3(e + (n - .5) * 1.5 + (vnoise(p * 2.3) - .5) * .8, smoothstep(-2., 5., side), hot); }
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 vec3 octDecode(vec2 e){ vec3 n = vec3(e, 1. - abs(e.x) - abs(e.y)); if(n.z < 0.) n.xy = (1. - abs(n.yx)) * vec2(n.x >= 0. ? 1. : -1., n.y >= 0. ? 1. : -1.); return normalize(n); }
 /** wind at a world position: slow gust fronts travelling over the plain, plus flutter */
