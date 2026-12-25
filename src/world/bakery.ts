@@ -104,7 +104,7 @@ void layer(vec2 uv){
   float brick = -.019 * (1. - face) + n1 * .005 * face + (g.x - .5) * .014 * face, coat = m1 * .006 - .001; Z = mix(brick, coat, smear * .85) - max(0., wear - .06) * .040 + n2 * .0016 * (1. - smear) + m * .0024 + st * .0014 - crack * .011;
   A = mix(vec3(.385, .29, .20), vec3(.305, .225, .152), h.z); A = mix(A, vec3(.40, .27, .175), .55 * smoothstep(.65, .95, g.y)); A = mix(A, vec3(.37, .33, .27), .5 * smoothstep(.80, .98, g.x)); A = mix(vec3(.36, .295, .215), A, face) * (1. + n1 * .24 + n2 * .18 * (1. - smear) + m * .18);
   A = mix(A, vec3(.385, .305, .215) * (1. + m1 * .30 + m * .22), smear * .85); A = mix(A, vec3(.44, .36, .255), smoothstep(.08, .5, wear) * .5); A = mix(A, A * vec3(.62, .585, .55), smoothstep(.05, .5, fb(uv, ivec2(28, 2), 4, 111)) * .65);
-  A = mix(A, mix(vec3(.54, .44, .275), vec3(.33, .25, .15), max(s.z, s2.z)), st * .70); A *= 1. - .55 * crack; R = .95; }` },
+  A = mix(A, mix(vec3(.54, .44, .275), vec3(.33, .25, .15), max(s.z, s2.z)), st * .70); A *= 1. - .30 * crack; R = .95; }` },
 
   plaster: { lo: -0.022, hi: 0.008, glsl: /* glsl */ `
 void layer(vec2 uv){
@@ -139,7 +139,7 @@ void layer(vec2 uv){
   float ad = 0.; { vec2 a = uv * vec2(11, 13) + .25 * vec2(n1, -n1); ivec2 P = ivec2(floor(a)); vec2 f = fract(a); for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ vec3 h = h3(P + ivec2(x, y), ivec2(11, 13), 31); vec2 q = vec2(x, y) + h.xy - f; ad += exp(-7. * dot(q, q)); } ad = -log(ad) / 7.; } // scoops left by the adze
   BEND = .18; vec4 k1 = straw(w * vec2(10, 3) + .3 * n1, ivec2(10, 3), 41, 1.45, .040, 1.5708, .10, .62), k2 = straw(w * vec2(26, 7), ivec2(26, 7), 43, 1.3, .055, 1.5708, .14, .55); float ck = max(k1.x, k2.x * .55);
   Z = f1 * .0011 + f2 * .0006 + rg * .0004 + ad * .0085 + n1 * .003 - ck * .011 + kn * .002 + kr * .0006;
-  A = mix(vec3(.235, .165, .108), vec3(.165, .112, .072), sat(.5 + n1)); A = mix(A, vec3(.265, .235, .195), .72 * smoothstep(-.2, .45, fb(uv, ivec2(6, 3), 4, 51))); A *= 1. + f1 * .34 + f2 * .20 + rg * .07 + n2 * .20 - ad * .25; A = mix(A, vec3(.085, .053, .032), kn * .75); A = mix(A, vec3(.040, .028, .020), ck * .92); R = .86 + f1 * .06; }` },
+  A = mix(vec3(.235, .165, .108), vec3(.165, .112, .072), sat(.5 + n1)); A = mix(A, vec3(.265, .235, .195), .72 * smoothstep(-.2, .45, fb(uv, ivec2(6, 3), 4, 51))); A *= 1. + f1 * .34 + f2 * .20 + rg * .07 + n2 * .20 - ad * .25; A = mix(A, vec3(.085, .053, .032), kn * .75); A = mix(A, A * .42, ck * .85); R = .86 + f1 * .06; }` },
 
   dirt: { lo: -0.018, hi: 0.022, glsl: /* glsl */ `
 void layer(vec2 uv){

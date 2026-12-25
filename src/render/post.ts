@@ -187,7 +187,7 @@ void main(){
 const FINAL = /* glsl */ `
 in vec2 vUv; layout(location = 0) out vec4 o;
 uniform sampler2D uColor, uBloom, uDofT; uniform float uExposure, uBloomK, uDofOn, uVig, uGrain, uCA, uSat, uContrast, uHurt, uVase, uVaseSeed, uFade, uDesat, uDim, uHouse;
-uniform vec3 uLift, uGamma, uGain, uFadeCol, uTint; uniform vec2 uRes; uniform vec4 uVaseInk;
+uniform vec3 uLift, uGamma, uGain, uFadeCol, uTint, uAdapt; uniform vec2 uRes; uniform vec4 uVaseInk;
 ${DEPTH}
 // Uchimura's curve: long straight middle, soft shoulder. Bronze keeps its colour until it truly blazes.
 vec3 curve(vec3 x){ const float P = 1., a = 1.02, m = .22, l = .38, c = 1.28, b = 0.;
@@ -207,7 +207,7 @@ vec3 look(vec2 uv){
   if(uCA > 0.){ vec2 d = (uv - .5) * uCA; c.r = textureLod(uColor, uv + d, 0.).r; c.b = textureLod(uColor, uv - d, 0.).b; }
   if(uDofOn > 0.){ vec4 b = textureLod(uDofT, uv, 0.); c = mix(c, b.rgb, b.a); }
   c = mix(c, textureLod(uBloom, uv, 0.).rgb, uBloomK);
-  c *= uExposure;
+  c *= uExposure * uAdapt;
   float L = lumi(c); c = mix(c, vec3(L), sat((L - 2.2) * .07)); // film gives up colour in the brightest light
   { float m = max(c.r, max(c.g, c.b)), h = max(m - .62, 0.); c *= m > .62 ? (.62 + h / (1. + h * .30)) / m : 1.; } // skies and white walls keep their modelling
   c = curve(max(c, 0.));
@@ -336,7 +336,7 @@ export class Post {
       up: mk(UP, { ...c, uT: T(), uBase: T(), uPx: V(), uK: N(0.5) }),
       dof: mk(DOF, { ...c, ...D, uT: T(), uPx: V(), uFocus: N(5), uAperture: N(0) }),
       final: mk(FINAL, { ...c, ...D, uColor: T(), uBloom: T(), uDofT: T(), uExposure: N(1), uBloomK: N(0), uDofOn: N(0), uVig: N(0), uGrain: N(0), uCA: N(0), uSat: N(1), uContrast: N(1), uHurt: N(0), uVase: N(0), uVaseSeed: N(3), uFade: N(0), uDesat: N(0), uDim: N(0), uHouse: N(1),
-        uLift: { value: new THREE.Vector3() }, uGamma: { value: new THREE.Vector3(1, 1, 1) }, uGain: { value: new THREE.Vector3(1, 1, 1) }, uFadeCol: { value: this.s.fadeColor }, uTint: { value: this.s.tint }, uRes: V(), uVaseInk: { value: new THREE.Vector4(0.5, 0.5, 0, 0) } }),
+        uLift: { value: new THREE.Vector3() }, /** the eye gets used to firelight: after a minute in a room a white wall is white */ uAdapt: { value: new THREE.Vector3(1, 1, 1) }, uGamma: { value: new THREE.Vector3(1, 1, 1) }, uGain: { value: new THREE.Vector3(1, 1, 1) }, uFadeCol: { value: this.s.fadeColor }, uTint: { value: this.s.tint }, uRes: V(), uVaseInk: { value: new THREE.Vector4(0.5, 0.5, 0, 0) } }),
       taa: mk(TAA, { ...c, ...D, uT: T(), uHist: T(), ...J, uPx: V(), uReset: N(1) }),
       fxaa: mk(FXAA, { ...c, uT: T(), uPx: V(), uSharp: N(0.4), uAA: N(1) }),
     }; this.m.ao.defines = { SLICES: 2 }; this.m.vol.defines = { STEPS: 14 };
@@ -420,7 +420,7 @@ export class Post {
     if (s.aperture > 0.01) { const d = m.dof.uniforms; d.uT.value = shot.texture; d.uPx.value.set(1 / hw, 1 / hh); d.uFocus.value = s.focus; d.uAperture.value = s.aperture; blit(r, m.dof, this.dof); }
     const f = m.final.uniforms;
     f.uColor.value = shot.texture; f.uBloom.value = this.up[0].texture; f.uDofT.value = this.dof.texture; f.uDofOn.value = s.aperture > 0.01 ? 1 : 0;
-    f.uExposure.value = s.exposure * this.iris; f.uBloomK.value = this.opt.bloom ? s.bloom : 0; f.uVig.value = s.vignette; f.uGrain.value = s.grain; f.uCA.value = s.ca; f.uHurt.value = s.hurt;
+    f.uExposure.value = s.exposure * this.iris; f.uAdapt.value.set(1 - 0.10 * this.inside, 1 + 0.02 * this.inside, 1 + 0.30 * this.inside); f.uBloomK.value = this.opt.bloom ? s.bloom : 0; f.uVig.value = s.vignette; f.uGrain.value = s.grain; f.uCA.value = s.ca; f.uHurt.value = s.hurt;
     f.uVase.value = s.vase; f.uVaseInk.value.set(s.vaseX, s.vaseY, 0, 0); f.uFade.value = s.fade; f.uDesat.value = s.desat; f.uDim.value = s.dim; f.uRes.value.set(w, h);
     blit(r, m.final, this.ldr);
     const fx = m.fxaa.uniforms; fx.uT.value = this.ldr.texture; fx.uPx.value.set(1 / w, 1 / h); fx.uSharp.value = s.sharpen; fx.uAA.value = this.opt.fxaa ? 1 : 0;

@@ -14,7 +14,7 @@ export const STONE: Paint = ['ashlar', [1.16, 1.13, 1.08]], BRICK: Paint = ['mud
 
 /** Merlon with sloping shoulders, w wide along x, from the inner face z0 to the outer face z1. */
 export function merlon(b: Builder, x: number, y: number, w: number, h: number, z0: number, z1: number) {
-  const X = [-w / 2, w / 2, w / 2, w * 0.27, -w * 0.27, -w / 2], Y = [0, 0, h * 0.52, h, h, h * 0.52], ao = [0.82, 0.82, 1, 1, 1, 1]; for (const s of [1, -1]) { const i = b.reserve(6, 12), z = s > 0 ? z1 : z0; for (let k = 0; k < 6; k++) b.vert([x + X[k], y + Y[k], z], [0, 0, s], x + X[k], y + Y[k], ao[k]); for (const [p, q, t] of [[0, 1, 2], [0, 2, 5], [5, 2, 3], [5, 3, 4]]) if (s > 0) b.idx(i + p, i + q, i + t); else b.idx(i + p, i + t, i + q); }
+  const bit = (k: number) => { const q = Math.sin(x * 7.1 + y * 3.3 + k * 12.9) * 43758.5, e = q - Math.floor(q); return e < 0.22 ? 0.20 * e / 0.22 + 0.05 : 0.05 * e; }, /* no two corners have been knocked about alike */ X = [-w / 2, w / 2, w * (0.5 - bit(1) * 0.5), w * (0.27 - bit(2) * 0.6), -w * (0.27 - bit(3) * 0.6), -w * (0.5 - bit(4) * 0.5)], Y = [0, 0, h * (0.52 - bit(5)), h * (1 - bit(6)), h * (1 - bit(7)), h * (0.52 - bit(8))], ao = [0.82, 0.82, 1, 1, 1, 1]; for (const s of [1, -1]) { const i = b.reserve(6, 12), z = s > 0 ? z1 : z0; for (let k = 0; k < 6; k++) b.vert([x + X[k], y + Y[k], z], [0, 0, s], x + X[k], y + Y[k], ao[k]); for (const [p, q, t] of [[0, 1, 2], [0, 2, 5], [5, 2, 3], [5, 3, 4]]) if (s > 0) b.idx(i + p, i + q, i + t); else b.idx(i + p, i + t, i + q); }
   for (let k = 1; k < 6; k++) { const j = (k + 1) % 6; b.quad([x + X[k], y + Y[k], z1], [x + X[k], y + Y[k], z0], [x + X[j], y + Y[j], z0], [x + X[j], y + Y[j], z1], { ao0: ao[k] }); }
 }
 /** Row of merlons along x. */
