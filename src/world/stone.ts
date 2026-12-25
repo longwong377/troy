@@ -48,6 +48,9 @@ void main(){
   float coat = 0., lip = 0.; if(vM.x == ${LAYERS.rubble[0]} && vP.x > 300. && abs(vN.y) < .35){ // these walls were all plastered once. What nine years have left of it clings in sheets, thickest up under the eaves, and has gone first at the foot
     float h1 = vnoise(vP.xz * .42 + vP.y * .47 + 5.) * .62 + vnoise(vP.zx * 1.7 + vP.y * 1.9) * .26 + vnoise(vP.xz * 6.1 + vP.y * 5.3) * .12, e = h1 - .56 + .24 * smoothstep(.55, .98, vT.a); coat = smoothstep(-.006, .006, e); lip = smoothstep(.035, .0, abs(e));
     if(coat > 0.){ vec2 pu = vUv * uSize[${LAYERS.plaster[0]}]; vec4 pa = texture(uAlb, vec3(pu, ${LAYERS.plaster[0]}.)), pq = texture(uNrm, vec3(pu, ${LAYERS.plaster[0]}.)); float who = vnoise(vP.xz * .085); pa.rgb *= sqrt(who < .38 ? vec3(1.02, .84, .62) : who < .62 ? vec3(1.02, .97, .88) : vec3(1.04, .82, .70)); a = mix(a, pa, coat); q = mix(q, pq, coat); } }
+  if(vM.x == ${LAYERS.fresco[0]}){ // where the painting has come away from the wall: anywhere, but never in the same place twice
+    float g = vnoise(vP.xz * .61 + vP.y * .53 + 3.) * .54 + vnoise(vP.zx * 2.3 + vP.y * 2.1) * .28 + vnoise(vP.xz * 7.9 + vP.y * 7.1) * .18, gone = smoothstep(.742, .750, g); lip = smoothstep(.022, 0., abs(g - .746)) * .8;
+    if(gone > 0.){ vec2 pu = vUv * uSize[${LAYERS.plaster[0]}] * 1.3; a.rgb = mix(a.rgb, texture(uAlb, vec3(pu, ${LAYERS.plaster[0]}.)).rgb * sqrt(vec3(.80, .66, .50)), gone); q = mix(q, texture(uNrm, vec3(pu, ${LAYERS.plaster[0]}.)), gone); coat = 1. - gone; } }
   if((fl & ${FLAG.foliage}) != 0 && a.a < .42) discard;
   vec3 V = normalize(uCam - vP), N0 = normalize(vN); if(dot(N0, V) < 0. && (fl & ${FLAG.cloth | FLAG.foliage}) != 0) N0 = -N0;
   vec3 nt = vec3(q.xy * 2. - 1., 0.); nt.z = sqrt(max(.05, 1. - dot(nt.xy, nt.xy))); vec3 N = normalize(cotangent(N0, vP, uv) * nt);
