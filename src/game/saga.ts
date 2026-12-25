@@ -35,7 +35,7 @@ export function turnOver(w: WarState, id: string) {
 /** What a choice does on the day it is made. */
 export function take(w: WarState, id: string) { (w.flags ??= []).push(id); const s = w.s; if (id === 'with_girl') s.heartA = clamp(s.heartA - 1.5, 1, 10); if (id === 'give') { s.heartA = clamp(s.heartA - 1.3, 1, 10); s.heartT = clamp(s.heartT - 0.4, 1, 10); } if (id === 'keep') { s.alliesT = 9; s.heartA = clamp(s.heartA + 0.5, 0, 10); } if (id === 'ask_her') s.heartT = clamp(s.heartT + 1.4, 0, 10); }
 /** Would both sides rather stop? */
-export function peace(w: WarState): boolean { const s = w.s, near = has(w, 'give') || has(w, 'with_girl'), talk = has(w, 'talk') || has(w, 'send_word'); return w.day > 9 && s.heartA < (near ? 5.4 : 4.5) && s.heartT < (near ? 5.4 : 4.5) && w.spared * (talk ? 2 : 1) >= (w.act === undefined ? 4 : 6) - (near ? 1 : 0) - (talk ? 1 : 0); }
+export function peace(w: WarState): boolean { const s = w.s, near = has(w, 'give') || has(w, 'with_girl'), talk = has(w, 'talk') || has(w, 'send_word'); return w.day > 9 && s.heartA < (near ? 5.4 : 4.6) && s.heartT < (near ? 5.4 : 4.6) && w.spared * (talk ? 2 : 1) >= (w.act === undefined ? 4 : 10) - (near ? 2 : 0) - (talk ? 1 : 0); }
 /** The men who go out with him, and who else does. */
 export function muster(w: WarState, set: Setup, r: Rng) {
   const me = w.side, own = me ? set.t : set.a, n = (k: number) => { for (const b of own) b.n = Math.max(6, Math.round(b.n * k)); }, H = (set.heroes ??= [[], []]), free = (l: readonly HeroId[], s: number) => r.shuffle(l.filter((h) => h !== w.id && !H[s].includes(h)))[0];

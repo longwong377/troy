@@ -1,4 +1,5 @@
 // What is remembered about the player rather than about any one life. Each is a plain question put to the save, so that none can be missed or given twice.
+import { markOf, mastered, TRIALS } from './lore/masters.ts';
 import type { DeedKind, RunRecord } from './deeds.ts';
 import type { Save } from './settings.ts';
 
@@ -44,6 +45,9 @@ export const HONOURS: Honour[] = [
   { id: 'peace', name: 'Under the oak', line: 'End the long war without anyone winning it.', hidden: true, ok: (s) => (s.ends ?? []).some((q) => q.startsWith('oak')) },
   { id: 'debt', name: 'Paid', line: 'Finish what a dead man left you to do.', ok: (s) => (s.debts ?? 0) >= 1 },
   { id: 'burdens', name: 'Mule', line: 'Win a long war with three burdens.', ok: (s) => (s.best.burden ?? 0) >= 3 },
+  { id: 'master', name: 'Shown', line: 'Do all three of one master’s trials.', ok: (s) => mastered(s.masters).length >= 1 },
+  { id: 'masters', name: 'Nobody left to ask', line: 'Do all thirty-nine.', ok: (s) => mastered(s.masters).length >= 13 },
+  { id: 'gold', name: 'Before the shadow got there', line: 'Do ten of the masters’ trials in gold.', ok: (s) => TRIALS.filter((t) => markOf(t, s.masters?.[t.id]) === 3).length >= 10 },
   { id: 'all_burdens', name: 'Ten Years of It', line: 'Win a long war with all ten.', ok: (s) => (s.best.burden ?? 0) >= 10 },
 ];
 /** Whatever is newly deserved, written down as it is found. */

@@ -40,7 +40,7 @@ export class Telling extends Teller {
   private tick = (dt: number) => { if (this.fin) return; this.echoes(dt); if (this.gen) { const r = this.gen.next(dt); if (r.done) this.gen = null; } if (!(this.mode instanceof Battle)) this.show(); };
   done(won: boolean, mark?: string) { if (this.fin) return; this.fin = true; this.g.W.truce = false; const k = this.g.kleos; if (k) k.rec.won = won; this.g.hud.unpointAll(); this.over(won, mark); }
   get you(): { id: string; side: number; alt: boolean; person?: Person } { if (this.war) { const y = this.war.you; return { id: y.id, side: y.side, alt: y.alt, person: y.person }; } return { id: this.ep.who as string, side: this.ep.side === 'trojan' ? 1 : 0, alt: false }; }
-  get side() { return this.ep.side === 'trojan' ? 1 : 0; }
+  get side() { return this.war ? this.war.you.side : this.ep.side === 'trojan' ? 1 : 0; }
 
   // ---- stages
   private bind<T extends Mode>(m: T): T { const g = this.g; this.mode = m; g.ticks.push(this.tick); this.sky(this.at, true); if (this.k) g.kleos = this.k; else this.k = g.kleos; m.prompt = () => this.prompt(); m.use = () => this.useNow(); const music = m.music?.bind(m); m.music = () => this.mood ?? music?.() ?? ['eve', 0.3]; if (!(m instanceof Battle)) m.heir = () => null; m.over = () => this.done(false); if (this.war) { this.war.dress(g.hand.f); if (g.kleos) { g.kleos.rec.mode = 'long_war'; g.kleos.rec.day = this.war.day; } } return m; }
