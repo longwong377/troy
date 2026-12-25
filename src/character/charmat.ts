@@ -216,7 +216,7 @@ void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout 
   vec3 A = l3.rgb, Bc = l4.rgb; float dye = vPa.w;
   hard = 0.;
   if(m == ${MAT.linen} || m == ${MAT.wool} || m == ${MAT.lino}){
-    float k = m == ${MAT.wool} ? 2500. : 4200.; vec2 w = uv * k; float slub = fbm(vec2(uv.x * 420., uv.y * 9.)) * .5 + fbm(vec2(uv.x * 9., uv.y * 420.)) * .5, we = (.5 + .5 * sin(w.x + 1.5 * slub) * sin(w.y + 1.5 * slub)) * (.55 + .9 * slub); we = mix(slub * .95, we, smoothstep(1.7, .7, fp * k)); /* a thread is a millimetre or two, and none of them is even */
+    float k = m == ${MAT.wool} ? 2500. : 4200.; vec2 w = uv * k; float slub = fbm(vec2(uv.x * 420., uv.y * 9.)) * .5 + fbm(vec2(uv.x * 9., uv.y * 420.)) * .5; slub = mix(.5, slub, smoothstep(.62, .16, fp * 420.)); float we = (.5 + .5 * sin(w.x + 1.5 * slub) * sin(w.y + 1.5 * slub)) * (.55 + .9 * slub); we = mix(slub * .95, we, smoothstep(.95, .35, fp * k)); /* a thread is a millimetre or two, and none of them is even */
     vec3 c = mix(A, Bc, step(.5, dye)); int pat = int(l4.w + .5);
     if(dye < .25 && pat > 0 && uv.y > -.5){ // woven borders: v is metres above the hem
       float y = uv.y; vec3 b2 = Bc; if(y > .012 && y < .017) c = b2; if(y > .055 && y < .060) c = b2;
@@ -230,7 +230,7 @@ void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout 
     else { s.albedo *= tone * mix(1., .66 + .62 * fold, .7 * smoothstep(.0, .05, vPa.z)); vec2 sl;
       /* the lie of the cloth is worked out afresh a pixel over and a pixel down: told from the pixel next door it comes in steps */
       if(fp < .006){ float f_, t_; sl = vec2(folds(uv + dFdx(uv), vB + dFdx(vB), l5.w, vPa.z, false, f_, t_), folds(uv + dFdy(uv), vB + dFdy(vB), l5.w, vPa.z, false, f_, t_)) - lie; } else sl = vec2(dFdx(lie), dFdy(lie));
-      s.N = slope(s.N, vP, sl + vec2(dFdx(we), dFdy(we)) * .00025, 1.); }
+      s.N = slope(s.N, vP, sl + vec2(dFdx(we), dFdy(we)) * .00014, 1.); }
     if(l5.y > 0.) s.albedo *= 1.;
   } else if(m == ${MAT.leather} || m == ${MAT.hide}){
     vec2 c = cell(uv * 260.); float g = smoothstep(.05, .35, c.y - c.x) * smoothstep(.0009, .0003, fp), fold = 1. - abs(2. * vnoise(uv * vec2(17., 26.) + 1.6 * vec2(vnoise(uv * 9.), vnoise(uv * 9. + 5.))) - 1.), crease = pow(fold, 7.), scuff = smoothstep(.56, .74, fbm(uv * 21. + 4.)); vec3 c0 = m == ${MAT.hide} ? vec3(.40, .26, .15) : vec3(.155, .075, .036); c0 = mix(c0, Bc * vec3(.50, .42, .36), dye * .85);

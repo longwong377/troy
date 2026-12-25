@@ -162,7 +162,7 @@ float castAt(vec3 P, vec3 N){
     #endif
     mat2 R = mat2(co, s, -s, co);
     // the surface is not square to the light: each sample is measured against the wall where that sample lies, or a wall the sun only grazes gets an edge like a saw
-    vec3 X = vec3(uShadowM[c][0].x, uShadowM[c][1].x, uShadowM[c][2].x), Y = vec3(uShadowM[c][0].y, uShadowM[c][1].y, uShadowM[c][2].y), Z = vec3(uShadowM[c][0].z, uShadowM[c][1].z, uShadowM[c][2].z); float nz = dot(N, Z) / dot(Z, Z); nz = (nz < 0. ? -1. : 1.) * max(abs(nz), .22 * length(N) / length(Z)); vec2 tilt = -vec2(dot(N, X) / dot(X, X), dot(N, Y) / dot(Y, Y)) / (dot(N, N) > .01 ? nz : 1e9);
+    vec3 X = vec3(uShadowM[c][0].x, uShadowM[c][1].x, uShadowM[c][2].x), Y = vec3(uShadowM[c][0].y, uShadowM[c][1].y, uShadowM[c][2].y), Z = vec3(uShadowM[c][0].z, uShadowM[c][1].z, uShadowM[c][2].z); float nz = dot(N, Z) / dot(Z, Z); nz = (nz < 0. ? -1. : 1.) * max(abs(nz), .11 * length(N) / length(Z)); vec2 tilt = -vec2(dot(N, X) / dot(X, X), dot(N, Y) / dot(Y, Y)) / (dot(N, N) > .01 ? nz : 1e9);
     float r = uShadowSoft * uShadowPx * (c == 0 ? 1.5 : (c == 2 ? 1.8 : 1.) + .9 * (1. - smoothstep(.12, .5, ndl)));
     float sum = 0.;
     #ifdef SHADOW_CHEAP
@@ -170,7 +170,7 @@ float castAt(vec3 P, vec3 N){
       sum *= .25;
     #else
       // the further off the thing that throws it, the softer its edge: a rooftop's shadow is a hand wide where a spear's is a line
-      if(c < 2){ float w = 0.; vec4 t = uShadowM[c] * vec4(q + uSunDir * 2.6, 1.); for(int i = 12; i < 16; i++) w += 1. - texture(uShadow, vec3(h.xy + R * VOGEL[i] * r * (c == 0 ? 4. : 2.2), t.z)); vec4 u = uShadowM[c] * vec4(q + uSunDir * 7., 1.); w += (1. - texture(uShadow, vec3(h.xy, u.z))) * 2.; r *= 1. + min(w, 4.) * (c == 0 ? .8 : .32); }
+      if(c < 2){ float w = 0.; vec4 t = uShadowM[c] * vec4(q + uSunDir * 2.6, 1.); for(int i = 12; i < 16; i++) w += 1. - texture(uShadow, vec3(h.xy + R * VOGEL[i] * r * (c == 0 ? 4. : 2.2), t.z)); vec4 u = uShadowM[c] * vec4(q + uSunDir * 7., 1.); w += (1. - texture(uShadow, vec3(h.xy, u.z))) * 2.; r *= 1. + min(w, 4.) * (c == 0 ? .8 : .32) * smoothstep(.02, .34, ndl); /* a surface the sun only skims would find itself in the wider circle, and comb itself with its own shadow */ }
       // the rim first: only where that disagrees is there an edge worth the other twelve
       for(int i = 12; i < 16; i++) { vec2 o = R * VOGEL[i] * r; sum += texture(uShadow, vec3(h.xy + o, h.z + dot(o, tilt))); }
       if(sum > .01 && sum < 3.99){ for(int i = 0; i < 12; i++) { vec2 o = R * VOGEL[i] * r; sum += texture(uShadow, vec3(h.xy + o, h.z + dot(o, tilt))); } sum *= .0625; } else sum *= .25;
