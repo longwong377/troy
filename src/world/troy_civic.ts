@@ -1,7 +1,7 @@
 // Public places of the lower town: the gate square, market and assembly, springs, workshops, granary, stables, Apollo's temple.
 import type { Builder, P3 } from './builder.ts';
 import { FLAG } from './builder.ts';
-import type { Rng } from '../core/math.ts';
+import { Rng } from '../core/math.ts';
 import { SURF } from './solids.ts';
 import { beam, C, disc, EARTH, jitter, joists, lay, loft, onSide, pane, poly, relief, rock, shade, skin, SOFT, stairs, strut, wall, WOOD, type Hole, type Paint, type Side } from './troy_kit.ts';
 import * as P from './troy_props.ts';
@@ -128,9 +128,31 @@ export function plaza(b: Builder, r: Rng) {
     b.at(-3.6, g(-3.6, 23.4) + 0.08, 23.4, 0, () => { lay(b, MARB); b.box(-1, -0.4, -1, 1, 0.45, 1, { solid: true, bevel: 0.03 }); lay(b, STONE); b.box(-0.42, 0.45, -0.42, 0.42, 1.5, 0.42, { bevel: 0.05, solid: true }); lay(b, ['bronze', [1.1, 1.2, 1]]); b.at(0, 1.5, 0, 0.4, () => { for (const f of [0, Math.PI]) b.at(0, 0, 0, f, () => poly(b, P.HORSE.map(([x, y]) => [(f ? -1 : 1) * (x - 0.5) * 1.5, y * 1.5] as const), 0.11)); P.HORSE.forEach((a, i) => { const c = P.HORSE[(i + 1) % P.HORSE.length], q = (p: readonly [number, number], z: number): P3 => [(p[0] - 0.5) * 1.5, p[1] * 1.5, z]; b.quad(q(a, 0.11), q(a, -0.11), q(c, -0.11), q(c, 0.11)); }); }); for (let i = 0; i < 4; i++) b.at(0, 0, 0, (i * Math.PI) / 2, () => { if (i % 2) b.mark('idle', 0.2, 0, 0.85, 0, { pose: 'sit', seat: 0.45 }); }); });
     b.detail(2, () => { b.at(9.2, g(9.2, 17) + 0.08, 17, 0.9, () => P.cart(b, r, 'jars')); b.at(-17, g(-17, 24) + 0.08, 24, 1.4, () => P.cart(b, r, 'sacks')); b.at(9.4, g(9.4, 24.4) + 0.08, 24.4, 0, () => { for (let i = 0; i < 5; i++) P.basket(b, 0.27, 0.34, [C.saffron, undefined, C.oxide, C.leaf, undefined][i], (i % 3) * 0.6 - 0.6, i > 2 ? 0.55 : 0); }); });
     for (const [x, z, yw, pose] of [[-12, 16.9, Math.PI, 'talk'], [-11.2, 17.3, -2.6, 'stand'], [-8.4, 17.2, 3, 'talk'], [-12.6, 18.5, 0.2, 'talk'], [-7.6, 18.4, 0, 'carry'], [0.4, 16.9, 3, 'talk'], [1.7, 17.4, -2.9, 'stand'], [-3.4, 17.6, 1.4, 'carry'], [-8.4, 29.8, 3, 'carry'], [1.4, 30, 3.2, 'talk'], [-16.8, 17, 1.6, 'lean'], [-4.4, 27, 0.6, 'talk'], [-3.7, 27.8, -2.4, 'talk']] as const) b.mark('idle', x, g(x, z) + 0.08, z, yw, { pose }); b.mark('dog', -6, g(-6, 23.5) + 0.08, 23.5, 1);
-    stoa(b, r, g); assembly(b, r, g);
+    stoa(b, r, g); assembly(b, r, g); taken(b, new Rng(19), g, on);
     for (const [x, z] of [[-17.4, 8.6], [-17.4, -7], [17.4, 11]]) b.at(x, g(x, z) + 0.08, z, 0, () => b.detail(1, () => poleFire(b, 2.5)));
   });
+}
+/** Ten years of war have brought the farms inside the wall. They live on the square, along its edges, with what they could carry. */
+function taken(b: Builder, r: Rng, g: G, ramp: (x: number, z: number) => boolean) {
+  const up = (x: number, z: number, yaw: number, f: () => void) => b.at(x, g(x, z) + 0.085, z, yaw, f), dye = [C.redCloth, C.lapisCloth, C.raw, C.goldCloth, C.greenCloth, C.linen];
+  // a family: a sheet on poles, bedding, jars, whoever is at home
+  const HOMES: readonly (readonly [number, number, number])[] = [[-19.2, -2, 1.4], [-19.4, 4.2, 1.7], [-18.6, -13, 1.2], [-17.6, 11.8, 1.9], [16.6, 16, -1.6], [16.4, 21.6, -1.5], [-19, 31, 1.6], [15.8, 28, -1.8], [-13.4, 6.8, 2.8], [-12.8, -6.4, 0.4]];
+  HOMES.forEach(([x, z, yaw], i) => { if (ramp(x, z)) return; const cs = Math.cos(yaw), sn = Math.sin(yaw), Y = (u: number, v: number) => g(x + u * cs + v * sn, z - u * sn + v * cs) - g(x, z); /* the square falls away to the west */ up(x, z, yaw, () => {
+    b.detail(1, () => { lay(b, C.oak); const w = r.range(1.15, 1.5), h = r.range(1.35, 1.75), d = r.range(1.0, 1.3); for (const s of [-1, 1]) b.tube([[s * w, 0, d], [s * w * 0.97, h, d]], 0.03, 5, { cap: false }); const old = (p: Paint): Paint => { const t = p[1] ?? [1, 1, 1], m = (t[0] + t[1] + t[2]) / 3; return [p[0], [t[0] * 0.5 + m * 0.28, t[1] * 0.5 + m * 0.26, t[2] * 0.5 + m * 0.2], p[2]]; }, A = jitter(r, old(i % 2 ? C.raw : r.pick(dye)), 0.2), B = jitter(r, old(C.raw), 0.2); /* the sun has been at them */ P.cloth(b, 7, 6, (u, v) => ({ p: [(u - 0.5) * 2.1 * w, 0.12 + v * (h - 0.1) - 0.16 * Math.sin(u * 3.14) * Math.sin(v * 3.14), -d + v * (2 * d + 0.12)], uv: [u * 2, v * 2], k: 0.3 }), i % 3 ? [A] : [A, B, A, B, A, B, A], true); });
+    b.detail(2, () => { P.mat(b, r, 0.9, 1.8); b.at(1.0, Y(1, 0.1), 0.1, 0.2, () => P.mat(b, r, 0.8, 1.6)); b.at(-0.9, Y(-0.9, -0.5), -0.5, 0, () => P.pots(b, r, r.int(3, 5), 0.42, 0.6)); b.at(-1.25, Y(-1.25, 1.15) + 0.02, 1.15, 0, () => P.basket(b, 0.24, 0.24, r.pick([C.saffron, C.leaf, C.red]))); P.sack(b, r, 1.7, -0.5, Y(1.7, -0.5), 0.8); P.sack(b, r, 1.75, 0.1, Y(1.75, 0.1), 0.7); });
+    if (i % 2 === 0) { const y2 = Y(0.2, 2.0); b.at(0, y2, 0, 0, () => b.detail(1, () => { lay(b, C.dark); disc(b, 0.42, 0.012, 9, 0.8, 0.2, 2.0); b.use('rock', [1, 0.95, 0.9]); for (let j = 0; j < 7; j++) b.at(0.2 + Math.sin(j * 0.9) * 0.34, 0, 2.0 + Math.cos(j * 0.9) * 0.34, j, () => b.box(-0.09, 0, -0.07, 0.09, 0.12, 0.07, { bevel: 0.03 })); lay(b, C.ember); disc(b, 0.2, 0.05, 7, 1, 0.2, 2.0); b.at(0.2, 0.1, 2.0, 0, () => P.pot(b, 'krater', 0.24, C.dull, 0, 0, 0, { solid: false })); })); P.fire(b, 'hearth', 0.2, y2 + 0.14, 2.0); }
+    b.mark('idle', -0.5, Y(-0.5, 1.5), 1.5, Math.PI * (i % 2 ? 0.9 : 0.1), { pose: i % 3 === 0 ? 'ground' : i % 3 === 1 ? 'squat' : 'talk' }); if (i % 4 === 1) b.mark('dog', 1.2, 0, 1.6, 0.5);
+  }); });
+  // ox-carts nobody has unloaded, hay, and what falls off them
+  b.detail(1, () => { for (const [x, z, yaw, l] of [[-16.6, -18.4, 0.5, 'hay'], [13.6, 11.6, -0.6, 'sacks'], [-15, 1.4, 2.6, 'hay']] as const) up(x, z, yaw, () => P.cart(b, r, l)); });
+  b.detail(2, () => {
+    for (let i = 0; i < 190; i++) { const x = r.range(-21, 12), z = r.range(-24, 32); if (ramp(x, z) || Math.hypot(x - 0.5, z + 15.5) < 7 || (x > -2 && z < -8)) continue; const l = r.range(0.25, 0.9), k = r.next(); up(x, z, r.range(0, 6), () => {
+      if (k < 0.62) { for (let j = 0; j < 16; j++) { if (j % 8 === 0) lay(b, ['plaster', [1.05 * r.range(0.7, 1), 0.82 * r.range(0.7, 1), 0.42]]); const a = r.range(0, 6.3), q = 0.6 * Math.sqrt(r.next()), h = r.range(0.07, 0.2), t = r.range(0, 3.1), cx = Math.sin(a) * q, cz = Math.cos(a) * q, dx = Math.sin(t) * h, dz = Math.cos(t) * h, nx = Math.cos(t) * 0.006, nz = -Math.sin(t) * 0.006; b.quad([cx - dx + nx, 0.006, cz - dz + nz], [cx + dx + nx, 0.012, cz + dz + nz], [cx + dx - nx, 0.012, cz + dz - nz], [cx - dx - nx, 0.006, cz - dz - nz]); } }
+      else if (k < 0.8) { lay(b, jitter(r, C.clay, 0.2)); for (let j = 0; j < 5; j++) { const a = j * 1.9, q = 0.1 + 0.07 * j, X = Math.sin(a) * q, Z = Math.cos(a) * q; b.quad([X - 0.05, 0.01, Z + 0.05], [X + 0.06, 0.012, Z + 0.03], [X + 0.03, 0.05, Z - 0.05], [X - 0.05, 0.02, Z - 0.04]); } }
+      else { lay(b, ['mud', [0.9, 0.86, 0.8]]); disc(b, r.range(0.3, 0.7), 0.006, 9, 0.9); } }); }
+  });
+  // drying things on a line across the west side
+  b.detail(1, () => { for (const [x, z] of [[-20.4, -8.6], [-20.2, 0.9]]) { lay(b, C.oak); for (const e of [-1.7, 1.7]) b.at(x, g(x, z + e), z + e, 0, () => b.tube([[0, -0.1, 0], [0.02, 2.2, 0]], 0.035, 5, { cap: false })); P.washing(b, r, [x, g(x, z) + 2.1, z - 1.7], [x, g(x, z) + 2.1, z + 1.7], 7); } });
 }
 /** Colonnade along the south side of the market, painted, with benches. */
 function stoa(b: Builder, r: Rng, g: G) {
