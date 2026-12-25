@@ -364,13 +364,13 @@ void main(){
       #endif
       // a painter's three bands: gold over the brow, red across the middle where the sun and the wine have been, and grey-green where the beard comes through
       if(h.y > -.16 && near > -1.){ float w_ = step(3.5, float(vI.z)), fr = smoothstep(-.06, -.02, h.z), brow = smoothstep(.022, .050, h.y), mid = exp(-pow((h.y + .030) / .034, 2.)) * fr, jaw = smoothstep(-.055, -.085, h.y) * smoothstep(-.10, -.03, h.z); c *= mix(vec3(1.), vec3(1.06, 1.00, .84), brow * .8); c *= mix(vec3(1.), vec3(1.08, .86, .80), mid * (.75 - .35 * w_) * (.6 + .8 * n1)); c *= mix(vec3(1.), vec3(.86, .92, .90), jaw * (1. - w_) * .8);
-        c *= 1. - .16 * smoothstep(.52, .80, vnoise3(b * 210. + seed * 3.)) * smoothstep(.40, .66, n1) * (1. - .6 * w_); /* weather */ }
+        c *= 1. - .10 * smoothstep(.52, .80, vnoise3(b * 210. + seed * 3.)) * smoothstep(.40, .66, n1) * (1. - .6 * w_); /* weather */ }
       // the plain comes up as far as the knees, and the hands are never clean
       if(h.y < -.2){ float low = smoothstep(.72, .10, b.y + .10 * n1), gr = smoothstep(.38, .72, fbm3(b * vec3(19., 11., 19.) + seed * 4.)); c = mix(c, vec3(.30, .235, .165) * (.8 + .4 * n2), low * gr * .62); c = mix(c, c * vec3(.62, .55, .48), .35 * smoothstep(.50, .74, fbm3(b * 23. + seed)) * smoothstep(.30, .62, abs(b.x))); }
       // freckles and sun
       c *= 1. - .13 * smoothstep(.66, .86, vnoise3(b * 340. + seed)) * smoothstep(.45, .7, n1) * near;
       float ag = l7.z; vec2 yr = vec2(0.); if(ag > .02 && fp < .0035 && vI.z != 9 && h.y > -.17){ yr = years(ax, h, seed, ag); float k = ag * smoothstep(.0035, .0012, fp); s.N = bump(s.N, vP, (yr.y * .0016 - yr.x * .0021) * k, 1.); s.ao *= 1.; furrow += yr.x * .9 * k; c *= 1. - vec3(.30, .38, .40) * min(1., yr.x) * k; }
-      if(ag > .3 && h.y > -.3){ float sp = smoothstep(.68, .84, vnoise3(b * 118. + seed * 5.)) * smoothstep(.45, .7, n1); c = mix(c, c * vec3(.72, .62, .54), sp * (ag - .3) * near); c = mix(c, vec3(dot(c, vec3(.4, .4, .2))) * vec3(1.13, .97, .84), .26 * ag); }
+      if(ag > .3 && h.y > -.3){ float sp = smoothstep(.68, .84, vnoise3(b * 118. + seed * 5.)) * smoothstep(.45, .7, n1); c = mix(c, c * vec3(.72, .62, .54), sp * (ag - .3) * near * .55); c = mix(c, vec3(dot(c, vec3(.4, .4, .2))) * vec3(1.13, .97, .84), .26 * ag); }
       c = mix(c, c * mix(vec3(.98, .60, .55), vec3(.94, .76, .70), ag) * .86, vPb.x * .62 * (1. - .45 * ag)); // lips
       c = mix(c, c * vec3(.80, .60, .56), vPb.y * .55);
       c = mix(c, c * 1.25 + .05, vPb.z);
