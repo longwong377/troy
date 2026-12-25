@@ -90,3 +90,5 @@ kbd { font: 700 15px/1 'Neo', Georgia, serif; min-width: 28px; padding: 6px 8px;
 
 /* large writing: his name is one line, and the poem waits until it is clear of it */ .large .hud .foe { top: 34px; } .large .hud .verse { top: 30%; font-size: 19px; width: min(620px, calc(92vw / var(--ui))); } .large .hud .verse.big { font-size: 21px; } .large .hud:has(.said.on) .verse { bottom: auto; } .large .hud.film .verse { top: auto; bottom: 13%; }
 .hud .cup.gasp { animation: gasp .5s ease-out; } @keyframes gasp { 0% { filter: drop-shadow(0 0 0 var(--madder)); } 25% { filter: drop-shadow(0 0 10px #e0503a) brightness(1.5); } 100% { filter: none; } } @media (prefers-reduced-motion: reduce) { .hud .cup.gasp { animation: none; } }
+
+@media (max-width: 860px), (max-height: 500px) { .hint { bottom: 8%; max-width: 40vw; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } }

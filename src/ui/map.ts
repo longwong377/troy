@@ -11,7 +11,7 @@ type C2 = CanvasRenderingContext2D;
 export type Sheet = 'plain' | 'camp' | 'city';
 /** Middle of the sheet and how many metres it is across. */
 export const SHEETS: Record<Sheet, { name: string; x: number; z: number; w: number }> = { plain: { name: 'The whole plain', x: 112, z: 0, w: 1230 }, camp: { name: 'The camp', x: -300, z: 0, w: 1050 }, city: { name: 'The city', x: 474, z: 0, w: 690 } };
-const CLAY = '#c9824f', PALE = '#dda06c', GLAZE = '#1d130d', RED = '#8c2c16', WASH = 'rgba(29,19,13,.55)';
+const CLAY = '#c9824f', PALE = '#dda06c', GLAZE = '#1d130d', RED = '#5c1206', WASH = 'rgba(29,19,13,.55)';
 
 /** name, x, z, sheets it is written on (p plain, c camp, t city), side the words go (-1 left, 1 right, 0 below) */
 const PLACES: readonly (readonly [string, number, number, string, number])[] = [

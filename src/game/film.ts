@@ -42,7 +42,7 @@ export const wide = (e: [number, number, number], l: [number, number, number], o
 
 /** Put his helmet by and let his shield down: this is for his face. */
 const onHead = (n: string) => PIECES[n]?.slot === 'crest' || (PIECES[n]?.slot === 'head' && !!PIECES[n].covers), bared = new Map<Fighter, string[]>();
-function bare(f: Fighter) { const a = f.a; f.i.guard = f.i.block = false; if (bared.has(f) || !f.alive) return; const on = a.worn.filter(onHead); bared.set(f, a.worn); if (on.length) { a.worn = a.worn.filter((n) => !onHead(n)); if (!a.worn.some((n) => PIECES[n]?.slot === 'hair')) a.worn.push(f.hero ? 'hairWarrior' : 'hairCurly'); a.dress(); } }
+function bare(f: Fighter) { const a = f.a; f.i.guard = f.i.block = false; if (bared.has(f) || !f.alive) return; const on = a.worn.filter(onHead); bared.set(f, a.worn); if (on.length) { a.worn = a.worn.filter((n) => !onHead(n)); if (!a.worn.some((n) => PIECES[n]?.slot === 'hair')) a.worn.push(a.mane || 'hairCurly'); a.dress(); } }
 function helmed() { for (const [f, w] of bared) { f.gaze = null; if (f.gone) continue; const a = f.a; if (/^(talk|listen)$/.test(a.c.act)) a.c.act = ''; if (a.worn.length !== w.length || a.worn.some((n, i) => n !== w[i])) { a.worn = w; a.dress(); } if (f.brain && /^(talk|listen)$/.test(f.brain.act)) f.brain.act = ''; } bared.clear(); }
 /** Something large, from wherever in reach it can be seen best. */
 export const at3 = (x: number, y: number, z: number, o: { d?: number; h?: number; fov?: number; from?: number } = {}): Cam => (t) => {

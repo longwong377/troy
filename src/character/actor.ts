@@ -67,9 +67,10 @@ export class Actor {
   update(dt: number, ground: (x: number, z: number) => number) {
     this.dt = dt; if (this.doll) return; this.pG.set(this.anim.wG); this.pP.set(this.anim.wP); this.anim.update(dt, this.c, ground);
   }
+  /** what was under the helmet all the time */ mane = '';
   /** Take something off; it falls with the speed of the bone it was on, plus a push. */
   shed(name: string, push: [number, number, number] = [0, 0, 0], spin = 4): Prop | null {
-    const i = this.worn.indexOf(name); if (i < 0) return null; this.worn.splice(i, 1); const slot = PIECES[name].slot; if (slot === 'head') { const j = this.worn.findIndex((n) => PIECES[n].slot === 'crest'); if (j >= 0) name = `${name}+${this.worn.splice(j, 1)[0]}`; } this.dress(); const b = slot === 'head' || slot === 'crest' ? B.head : slot === 'legs' ? B.calfL : slot === 'arms' ? B.farmR : B.spine3; return this.toss(this.S.ward.get(name), name, b, push, spin);
+    const i = this.worn.indexOf(name); if (i < 0) return null; this.worn.splice(i, 1); const slot = PIECES[name].slot; if (slot === 'head') { const j = this.worn.findIndex((n) => PIECES[n].slot === 'crest'); if (j >= 0) name = `${name}+${this.worn.splice(j, 1)[0]}`; if (this.mane && !this.locks) this.worn.push(this.mane); } this.dress(); const b = slot === 'head' || slot === 'crest' ? B.head : slot === 'legs' ? B.calfL : slot === 'arms' ? B.farmR : B.spine3; return this.toss(this.S.ward.get(name), name, b, push, spin);
   }
   private toss(g: GearGeo, name: string, bone: number, push: number[], spin: number): Prop | null {
     const G = this.bonesG, P = this.bonesP, J = this.rig.joint, S = this.c.scale, dx = g.pivot.x - J[bone * 3], dy = g.pivot.y - J[bone * 3 + 1], dz = g.pivot.z - J[bone * 3 + 2]; qRot(v1, 0, G, bone * 4, dx * S, dy * S, dz * S); const v = this.boneSpeed(bone), o = this.S.phys.prop(this.S.shape(name), [P[bone * 3] + v1[0], P[bone * 3 + 1] + v1[1], P[bone * 3 + 2] + v1[2]], G.subarray(bone * 4, bone * 4 + 4), [v[0] + push[0], v[1] + push[1], v[2] + push[2]], [(Math.random() - 0.5) * spin * 2, (Math.random() - 0.5) * spin, (Math.random() - 0.5) * spin * 2], S); if (o) this.S.onDrop?.(o, name, g, this, S, []); return o;

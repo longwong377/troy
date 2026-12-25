@@ -199,13 +199,13 @@ vec3 fogColor(vec3 rd){
   vec3 h = normalize(vec3(rd.x, max(rd.y, .015), rd.z));
   vec3 c = envTile(h, 3.);
   float m = max(dot(rd, uSunDir), 0.);
-  return (c + uSunCol * uFog.w * (.012 * pow(m, 6.) + .05 * pow(m, 48.))) * uFogTint;
+  return (c + uSunCol * uFog.w * (.012 * pow(m, 6.) + .05 * pow(m, 48.))) * uFogTint * mix(vec3(.86, .955, 1.10), vec3(1.), smoothstep(-.35, .75, dot(rd, uSunDir))); /* away from the sun the air is blue, whatever the hour */
 }
 float fogAmount(vec3 P){
   vec3 d = P - uCam; float L = length(d);
   float dy = d.y, k = uFog.y, b = uCam.y - uFog.z;
   float t = abs(dy * k) > 1e-4 ? (1. - exp(-dy * k)) / (dy * k) : 1.;
-  return 1. - exp(-uFog.x * exp(-max(b, 0.) * k) * t * L);
+  return 1. - exp(-uFog.x * exp(-max(b, 0.) * k) * t * L * L / (L + 34.)); /* the first forty paces are clear: it is distance that fades a man, not the morning */
 }
 vec3 applyFog(vec3 col, vec3 P){
   vec3 rd = normalize(P - uCam);
