@@ -59,5 +59,5 @@ import extensions, `import type` for types, dense but readable; comments only wh
 
 ## Credits
 
-Bodies: MakeHuman / MPFB2 (CC0). Motion: "The data used in this project was obtained from mocap.cs.cmu.edu. The database
+Bodies and faces: sculpted by our own code (`tools/human`). Motion: "The data used in this project was obtained from mocap.cs.cmu.edu. The database
 was created with funding from NSF EIA-0196217."; dm_control (Apache-2.0) for the motion description.

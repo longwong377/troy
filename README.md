@@ -48,7 +48,7 @@ It needs Node 22.18 or later, and a graphics card from the last eight years or s
 
 ## Credits
 
-- Bodies: MakeHuman / MPFB2 (CC0).
+- Bodies and faces: sculpted for this game by its own code in `tools/human`, run in Blender's Python.
 - Motion: the data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. Motion description from dm_control (Apache-2.0).
 - Letters: GFS Neohellenic, Greek Font Society (SIL Open Font License).
 - [three.js](https://threejs.org) (MIT).

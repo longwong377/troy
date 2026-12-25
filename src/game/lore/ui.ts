@@ -161,4 +161,4 @@ There's a swallow in that corner who has seen all this before.`.trim().split('\n
 /** Puts the names of the keys into a hint. */
 export const hint = (text: string, name: (a: Action) => string): string => text.replace(/\{(\w+)\}/g, (_, a: string) => name(a as Action)).replace(/\s+([,.;:])/g, '$1').replace(/\s{2,}/g, ' ').trim();
 
-export const CREDITS = `Bodies: MakeHuman / MPFB2 (CC0). Motion: "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."; dm_control (Apache-2.0) for the motion description.`;
+export const CREDITS = `Motion: "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."; dm_control (Apache-2.0) for the motion description.`;
