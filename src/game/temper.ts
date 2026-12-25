@@ -1,6 +1,7 @@
 // The gods' weather. The sky over the plain is somebody's mood, and it changes while men fight under it: Zeus piles up cloud over Ida and lets it go,
 // Poseidon sends the sea in as fog, Ares stirs the dust until the sun is red, Apollo stares. When a host breaks, the light comes down on whoever broke it.
 import { clamp, Rng, smooth } from '../core/math.ts';
+import { G } from '../render/globals.ts';
 import { HOURS, mixHour, type Hour as Air } from '../render/sky.ts';
 import type { Hour } from './deeds.ts';
 import type { Game } from './game.ts';
@@ -92,9 +93,14 @@ export class Temper {
       this.k = Math.min(1, this.k + dt / this.secs); const k = smooth(this.k), a = this.air = mixHour(this.from, this.to_, k), s = smooth(clamp(this.k * 2.4, 0, 1)); a.az = this.from.az + (this.to_.az - this.from.az) * s; a.el = this.from.el + (this.to_.el - this.from.el) * s; /* the sun has moved before anybody can see it again */ { const d = this.to_.exposure > this.from.exposure, e = d ? smooth(clamp((this.k - 0.4) / 0.6, 0, 1)) : smooth(clamp(this.k / 0.6, 0, 1)); a.exposure = this.from.exposure + (this.to_.exposure - this.from.exposure) * e; } /* it gets dark first, and the eye gets used to it afterwards */
       const moved = this.from.az !== this.to_.az || this.from.el !== this.to_.el; v.sky.apply(a); v.post.setGrade(a); if (moved && this.k * 2.4 < 1.1 && (this.cast += dt) > 0.5) { this.cast = 0; v.shadows.invalidate(); }
     }
-    g.world.air(this.air, g.fx, dt); this.thunder(dt);
+    g.world.air(this.air, g.fx, dt); this.fight(); this.thunder(dt);
   }
 
+  /** What the weather does to men with weapons in their hands. */
+  private fight() {
+    const a = this.air, A = this.g.W.air, S = G.uSunDir.value, h = Math.hypot(S.x, S.z) || 1, w = 2.2 * a.gale ** 1.9; A.wx = w * 0.93; A.wz = w * 0.37; A.wet = G.uWet.value; A.see = clamp(1.12 - a.fog * 26, 0.62, 1); A.sx = S.x / h; A.sz = S.z / h;
+    A.glare = a.night > 0.5 ? 0 : clamp(Math.min((S.y - 0.02) / 0.06, (0.5 - S.y) / 0.3), 0, 1) * clamp((a.sun - 0.3) * 2, 0, 1) * (1 - clamp(a.gloom * 2.2, 0, 1)) * (1 - 0.5 * a.rain) * (1 - 0.35 * a.cover) * (this.g.world.sky.here > 0.4 ? 1 : 0);
+  }
   /** One bolt at a time, seconds apart; with flashes off there is only the sound of it. */
   private thunder(dt: number) {
     const g = this.g, v = g.view; if (this.late && (this.late.t -= dt) <= 0) { g.snd?.play('thunder', { gain: this.late.gain }); this.late = null; }

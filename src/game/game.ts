@@ -128,6 +128,10 @@ export class Game {
     else if (f.s === ST.wind && f.blow.power > 0.5) this.teach('held', `The longer you hold it back, the harder it goes. ${I.name('block')} or ${I.name('dodge')} calls it off.`);
     else if (f.s === ST.dodge && t && t.s === ST.recover && f.dist(t) < 3) this.teach('slip', 'He has missed, and is leaning after it. A blow out of a sidestep starts at once.');
     else if (f.s === ST.reel && f.t > f.T * 0.4) this.teach('reel', `Thrown back. Near the end of it you can already get ${I.name('block')} up, or ${I.name('dodge')} away. It costs breath.`);
+    else if (t && f.s === ST.free && f.dist(t) < 4.5 && W.dazzle(t, f) > 0.4) this.teach('sun', 'You have the sun behind you, and he has it in his eyes. For as long as you can keep it there he will be late for everything.');
+    else if (t && f.s === ST.free && f.dist(t) < 4.5 && W.dazzle(f, t) > 0.5) this.teach('sun_mine', 'The sun is behind him. The good ones do that on purpose. Go round, until it is he who squints.');
+    else if (f.a.wdef.guard === 'bow' && f.draw > 0.6 && Math.hypot(W.air.wx, W.air.wz) > 5) this.teach('wind', 'There is wind on the plain. An arrow goes with it: watch the grass, and the smoke, and hold a little against them.');
+    else if (W.air.wet > 0.5 && f.s === ST.free && t && f.dist(t) < 3) this.teach('mud', `The ground is wet, and nobody stands well on it. A foot in the chest (${I.name('kick')}) goes further than it did.`);
     else if (f.i.sprint && t && f.dist(t) < 6 && f.dist(t) > 3 && f.s === ST.free) this.teach('leap', `Running at him, ${I.name('dodge')} is a leap. It comes down on a raised shield like a door.`);
     else if (t?.gift === 'ajax' && t.ward) { if (f.stopped && f.s === ST.recover && this.rules !== f.swings) { this.rules = f.swings; this.walls++; } if (this.walls >= 3 && this.time - this.ajaxAt > 25) { this.ajaxAt = this.time; this.hud.hint(`Nothing goes through that shield. Turn his blow, or let it go by, and put your foot in him (${I.name('kick')}) while his arm is still out.`, 8); } }
   }

@@ -29,7 +29,7 @@ export class Missiles {
   }
   update(dt: number) {
     const W = this.W, air = this.air, ears = W.player; for (let i = air.length - 1; i >= 0; i--) {
-      const s = air[i]; s.t += dt; const v = Math.hypot(s.vx, s.vy, s.vz), drag = s.name === 'arrow' ? 0.0011 * v : 0.0006 * v; s.vx -= s.vx * drag * dt; s.vy -= (G + s.vy * drag) * dt; s.vz -= s.vz * drag * dt; const nx = s.x + s.vx * dt, ny = s.y + s.vy * dt, nz = s.z + s.vz * dt; let gone = false;
+      const s = air[i], A = this.W.air, k = s.name === 'arrow' ? 2.4 : 1; s.t += dt; const v = Math.hypot(s.vx, s.vy, s.vz), drag = s.name === 'arrow' ? 0.0011 * v : 0.0006 * v; s.vx -= (s.vx - A.wx * k) * drag * dt; s.vy -= (G + s.vy * drag) * dt; s.vz -= (s.vz - A.wz * k) * drag * dt; const nx = s.x + s.vx * dt, ny = s.y + s.vy * dt, nz = s.z + s.vz * dt; let gone = false;
       if (s.spent) { const a = Math.hypot(s.wx, s.wy, s.wz) || 1; qAxis(q1, 0, s.wx / a, s.wy / a, s.wz / a, a * dt); qMul(q2, 0, q1, 0, s.q, 0); s.q.set(q2); qNormalize(s.q, 0); const g = W.sol.floor(nx, nz, ny + 0.3); if (ny < g + 0.02) { this.lay(s, nx, g + 0.012, nz); gone = true; } }
       else {
         // where the point goes this frame
