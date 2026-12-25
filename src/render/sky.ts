@@ -36,7 +36,7 @@ export const HOURS: Record<string, Hour> = {
   gold: H({ name: 'The golden hour', az: 262, el: 9.5, haze: 0.8, cover: 0.57, cloud: 1.45, cirrus: 1, exposure: 0.80, fog: 0.0013, fogFall: 0.028, fogTint: [1.10, 0.99, 0.86], glow: 0.55, shafts: 0.75, dust: 0.6, lift: [0.004, 0.002, 0.007], gamma: [1.02, 1, 0.97], gain: [1.09, 0.99, 0.88], sat: 1.06, contrast: 1.17, dapple: 0.62, rays: 1, chaff: 1 }),
   dusk: H({ name: 'Wine-dark dusk', az: 276, el: 2.2, haze: 1.8, cover: 0.6, cloud: 1.5, cirrus: 1.2, exposure: 1.3, fog: 0.0019, fogFall: 0.028, fogTint: [1.08, 0.93, 1.0], glow: 1, shafts: 1.1, dust: 0.6, lift: [0.004, 0.002, 0.016], gamma: [0.98, 0.98, 1.04], gain: [1.05, 0.96, 1.03], sat: 1.04, contrast: 1.13, dapple: 0.3, rays: 1, chaff: 0.5 }),
   night: H({ name: 'Ambrosial night', az: 150, el: 38, night: 1, fill: 1.9, rim: 7, soft: 2, haze: 1, cover: 0.48, cloud: 1.2, cirrus: 0.3, sun: 0.05, exposure: 2.3, fog: 0.0016, fogFall: 0.035, fogTint: [0.9, 0.95, 1.1], glow: 0.2, shafts: 0.5, dust: 0.3, lift: [0.0, 0.002, 0.008], gamma: [0.97, 0.99, 1.05], gain: [0.96, 0.98, 1.06], sat: 0.8, contrast: 1.18, dapple: 0.6, rays: 0, gale: 0.7, chaff: 0.15 }),
-  storm: H({ name: 'Zeus of the dark clouds', gloom: 0.85, fill: 0.6, rim: 1.7, soft: 7, az: 235, el: 38, haze: 1.8, cover: 0.985, cloud: 2.1, cirrus: 0, sun: 0.15, exposure: 1.30, fog: 0.0036, fogFall: 0.014, fogTint: [0.94, 0.98, 1.03], glow: 0.35, shafts: 0.9, dust: 0.15, gamma: [0.98, 1, 1.02], gain: [0.93, 1, 1.09], sat: 0.88, contrast: 1.16, dapple: 0, rays: 0, rain: 1, bolts: 1, gale: 2.3, chaff: 0 }),
+  storm: H({ name: 'Zeus of the dark clouds', gloom: 0.85, fill: 0.6, rim: 1.7, soft: 7, az: 235, el: 38, haze: 1.8, cover: 0.985, cloud: 2.1, cirrus: 0, sun: 0.15, exposure: 1.62, fog: 0.0024, fogFall: 0.014, fogTint: [0.86, 0.96, 1.04], glow: 0.35, shafts: 0.9, dust: 0.15, gamma: [0.98, 1, 1.02], gain: [0.93, 1, 1.07], sat: 1.02, contrast: 1.22, dapple: 0, rays: 0, rain: 1, bolts: 1, gale: 2.3, chaff: 0 }),
 };
 
 export function sunVector(az: number, el: number, out = new THREE.Vector3()) {
@@ -85,7 +85,7 @@ float remapf(float x, float a, float b, float c, float d){ return c + (x - a) / 
 float cloudD(vec3 p, float h, bool fine){
   vec2 w = p.xz + uWind.xy * uCloudT * 14.;
   float cov = textureLod(uNoise, vec3(w * 1.15e-5, .37), 0.).r * .68 + textureLod(uNoise, vec3(w * 4.3e-5, .81), 0.).r * .32;
-  cov = sat(remapf(cov, 1. - uCover, 1. - uCover * .35, 0., 1.));
+  cov = sat(remapf(cov, 1. - uCover, 1. - uCover * .35, 0., 1.)); cov = max(cov, uGloom * (.66 + .16 * textureLod(uNoise, vec3(w * 9.e-5, .13), 0.).g)); /* no blue gets through a storm, only thinner places */
   if(cov <= 0.) return 0.;
   float prof = smoothstep(0., .12, h) * (1. - smoothstep(.35 + .5 * cov, 1., h));
   vec3 q = vec3(w.x, p.y * 1.25, w.y);
@@ -103,7 +103,7 @@ void main(){
   vec3 rd = panoDir(vUv), T;
   vec3 sky = atmosphere(rd, T);
   float mu = dot(rd, uSkySun);
-  sky = mix(sky, vec3(dot(sky, vec3(.25, .5, .25))) * vec3(.80, .88, .95) * .62, uGloom);
+  sky = mix(sky, vec3(dot(sky, vec3(.25, .5, .25))) * vec3(.74, .90, 1.02) * .34, uGloom);
   if(uNight > 0.){
     float up = sat(rd.y);
     vec3 n = mix(vec3(.017, .023, .038), vec3(.0026, .0046, .0118), pow(up, .55));
@@ -142,7 +142,7 @@ void main(){
           float k = .042;
           float beer = max(exp(-tau * k), .28 * exp(-tau * k * .22));
           float pow_ = 1. - .75 * exp(-d * 9.);
-          vec3 S = uSunHigh * beer * pow_ * (ph * 2.7 + .055) + ambTop * (.35 + .65 * h) ;
+          vec3 S = uSunHigh * beer * pow_ * (ph * 2.7 + .055) + ambTop * mix(.35 + .65 * h, .05 + 1.05 * h * h * (.35 + .65 * exp(-d * 5.)), uGloom); /* under a storm the light is all on top, and the bellies are the colour of slate */
           float a = exp(-d * ds * k * .55);
           col += trans * (1. - a) * S; depth += trans * (1. - a) * t; depthW += trans * (1. - a);
           trans *= a;
@@ -158,8 +158,9 @@ void main(){
     }
   }
   if(uGloom > .4 && uNight < .5){ /* the storm has a far edge. Out over the sea there is a strip of evening under it, ragged with rain, and everything stands dark against that */
-    vec2 a = normalize(rd.xz); float az = atan(a.y, a.x), side = smoothstep(-.35, .75, dot(a, vec2(-.90, .43))), low = .070 + .050 * fbm(vec2(az * 2.3, 3.)) + .020 * vnoise(vec2(az * 21., 1.)), veil = .55 + .45 * vnoise(vec2(az * 46. + rd.y * 60., 9.));
-    float k = smoothstep(low, low * .45, rd.y) * smoothstep(-.01, .012, rd.y) * side * smoothstep(.4, .85, uGloom); sky = mix(sky, dot(sky, vec3(.3, .5, .2)) * vec3(3.3, 2.75, 1.95) * veil + vec3(.02, .015, .008), k * .9); }
+    vec2 a = normalize(rd.xz); float az = atan(a.y, a.x), side = smoothstep(-.35, .75, dot(a, vec2(-.90, .43))), low = .085 + .070 * fbm(vec2(az * 2.3, 3.)) + .020 * vnoise(vec2(az * 21., 1.)), veil = .55 + .45 * vnoise(vec2(az * 46. + rd.y * 60., 9.));
+float k = smoothstep(low, low * .40, rd.y) * smoothstep(-.01, .008, rd.y) * side * smoothstep(.4, .85, uGloom), under = smoothstep(low * 3.4, low, rd.y) * side * smoothstep(.4, .85, uGloom), L_ = dot(atmosphere(normalize(vec3(rd.x, .05, rd.z)), T), vec3(.3, .5, .2));
+    sky = mix(sky, sky + L_ * vec3(.30, .155, .075) * (.4 + .6 * fbm(vec2(az * 9., rd.y * 40.))), under * (1. - k)); sky = mix(sky, L_ * mix(vec3(1.45, .80, .30), vec3(1.55, 1.18, .66), smoothstep(low, 0., rd.y)) * veil, k * .95); }
   o = vec4(max(sky, 0.), ct);
 }`;
 
@@ -192,7 +193,7 @@ const DOME_FRAG = /* glsl */ `
 in vec3 vD; layout(location = 0) out vec4 o;
 ${GLSL_PANO}
 ${GLSL_ENV}
-uniform sampler2D uPanoA, uPanoB; uniform float uMix, uDisc, uNightSky, uFlash, uRays, uBow; uniform vec4 uBolt; uniform vec3 uSunDir, uSunHigh, uFogTint; uniform vec4 uFog;
+uniform sampler2D uPanoA, uPanoB; uniform float uMix, uDisc, uNightSky, uFlash, uRays, uBow, uPress; uniform vec4 uBolt; uniform vec3 uSunDir, uSunHigh, uFogTint; uniform vec4 uFog;
 /** Stars as points: each cell of a cube of directions may hold one; px is how much of the sky a pixel covers. */
 vec3 stars(vec3 d, float px, float tw){
   vec3 c = vec3(0); for(int L = 0; L < 3; L++){ float n = L == 0 ? 34. : L == 1 ? 90. : 190.; vec3 a = abs(d); int ax = a.x > a.y && a.x > a.z ? 0 : a.y > a.z ? 1 : 2; vec2 q = ax == 0 ? d.yz / a.x : ax == 1 ? d.xz / a.y : d.xy / a.z; float sg = ax == 0 ? sign(d.x) : ax == 1 ? sign(d.y) : sign(d.z); vec2 g = q * n, i = floor(g), f = fract(g); vec3 k = vec3(i, float(ax) * 7. + sg * 3. + float(L) * 31.);
@@ -222,6 +223,7 @@ void main(){
   if(uRays > 0. && uNightSky < .5){ // beams: along the line from here to the sun, how often is there a hole in the cloud
     float n = 0., w = 0., far = smoothstep(1.35, .10, r); if(far > 0.){ for(int i = 0; i < 9; i++){ float t = (float(i) + fract(ph * .159)) / 9.; float k = 1. - .6 * t; n += gap(normalize(mix(d, uSunDir, t * .92))) * k; w += k; } n /= w; float here = smoothstep(.15, .95, s.a); s.rgb += uSunHigh * mix(vec3(1., .62, .32), vec3(1.), smoothstep(.02, .5, uSunDir.y)) * uRays * far * far * (smoothstep(.22, .85, n) * .036 - .006) * mix(1.25, .55, here); s.rgb = max(s.rgb, 0.); } }
   if(uBow > 0. && d.y > 0.){ float a = acos(clamp(dot(d, -uSunDir), -1., 1.)) * 57.2958; for(int k = 0; k < 2; k++){ float t = k == 0 ? (a - 40.3) / 2.3 : (54.6 - a) / 3.6; if(t < -.3 || t > 1.3) continue; vec3 c = vec3(smoothstep(.45, .85, t) * smoothstep(1.3, .95, t) + .25 * smoothstep(.25, .0, abs(t - .08)), smoothstep(.15, .5, t) * smoothstep(.98, .6, t), smoothstep(-.25, .15, t) * smoothstep(.6, .25, t)); s.rgb += c * uSunHigh * uBow * (k == 0 ? .0125 : .0035) * smoothstep(0., .05, d.y) * (.55 + .45 * (1. - s.a)); } if(a < 40.5) s.rgb *= 1. + .10 * uBow; }
+  if(uPress > 0.) s.rgb *= mix(1., mix(1., .30, smoothstep(.09, .50, d.y)), uPress); /* the eye that has the bright edge of the storm in it sees the roof of it nearly black */
   if(uBolt.z > 0.){ vec3 b = vec3(sin(uBolt.x), 0., cos(uBolt.x)); float f = dot(d.xz, b.xz); if(f > .2){ vec2 a = vec2(d.x * b.z - d.z * b.x, d.y) / f; s.rgb += vec3(.78, .84, 1.) * uBolt.z * (bolt(a * uBolt.w, uBolt.y) * 5. + (1. - s.a) * .9 * exp(-dot(a, a) * 5.)); } }
   s.rgb += vec3(.8, .85, 1.) * uFlash * (.25 + (1. - s.a) * 1.2);
   // the horizon melts into the same haze as the land
@@ -271,7 +273,7 @@ export class Sky {
     });
     this.domeMat = material({
       name: 'sky', defines: { LIVELY: GB.on ? '1.' : '0.' }, vertex: DOME_VERT, fragment: DOME_FRAG, side: THREE.BackSide, depthWrite: false,
-      uniforms: { ...(G as unknown as Record<string, THREE.IUniform>), uPanoA: { value: null }, uPanoB: { value: null }, uMix: { value: 1 }, uDisc: { value: 60 }, uNightSky: { value: 0 }, uFlash: { value: 0 }, uRays: { value: 0 }, uBow: { value: 0 }, uBolt: { value: new THREE.Vector4(0, 0, 0, 1) }, uSunHigh: { value: this.sunHigh } },
+      uniforms: { ...(G as unknown as Record<string, THREE.IUniform>), uPanoA: { value: null }, uPanoB: { value: null }, uMix: { value: 1 }, uDisc: { value: 60 }, uPress: { value: 0 }, uNightSky: { value: 0 }, uFlash: { value: 0 }, uRays: { value: 0 }, uBow: { value: 0 }, uBolt: { value: new THREE.Vector4(0, 0, 0, 1) }, uSunHigh: { value: this.sunHigh } },
     });
     const geo = new THREE.IcosahedronGeometry(1, 3);
     this.dome = new THREE.Mesh(geo, this.domeMat);
@@ -323,7 +325,7 @@ export class Sky {
     this.sunlight(h, 2200, this.sunHigh);
     const u = this.panoMat.uniforms;
     u.uHaze.value = h.haze; u.uNight.value = h.night; u.uGloom.value = h.gloom; u.uCover.value = h.cover; u.uDense.value = h.cloud; u.uCirrus.value = h.cirrus;
-    this.domeMat.uniforms.uNightSky.value = h.night; this.domeMat.uniforms.uRays.value = h.rays; this.domeMat.uniforms.uBow.value = h.bow; { const D = G.uDapple.value; D.x = h.dapple; D.y = 0.30 + 0.34 * h.cover; }
+    this.domeMat.uniforms.uNightSky.value = h.night; this.domeMat.uniforms.uRays.value = h.rays; this.domeMat.uniforms.uPress.value = h.gloom * (1 - h.night); this.domeMat.uniforms.uBow.value = h.bow; { const D = G.uDapple.value; D.x = h.dapple; D.y = 0.30 + 0.34 * h.cover; }
     G.uFog.value.set(h.fog, h.fogFall, 0, h.glow);
     G.uFogTint.value.set(...h.fogTint); G.uFill.value.set(h.fill, h.rim); G.uShadowSoft.value = h.soft;
   }
