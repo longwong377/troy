@@ -22,7 +22,7 @@ import { el } from '../ui/hud.ts';
 import { cap, heading, type Menu, type Pick } from '../ui/menu.ts';
 import { choice, say } from '../ui/pages.ts';
 
-interface Kept { weapon: string | null; shield: string | null; spare: string | null; gear: string[] }
+export interface Kept { weapon: string | null; shield: string | null; spare: string | null; gear: string[] }
 export interface WarState {
   v: 2; side: number; id: string; alt?: boolean; arms?: string; you: Person | null; seed: number; day: number; hp: number; limb: number[]; kit: Kept | null; /** what he has had done to him */ scars: string[]; fates: string[]; gifts: string[]; boons: string[];
   /** where it stands: the wall, the bread behind it, the ships, how much heart each side has, wood, and the ground between */ s: { wall: number; bread: number; ships: number; heartA: number; heartT: number; timber: number; ground: number; alliesA: number; alliesT: number };
@@ -97,8 +97,8 @@ function brief(m: Menu, w: WarState, o: Offer) {
 }
 
 // ---------------------------------------------------------------- the day itself
-function equip(g: Game, f: Fighter, w: WarState) { const k = w.kit; if (k) { f.a.worn = [...k.gear]; f.a.dress(); f.plate.clear(); for (const n of f.a.worn) if (ARMOUR[n]) f.plate.set(n, ARMOUR[n].hp); f.a.arm(k.weapon); f.a.carry(k.shield); f.spare = k.spare; f.shieldMax = f.shieldHp = f.a.sdef?.hp ?? 0; if (k.weapon === 'bow') f.missiles = Math.max(f.missiles, 24); f.weigh(); } f.hp = f.hpMax * w.hp; for (let i = 0; i < 6; i++) f.limb[i] = clamp(w.limb[i], 0.35, 1); void g; }
-const keptOf = (f: Fighter): Kept => ({ weapon: f.a.weapon, shield: f.a.shield, spare: f.spare, gear: [...f.a.worn] });
+export function equip(g: Game, f: Fighter, w: { kit: Kept | null; hp: number; limb: number[] }) { const k = w.kit; if (k) { f.a.worn = [...k.gear]; f.a.dress(); f.plate.clear(); for (const n of f.a.worn) if (ARMOUR[n]) f.plate.set(n, ARMOUR[n].hp); f.a.arm(k.weapon); f.a.carry(k.shield); f.spare = k.spare; f.shieldMax = f.shieldHp = f.a.sdef?.hp ?? 0; if (k.weapon === 'bow') f.missiles = Math.max(f.missiles, 24); f.weigh(); } f.hp = f.hpMax * w.hp; for (let i = 0; i < 6; i++) f.limb[i] = clamp(w.limb[i], 0.35, 1); void g; }
+export const keptOf = (f: Fighter): Kept => ({ weapon: f.a.weapon, shield: f.a.shield, spare: f.spare, gear: [...f.a.worn] });
 const LEFT = 'The day will be lost, and whoever has died in it stays dead.';
 export function fight(m: Menu, w: WarState, o: Offer) {
   const g = m.g, e = o.engagement, r = rngOf(w, 3), hero = w.id in HEROKIT, L = new Luck(g, w.fates, w.gifts, w.boons, w.day), rec = { mode: 'long_war' as const, day: w.day, where: e.where, battle: e.title, fates: w.fates.map((f) => fateOf(f)?.name ?? f) }; w.boons = []; g.world.gate('scaean', false, true);

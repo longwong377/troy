@@ -33,3 +33,14 @@ export async function wage(g: Game, o: { id?: string; side?: number; days?: numb
   }
   return log.join('\n') + '\n' + JSON.stringify(g.save.war).slice(0, 900);
 }
+/** Fights a whole day. `call`: w or l for each hour, given out after half a minute; without it the hours are fought to their ends. */
+export async function untilDark(g: Game, o: { id?: string; side?: number; ground?: string; size?: number; call?: string; real?: number; god?: boolean; pause?: number } = {}): Promise<string> {
+  const T0 = performance.now(), log: string[] = [], m = new Menu(g), { wholeDay } = await import('../game/day.ts'); (g as unknown as { frame: () => void }).frame = () => { /* driven from here */ }; g.set.dynamic = false; g.fade = async () => { /* no waiting */ }; blind(g); let end = ''; m.told = async () => { end = `told: won ${g.kleos?.rec.won} at ${g.kleos?.rec.where}, ${g.kleos?.rec.hour}, kills ${g.kleos?.rec.kills}, lives ${g.kleos?.rec.lives.length}, glory ${Math.round(g.kleos?.glory ?? 0)}`; }; m.leave = async () => { end = 'left'; };
+  await m.go('Until dark', async () => wholeDay(m, { you: { id: o.id ?? 'argive', side: o.side ?? 0, alt: false }, ground: o.ground ?? 'plain', size: o.size ?? 0, great: 1, seed: 5 })); const H = new Hands(NATURES.good, g.input, g.eye, g.W, 3); H.walk = () => (g.army.def ? g.army.at(g.army.lanes[1]?.front ?? g.army.lanes[0].front, 0) : null); let t = 0, k = 0, mode: unknown = null, page: unknown = null;
+  while (!end && performance.now() - T0 < (o.real ?? 60000)) {
+    if (g.state === 'play') { if (g.mode !== mode) { mode = g.mode; t = 0; const p = g.hand.f, A = g.army; log.push(`${(g.mode as unknown as { ground: { id: string } }).ground.id} ${g.world.hour}: ${A.start.join(' v ')}, ${p.who.name} hp ${(p.hp / p.hpMax).toFixed(2)} shield ${(p.shieldHp / (p.shieldMax || 1)).toFixed(2)} ${p.a.weapon} linen ${p.linen}, great ${g.W.men.filter((q) => q.hero).map((q) => q.hero).join(' ')}`); }
+      for (let i = 0; i < 6 && g.state === 'play' && !end; i++) { t += 1 / 30; H.update(1 / 30, g.hand); const p = g.hand.f; if (o.god && p.alive) { p.hp = Math.max(p.hp, p.hpMax * 0.4); p.bleed = 0; } g.step(1 / 30, false); if (o.call && t > 30) { (g.mode as unknown as { finish: (w: boolean) => void }).finish(o.call[k] === 'w'); if ((g.mode as unknown as { result: string }).result && t > 30.05 + 1 / 30) { /* said once */ } } } if (o.call && t > 30 && (g.mode as unknown as { phase: string }).phase === 'done') k++; await new Promise((r) => setTimeout(r, 0)); continue; }
+    const cur = m.pages.cur; if (cur && !m.busy && cur !== page) { page = cur; log.push(`  after ${t.toFixed(0)}s lost ${g.army.lost.join(' v ')} | ${cur.el.innerText?.replace(/\s+/g, ' ').slice(0, 330)}`); cur.el.querySelectorAll<HTMLButtonElement>('button')[o.pause ?? 0]?.click(); } await new Promise((r) => setTimeout(r, 30));
+  }
+  return log.join('\n') + `\n${end || 'time ran out'} (${Math.round(performance.now() - T0)} ms)`;
+}
