@@ -179,6 +179,8 @@ float lumi(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }
 vec3 house(vec3 c, float k){
   float L = lumi(c), mx = max(c.r, max(c.g, c.b)) + 1e-4, w = (c.r - max(c.g, c.b)) / mx, g = (c.g - max(c.r, c.b)) / mx, b = (c.b - max(c.r, c.g)) / mx, y = (c.g - c.b) / mx * step(0., w + .001);
   float s = mix(.74, 1.20, smoothstep(.20, .52, w)); s = mix(min(s, .70), s, smoothstep(.012, .10, L + max(0., w - .60) * .4)); /* wet earth in a bad light is grey, blood never is */ s = mix(s, .40, smoothstep(0., .14, g)); s = mix(s, .64, smoothstep(0., .2, b)); vec3 h = mix(vec3(L), c, s); h = mix(h, h * vec3(1.10, .97, .86), smoothstep(0., .18, g)); h = mix(h, h * vec3(1.05, .985, .945), smoothstep(.02, .30, b));
+  { float p = clamp((min(c.r, c.b) - c.g) / mx, 0., 1.); vec3 q = mix(vec3(L), c, .55) * vec3(1.05, .93, .88); h = mix(h, q, smoothstep(.10, .42, p)); } /* murex is a brown sort of purple */
+  { float o = smoothstep(.10, .34, w + .5 * y) * smoothstep(.02, .3, y) * step(c.b, c.g); h *= mix(vec3(1.), vec3(1.06, .965, .98), o); } /* ochre leans to red, never to green */
   h *= mix(vec3(.80, .94, 1.16), vec3(1.035, 1., .945), smoothstep(.0, .34, L)); return max(mix(c, h, k), 0.); }
 vec3 look(vec2 uv){
   vec3 c = textureLod(uColor, uv, 0.).rgb;
@@ -313,7 +315,7 @@ export class Post {
       down: mk(DOWN, { ...c, uT: T(), uPx: V(), uFirst: N(0) }),
       up: mk(UP, { ...c, uT: T(), uBase: T(), uPx: V(), uK: N(0.5) }),
       dof: mk(DOF, { ...c, ...D, uT: T(), uPx: V(), uFocus: N(5), uAperture: N(0) }),
-      final: mk(FINAL, { ...c, ...D, uColor: T(), uBloom: T(), uDofT: T(), uExposure: N(1), uBloomK: N(0), uDofOn: N(0), uVig: N(0), uGrain: N(0), uCA: N(0), uSat: N(1), uContrast: N(1), uHurt: N(0), uVase: N(0), uVaseSeed: N(3), uFade: N(0), uDesat: N(0), uDim: N(0),
+      final: mk(FINAL, { ...c, ...D, uColor: T(), uBloom: T(), uDofT: T(), uExposure: N(1), uBloomK: N(0), uDofOn: N(0), uVig: N(0), uGrain: N(0), uCA: N(0), uSat: N(1), uContrast: N(1), uHurt: N(0), uVase: N(0), uVaseSeed: N(3), uFade: N(0), uDesat: N(0), uDim: N(0), uHouse: N(1),
         uLift: { value: new THREE.Vector3() }, uGamma: { value: new THREE.Vector3(1, 1, 1) }, uGain: { value: new THREE.Vector3(1, 1, 1) }, uFadeCol: { value: this.s.fadeColor }, uTint: { value: this.s.tint }, uRes: V(), uVaseInk: { value: new THREE.Vector4(0.5, 0.5, 0, 0) } }),
       taa: mk(TAA, { ...c, ...D, uT: T(), uHist: T(), ...J, uPx: V(), uReset: N(1) }),
       fxaa: mk(FXAA, { ...c, uT: T(), uPx: V(), uSharp: N(0.4), uAA: N(1) }),

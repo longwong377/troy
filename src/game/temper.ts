@@ -24,7 +24,7 @@ export function moodOf(b: Air, m: Mood): Air {
     case 'mist': return { ...b, fog: 0.019, fogFall: 0.055, fogTint: tint(b.fogTint, [1.12, 1.08, 1.02]), haze: b.haze * 2.2, cover: Math.max(b.cover, 0.6), cirrus: 0, sun: b.sun * 0.8, soft: Math.max(b.soft, 3.5), exposure: b.exposure * 1.04, sat: b.sat * 0.84, shafts: 1.5, dust: 0.5, dapple: 0, rays: b.rays * 0.4, gale: 0.3, chaff: 0 };
     case 'dust': return { ...b, fog: 0.0060, fogFall: 0.040, fogTint: tint(b.fogTint, [1.22, 0.92, 0.66]), haze: b.haze * 2.4, cirrus: 0.2, sun: b.sun * 0.92, dust: 1.5, shafts: b.shafts * 1.5, dapple: 0.3, gale: 2.1, chaff: 1.6, sat: b.sat * 0.98, gain: tint(b.gain, [1.05, 0.985, 0.92]), soft: b.soft * 1.4 };
     case 'brass': return { ...b, cover: 0.16, cirrus: 0.15, haze: b.haze * 1.9, exposure: b.exposure * 1.12, fog: b.fog * 1.7, fogTint: tint(b.fogTint, [1.10, 1.01, 0.84]), gain: tint(b.gain, [1.04, 1.01, 0.90]), sat: b.sat * 0.86, contrast: b.contrast * 1.08, dapple: 0, rays: 0, gale: 0.3, dust: b.dust * 1.2, chaff: 0.35 };
-    case 'ash': return { ...b, cover: 0.86, cloud: 1.6, cirrus: 0, gloom: 0.38 * day, haze: b.haze * 2.6, fog: 0.0050, fogFall: 0.018, fogTint: tint(b.fogTint, [1.36, 0.80, 0.52]), gain: tint(b.gain, [1.08, 0.96, 0.86]), sun: b.sun * 0.8, exposure: b.exposure * 1.30, ash: 1.6, ember: 0.9, chaff: 0, dapple: 0.4, gale: 1.3, sat: b.sat, contrast: b.contrast * 1.04 };
+    case 'ash': return { ...b, cover: n > 0.5 ? 0.62 : 0.86, cloud: 1.6, cirrus: 0, gloom: 0.38 * day, haze: b.haze * 2.6, fog: 0.0050, fogFall: 0.018, fogTint: tint(b.fogTint, [1.36, 0.80, 0.52]), gain: tint(b.gain, [1.08, 0.96, 0.86]), sun: b.sun * (n > 0.5 ? 1 : 0.8), exposure: b.exposure * (n > 0.5 ? 1.55 : 1.30), ash: 1.6, ember: 0.9, chaff: 0, dapple: 0.4, gale: 1.3, sat: b.sat, contrast: b.contrast * 1.04 };
   }
 }
 
@@ -49,6 +49,22 @@ const SAYS: Partial<Record<Mood, readonly string[]>> = {
   ash: ['It is snowing. No: it is ash.', 'Something that was a house comes down out of the sky, in flakes.'],
 };
 
+/** The sky each story is told under, and where in it the sky changes its mind. A number is how many seconds that takes. */
+export const SKIES: Record<string, Record<string, readonly [Mood, number]>> = {
+  landing: { jump: ['mist', 0], sand: ['mist', 0], tide: ['towers', 50], body: ['fair', 40] },
+  until_dark: { ring: ['towers', 0], stone: ['dust', 40], dark: ['fair', 30] },
+  two_husbands: { paris: ['brass', 0], gone: ['dust', 22], truce: ['towers', 18], ladder: ['dust', 40] },
+  fire: { ditch: ['towers', 0], ships: ['ash', 45], out: ['fair', 60] },
+  borrowed_armour: { ships: ['ash', 0], ditch: ['dust', 50], sarpedon: ['tempest', 34], back: ['ash', 30] }, // Zeus lets it rain on the day his son dies
+  river: { run: ['shower', 0], rope: ['fair', 40] },
+  gate: { call: ['brass', 0], stand: ['dust', 40], throat: ['fair', 30] },
+  old_king: { load: ['fair', 0], camp: ['mist', 50] },
+  games: { race: ['fair', 0], bow: ['towers', 60] },
+  queen: { out: ['mist', 0], break: ['towers', 40], riders: ['dust', 30] },
+  horse: { still: ['fair', 0], street: ['mist', 40] },
+  sack_in: { street: ['ash', 0] }, sack_out: { arms: ['ash', 0] },
+};
+
 export class Temper {
   private g: Game; private from: Air = HOURS.morning; private to_: Air = HOURS.morning; private k = 1; private secs = 40; private base: Hour = 'morning'; private plan: Mood[] = []; private t = 0; private r = new Rng(1); private boltT = 9; private boltK = 0; private boltAz = 0; private boltS = 0; private late: { t: number; gain: number } | null = null; private won = false; private cast = 0; mood: Mood = 'fair'; /** as it is this moment */ air: Air = HOURS.morning;
   constructor(g: Game) { this.g = g; }
@@ -59,6 +75,8 @@ export class Temper {
   }
   /** At once, for a scene that needs it so. */
   now(m: Mood) { this.mood = m; this.plan.length = 0; this.k = 1; this.from = this.to_ = this.air = moodOf(HOURS[this.base], m); this.g.view.setHour(this.air, 3); this.g.world.air(this.air, this.g.fx, 0, true); }
+  /** What the teller of a story wants overhead when this part of it begins; `again` when the ground has been changed under him. */
+  tell(id: string, beats: readonly string[], at: number, again = false) { const S = SKIES[id]; if (!S) return; const here = S[beats[at]]; if (!again && here && here[1]) { this.plan.length = 0; this.turn(here[0], here[1], false); return; } for (let i = at; i >= 0; i--) { const s = S[beats[i]]; if (s) { if (s[0] !== this.mood) this.now(s[0]); return; } } }
   /** Turn to another mood over so many seconds. */
   turn(m: Mood, secs = 42, say = true) {
     if (m === this.mood) return; const under = this.air.cover > 0.93; /* while nobody can see the sun it may go where it likes: a storm that began at noon breaks on a low gold light */ if (this.base === 'storm') this.base = 'gold'; else if (under && m === 'after' && this.base === 'noon') this.base = 'gold';

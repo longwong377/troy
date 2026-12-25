@@ -27,14 +27,15 @@ export class Telling extends Teller {
   readonly ep: Episode; readonly marks: Set<string>; mode: Mode | null = null; private gen: Script | null = null; at = 0; readonly beats: Beat[]; mood: [Mood, number?] | null = null; private fin = false; readonly over: (won: boolean, mark?: string) => void; private spoken = new Set<string>(); lost: string | null = null; private k: Game['kleos'] = null;
   constructor(g: Game, m: Menu, ep: Episode, from: number, marks: Iterable<string>, over: (won: boolean, mark?: string) => void) { super(g, m, ep.n * 31 + from); this.ep = ep; this.marks = new Set(marks); this.beats = STAGES[ep.id]; this.over = over; this.at = from; }
   start() { this.gen = this.run(); this.gen.next(0); if (!this.mode) throw new Error(`${this.ep.id}: nothing on the stage`); this.g.hud.title(this.ep.title, `${this.ep.roman}. ${HOUR_NAMES[this.ep.hour]}.`, 5); return this.mode; }
-  private *run(): Script { const first = this.beats[this.at]; let i = this.at; while (i > 0 && !this.beats[i][2]) i--; this.at = i; (this.beats[i][2] ?? first[2])?.(this); for (; i < this.beats.length; i++) { this.at = i; this.g.save.at = { id: this.ep.id, beat: i }; this.g.keep(); yield* this.beats[i][1](this); } yield* this.wait(2.5); this.done(true); }
+  private *run(): Script { const first = this.beats[this.at]; let i = this.at; while (i > 0 && !this.beats[i][2]) i--; this.at = this.gone = i; (this.beats[i][2] ?? first[2])?.(this); for (; i < this.beats.length; i++) { this.at = i; this.g.save.at = { id: this.ep.id, beat: i }; this.g.keep(); this.sky(i, i === this.gone); this.gone = -1; yield* this.beats[i][1](this); } yield* this.wait(2.5); this.done(true); }
+  private gone = -1; private sky(i: number, again: boolean) { this.g.temper.tell(this.ep.id, this.beats.map((b) => b[0]), i, again); }
   private tick = (dt: number) => { if (this.fin) return; if (this.gen) { const r = this.gen.next(dt); if (r.done) this.gen = null; } if (!(this.mode instanceof Battle)) this.show(); };
   done(won: boolean, mark?: string) { if (this.fin) return; this.fin = true; this.g.W.truce = false; const k = this.g.kleos; if (k) k.rec.won = won; this.g.hud.unpointAll(); this.over(won, mark); }
   get you() { return { id: this.ep.who as string, side: this.ep.side === 'trojan' ? 1 : 0, alt: false }; }
   get side() { return this.ep.side === 'trojan' ? 1 : 0; }
 
   // ---- stages
-  private bind<T extends Mode>(m: T): T { const g = this.g; this.mode = m; g.ticks.push(this.tick); if (this.k) g.kleos = this.k; else this.k = g.kleos; m.prompt = () => this.prompt(); m.use = () => this.useNow(); const music = m.music?.bind(m); m.music = () => this.mood ?? music?.() ?? ['eve', 0.3]; if (!(m instanceof Battle)) m.heir = () => null; m.over = () => this.done(false); return m; }
+  private bind<T extends Mode>(m: T): T { const g = this.g; this.mode = m; g.ticks.push(this.tick); this.sky(this.at, true); if (this.k) g.kleos = this.k; else this.k = g.kleos; m.prompt = () => this.prompt(); m.use = () => this.useNow(); const music = m.music?.bind(m); m.music = () => this.mood ?? music?.() ?? ['eve', 0.3]; if (!(m instanceof Battle)) m.heir = () => null; m.over = () => this.done(false); return m; }
   private rec() { return { mode: 'song' as const, where: this.ep.where, battle: this.ep.battle, day: this.ep.n }; }
   /** Two hosts and a ground. */
   battle(ground: string | Ground, o: Partial<Setup> & { size?: number; only?: string[]; foes?: string[]; alt?: boolean } = {}): Battle {
