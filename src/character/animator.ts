@@ -266,8 +266,8 @@ export class Animator {
     skin(this.rig, this.pose.rot, this.wG, this.wP, out, o, scale); rigidRow(out, o + 78 * 4, this.wq, 0, this.wp[0], this.wp[1], this.wp[2], this.k * scale); if (this.slide > 0.01) { qRot(v1, 0, this.wq, 0, 0, -this.slide * this.k * scale, 0); for (let i = 0; i < 3; i++) out[o + 78 * 4 + i * 4 + 3] += v1[i]; } rigidRow(out, o + 81 * 4, this.sq, 0, this.sp[0], this.sp[1], this.sp[2], this.k * scale);
     this.writeExtras(out, o, false);
   }
-  gazeX = 0; gazeY = 0;
-  writeExtras(out: Float32Array, o: number, part: boolean) { const a = o + 84 * 4; out[a] = part ? 0.35 : this.gripL; out[a + 1] = part ? 0.35 : this.gripR; out[a + 2] = this.shout; out[a + 3] = this.pain; out[a + 4] = this.gazeX; out[a + 5] = this.gazeY; out[a + 6] = this.blink; out[a + 7] = this.dead; out[a + 8] = this.swayX; out[a + 9] = this.swayY; out[a + 10] = this.swayZ; out[a + 12] = this.hemX; out[a + 13] = this.hemY; out[a + 14] = this.hemZ; }
+  gazeX = 0; gazeY = 0; /** nobody goes about with his eyes wide open, unless he is afraid */ lid = 0.17;
+  writeExtras(out: Float32Array, o: number, part: boolean) { const a = o + 84 * 4; out[a] = part ? 0.35 : this.gripL; out[a + 1] = part ? 0.35 : this.gripR; out[a + 2] = this.shout; out[a + 3] = this.pain; out[a + 4] = this.gazeX; out[a + 5] = this.gazeY; out[a + 6] = Math.max(this.blink, this.lid); out[a + 7] = this.dead; out[a + 8] = this.swayX; out[a + 9] = this.swayY; out[a + 10] = this.swayZ; out[a + 12] = this.hemX; out[a + 13] = this.hemY; out[a + 14] = this.hemZ; }
   /** where the hem of a cape has swung to, from where it would hang if he stood still */ hemX = 0; hemY = 0; hemZ = 0; private hvX = 0; private hvZ = 0; private yaw0 = 9;
   drape(vx: number, vy: number, vz: number, yaw: number, dt: number) {
     if (this.yaw0 === 9) this.yaw0 = yaw; dt = Math.min(dt, 0.05); const bx = -Math.sin(yaw) * 0.26, bz = -Math.cos(yaw) * 0.26; this.hemX += -Math.sin(this.yaw0) * 0.26 - bx; this.hemZ += -Math.cos(this.yaw0) * 0.26 - bz; this.yaw0 = yaw; // when he turns, the hem is still where it was

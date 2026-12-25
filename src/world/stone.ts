@@ -63,6 +63,10 @@ void main(){
     float back = sat(-dot(N0, uSunDir)); s.emissive += s.albedo * s.albedo * 1.6 * uSunCol * back * shadowAt(vP, -N0) / PI; }
   float wet = max(uWet * sat(N0.y * .6 + .4), smoothstep(.9, .15, vP.y) * step(vP.x, -300.)); if((fl & ${FLAG.wet}) != 0) wet = 1.;
   s.albedo *= mix(1., .55, wet); s.rough = mix(s.rough, .20, wet * mix(.70, .92, smoothstep(.7, .95, N0.y)));
+  if((fl & ${FLAG.wet}) != 0 && vM.x == ${LAYERS.tar[0]} && N0.y > .95){ // standing water: a dark bottom, a skin the air moves, and a little dust and straw blown to the edges
+    vec2 w0 = vP.xz * 9., t0 = vec2(uTime * .35, uTime * -.27); float e_ = .15, h0 = vnoise(w0 + t0) + .5 * vnoise(w0 * 2.3 - t0 * 1.7), hx = vnoise(w0 + vec2(e_, 0.) + t0) + .5 * vnoise((w0 + vec2(e_, 0.)) * 2.3 - t0 * 1.7), hz = vnoise(w0 + vec2(0., e_) + t0) + .5 * vnoise((w0 + vec2(0., e_)) * 2.3 - t0 * 1.7);
+    float calm = smoothstep(14., 2., dist); s.N = normalize(vec3((h0 - hx) * .34 * calm, 1., (h0 - hz) * .34 * calm)); float scum = smoothstep(.62, .80, vnoise(vP.xz * 5.) * .6 + vnoise(vP.xz * 31.) * .4);
+    s.albedo = mix(vec3(.018, .026, .022) + .02 * m, vec3(.20, .17, .10), scum * .55); s.rough = mix(.06, .55, scum); s.f0 = .03; s.ao = 1.; }
   if((fl & ${FLAG.glow}) != 0) s.emissive += vT.rgb * vT.rgb * 26. * (.75 + .25 * sin(uTime * 11. + vP.x * 9.) * sin(uTime * 7.3 + vP.z * 5.));
   o = vec4(applyFog(shade(s, shadowAt(vP, N0)), vP), 0.);
 }`;

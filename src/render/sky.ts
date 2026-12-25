@@ -157,6 +157,9 @@ void main(){
       ct = mix(1., trans, fade);
     }
   }
+  if(uGloom > .4 && uNight < .5){ /* the storm has a far edge. Out over the sea there is a strip of evening under it, ragged with rain, and everything stands dark against that */
+    vec2 a = normalize(rd.xz); float az = atan(a.y, a.x), side = smoothstep(-.35, .75, dot(a, vec2(-.90, .43))), low = .070 + .050 * fbm(vec2(az * 2.3, 3.)) + .020 * vnoise(vec2(az * 21., 1.)), veil = .55 + .45 * vnoise(vec2(az * 46. + rd.y * 60., 9.));
+    float k = smoothstep(low, low * .45, rd.y) * smoothstep(-.01, .012, rd.y) * side * smoothstep(.4, .85, uGloom); sky = mix(sky, dot(sky, vec3(.3, .5, .2)) * vec3(3.3, 2.75, 1.95) * veil + vec3(.02, .015, .008), k * .9); }
   o = vec4(max(sky, 0.), ct);
 }`;
 
