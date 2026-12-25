@@ -64,7 +64,7 @@ export class Battle implements Mode {
 
   // ---- the course of it
   advance() { if (this.phase !== 'eve') return; this.phase = 'fight'; const A = this.g.army; for (const s of [0, 1]) A.order(s, 'march'); this.skirmish(); this.g.snd?.play('horn', { gain: 0.9 }); this.chalAt = this.t + 34 + this.rng.next() * 30; }
-  update(dt: number) {
+  update(dt: number) { if (this.slayer && !this.slayer.alive) { const k = this.slayer; this.slayer = null; if (k.lastBy?.player) { this.tell(`That was ${k.who.name}. Now you are even.`, 'even' + k.id, 1); for (const b of this.g.army.bands) if (b.side === this.me && b.lane === this.lane) b.morale = Math.min(1.1, b.morale + 0.05); } }
     const g = this.g, A = g.army, W = g.W, p = g.hand.f; this.t += dt; if (this.openT > 0 && this.phase === 'eve') { this.openT -= dt; if (this.openT <= 0) this.advance(); }
     this.lead(dt); this.duel(dt); this.corpse(dt); this.worth(dt); this.orders(dt); this.rescue(); this.chatter(dt); this.deedful(dt); this.green(dt);
     if (this.scripted) { if (A.won !== null && A.won !== this.me && this.result === null) this.finish(false); if (this.result === 'lost') { this.endT += dt; if (this.endT > 4 && this.phase !== 'done' && !g.dying) this.close(); } this.show(); return; }
@@ -76,7 +76,7 @@ export class Battle implements Mode {
     while (this.later.length) { const f = this.later.pop()!; if (!f.gone && !f.player) W.remove(f); }
     this.show(); void W; void p;
   }
-  private fresh(side: number) { const A = this.g.army, defs = side ? this.o.t : this.o.a, d = this.rng.pick(defs.filter((q) => q.troop !== 'cretan' && q.troop !== 'lycian')), lane = this.rng.int(0, A.lanes.length - 1); const b = A.reinforce(side, d.troop, Math.max(8, Math.round(d.n * 0.6)), lane); b.state = 'march'; this.g.snd?.play('horn', { gain: 0.6 }); this.tell(side === this.me ? 'Fresh men, coming up from behind.' : 'They have sent for more. You can see the dust.', 'fresh' + side, 10); }
+  fresh(side: number) { const A = this.g.army, defs = side ? this.o.t : this.o.a, d = this.rng.pick(defs.filter((q) => q.troop !== 'cretan' && q.troop !== 'lycian')), lane = this.rng.int(0, A.lanes.length - 1); const b = A.reinforce(side, d.troop, Math.max(8, Math.round(d.n * 0.6)), lane); b.state = 'march'; this.g.snd?.play('horn', { gain: 0.6 }); this.tell(side === this.me ? 'Fresh men, coming up from behind.' : 'They have sent for more. You can see the dust.', 'fresh' + side, 10); }
   /** a story is being told with it: only the teller may call it won */ scripted = false;
   finish(won: boolean) { if (this.result !== null) return; this.result = won ? 'won' : 'lost'; this.phase = won ? 'won' : 'lost'; const A = this.g.army, k = this.g.kleos, broke = A.won !== null || !this.tasks.some((t) => !t.aside && t.id !== 'break' && t.state === (won ? 'done' : 'lost')); if (A.won === null) A.finish(won ? this.me : 1 - this.me); if (k) k.rec.won = won; this.g.snd?.play(won ? 'glory' : 'darkness', {}); this.g.hud.title(broke ? (won ? 'They break' : 'The line is gone') : won ? 'It’s done' : 'Too late', broke ? (won ? 'Nobody told them to. It is over.' : 'Whoever can still walk is walking.') : won ? 'You can hear them being called back, all along the line.' : 'There is nothing left here to stand in front of.', 6); }
   prompt() { this.hot = this.offers.find((o) => o.ok()) ?? null; return this.hot ? (this.hot as { text?: () => string }).text!() : null; }
@@ -109,6 +109,8 @@ export class Battle implements Mode {
     if (c.state === 'duel') { if (c.taken && !A.ring) { const q = c.taken.brain; if (!c.taken.alive || !q) { this.unchallenge(); return; } q.duty = 'march'; q.goal = { x: c.by.x, z: c.by.z, r: 3 }; q.leash = 0.1; if (c.taken.dist(c.by) < 5) this.accept(c.taken, c.by); } else if (A.ring?.over) { c.state = 'over'; c.t = 0; } return; }
     if (c.t > 4.5) this.unchallenge();
   }
+  /** This one wants it done where everybody can see. */
+  callout(f: Fighter) { const g = this.g, A = g.army, li = A.laneAt(f.x, f.z); if (this.chal || A.ring || this.result) return; this.chal = { by: f, t: 0, asked: 0, state: 'come' }; this.called = true; for (const s of [0, 1]) { const b = A.lead(li, s); if (b && b.state !== 'rout') { b.state = 'ring'; g.crowd.runs[b.id] = false; } } A.halt = true; for (const L of A.lanes) if (L.phase === 'clash') { L.phase = 'lull'; L.t = 0; L.T = 1e5; A.onPhase?.(L, 'lull'); } g.W.heat = 0.6; }
   /** has anyone stepped out yet today */ private called = false;
   private accept(a: Fighter, b: Fighter) { const g = this.g, A = g.army, c = this.chal!; c.state = 'duel'; c.taken = a; const r = A.challenge(a, b); if (a.player) g.hud.title(b.who.name, b.hero ? HEROES[b.hero as HeroId].epithets[0] : `${b.who.daughter ? 'daughter' : 'son'} of ${b.who.parent}, of ${b.who.town}`, 3); g.snd?.play('drum', { gain: 1 }); r.onEnd = (loser) => this.settled(r, loser); }
   /** A duel is over, and both hosts have watched it. */
@@ -132,6 +134,9 @@ export class Battle implements Mode {
 
   /** Some who would rather come with you than stand in the line. */
   mates(n: number) { const g = this.g, p = g.hand.f, A = g.army, back = A.facing(this.me) + Math.PI; for (let i = 0; i < n; i++) { const x = p.x + Math.sin(back) * (1.8 + (i >> 1) * 1.3) + Math.cos(back) * (i % 2 ? 1.3 : -1.3), z = p.z + Math.cos(back) * (1.8 + (i >> 1) * 1.3) - Math.sin(back) * (i % 2 ? 1.3 : -1.3), l = (this.me ? this.o.t : this.o.a).filter((q) => q.troop !== 'cretan' && q.troop !== 'lycian'); let f: Fighter; try { f = g.man(this.rng.pick(l).troop, this.me, x, z, A.facing(this.me), { rank: 1.3 }); } catch { return; } f.brain!.slot = { x: (i % 2 ? 1 : -1) * (1.2 + (i >> 1) * 0.6), z: -0.8 - (i >> 1) * 0.9 }; this.follow.push({ f, t: 1e5 }); } }
+
+  /** One man more, who has a reason to stay near. */
+  bring(f: Fighter) { if (f.brain) { f.brain.slot = { x: 1.3, z: -0.9 }; this.follow.push({ f, t: 1e5 }); } }
 
   // ---- giving orders
   private orders(dt: number) {
@@ -190,9 +195,10 @@ export class Battle implements Mode {
   others(but: Fighter): Fighter[] { const A = this.g.army, l = this.g.W.men.filter((m) => m.side === this.me && m !== but && m.brain && m.up && !m.held && !m.hero && m.brain.duty !== 'flee' && m.brain.duty !== 'still' && !m.brain.will && m.dist(but) < 45 && m.hp > m.hpMax * 0.4 && !(A.ring && A.ring.holds(m) && !A.ring.over)), o: Fighter[] = [], had = new Set([but.a.weapon]); for (const m of l.sort((a, b) => a.dist(but) - b.dist(but))) if (!had.has(m.a.weapon) && o.length < 2) { had.add(m.a.weapon); o.push(m); } for (const m of l) if (o.length < 2 && !o.includes(m)) o.push(m); return o; }
   /** What is said to the next man about how many there are after him. */
   behind() { return this.heirs > 2 ? 'You are next.' : this.heirs === 2 ? 'You are next, and there are two behind you.' : this.heirs === 1 ? 'You are next, and there is one behind you.' : 'There is nobody behind you.'; }
+  /** whoever killed the last of you, and knows it */ slayer: Fighter | null = null;
   heir(): Fighter | null {
     const g = this.g, A = g.army, W = g.W, old = g.hand.f, at = old.a.doll ? [old.a.doll.cx, old.a.doll.cz] : [old.x, old.z]; if (this.heirs-- <= 0 || (this.result === 'lost')) return null; if (this.o.you.id in HEROKIT && this.o.heirs === undefined) return null; const score = (f: Fighter) => Math.hypot(f.x - at[0], f.z - at[1]) + (f.target && f.dist(f.target) < 3 ? 9 : 0) + (1 - f.hp / f.hpMax) * 14 + (f.fear > 0.5 ? 8 : 0) + (f.hero ? 999 : 0); let best = W.men.filter((m) => m.side === this.me && m.brain && m.up && !m.held && m.brain.duty !== 'flee' && m.brain.duty !== 'still' && !m.brain.will && m !== old && !(A.ring && A.ring.holds(m) && !A.ring.over)).sort((a, b) => score(a) - score(b))[0];
-    if (!best || best.hero || score(best) > 60) { const bands = A.bands.filter((b) => b.side === this.me && b.state !== 'rout' && b.state !== 'gone' && !b.bow).sort((a, b) => Math.abs(a.lane - this.lane) - Math.abs(b.lane - this.lane)); for (const b of bands) { const m = b.cells.find((c) => c && c.i >= 0 && g.crowd.st[c.i] < DO.dying); if (m) { const f = A.wake(b, m); if (f) { best = f; break; } } } } if (!best || best.hero) return null; for (const b of A.bands) if (b.side === this.me) b.morale -= 0.012 + 0.012 * g.set.difficulty; /* everybody saw it */ best.hp = best.hpMax; best.st = best.stMax; best.fear = 0; best.bleed = 0; best.safe = 1.6; this.lane = A.laneAt(best.x, best.z); return best;
+    if (!best || best.hero || score(best) > 60) { const bands = A.bands.filter((b) => b.side === this.me && b.state !== 'rout' && b.state !== 'gone' && !b.bow).sort((a, b) => Math.abs(a.lane - this.lane) - Math.abs(b.lane - this.lane)); for (const b of bands) { const m = b.cells.find((c) => c && c.i >= 0 && g.crowd.st[c.i] < DO.dying); if (m) { const f = A.wake(b, m); if (f) { best = f; break; } } } } if (!best || best.hero) return null; for (const b of A.bands) if (b.side === this.me) b.morale -= 0.012 + 0.012 * g.set.difficulty; /* everybody saw it */ const hard = g.set.difficulty >= 3; best.hp = hard ? Math.max(best.hp, best.hpMax * 0.6) : best.hpMax; best.st = best.stMax; best.fear = 0; best.bleed = 0; best.safe = hard ? 0.8 : 1.6; { const k = old.lastBy; if (k && k.up && !k.hero && k.side !== this.me) { k.harden(); this.slayer = k; for (const b of A.bands) if (b.side !== this.me && b.lane === this.lane) b.morale = Math.min(1.1, b.morale + 0.02 + 0.015 * g.set.difficulty); this.tell(`${k.who.name} did that. ${k.who.daughter ? 'She' : 'He'} is still there.`, 'slayer' + k.id, 1); } } this.lane = A.laneAt(best.x, best.z); return best;
   }
 
   // ---- what is said

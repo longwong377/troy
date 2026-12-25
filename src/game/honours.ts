@@ -39,6 +39,12 @@ export const HONOURS: Honour[] = [
   { id: 'all', name: 'The whole song', line: 'Sing every part of it.', ok: (s) => Object.keys(s.song).length >= 11 },
   { id: 'both', name: 'From both sides of the wall', line: 'See the city fall from inside, and from outside.', ok: (s) => sung(s, 'sack_in') && sung(s, 'sack_out') },
   { id: 'war', name: 'Ten days of it', line: 'Live through ten days of the long war.', ok: (s) => s.best.days >= 10 },
+  { id: 'war_end', name: 'It stopped', line: 'See the end of a long war.', ok: (s) => (s.wars ?? 0) >= 1 },
+  { id: 'war_ends', name: 'Ways to stop', line: 'See five different ends of the long war.', ok: (s) => (s.ends ?? []).length >= 5 },
+  { id: 'peace', name: 'Under the oak', line: 'End the long war without anyone winning it.', hidden: true, ok: (s) => (s.ends ?? []).some((q) => q.startsWith('oak')) },
+  { id: 'debt', name: 'Paid', line: 'Finish what a dead man left you to do.', ok: (s) => (s.debts ?? 0) >= 1 },
+  { id: 'burdens', name: 'Mule', line: 'Win a long war with three burdens.', ok: (s) => (s.best.burden ?? 0) >= 3 },
+  { id: 'all_burdens', name: 'Ten Years of It', line: 'Win a long war with all ten.', ok: (s) => (s.best.burden ?? 0) >= 10 },
 ];
 /** Whatever is newly deserved, written down as it is found. */
 export function earned(s: Save, r: RunRecord | null): Honour[] { const o: Honour[] = []; for (const h of HONOURS) if (!s.honours.includes(h.id)) { let ok = false; try { ok = h.ok(s, r); } catch { /* a record from an older game */ } if (ok) { s.honours.push(h.id); o.push(h); } } return o; }

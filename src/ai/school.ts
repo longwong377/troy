@@ -42,7 +42,21 @@ const TRADES: Record<string, School> = {
 TRADES.sagaris = TRADES.axe;
 /** A people's habits, laid over the arm they carry. */
 const PEOPLES: Record<string, readonly Phrase[]> = {
-  myrmidon: read(`4 : r l r\n3 : t_ dl r\n2 : S l r`), spartan: read(`4 : o o t_\n3 : B t`), trojan: read(`3 ward: B t_\n3 answer: t dr`), amazon: read(`4 : r l r l\n3 : S r l`), salaminian: read(`4 : d* d\n2 : K dr*`), thracian: read(`3 : l_ d~\n2 : J r_`), lycian: read(`2 : J J`), dardanian: read(`3 : t W t`),
+  myrmidon: read(`5 : r l r\n4 : t_ dl r\n3 : S l r\n4 ward: B l r\n4 answer: l r l\n2 far: L r`),
+  spartan: read(`5 : I o o t_\n4 : B t o\n3 : W\n5 ward: B B o\n4 answer: o t_`),
+  argive: read(`5 : t t\n4 : o t_\n3 : W t\n4 ward: o o\n4 answer: t o\n2 : t J`),
+  mycenaean: read(`5 : d* W\n4 : I dr* t\n4 ward: B d*\n4 answer: B dr*\n3 : W`),
+  ithacan: read(`5 : S t_ J\n4 : r? t_ J\n4 : J S l_\n5 ward: K t_ J\n4 answer: S t`),
+  cretan: read(`4 : J t\n4 : t_ J J\n3 ward: K J`),
+  arcadian: read(`6 : d* d*\n4 : I dr* r_\n5 ward: d* K d\n3 answer: r*\n3 far: L d`),
+  salaminian: read(`5 : I d* d\n4 : dr* dl*\n6 far: L d\n5 ward: K dr*\n4 answer: dr l_`),
+  trojan: read(`5 : B t_ r\n4 : t dr\n3 : W\n5 ward: B t_\n6 answer: t dr\n3 : B l t`),
+  dardanian: read(`5 : t W t\n4 : dr l t\n4 : r? l\n4 ward: r_ d\n5 answer: l t`),
+  lycian: read(`5 : J J\n4 : S r l_ J\n4 ward: dr* l J\n4 answer: S r`),
+  thracian: read(`6 : l_* d\n5 : l_ r_ d*\n4 : J r_*\n5 ward: d* l_\n4 answer: l_ d\n3 far: L l_`),
+  amazon: read(`5 : r l r l\n5 : S r l S\n3 far: L l r\n4 ward: S l r\n5 answer: r l r`),
+  ethiopian: read(`5 : S r l_ S\n4 : S S r\n6 ward: dr* l r\n5 answer: S l r_`),
+  phrygian: read(`5 : dr* l dr\n4 : ul d*\n5 ward: dr* dr\n4 answer: l dr`),
 };
 const HEROES: Record<string, School> = {
   // nothing wasted: a step to the side, and the point where you were not looking. Hurt, he comes through the air.
@@ -74,7 +88,7 @@ const shaft = (q: Step): Step => { if (q.k !== 'slash') return q; let s = SHAFT.
 export const schoolOf = (f: Fighter): School => (f.hero && HEROES[f.hero]) || TRADES[f.a.wdef.id] || ARMS[f.a.wdef.guard] || ARMS.sword;
 /** Choose what to do next, seeing how the other man stands. */
 export function phrase(f: Fighter, t: Fighter, o: { answer?: boolean; far?: boolean; sk: number }): readonly Step[] | null {
-  const S = schoolOf(f), hurt = !!S.late && f.hp < f.hpMax * 0.52, own = hurt ? S.late! : S.line, w = f.a.wdef, when = o.far ? 'far' : o.answer ? 'answer' : t.open || t.s >= 13 ? 'open' : t.ward ? 'ward' : ''; if (!o.far && rnd.next() > S.keep * (f.hero ? 1 : 0.35 + 0.9 * o.sk)) return null;
+  const S = schoolOf(f), hurt = !!S.late && f.hp < f.hpMax * 0.52, own = hurt ? S.late! : S.line, w = f.a.wdef, when = o.far ? 'far' : o.answer ? 'answer' : t.open || t.s >= 13 ? 'open' : t.ward ? 'ward' : ''; if (!o.far && rnd.next() > S.keep * (f.hero ? 1 : PEOPLES[f.gift] ? 1 + 0.4 * o.sk : 0.35 + 0.9 * o.sk)) return null;
   const all = !f.hero && PEOPLES[f.gift] ? [...own, ...PEOPLES[f.gift]] : own, fits = (p: Phrase) => p.steps.every((s) => (s.k !== 'bash' || f.a.shield) && (s.k !== 'thrust' && s.k !== 'over' || w.stab > 0.3)), pick = (k: string) => { const q = all.filter((p) => p.when === k && fits(p) && (o.sk > 0.45 || !p.steps.some((s) => s.fake))); let n = q.reduce((s, p) => s + p.w, 0) * rnd.next(); for (const p of q) { n -= p.w; if (n <= 0) return f.hero && (w.guard === 'spear' || w.guard === 'pole') ? p.steps.map(shaft) : p.steps; } return null; };
   return pick(when) ?? (o.far ? null : pick(''));
 }
