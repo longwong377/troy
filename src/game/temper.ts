@@ -1,0 +1,87 @@
+// The gods' weather. The sky over the plain is somebody's mood, and it changes while men fight under it: Zeus piles up cloud over Ida and lets it go,
+// Poseidon sends the sea in as fog, Ares stirs the dust until the sun is red, Apollo stares. When a host breaks, the light comes down on whoever broke it.
+import { clamp, Rng, smooth } from '../core/math.ts';
+import { HOURS, mixHour, type Hour as Air } from '../render/sky.ts';
+import type { Hour } from './deeds.ts';
+import type { Game } from './game.ts';
+
+export const MOODS = ['fair', 'towers', 'shower', 'tempest', 'after', 'mist', 'dust', 'brass', 'ash'] as const;
+export type Mood = (typeof MOODS)[number];
+type V3 = [number, number, number];
+const tint = (a: V3, b: V3): V3 => [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
+
+/** One mood laid over one hour of the day. */
+export function moodOf(b: Air, m: Mood): Air {
+  const n = b.night, day = 1 - n;
+  switch (m) {
+    case 'fair': return b;
+    // cumulus over Ida: hard white heads, dark feet, and the plain in patches of light
+    case 'towers': return { ...b, cover: Math.max(b.cover, 0.68), cloud: 1.8, cirrus: 0.35, gloom: Math.max(b.gloom, 0.16 * day), exposure: b.exposure * 1.10, haze: b.haze * 1.15, dapple: 0.78, rays: b.rays ? 1.3 : 0, gale: 1.4, shafts: b.shafts * 1.5, contrast: b.contrast * 1.03 };
+    case 'shower': return { ...b, cover: 0.84, cloud: 2, cirrus: 0, gloom: Math.max(b.gloom, 0.42 * day), sun: b.sun * 0.85, exposure: b.exposure * 1.30, haze: b.haze * 1.2, fog: b.fog + 0.0026, dapple: 0.55, rays: b.rays * 1.3, rain: 0.5, gale: 1.7, shafts: 1.2, dust: 0.15, sat: b.sat * 0.92, chaff: 0, bow: b.el < 38 ? 0.35 * day : 0 };
+    case 'tempest': { const s = HOURS.storm; return n > 0.5 ? { ...b, cover: 0.97, cloud: 2.1, cirrus: 0, sun: b.sun * 0.3, exposure: b.exposure * 1.15, fog: 0.0022, soft: 6, dapple: 0, rain: 1, bolts: 1, gale: 2.4, chaff: 0, sat: b.sat * 0.85 } : { ...s, az: b.az, el: b.el, sun: 0.17, exposure: s.exposure * (b.el < 12 ? 1.3 : 1), name: b.name }; }
+    // the back of the storm going over the sea, everything wet, and the sun under it
+    case 'after': return { ...b, cover: 0.60, cloud: 1.9, cirrus: 0.5, gloom: 0.12 * day, exposure: b.exposure * 1.04, haze: Math.min(b.haze, 0.8), dapple: 0.72, rays: b.rays ? 1.4 : 0, bow: b.el < 40 ? 1 * day : 0, gale: 1.1, sat: b.sat * 1.07, contrast: b.contrast * 1.05, dust: 0.1, chaff: 0.1 };
+    case 'mist': return { ...b, fog: 0.019, fogFall: 0.055, fogTint: tint(b.fogTint, [1.12, 1.08, 1.02]), haze: b.haze * 2.2, cover: Math.max(b.cover, 0.6), cirrus: 0, sun: b.sun * 0.8, soft: Math.max(b.soft, 3.5), exposure: b.exposure * 1.04, sat: b.sat * 0.84, shafts: 1.5, dust: 0.5, dapple: 0, rays: b.rays * 0.4, gale: 0.3, chaff: 0 };
+    case 'dust': return { ...b, fog: 0.0060, fogFall: 0.040, fogTint: tint(b.fogTint, [1.22, 0.92, 0.66]), haze: b.haze * 2.4, cirrus: 0.2, sun: b.sun * 0.92, dust: 1.5, shafts: b.shafts * 1.5, dapple: 0.3, gale: 2.1, chaff: 1.6, sat: b.sat * 0.98, gain: tint(b.gain, [1.05, 0.985, 0.92]), soft: b.soft * 1.4 };
+    case 'brass': return { ...b, cover: 0.16, cirrus: 0.15, haze: b.haze * 1.9, exposure: b.exposure * 1.12, fog: b.fog * 1.7, fogTint: tint(b.fogTint, [1.10, 1.01, 0.84]), gain: tint(b.gain, [1.04, 1.01, 0.90]), sat: b.sat * 0.86, contrast: b.contrast * 1.08, dapple: 0, rays: 0, gale: 0.3, dust: b.dust * 1.2, chaff: 0.35 };
+    case 'ash': return { ...b, cover: 0.66, gloom: 0.25 * day, haze: b.haze * 2.2, fog: 0.0042, fogFall: 0.03, fogTint: tint(b.fogTint, [1.28, 0.86, 0.62]), sun: b.sun * 0.75, exposure: b.exposure * 1.12, ash: 1, ember: 0.7, chaff: 0, dapple: 0.4, gale: 1.3, sat: b.sat, contrast: b.contrast * 1.04 };
+  }
+}
+
+/** What each hour tends to turn into. The first of each is how the day begins. */
+const DAYS: Record<Hour, readonly (readonly Mood[])[]> = {
+  dawn: [['mist', 'fair', 'towers'], ['fair', 'towers', 'shower', 'after'], ['mist', 'dust', 'fair'], ['towers', 'fair']],
+  morning: [['towers', 'shower', 'after'], ['fair', 'dust', 'towers'], ['mist', 'fair', 'towers'], ['towers', 'tempest', 'after']],
+  noon: [['brass', 'dust', 'towers'], ['towers', 'tempest', 'after'], ['fair', 'dust', 'fair'], ['brass', 'towers', 'shower']],
+  gold: [['towers', 'dust', 'fair'], ['fair', 'towers', 'shower', 'after'], ['after', 'fair', 'dust'], ['dust', 'fair', 'towers']],
+  dusk: [['towers', 'fair', 'mist'], ['fair', 'ash'], ['shower', 'after', 'fair'], ['ash', 'fair']],
+  night: [['fair', 'mist'], ['towers', 'tempest', 'fair'], ['fair', 'towers'], ['mist', 'fair']],
+  storm: [['fair', 'after'], ['fair', 'shower', 'after']],
+};
+const SAYS: Partial<Record<Mood, readonly string[]>> = {
+  towers: ['Zeus has begun to pile up cloud over Ida.', 'Something with a flat black foot is standing up behind the mountain.', 'Light and shade go over the plain in turns, like oars.'],
+  shower: ['The first drops hit the dust like thrown gravel.', 'Rain. The old men on the wall hold out their hands to it.', 'It begins to rain on both sides equally.'],
+  tempest: ['Zeus has made up his mind.', 'The sky comes down as far as the helmets.', 'It gets dark in the middle of the day, and everyone knows whose doing that is.'],
+  after: ['The rain has gone out to sea. Everything that is bronze shines.', 'Iris has put her foot down on the plain.', 'The sun looks in under the cloud to see who is left.'],
+  mist: ['Poseidon breathes on the shore. The ships go first, then the road.', 'The sea has come ashore as fog.'],
+  dust: ['Ares walks. You can tell by the dust.', 'The wind has got up, and the plain has got up with it.', 'The sun turns the colour of a shield.'],
+  brass: ['Apollo is looking straight at you.', 'There is no shade between here and the sea.'],
+  ash: ['It is snowing. No: it is ash.', 'Something that was a house comes down out of the sky, in flakes.'],
+};
+
+export class Temper {
+  private g: Game; private from: Air = HOURS.morning; private to_: Air = HOURS.morning; private k = 1; private secs = 40; private base: Hour = 'morning'; private plan: Mood[] = []; private t = 0; private r = new Rng(1); private boltT = 9; private boltK = 0; private boltAz = 0; private boltS = 0; private late: { t: number; gain: number } | null = null; private won = false; private cast = 0; mood: Mood = 'fair'; /** as it is this moment */ air: Air = HOURS.morning;
+  constructor(g: Game) { this.g = g; }
+
+  /** A new day. Left alone it stays as it is; `plan` lets it turn. */
+  begin(h: Hour, seed: number, plan = false): Air {
+    this.base = h; this.r = new Rng(seed * 31 + 7); this.k = 1; this.won = false; this.late = null; this.boltK = 0; this.boltT = 5 + this.r.next() * 6; this.g.view.sky.bolt(0, 0, 0); this.plan = plan ? [...this.r.pick(DAYS[h] as Mood[][])] : []; this.mood = this.plan.shift() ?? 'fair'; this.t = 45 + this.r.next() * 35; this.air = this.from = this.to_ = moodOf(HOURS[h], this.mood); return this.air;
+  }
+  /** At once, for a scene that needs it so. */
+  now(m: Mood) { this.mood = m; this.plan.length = 0; this.k = 1; this.from = this.to_ = this.air = moodOf(HOURS[this.base], m); this.g.view.setHour(this.air, 3); this.g.world.air(this.air, this.g.fx, 0, true); }
+  /** Turn to another mood over so many seconds. */
+  turn(m: Mood, secs = 42, say = true) {
+    if (m === this.mood) return; const under = this.air.cover > 0.93; /* while nobody can see the sun it may go where it likes: a storm that began at noon breaks on a low gold light */ if (this.base === 'storm') this.base = 'gold'; else if (under && m === 'after' && this.base === 'noon') this.base = 'gold';
+    this.from = { ...this.air }; this.to_ = moodOf(HOURS[this.base], m); this.mood = m; this.k = 0; this.secs = secs; const l = SAYS[m]; if (say && l) this.g.hud.verse(this.r.pick(l as string[]), true);
+  }
+
+  update(dt: number) {
+    const g = this.g, v = g.view; if (dt <= 0) return;
+    if (this.plan.length && this.k >= 1 && (this.t -= dt) <= 0) { this.t = 50 + this.r.next() * 45; this.turn(this.plan.shift()!); }
+    // the day is decided, and the light has an opinion about it
+    const A = g.army; if (A.def && A.won !== null && !this.won) { this.won = true; if (this.r.next() < 0.8) { this.plan.length = 0; const mine = A.won === g.hand.f.side; if (mine) { if (this.mood !== 'fair') this.turn(this.air.rain > 0.1 || this.mood === 'towers' ? 'after' : 'fair', 16, false); } else if (this.mood !== 'tempest') this.turn('towers', 14, false); } }
+    if (this.k < 1) {
+      this.k = Math.min(1, this.k + dt / this.secs); const k = smooth(this.k), a = this.air = mixHour(this.from, this.to_, k), s = smooth(clamp(this.k * 2.4, 0, 1)); a.az = this.from.az + (this.to_.az - this.from.az) * s; a.el = this.from.el + (this.to_.el - this.from.el) * s; /* the sun has moved before anybody can see it again */
+      const moved = this.from.az !== this.to_.az || this.from.el !== this.to_.el; v.sky.apply(a); v.post.setGrade(a); if (moved && this.k * 2.4 < 1.1 && (this.cast += dt) > 0.5) { this.cast = 0; v.shadows.invalidate(); }
+    }
+    g.world.air(this.air, g.fx, dt); this.thunder(dt);
+  }
+
+  /** One bolt at a time, seconds apart; with flashes off there is only the sound of it. */
+  private thunder(dt: number) {
+    const g = this.g, v = g.view; if (this.late && (this.late.t -= dt) <= 0) { g.snd?.play('thunder', { gain: this.late.gain }); this.late = null; }
+    if (this.air.bolts > 0.5 && (this.boltT -= dt) <= 0) { this.boltT = 8 + this.r.next() * 15; const far = 1 + this.r.next() * 2.2, d = v.cam.matrixWorld.elements, ahead = Math.atan2(-d[8], -d[10]); this.boltAz = this.r.next() < 0.6 ? ahead + (this.r.next() - 0.5) * 1.3 : this.r.next() * 6.283; this.boltS = this.r.next() * 50; this.boltK = g.set.calm ? 0 : 1; this.near = far; this.late = { t: 0.5 + far * 1.1, gain: 1.25 / far }; }
+    if (this.boltK > 0) { this.boltK = Math.max(0, this.boltK - dt * 2.1); const b = this.boltK ** 2; v.sky.bolt(this.boltAz, this.boltS, b * 1.6, this.near); v.sky.flash = b * 0.10 / this.near; v.post.s.exposure = this.air.exposure * (1 + b * 0.85 / this.near); }
+  }
+  private near = 1;
+}

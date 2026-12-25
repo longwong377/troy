@@ -5,14 +5,16 @@ import { clamp, damp, lerp, Rng, sat, smooth } from '../core/math.ts';
 import type { Ambience } from '../audio/api.ts';
 import { G } from '../render/globals.ts';
 import { Shadows } from '../render/shadows.ts';
+import type { Hour as SkyHour } from '../render/sky.ts';
 import type { View } from '../render/view.ts';
 import type { Effects } from '../combat/effects.ts';
-import type { Fire } from '../render/particles.ts';
+import type { Fire, Plume } from '../render/particles.ts';
 import { bakeTextures } from '../world/bakery.ts';
 import { Builder, type Light, type Mark } from '../world/builder.ts';
 import { Flora } from '../world/flora.ts';
 import { CITADEL, citadelR, cityR, FORDS, GATES, RIVER_Y, riverDist, roadDist, SHORE_X } from '../world/layout.ts';
 import { Sea } from '../world/sea.ts';
+import { type Ground as Strewn, strew } from '../world/strewn.ts';
 import { type Solid, type Solids, SURF } from '../world/solids.ts';
 import { Stage, worldMaterials } from '../world/stone.ts';
 import { Terrain } from '../world/terrain.ts';
@@ -55,7 +57,18 @@ export class World {
   // ---- light and weather
   setHour(h: Hour, fx: Effects) {
     this.hour = h; fx.watch.light(h === 'night' ? 1 : h === 'dusk' ? 0.4 : h === 'dawn' ? 0.25 : 0, (x, z) => this.y(x, z)); const dark = h === 'night' || h === 'dusk' || h === 'dawn' || h === 'storm', L = fx.fires; for (const q of this.fires) L.remove(q.f); this.fires.length = 0; for (const l of this.lights) { const small = l.kind === 'torch' || l.kind === 'lamp', roof = !dark && !!this.sol.ray(l.x, l.y + 0.6, l.z, 0, 1, 0, 12, false); if (small && !dark && !roof) continue; this.fires.push({ l, f: l.kind === 'hearth' ? L.add(l.x, l.y, l.z, 'camp', roof ? 1.5 : 0.6) : L.add(l.x, l.y, l.z, l.kind === 'fire' ? 'camp' : l.kind, roof ? 1.7 : 1) }); } L.gain = h === 'night' ? 1 : h === 'dusk' || h === 'storm' ? 0.8 : h === 'dawn' || h === 'gold' ? 0.6 : 0.42;
-    this.storm = h === 'storm' ? 1 : 0; G.uWind.value.set(1, 0.15, 0.4, h === 'storm' ? 2.3 : h === 'noon' ? 0.8 : h === 'night' ? 0.7 : 1); G.uWet.value = h === 'storm' ? 0.8 : 0; fx.rain.set(h === 'storm' ? 1 : 0); fx.dusty = h === 'storm' ? 0.1 : h === 'noon' ? 1.25 : 1;
+  }
+  /** Ten years of it lying about, on this piece of ground. Do it before the hour is set, so that what burns is lit. */
+  strew(G: Strewn | null, seed: number, k = 0.7) { this.raze('strewn'); if (G) this.build('strewn', seed, (b) => strew(b, G, new Rng(seed * 13 + 1), k), true); }
+  /** The smoke that stands over a country at war: thin and pale from hearths and altars, black from whatever was somebody's. */
+  smoke(fx: Effects, seed: number, G: Strewn | null) {
+    const r = new Rng(seed * 17 + 5), P: Plume[] = [], put = (x: number, z: number, h: number, w: number, k: number, pale: number, lit = 0) => P.push({ x, y: this.y(x, z) + 0.5, z, h, w, k, pale, lit }); const far: [number, number][] = [[690, 420], [560, -560], [120, -600], [-40, 560], [330, 520], [860, -240]]; r.shuffle(far);
+    if (this.has('camp')) { put(-336, -58, 64, 2.6, 0.34, 0.8); put(-322, 118, 52, 2.2, 0.30, 0.7); } put(512, 14, 58, 2.2, 0.30, 0.95); for (const [x, z] of far.slice(0, G ? 3 : 2)) put(x, z, 260 + 200 * r.next(), 13 + 12 * r.next(), 0.82, 0.10 + 0.12 * r.next(), 0.5);
+    if (G) { const ax = Math.sin(G.yaw), az = Math.cos(G.yaw); for (let i = 0; i < 4; i++) { const s = (r.next() - 0.35) * 260, l = r.sign() * (G.wide * 0.5 + 60 + r.next() * 130), x = G.x + ax * s - az * l, z = G.z + az * s + ax * l; if (cityR(x, z) < 1.1 || x < SHORE_X + 20 || riverDist(x, z) < 16) continue; put(x, z, 90 + 110 * r.next(), 3.2 + 3.4 * r.next(), 0.72, 0.08 + 0.35 * r.next(), 0.9); } } fx.plumes.set(P);
+  }
+  /** What the sky is doing, down here: wind, rain, how wet things are and what is in the air. The ground takes half a minute to get wet and two to dry; `now` is for a day that began like this. */
+  air(q: SkyHour, fx: Effects, dt: number, now = false) {
+    this.storm = this.view.post.s.rain = q.rain; G.uWind.value.set(1, 0.15, 0.4, q.gale); const wet = q.rain > 0.04 ? 0.8 * sat(0.35 + q.rain) : 0, w = G.uWet.value; G.uWet.value = now ? wet : w < wet ? Math.min(wet, w + dt * 0.8 / 28 * (0.4 + q.rain)) : Math.max(wet, w - dt * 0.8 / 130); fx.rain.set(q.rain); fx.motes.set(q.chaff, q.ash, q.ember); fx.dusty = Math.max(0.1, (1 - q.rain * 0.9) * (0.7 + 0.6 * q.dust));
   }
 
   // ---- questions

@@ -18,23 +18,25 @@ export interface Hour {
   sun: number; exposure: number;
   fog: number; fogFall: number; fogTint: [number, number, number]; glow: number;
   shafts: number; dust: number;
+  /** shade of passing clouds on the land; beams in the sky; a rainbow; rain; lightning; strength of the wind */ dapple: number; rays: number; bow: number; rain: number; bolts: number; gale: number;
+  /** what drifts past the eye: seed and chaff, flakes of ash, sparks */ chaff: number; ash: number; ember: number;
   /** colour grade */
   lift: [number, number, number]; gamma: [number, number, number]; gain: [number, number, number]; sat: number; contrast: number;
 }
 
 const H = (o: Partial<Hour> & { name: string }): Hour => ({
   az: 200, el: 45, night: 0, fill: 0.42, rim: 0.5, soft: 1.6, gloom: 0, haze: 1, cover: 0.45, cloud: 1, cirrus: 0.5, sun: 1, exposure: 1, fog: 0.00055, fogFall: 0.012, fogTint: [1, 1, 1],
-  glow: 0.6, shafts: 0.5, dust: 0.4, lift: [0, 0, 0], gamma: [1, 1, 1], gain: [1, 1, 1], sat: 1, contrast: 1, ...o,
+  glow: 0.6, shafts: 0.5, dust: 0.4, lift: [0, 0, 0], gamma: [1, 1, 1], gain: [1, 1, 1], sat: 1, contrast: 1, dapple: 0.5, rays: 0.6, bow: 0, rain: 0, bolts: 0, gale: 1, chaff: 0.6, ash: 0, ember: 0, ...o,
 });
 
 export const HOURS: Record<string, Hour> = {
-  dawn: H({ name: 'Rosy-fingered dawn', az: 98, el: 5.5, haze: 1.7, cover: 0.44, cirrus: 1, exposure: 1.0, fog: 0.0016, fogFall: 0.035, fogTint: [1.05, 0.98, 0.98], glow: 0.6, shafts: 1, dust: 0.25, lift: [0.006, 0.002, 0.012], gamma: [1.02, 0.99, 1.0], gain: [1.05, 0.98, 0.98], sat: 1.08, contrast: 1.03 }),
-  morning: H({ name: 'Morning', az: 125, el: 28, haze: 0.95, cover: 0.44, exposure: 0.62, fog: 0.0007, glow: 0.7, shafts: 0.6, gain: [1.03, 1, 0.96], sat: 1.04, contrast: 1.05 }),
-  noon: H({ name: 'White noon', az: 205, el: 53, haze: 0.66, fill: 0.72, cover: 0.45, cirrus: 0.35, exposure: 0.485, fog: 0.00036, fogTint: [0.93, 0.99, 1.09], glow: 0.3, shafts: 0.35, dust: 0.8, lift: [0.004, 0.004, 0.006], gamma: [1.02, 1.0, 0.98], gain: [1.03, 1.0, 0.95], sat: 1.06, contrast: 1.18 }),
-  gold: H({ name: 'The golden hour', az: 262, el: 14, haze: 0.5, cover: 0.46, cirrus: 0.9, exposure: 0.66, fog: 0.00072, fogFall: 0.02, fogTint: [1.06, 1.0, 0.9], glow: 0.2, shafts: 0.42, dust: 0.45, lift: [0.004, 0.002, 0.005], gamma: [1.03, 1, 0.95], gain: [1.08, 0.99, 0.88], sat: 1.05, contrast: 1.07 }),
-  dusk: H({ name: 'Wine-dark dusk', az: 276, el: 2.2, haze: 1.7, cover: 0.5, cirrus: 1.1, exposure: 1.3, fog: 0.0014, fogFall: 0.02, fogTint: [1.05, 0.95, 1.0], glow: 0.7, shafts: 0.9, dust: 0.5, lift: [0.004, 0.003, 0.016], gamma: [0.98, 0.99, 1.04], gain: [1.0, 0.98, 1.04], sat: 0.98, contrast: 1.05 }),
-  night: H({ name: 'Ambrosial night', az: 150, el: 38, night: 1, fill: 1.9, rim: 7, soft: 2, haze: 1, cover: 0.42, cirrus: 0.3, sun: 0.05, exposure: 2.6, fog: 0.0012, fogFall: 0.03, fogTint: [0.9, 0.95, 1.1], glow: 0.2, shafts: 0.35, dust: 0.3, lift: [0.0, 0.002, 0.008], gamma: [0.97, 0.99, 1.05], gain: [0.96, 0.98, 1.06], sat: 0.62, contrast: 1.08 }),
-  storm: H({ name: 'Zeus of the dark clouds', gloom: 0.85, fill: 0.6, rim: 0.5, soft: 7, az: 235, el: 38, haze: 1.8, cover: 0.985, cloud: 2.1, cirrus: 0, sun: 0.15, exposure: 1.16, fog: 0.0017, fogFall: 0.012, fogTint: [0.94, 0.98, 1.03], glow: 0.35, shafts: 0.9, dust: 0.15, gamma: [0.98, 1, 1.02], gain: [0.98, 1, 1.02], sat: 0.8, contrast: 1.1 }),
+  dawn: H({ name: 'Rosy-fingered dawn', az: 98, el: 5.5, haze: 1.8, cover: 0.52, cloud: 1.3, cirrus: 1.1, exposure: 1.0, fog: 0.0022, fogFall: 0.045, fogTint: [1.08, 0.96, 0.97], glow: 0.9, shafts: 1.2, dust: 0.3, lift: [0.006, 0.002, 0.012], gamma: [1.02, 0.99, 1.0], gain: [1.07, 0.97, 0.97], sat: 1.08, contrast: 1.10, dapple: 0.35, rays: 1, gale: 0.7 }),
+  morning: H({ name: 'Morning', az: 118, el: 21, haze: 1.1, cover: 0.55, cloud: 1.35, cirrus: 0.6, exposure: 0.68, fog: 0.0010, fogFall: 0.018, glow: 0.8, shafts: 0.8, gain: [1.04, 1, 0.95], sat: 1.02, contrast: 1.14, dapple: 0.66, rays: 0.8 }),
+  noon: H({ name: 'White noon', az: 205, el: 53, haze: 1.5, fill: 0.72, cover: 0.42, cloud: 1.2, cirrus: 0.5, exposure: 0.50, fog: 0.0010, fogFall: 0.02, fogTint: [1.03, 1.0, 0.95], glow: 0.3, shafts: 0.35, dust: 0.9, lift: [0.004, 0.004, 0.006], gamma: [1.02, 1.0, 0.98], gain: [1.05, 1.0, 0.92], sat: 0.94, contrast: 1.26, dapple: 0.62, rays: 0.2, gale: 0.8, chaff: 0.9 }),
+  gold: H({ name: 'The golden hour', az: 262, el: 9.5, haze: 0.8, cover: 0.57, cloud: 1.45, cirrus: 1, exposure: 0.80, fog: 0.0013, fogFall: 0.028, fogTint: [1.10, 0.99, 0.86], glow: 0.55, shafts: 0.75, dust: 0.6, lift: [0.004, 0.002, 0.007], gamma: [1.02, 1, 0.97], gain: [1.09, 0.99, 0.88], sat: 1.06, contrast: 1.17, dapple: 0.62, rays: 1, chaff: 1 }),
+  dusk: H({ name: 'Wine-dark dusk', az: 276, el: 2.2, haze: 1.8, cover: 0.6, cloud: 1.5, cirrus: 1.2, exposure: 1.3, fog: 0.0019, fogFall: 0.028, fogTint: [1.08, 0.93, 1.0], glow: 1, shafts: 1.1, dust: 0.6, lift: [0.004, 0.002, 0.016], gamma: [0.98, 0.98, 1.04], gain: [1.05, 0.96, 1.03], sat: 1.04, contrast: 1.13, dapple: 0.3, rays: 1, chaff: 0.5 }),
+  night: H({ name: 'Ambrosial night', az: 150, el: 38, night: 1, fill: 1.9, rim: 7, soft: 2, haze: 1, cover: 0.48, cloud: 1.2, cirrus: 0.3, sun: 0.05, exposure: 2.6, fog: 0.0016, fogFall: 0.035, fogTint: [0.9, 0.95, 1.1], glow: 0.2, shafts: 0.5, dust: 0.3, lift: [0.0, 0.002, 0.008], gamma: [0.97, 0.99, 1.05], gain: [0.96, 0.98, 1.06], sat: 0.7, contrast: 1.14, dapple: 0.6, rays: 0, gale: 0.7, chaff: 0.15 }),
+  storm: H({ name: 'Zeus of the dark clouds', gloom: 0.85, fill: 0.6, rim: 0.5, soft: 7, az: 235, el: 38, haze: 1.8, cover: 0.985, cloud: 2.1, cirrus: 0, sun: 0.15, exposure: 1.30, fog: 0.0036, fogFall: 0.014, fogTint: [0.94, 0.98, 1.03], glow: 0.35, shafts: 0.9, dust: 0.15, gamma: [0.98, 1, 1.02], gain: [0.98, 1, 1.02], sat: 0.84, contrast: 1.17, dapple: 0, rays: 0, rain: 1, bolts: 1, gale: 2.3, chaff: 0 }),
 };
 
 export function sunVector(az: number, el: number, out = new THREE.Vector3()) {
@@ -187,7 +189,7 @@ const DOME_FRAG = /* glsl */ `
 in vec3 vD; layout(location = 0) out vec4 o;
 ${GLSL_PANO}
 ${GLSL_ENV}
-uniform sampler2D uPanoA, uPanoB; uniform float uMix, uDisc, uNightSky, uFlash; uniform vec3 uSunDir, uSunHigh; uniform vec4 uFog;
+uniform sampler2D uPanoA, uPanoB; uniform float uMix, uDisc, uNightSky, uFlash, uRays, uBow; uniform vec4 uBolt; uniform vec3 uSunDir, uSunHigh, uFogTint; uniform vec4 uFog;
 /** Stars as points: each cell of a cube of directions may hold one; px is how much of the sky a pixel covers. */
 vec3 stars(vec3 d, float px, float tw){
   vec3 c = vec3(0); for(int L = 0; L < 3; L++){ float n = L == 0 ? 34. : L == 1 ? 90. : 190.; vec3 a = abs(d); int ax = a.x > a.y && a.x > a.z ? 0 : a.y > a.z ? 1 : 2; vec2 q = ax == 0 ? d.yz / a.x : ax == 1 ? d.xz / a.y : d.xy / a.z; float sg = ax == 0 ? sign(d.x) : ax == 1 ? sign(d.y) : sign(d.z); vec2 g = q * n, i = floor(g), f = fract(g); vec3 k = vec3(i, float(ax) * 7. + sg * 3. + float(L) * 31.);
@@ -195,6 +197,13 @@ vec3 stars(vec3 d, float px, float tw){
     c += tint * I * exp(-r * r / (s * s)) * (1. - .35 * tw * sin(uTime * (3. + 5. * m) + m * 60.) * (1. - .6 * smoothstep(.2, .8, d.y))); }
   return c;
 }
+/** Openness of the sky in one direction, coarsely. */
+float gap(vec3 d){ vec2 q = panoUV(vec3(d.x, max(d.y, .004), d.z)); return mix(textureLod(uPanoA, q, 2.).a, textureLod(uPanoB, q, 2.).a, uMix); }
+/** A bolt: a line that cannot make up its mind, and the branches it thought better of. x of a is across, y is up. */
+float bolt(vec2 a, float sd){
+  float r = 0.; for(int k = 0; k < 4; k++){ float fk = float(k), top = k == 0 ? .62 : .10 + .42 * hash11(sd + fk * 3.1), low = k == 0 ? 0. : top - .07 - .13 * hash11(sd + fk * 5.7); if(a.y > top || a.y < low) continue;
+    float w = 0., amp = .055, f = 9.; for(int o = 0; o < 5; o++){ w += (vnoise(vec2(a.y * f, sd * 7.)) - .5) * amp; amp *= .56; f *= 2.3; } float side = k == 0 ? 0. : (hash11(sd + fk) > .5 ? 1. : -1.) * (top - a.y) * (.5 + hash11(sd * 2. + fk)); float x = abs(a.x - w - side), th = (k == 0 ? 1. : .45 * (a.y - low) / (top - low)); r += th * (.0011 / (x + .0009) * smoothstep(.05, .0, x) + .10 * exp(-x * 34.)); }
+  return r; }
 void main(){
   vec3 d = normalize(vD); vec2 uv = panoUV(vec3(d.x, max(d.y, 0.), d.z));
   vec2 tx = 1.5 / vec2(textureSize(uPanoA, 0)); vec4 s = vec4(0); // a small disc hides the dither of the cloud march
@@ -207,10 +216,14 @@ void main(){
     if(d.y > .01 && s.a > .02) s.rgb += stars(d, length(fwidth(d)), 1.) * smoothstep(.55, 1., s.a) * smoothstep(.01, .30, d.y) * smoothstep(.02, .16, r) * .85;
     if(r < .03){ vec3 x = normalize(cross(vec3(0,1,0), uSunDir)), y = cross(uSunDir, x); vec2 q = vec2(dot(d, x), dot(d, y)) / .0165; float l = dot(q, q); if(l < 1.){ vec3 n = vec3(q, sqrt(1. - l)); float seas = smoothstep(.35, .7, fbm(q * 2.1 + 3.)), lit = sat(dot(n, normalize(vec3(-.55, .25, .8)))); s.rgb = mix(s.rgb, vec3(1.0, .96, .88) * 1.5 * lit * mix(1., .52, seas) , smoothstep(1., .93, l) * s.a); } }
     s.rgb += vec3(.32, .36, .42) * .10 * exp(-r * 20.) * s.a; }
+  if(uRays > 0. && uNightSky < .5){ // beams: along the line from here to the sun, how often is there a hole in the cloud
+    float n = 0., w = 0., far = smoothstep(1.35, .10, r); if(far > 0.){ for(int i = 0; i < 9; i++){ float t = (float(i) + fract(ph * .159)) / 9.; float k = 1. - .6 * t; n += gap(normalize(mix(d, uSunDir, t * .92))) * k; w += k; } n /= w; float here = smoothstep(.15, .95, s.a); s.rgb += uSunHigh * mix(vec3(1., .62, .32), vec3(1.), smoothstep(.02, .5, uSunDir.y)) * uRays * far * far * (smoothstep(.22, .85, n) * .036 - .006) * mix(1.25, .55, here); s.rgb = max(s.rgb, 0.); } }
+  if(uBow > 0. && d.y > 0.){ float a = acos(clamp(dot(d, -uSunDir), -1., 1.)) * 57.2958; for(int k = 0; k < 2; k++){ float t = k == 0 ? (a - 40.3) / 2.3 : (54.6 - a) / 3.6; if(t < -.3 || t > 1.3) continue; vec3 c = vec3(smoothstep(.45, .85, t) * smoothstep(1.3, .95, t) + .25 * smoothstep(.25, .0, abs(t - .08)), smoothstep(.15, .5, t) * smoothstep(.98, .6, t), smoothstep(-.25, .15, t) * smoothstep(.6, .25, t)); s.rgb += c * uSunHigh * uBow * (k == 0 ? .0125 : .0035) * smoothstep(0., .05, d.y) * (.55 + .45 * (1. - s.a)); } if(a < 40.5) s.rgb *= 1. + .10 * uBow; }
+  if(uBolt.z > 0.){ vec3 b = vec3(sin(uBolt.x), 0., cos(uBolt.x)); float f = dot(d.xz, b.xz); if(f > .2){ vec2 a = vec2(d.x * b.z - d.z * b.x, d.y) / f; s.rgb += vec3(.78, .84, 1.) * uBolt.z * (bolt(a * uBolt.w, uBolt.y) * 5. + (1. - s.a) * .9 * exp(-dot(a, a) * 5.)); } }
   s.rgb += vec3(.8, .85, 1.) * uFlash * (.25 + (1. - s.a) * 1.2);
   // the horizon melts into the same haze as the land
-  float h = smoothstep(.10, 0., d.y) * sat(uFog.x * 520.);
-  s.rgb = mix(s.rgb, envTile(normalize(vec3(d.x, .015, d.z)), 3.), h * .85);
+  float h = smoothstep(.10, 0., d.y) * sat(uFog.x * 520.) * .85, up = uFog.x / max(uFog.y * max(d.y, .012), 1e-5) * exp(-max(uCam.y, 0.) * uFog.y); h = max(h, (1. - exp(-up * .75)) * .94); // what lies on the land stands between here and the sky too
+  { vec3 a = envTile(normalize(vec3(d.x, .015, d.z)), 3.) * uFogTint; float m = max(mu, 0.); a += uSunHigh * (1. - uNightSky) * (.010 * pow(m, 5.) + .05 * pow(m, 60.)) * sat(uFog.x * 120.) * uFogTint; s.rgb = mix(s.rgb, a, h); }
   o = vec4(s.rgb, 0.);
 }`;
 
@@ -255,7 +268,7 @@ export class Sky {
     });
     this.domeMat = material({
       name: 'sky', vertex: DOME_VERT, fragment: DOME_FRAG, side: THREE.BackSide, depthWrite: false,
-      uniforms: { ...(G as unknown as Record<string, THREE.IUniform>), uPanoA: { value: null }, uPanoB: { value: null }, uMix: { value: 1 }, uDisc: { value: 60 }, uNightSky: { value: 0 }, uFlash: { value: 0 }, uSunHigh: { value: this.sunHigh } },
+      uniforms: { ...(G as unknown as Record<string, THREE.IUniform>), uPanoA: { value: null }, uPanoB: { value: null }, uMix: { value: 1 }, uDisc: { value: 60 }, uNightSky: { value: 0 }, uFlash: { value: 0 }, uRays: { value: 0 }, uBow: { value: 0 }, uBolt: { value: new THREE.Vector4(0, 0, 0, 1) }, uSunHigh: { value: this.sunHigh } },
     });
     const geo = new THREE.IcosahedronGeometry(1, 3);
     this.dome = new THREE.Mesh(geo, this.domeMat);
@@ -265,6 +278,8 @@ export class Sky {
   }
 
   set flash(x: number) { this.domeMat.uniforms.uFlash.value = x; }
+  /** Lightning, in a direction: `near` 1 is a mile off, larger is further. */
+  bolt(az: number, seed: number, k: number, near = 1) { this.domeMat.uniforms.uBolt.value.set(az, seed, k, near); }
 
   /** Sun (or moon) light arriving at the ground, from the same integral the sky uses. */
   private sunlight(h: Hour, alt: number, out: THREE.Vector3) {
@@ -305,7 +320,7 @@ export class Sky {
     this.sunlight(h, 2200, this.sunHigh);
     const u = this.panoMat.uniforms;
     u.uHaze.value = h.haze; u.uNight.value = h.night; u.uGloom.value = h.gloom; u.uCover.value = h.cover; u.uDense.value = h.cloud; u.uCirrus.value = h.cirrus;
-    this.domeMat.uniforms.uNightSky.value = h.night;
+    this.domeMat.uniforms.uNightSky.value = h.night; this.domeMat.uniforms.uRays.value = h.rays; this.domeMat.uniforms.uBow.value = h.bow; { const D = G.uDapple.value; D.x = h.dapple; D.y = 0.30 + 0.34 * h.cover; }
     G.uFog.value.set(h.fog, h.fogFall, 0, h.glow);
     G.uFogTint.value.set(...h.fogTint); G.uFill.value.set(h.fill, h.rim); G.uShadowSoft.value = h.soft;
   }
@@ -367,7 +382,7 @@ export class Sky {
 
   /** A strip of the next panorama per frame; cross-fade when it is whole. */
   update(dt: number) {
-    this.cloudTime += dt;
+    this.cloudTime += dt; { const w = G.uWind.value, D = G.uDapple.value, b = G.uBlow.value; b.x += w.x * w.w * dt; b.y += w.y * w.w * dt; D.z += w.x * (2 + 3.5 * w.w) * dt; D.w += w.y * (2 + 3.5 * w.w) * dt; }
     const back = 1 - this.front;
     if (this.mixT < 1) {
       this.mixT = Math.min(1, this.mixT + dt / 1.6);

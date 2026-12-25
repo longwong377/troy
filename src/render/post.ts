@@ -100,18 +100,18 @@ void main(){
 }`;
 
 const VOL = /* glsl */ `
-in vec2 vUv; out vec4 o; uniform float uShaft, uDust; uniform float uFrame;
+in vec2 vUv; out vec4 o; uniform float uShaft, uDust, uRainK; uniform float uFrame;
 ${DEPTH}
 ${GLSL_LIGHT}
 float lightAt(vec3 P){
-  for(int c = 0; c < 4; c++){ vec4 inf = uShadowInfo[c]; if(inf.w <= 0.) continue; vec3 off = P - inf.xyz; off -= uSunDir * dot(off, uSunDir); if(length(off) > inf.w * .96) continue; vec4 h = uShadowM[c] * vec4(P, 1.); return texture(uShadow, vec3(h.xy, h.z - .0004)); }
-  return 1.;
+  for(int c = 0; c < 4; c++){ vec4 inf = uShadowInfo[c]; if(inf.w <= 0.) continue; vec3 off = P - inf.xyz; off -= uSunDir * dot(off, uSunDir); if(length(off) > inf.w * .96) continue; vec4 h = uShadowM[c] * vec4(P, 1.); return texture(uShadow, vec3(h.xy, h.z - .0004)) * cloudAt(P); }
+  return cloudAt(P);
 }
 void main(){
   vec3 vp = viewPos(vUv); float L = length(vp); vec3 rd = normalize((uInvView * vec4(vp, 0.)).xyz);
   float D = min(L, 90.), n = 0.; vec3 acc = vec3(0); float tr = 1.;
   float j = fract(ign(gl_FragCoord.xy) + uFrame * .61803);
-  const int K = 14; float prev = 0.;
+  const int K = 14; float prev = 0.; float veil = 0.; if(uRainK > 0.){ float az = atan(rd.x, rd.z); veil = uRainK * (.35 + .9 * vnoise(vec2(az * 34. + rd.y * 5., rd.y * 2.6 + uTime * 2.3)) * vnoise(vec2(az * 7. - uTime * .35, uTime * .4))) * .0125; } // rain at a distance is not drops, it is curtains
   float mu = max(dot(rd, uSunDir), 0.), ph = .06 + .22 * pow(mu, 4.) + .9 * pow(mu, 24.);
   for(int i = 0; i < K; i++){
     float f = (float(i) + j) / float(K), t = D * f * f; float ds = t - prev; prev = t;
@@ -119,6 +119,7 @@ void main(){
     float h = max(P.y, 0.);
     float den = uShaft * .006 * exp(-h * .035);
     if(uDust > 0.){ vec3 q = P * .16 - vec3(uWind.x, 0., uWind.y) * uTime * .35; float nz = vnoise3(q) * .65 + vnoise3(q * 2.7) * .35; den += uDust * .020 * exp(-h * .28) * smoothstep(.32, .8, nz); }
+    den += veil * smoothstep(1.5, 12., t);
     float s = lightAt(P); float a = 1. - exp(-den * ds);
     vec3 S = uSunCol * s * ph + irradiance(vec3(0, 1, 0)) * .32;
     acc += tr * a * S; tr *= 1. - a;
@@ -165,7 +166,7 @@ void main(){
 
 const FINAL = /* glsl */ `
 in vec2 vUv; layout(location = 0) out vec4 o;
-uniform sampler2D uColor, uBloom, uDofT; uniform float uExposure, uBloomK, uDofOn, uVig, uGrain, uCA, uSat, uContrast, uHurt, uVase, uVaseSeed, uFade, uDesat, uDim;
+uniform sampler2D uColor, uBloom, uDofT; uniform float uExposure, uBloomK, uDofOn, uVig, uGrain, uCA, uSat, uContrast, uHurt, uVase, uVaseSeed, uFade, uDesat, uDim, uHouse;
 uniform vec3 uLift, uGamma, uGain, uFadeCol, uTint; uniform vec2 uRes; uniform vec4 uVaseInk;
 ${DEPTH}
 // Uchimura's curve: long straight middle, soft shoulder. Bronze keeps its colour until it truly blazes.
@@ -174,6 +175,11 @@ vec3 curve(vec3 x){ const float P = 1., a = 1.02, m = .22, l = .38, c = 1.28, b 
   vec3 w0 = 1. - smoothstep(0., m, x), w2 = step(m + l0, x), w1 = 1. - w0 - w2;
   return m * pow(x / m, vec3(c)) * w0 + (m + a * (x - m)) * w1 + (P - (P - S1) * exp(CP * (x - S0))) * w2; }
 float lumi(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }
+/** The painter's box. A pot has black, bone, madder and bronze on it, and this war is told on a pot: those four stay strong, straw and stone are hushed, leaves go to olive and the sky leans to wine; what is dark is dark like ink and not like mud. */
+vec3 house(vec3 c, float k){
+  float L = lumi(c), mx = max(c.r, max(c.g, c.b)) + 1e-4, w = (c.r - max(c.g, c.b)) / mx, g = (c.g - max(c.r, c.b)) / mx, b = (c.b - max(c.r, c.g)) / mx, y = (c.g - c.b) / mx * step(0., w + .001);
+  float s = mix(.74, 1.20, smoothstep(.16, .46, w)); s = mix(s, .40, smoothstep(0., .14, g)); s = mix(s, .64, smoothstep(0., .2, b)); vec3 h = mix(vec3(L), c, s); h = mix(h, h * vec3(1.10, .97, .86), smoothstep(0., .18, g)); h = mix(h, h * vec3(1.05, .985, .945), smoothstep(.02, .30, b));
+  h *= mix(vec3(.80, .94, 1.16), vec3(1.035, 1., .945), smoothstep(.0, .34, L)); return max(mix(c, h, k), 0.); }
 vec3 look(vec2 uv){
   vec3 c = textureLod(uColor, uv, 0.).rgb;
   if(uCA > 0.){ vec2 d = (uv - .5) * uCA; c.r = textureLod(uColor, uv + d, 0.).r; c.b = textureLod(uColor, uv - d, 0.).b; }
@@ -186,7 +192,7 @@ vec3 look(vec2 uv){
   c = pow(max(c * uGain + uLift * (1. - c), 0.), 1. / uGamma);
   c = max(c, 0.); c = mix(.18 * pow(c / .18, vec3(uContrast)), mix(vec3(.18), c, uContrast), step(.18, c)); /* below the middle it deepens and never cuts off: there's always something to see in a shadow */
   c = max(mix(vec3(lumi(c)), c, uSat * (1. - uDesat)), 0.);
-  return c * uTint;
+  return house(c, uHouse) * uTint;
 }
 // ---- the vase: what the poets and painters will make of this moment -------------------------
 float key(vec2 p){ // running meander
@@ -274,12 +280,12 @@ void main(){
 const NEAREST = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter } as const;
 export interface PostState {
   exposure: number; bloom: number; vignette: number; grain: number; ca: number; hurt: number; vase: number; vaseX: number; vaseY: number;
-  fade: number; fadeColor: THREE.Vector3; desat: number; dim: number; tint: THREE.Vector3; focus: number; aperture: number; ao: number; /** 0..1: how long the shutter stays open */ blur: number; shafts: number; dust: number; sharpen: number;
+  fade: number; fadeColor: THREE.Vector3; desat: number; dim: number; tint: THREE.Vector3; focus: number; aperture: number; ao: number; /** 0..1: how long the shutter stays open */ blur: number; shafts: number; dust: number; rain: number; sharpen: number;
 }
 
 export class Post {
   /** the eye opening in a dark room */ iris = 1; /** 0..1 how shut in the eye is: motes show in the light from a window */ inside = 0;
-  s: PostState = { exposure: 1, bloom: 0.055, vignette: 0.32, grain: 0.014, ca: 0, hurt: 0, vase: 0, vaseX: 0.5, vaseY: 0.5, fade: 0, fadeColor: new THREE.Vector3(), desat: 0, dim: 0, tint: new THREE.Vector3(1, 1, 1), focus: 5, aperture: 0, ao: 1, blur: 0.5, shafts: 0.5, dust: 0.3, sharpen: 0.5 };
+  s: PostState = { exposure: 1, bloom: 0.055, vignette: 0.32, grain: 0.014, ca: 0, hurt: 0, vase: 0, vaseX: 0.5, vaseY: 0.5, fade: 0, fadeColor: new THREE.Vector3(), desat: 0, dim: 0, tint: new THREE.Vector3(1, 1, 1), focus: 5, aperture: 0, ao: 1, blur: 0.5, shafts: 0.5, dust: 0.3, rain: 0, sharpen: 0.5 };
   main!: THREE.WebGLRenderTarget;
   fx!: THREE.WebGLRenderTarget;
   private comp!: THREE.WebGLRenderTarget; private ao!: THREE.WebGLRenderTarget; private ao2!: THREE.WebGLRenderTarget; private vol!: THREE.WebGLRenderTarget; private vol2!: THREE.WebGLRenderTarget;
@@ -302,7 +308,7 @@ export class Post {
       ao: mk(AO, lit({ ...D, ...X, uPx: V(), uRad: N(0.55), uProjK: N(1) })),
       ssr: mk(SSR, lit({ ...D, ...X, uColor: T(), uG: J.uG, uPx: V() })), tile: mk(TILE, { ...c, ...D, ...J, ...S }), near: mk(NEAR_TILE, { ...c, ...S, uT: T() }), streak: mk(STREAK, { ...c, ...D, ...J, ...S, uT: T(), uTile: T(), uPxH: N(0) }),
       aoBlur: mk(BLUR_AO, { ...c, uT: T(), uDir: V() }),
-      vol: mk(VOL, lit({ ...D, uShaft: N(0), uDust: N(0), uFrame: N(0) })),
+      vol: mk(VOL, lit({ ...D, uShaft: N(0), uDust: N(0), uRainK: N(0), uFrame: N(0) })),
       comp: mk(COMPOSITE, { ...c, ...D, uColor: T(), uAO: T(), uVol: T(), uFx: T(), uHalf: V(), uAOk: N(0), uVolOn: N(0), uFxOn: N(0), uSsr: T(), uSsrOn: N(0) }),
       down: mk(DOWN, { ...c, uT: T(), uPx: V(), uFirst: N(0) }),
       up: mk(UP, { ...c, uT: T(), uBase: T(), uPx: V(), uK: N(0.5) }),
@@ -365,7 +371,7 @@ export class Post {
     }
     const mirror = this.opt.ssr && GB.on && s.vase < 1; if (mirror) { m.ssr.uniforms.uColor.value = this.main.texture; m.ssr.uniforms.uPx.value.set(1 / hw, 1 / hh); blit(r, m.ssr, this.ssr); }
     if (this.opt.vol) {
-      m.vol.uniforms.uShaft.value = s.shafts * (1 + 1.6 * this.inside); m.vol.uniforms.uDust.value = s.dust * (1 + 2.4 * this.inside); m.vol.uniforms.uFrame.value = frame % 64;
+      m.vol.uniforms.uShaft.value = s.shafts * (1 + 1.6 * this.inside); m.vol.uniforms.uDust.value = s.dust * (1 + 2.4 * this.inside); m.vol.uniforms.uRainK.value = s.rain * (1 - this.inside); m.vol.uniforms.uFrame.value = frame % 64;
       blit(r, m.vol, this.vol);
       // the march is jittered; two small blurs hide it
       m.up.uniforms.uK.value = 1;

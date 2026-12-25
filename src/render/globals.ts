@@ -40,6 +40,8 @@ export const G = {
   uMarkRect: v4(0, 0, 1, 0),
   /** ground two hosts have been walking on: middle and axis, then half along, half across, how badly */ uField: v4(0, 0, 1, 0), uFieldS: v4(1, 1, 0, 0),
   uWet: { value: 0 },
+  /** the shade of clouds on the land: how dark, how much of the land has it, and how far the wind has carried it */ uDapple: v4(0, 0.5, 0, 0),
+  /** how far the wind has carried anything loose since the beginning, m */ uBlow: { value: new THREE.Vector2() },
   /** seconds the world went on since the last picture */ uStep: { value: 0 },
   /** how last frame looked at the world, unshaken */ uPrevVP: { value: new THREE.Matrix4() },
   /** how much of the sky is seen from each cell round the eye */ uSky: { value: null as THREE.Texture | null }, uSkyC: v4(), uSkyK: v4(1, 1, 0, 0),
@@ -57,7 +59,7 @@ precision highp sampler2DArray;
 #define sat(x) clamp(x, 0.0, 1.0)
 uniform float uTime;
 uniform vec3 uCam;
-uniform vec4 uWind;
+uniform vec4 uWind, uDapple; uniform vec2 uBlow;
 
 float hash11(float p){ p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
 float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -139,7 +141,7 @@ vec3 irradiance(vec3 n){
 float skyAt(vec3 P, vec3 N){ if(uSkyC.w <= 0.) return 1.; vec3 q = P + N * .95, d = abs(q - uSkyC.xyz) * uSkyK.xyx * 2.; float e = max(d.x, max(d.y, d.z)); if(e > 1.) return 1.; return mix(texture(uSky, q * uSkyK.xyx).r, 1., smoothstep(.80, .97, e)); }
 vec3 dayIn(float k){ return mix(min(vec3(.290, .245, .190) * uSkyK.w, vec3(.75)), vec3(1), k); }
 const vec2 VOGEL[16] = vec2[16](vec2(0.177,0.000),vec2(-0.226,0.207),vec2(0.035,-0.394),vec2(0.285,0.371),vec2(-0.522,-0.092),vec2(0.495,-0.315),vec2(-0.165,0.616),vec2(-0.316,-0.608),vec2(0.685,0.250),vec2(-0.712,0.294),vec2(0.343,-0.734),vec2(0.254,0.809),vec2(-0.765,-0.443),vec2(0.897,-0.197),vec2(-0.548,0.779),vec2(-0.126,-0.976));
-float shadowAt(vec3 P, vec3 N){
+float castAt(vec3 P, vec3 N){
   float ndl = dot(N, uSunDir);
   for(int c = 0; c < 4; c++){
     vec4 inf = uShadowInfo[c];
@@ -175,6 +177,10 @@ float shadowAt(vec3 P, vec3 N){
   }
   return 1.;
 }
+
+/** Clouds go over, and their shade goes with them: the same patches for the ground, the people on it and the dust between. */
+float cloudAt(vec3 P){ if(uDapple.x <= 0.) return 1.; vec2 q = P.xz - uDapple.zw + uSunDir.xz * P.y * 1.5; float n = vnoise(q * .0085) * .60 + vnoise(q * .0230 + 9.) * .28 + vnoise(q * .061 + 31.) * .12; return 1. - uDapple.x * smoothstep(uDapple.y + .055, uDapple.y - .055, n); }
+float shadowAt(vec3 P, vec3 N){ float s = castAt(P, N); return s > 0. ? s * cloudAt(P) : 0.; }
 
 float D_GGX(float nh, float a){ float a2 = a*a, d = nh*nh*(a2-1.)+1.; return a2 / (PI*d*d + 1e-7); }
 float V_Smith(float nv, float nl, float a){ return .5 / (mix(2.*nl*nv, nl+nv, a) + 1e-5); }
