@@ -74,5 +74,5 @@ input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 22p
 .bypad .page { padding-bottom: max(56px, 1em); scroll-padding-bottom: 60px; } .bypad :focus { outline: 3px solid var(--clay); outline-offset: 2px; }
 
 /* the way out of the settings is never scrolled away, however large the words */
-.large .stick-foot.keep, .stick-foot.keep { position: sticky !important; bottom: 0; margin-top: 10px !important; padding: 8px 0 10px !important; background: inherit; z-index: 2; }
+.large .stick-foot.keep, .stick-foot.keep { position: sticky !important; bottom: 0; margin-top: 10px !important; padding: 8px 0 12px !important; background: #0f0b09; box-shadow: 0 -10px 14px #0f0b09; z-index: 2; } .stick-foot.keep::before { display: none; } .page.clay .stick-foot.keep { background: #de9762; box-shadow: 0 -10px 14px #de9762; }
 .trial { position: fixed; left: 24px; bottom: 20px; z-index: 40; padding: 6px 14px; background: rgba(13, 9, 7, .8); color: #f3e7d2; font-size: 18px; }
