@@ -113,7 +113,7 @@ void main(){
   float D = min(L, REACH); vec3 acc = vec3(0); float tr = 1.;
   float j = fract(ign(gl_FragCoord.xy) + uFrame * .61803);
   float prev = 0.; float veil = 0.; if(uRainK > 0.){ float az = atan(rd.x, rd.z); veil = uRainK * (.35 + .9 * vnoise(vec2(az * 34. + rd.y * 5., rd.y * 2.6 + uTime * 2.3)) * vnoise(vec2(az * 7. - uTime * .35, uTime * .4))) * .0085; } // rain at a distance is not drops, it is curtains
-  float mu = max(dot(rd, uSunDir), 0.), ph = .058 + .22 * pow(mu, 4.) + .85 * pow(mu, 22.); vec3 amb = irradiance(vec3(0, 1, 0)) * .32; vec2 wd = uWind.xy * uTime;
+  float mu = max(dot(rd, uSunDir), 0.), ph = .058 + .18 * pow(mu, 4.) + .42 * pow(mu, 22.); vec3 amb = irradiance(vec3(0, 1, 0)) * .32; vec2 wd = uWind.xy * uTime;
   for(int i = 0; i < STEPS; i++){
     float f = (float(i) + j) / float(STEPS), t = D * f * f; float ds = t - prev; prev = t;
     vec3 P = uCam + rd * t;
