@@ -79,5 +79,5 @@ export function phrase(f: Fighter, t: Fighter, o: { answer?: boolean; far?: bool
   return pick(when) ?? (o.far ? null : pick(''));
 }
 /** The point where a hero changes how he fights. */
-export const turns = (f: Fighter) => !!f.hero && !!HEROES[f.hero]?.late && f.hp > 0 && f.hp < f.hpMax * 0.52;
+export const turns = (f: Fighter) => (!!f.hero && !!HEROES[f.hero]?.late || !!f.turnedAt) && f.hp > 0 && f.hp < f.hpMax * 0.52;
 export { HEROES };
