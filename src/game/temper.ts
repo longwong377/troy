@@ -72,15 +72,22 @@ export class Temper {
 
   /** A new day. Left alone it stays as it is; `plan` lets it turn. */
   begin(h: Hour, seed: number, plan = false): Air {
-    this.base = h; this.r = new Rng(seed * 31 + 7); this.k = 1; this.won = false; this.late = null; this.boltK = 0; this.boltT = 5 + this.r.next() * 6; this.g.view.sky.bolt(0, 0, 0); this.plan = plan ? [...this.r.pick(DAYS[h] as Mood[][])] : []; this.mood = this.plan.shift() ?? 'fair'; this.t = 45 + this.r.next() * 35; this.air = this.from = this.to_ = moodOf(HOURS[h], this.mood); return this.air;
+    this.base = h; this.r = new Rng(seed * 31 + 7); this.k = 1; this.won = false; this.late = null; this.boltK = 0; this.boltT = 5 + this.r.next() * 6; this.g.view.sky.bolt(0, 0, 0); this.plan = plan ? [...this.r.pick(DAYS[h] as Mood[][])] : []; this.mood = this.plan.shift() ?? 'fair'; this.t = 45 + this.r.next() * 35; this.passing = null; this.sunk = false; this.air = this.from = this.to_ = moodOf(HOURS[h], this.mood); return this.air;
   }
   /** At once, for a scene that needs it so. */
   now(m: Mood) { this.mood = m; this.plan.length = 0; this.k = 1; this.from = this.to_ = this.air = moodOf(HOURS[this.base], m); this.g.view.setHour(this.air, 3); this.g.world.air(this.air, this.g.fx, 0, true); }
   /** What the teller of a story wants overhead when this part of it begins; `again` when the ground has been changed under him. */
   tell(id: string, beats: readonly string[], at: number, again = false) { const S = SKIES[id]; if (!S) return; const here = S[beats[at]]; if (!again && here && here[1]) { this.plan.length = 0; this.turn(here[0], here[1], false); return; } for (let i = at; i >= 0; i--) { const s = S[beats[i]]; if (s) { if (s[0] !== this.mood) this.now(s[0]); return; } } }
+  /** The day goes on: from this hour into the next, over so many seconds. The sun is seen to move; into the night and out of it, it goes down first and something else comes up. */
+  pass(h: Hour, secs = 80, seed = 1) {
+    this.strike(); this.r = new Rng(seed * 31 + 7); const plan = [...this.r.pick(DAYS[h] as Mood[][])], m = plan.shift() ?? 'fair'; this.passing = { h, set: h === 'night' || this.base === 'night' }; this.from = { ...this.air }; this.base = h; this.mood = m; this.to_ = moodOf(HOURS[h], m); this.k = 0; this.secs = secs; this.plan = plan; this.t = 45 + this.r.next() * 35;
+  }
+  private passing: { h: Hour; set: boolean } | null = null; onHour: ((h: Hour) => void) | null = null;
+  /** It is that hour now, as far as lamps and people are concerned. */
+  private strike() { const q = this.passing; if (!q) return; this.passing = null; const g = this.g; g.strike(q.h); this.onHour?.(q.h); }
   /** Turn to another mood over so many seconds. */
   turn(m: Mood, secs = 42, say = true) {
-    if (m === this.mood) return; const under = this.air.cover > 0.93; /* while nobody can see the sun it may go where it likes: a storm that began at noon breaks on a low gold light */ if (this.base === 'storm') this.base = 'gold'; else if (under && m === 'after' && this.base === 'noon') this.base = 'gold';
+    if (m === this.mood) return; this.strike(); const under = this.air.cover > 0.93; /* while nobody can see the sun it may go where it likes: a storm that began at noon breaks on a low gold light */ if (this.base === 'storm') this.base = 'gold'; else if (under && m === 'after' && this.base === 'noon') this.base = 'gold';
     this.from = { ...this.air }; this.to_ = moodOf(HOURS[this.base], m); this.mood = m; this.k = 0; this.secs = secs; const l = SAYS[m]; if (say && l) this.g.hud.verse(this.r.pick(l as string[]), true);
   }
 
@@ -91,7 +98,9 @@ export class Temper {
     const A = g.army; if (A.def && A.won !== null && !this.won) { this.won = true; if (this.r.next() < 0.8) { this.plan.length = 0; const mine = A.won === g.hand.f.side; if (mine) { if (this.mood !== 'fair') this.turn(this.air.rain > 0.1 || this.mood === 'towers' ? 'after' : 'fair', 16, false); } else if (this.mood !== 'tempest') this.turn('towers', 14, false); } }
     if (this.k < 1) {
       this.k = Math.min(1, this.k + dt / this.secs); const k = smooth(this.k), a = this.air = mixHour(this.from, this.to_, k), s = smooth(clamp(this.k * 2.4, 0, 1)); a.az = this.from.az + (this.to_.az - this.from.az) * s; a.el = this.from.el + (this.to_.el - this.from.el) * s; /* the sun has moved before anybody can see it again */ { const d = this.to_.exposure > this.from.exposure, e = d ? smooth(clamp((this.k - 0.4) / 0.6, 0, 1)) : smooth(clamp(this.k / 0.6, 0, 1)); a.exposure = this.from.exposure + (this.to_.exposure - this.from.exposure) * e; } /* it gets dark first, and the eye gets used to it afterwards */
-      const moved = this.from.az !== this.to_.az || this.from.el !== this.to_.el; v.sky.apply(a); v.post.setGrade(a); if (moved && this.k * 2.4 < 1.1 && (this.cast += dt) > 0.5) { this.cast = 0; v.shadows.invalidate(); }
+      if (this.passing) { this.sunk = this.passing.set; this.slow = true; } else if (this.k >= 1) { this.slow = false; }
+      if (this.slow) { if (this.sunk) { const up = this.k > 0.5, e = up ? this.to_ : this.from, low = Math.abs(this.k * 2 - 1); a.az = e.az; a.el = -1.5 + (e.el + 1.5) * smooth(low); a.sun = e.sun * smooth(clamp(low * 1.6 - 0.15, 0, 1)); } else { a.az = this.from.az + (this.to_.az - this.from.az) * k; a.el = this.from.el + (this.to_.el - this.from.el) * k; } if (this.k > 0.5) this.strike(); if (this.k >= 1) this.slow = this.sunk = false; }
+      const moved = this.from.az !== this.to_.az || this.from.el !== this.to_.el; v.sky.apply(a); v.post.setGrade(a); if (this.slow && (this.cast += dt) > 1.6) { this.cast = 0; v.shadows.invalidate(); } else if (moved && !this.slow && this.k * 2.4 < 1.1 && (this.cast += dt) > 0.5) { this.cast = 0; v.shadows.invalidate(); }
     }
     g.world.air(this.air, g.fx, dt); this.fight(); this.thunder(dt);
   }
@@ -107,5 +116,5 @@ export class Temper {
     if (this.air.bolts > 0.5 && (this.boltT -= dt) <= 0) { this.boltT = 8 + this.r.next() * 15; const far = 1 + this.r.next() * 2.2, d = v.cam.matrixWorld.elements, ahead = Math.atan2(-d[8], -d[10]); this.boltAz = this.r.next() < 0.6 ? ahead + (this.r.next() - 0.5) * 1.3 : this.r.next() * 6.283; this.boltS = this.r.next() * 50; this.boltK = g.set.calm ? 0 : 1; this.near = far; this.late = { t: 0.5 + far * 1.1, gain: 1.25 / far }; }
     if (this.boltK > 0) { this.boltK = Math.max(0, this.boltK - dt * 2.1); const b = this.boltK ** 2; v.sky.bolt(this.boltAz, this.boltS, b * 1.6, this.near); v.sky.flash = b * 0.10 / this.near; v.post.s.exposure = this.air.exposure * (1 + b * 0.85 / this.near); }
   }
-  private near = 1;
+  private near = 1; private slow = false; private sunk = false;
 }

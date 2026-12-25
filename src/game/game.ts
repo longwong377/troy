@@ -185,6 +185,8 @@ export class Game {
   }
   clear() { this.world.raze('strewn'); this.army.clear(); for (const f of [...this.W.men, ...this.W.fallen]) this.W.remove(f); this.W.player = null; this.W.litter.clear(); this.W.missiles.clear(); this.W.pairs.list.length = 0; this.fx.clear(); this.fx.marks.clear(this.view.gl); this.heroes.length = 0; this.how.clear(); this.W.h.finished = undefined; this.W.feud = false; this.W.luck = null; this.W.nav = null; this.paths = null; this.world.flood = 0; this.eye.pair = null; this.ticks.length = 0; }
   /** `turning`: the weather will change as the day goes on. */
+  /** The hour has struck, with everybody where he is: lamps, fires, eyes. */
+  strike(h: Hour) { this.hour = h; this.world.setHour(h, this.fx); this.W.light = h === 'night' ? 0.35 : h === 'dusk' || h === 'dawn' ? 0.7 : h === 'storm' ? 0.6 : 1; }
   setHour(h: Hour, seed = 1, turning = false) { this.hour = h; this.dawnson(); const a = this.temper.begin(h, seed, turning); this.view.setHour(a, seed); this.world.setHour(h, this.fx); this.world.air(a, this.fx, 0, true); this.world.smoke(this.fx, seed, null); this.W.light = h === 'night' ? 0.35 : h === 'dusk' || h === 'dawn' ? 0.7 : h === 'storm' ? 0.6 : 1; }
   /** Memnon is his mother's son: she is the dawn, and she looks after him at both ends of the day. */
   private dawnson() { const k = this.hour === 'dawn' || this.hour === 'gold' || this.hour === 'dusk'; for (const f of this.heroes) if (f.hero === 'memnon') { const t = musterHero('memnon').traits; f.tr.speed = t.speed * (k ? 1.12 : 1); f.tr.wind = t.wind * (k ? 1.8 : 1); } }

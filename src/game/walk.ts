@@ -20,6 +20,17 @@ import { heading, type Menu, type Pick } from '../ui/menu.ts';
 import { el } from '../ui/hud.ts';
 
 const E = Math.PI / 2;
+/** The day, going round, and how one notices. */
+const ROUND_: Record<string, Hour> = { dawn: 'morning', morning: 'noon', noon: 'gold', gold: 'dusk', dusk: 'night', night: 'dawn', storm: 'gold' };
+const TURNS: Record<string, [string, string]> = {
+  dawn: ['There is a grey line along the bottom of the sky. A cock says so, and then all of them do.', 'Two men carry the night’s ashes down to the water. The sentries are being changed, and complain about it.'],
+  morning: ['The sun has got over the wall. Somebody is already shouting about bread.', 'The sun is on the ships. Somebody is already shouting about bread.'],
+  noon: ['The shadows have gone in under the houses, and the dogs with them.', 'It is too hot to hammer. For a while you can hear the sea.'],
+  gold: ['The light comes down the street from the end, and everybody has a gold side.', 'The light comes in low over the water, and every rope has a shadow.'],
+  dusk: ['Lamps, one after the other, and women calling names out of doorways.', 'They are lighting the fires. It’s the hour when people count one another.'],
+  night: ['Most people have gone in. The ones who haven’t have lowered their voices.', 'The songs have stopped, except for one, a long way off.'],
+};
+/** how long each hour lasts, before it begins to be the next */ const LASTS = 200;
 /** Where a visit begins. */
 const DOORS: Record<string, { side: number; name: string; line: string; x: number; z: number; yaw: number; where: string }> = {
   ships: { side: 0, name: 'The ships', line: 'Fires, dice, nets, a singer, and nine years of rubbish.', x: -331, z: 11.2, yaw: -E, where: 'the camp of the Achaeans' }, assembly: { side: 0, name: 'The Myrmidons’ end', line: 'Kept very tidy. They have nothing else to do.', x: -345, z: -286, yaw: Math.PI, where: 'the huts of the Myrmidons' },
@@ -30,18 +41,27 @@ export class Walk extends Story {
   readonly id = 'walk'; home?: () => void; private had_ = new Set<string>(); private manners!: Manners; private stake: Stake = STAKES[0]; readonly o: Visit; folk!: Folk; private busyWith = false; private barkT = 9; private r = new Rng(Date.now() % 9999); tags: TalkTag[] = []; seen = new Set<Thing>(); private bout: { f: Fighter; m: Mark; you: number; him: number; t: number } | null = null; private shoot: { m: Mark; hits: number; left: number; n: number } | null = null; private race: { m: Mark; t: number; on: boolean; rival: Fighter; T: number } | null = null; private hot: { text: string; f: () => void } | null = null; private had: string | null = null; private hadShield: string | null = null; /** people on their way out of the picture */ private leaving: { f: Fighter; t: number }[] = [];
   constructor(g: Game, m: Menu, o: Visit) { super(g, m, 9); this.o = o; }
   start() {
-    const g = this.g, o = this.o, D = DOORS[o.door]; this.open({ id: o.you.id, side: o.you.side, x: D.x, z: D.z, yaw: D.yaw, hour: o.hour, turning: true, alt: o.you.alt, arms: o.you.arms, where: D.where, battle: 'an hour of peace', mode: 'walk', peace: true, f: o.you.person ? (q) => q.man(o.you.id, o.you.side, D.x, D.z, D.yaw, { person: o.you.person, arms: o.you.arms, brain: false }) : undefined }); if (D.side) g.world.gate('scaean', false, true); this.folk = new Folk(g, D.side); this.folk.gather(); this.folk.max = Math.round(this.folk.max * 1.3); g.hud.title(o.title ?? D.name, o.sub ?? HOUR_NAMES[o.hour], 4); for (let i = 0; i < 9; i++) { this.folk.update(0.4); } const F = this.folk; void F.throng(); this.manners = new Manners(g, F); this.manners.onOut = () => { this.busyWith = true; setTimeout(() => { if (!this.ended) this.finish(); }, 3600); }; this.mood = [D.side ? 'city' : 'camp', 0.4]; g.W.h.finished = undefined; return this;
+    const g = this.g, o = this.o, D = DOORS[o.door]; this.open({ id: o.you.id, side: o.you.side, x: D.x, z: D.z, yaw: D.yaw, hour: o.hour, turning: true, alt: o.you.alt, arms: o.you.arms, where: D.where, battle: 'an hour of peace', mode: 'walk', peace: true, f: o.you.person ? (q) => q.man(o.you.id, o.you.side, D.x, D.z, D.yaw, { person: o.you.person, arms: o.you.arms, brain: false }) : undefined }); if (D.side) g.world.gate('scaean', false, true); this.folk = new Folk(g, D.side); this.folk.gather(); this.folk.max = Math.round(this.folk.max * 1.3); g.hud.title(o.title ?? D.name, o.sub ?? HOUR_NAMES[o.hour], 4); for (let i = 0; i < 9; i++) { this.folk.update(0.4); } const F = this.folk; void F.throng(); g.temper.onHour = (h) => this.struck(h); this.manners = new Manners(g, F); this.manners.onOut = () => { this.busyWith = true; setTimeout(() => { if (!this.ended) this.finish(); }, 3600); }; this.mood = [D.side ? 'city' : 'camp', 0.4]; g.W.h.finished = undefined; return this;
   }
   /** Everybody here who can be talked to, and whether he has something to say that you have not heard: for the map, and for the mark over the nearest. */
   speakers(): { x: number; y: number; z: number; name: string; fresh: boolean }[] { const s = this.state(); return this.folk.list.filter((q) => q.role && this.folk.ok(q.m)).map((q) => ({ x: q.f?.x ?? q.m.x, y: q.f?.y ?? q.m.y, z: q.f?.z ?? q.m.z, name: q.f?.who.name || ROLE_LORE[q.role!].name, fresh: unheard(q.role!, s) })); }
   private lookT = 1; private toward(dt: number) { this.lookT -= dt; if (this.lookT > 0) return; this.lookT = 0.7; const p = this.g.hand.f, quiet = this.busyWith || !!this.bout || !!this.shoot || !!this.race || this.T.tasks.some((t) => t.state !== 'done' && !!t.mark); let b: ReturnType<Walk['speakers']>[0] | null = null, d = 42; if (!quiet) for (const q of this.speakers()) { const e = Math.hypot(q.x - p.x, q.z - p.z); if (q.fresh && e < d && Math.abs(q.y - p.y) < 5) { d = e; b = q; } } if (b && d > 3.2) this.g.hud.point('speaks', b.x, b.y + 2.05, b.z, b.name); else this.g.hud.unpoint('speaks'); }
   *script(): Script { yield* this.T.wait(6); this.g.hud.hint(`Walk about. ${this.g.input.name('use') || 'Use'} speaks to people, and looks at things. Pause to leave.`, 9); }
+  /** what is left of this hour */ private hourT = LASTS; private day = 0;
+  private struck(h: Hour) { this.o.hour = h; this.hourT = LASTS; this.folk.turn(h); const l = TURNS[h]; if (l && !this.busyWith) this.g.hud.verse(l[this.folk.side ? 0 : 1], true); }
+  /** After a day of war there is only the one evening: it gets dark, and stays so. */
+  private next(): Hour | null { return this.o.onTag && this.o.hour === 'night' ? null : ROUND_[this.o.hour] ?? null; }
+  /** Sitting down, and getting up again when it is later. */
+  private async sit(m: Mark) {
+    if (this.busyWith) return; this.busyWith = true; const g = this.g, p = g.hand.f, c = p.a.c, l: Hour[] = []; for (let h: Hour | null = this.next(); h && l.length < (this.o.onTag ? 1 : 5); h = ROUND_[h]) l.push(h); c.act = 'ground'; c.actT = 0; const k = await ask(this.m, 'Nobody minds. Somebody moves up.', [{ say: 'Get warm, and get up again', note: '' }, ...l.map((h) => ({ say: `Stay until ${{ dawn: 'it gets light', morning: 'morning', noon: 'noon', gold: 'the sun gets low', dusk: 'dusk', night: 'it’s dark' }[h as string] ?? h}`, note: '' }))]);
+    if (k > 0) { const h = l[k - 1]; g.input.enabled = false; await g.fade(1, 0.9); g.setHour(h, ++this.day + 5, true); p.hp = Math.min(p.hpMax, p.hp + p.hpMax * 0.2 * k); p.bleed = 0; this.folk.turn(h); this.o.hour = h; this.hourT = LASTS; for (let i = 0; i < 9; i++) this.folk.update(0.4); g.input.enabled = true; g.hud.title(HOUR_NAMES[h], '', 3); void g.fade(0, 1.1); const q = TURNS[h]; if (q) g.hud.verse(q[this.folk.side ? 0 : 1], true); } void m; if (c.act === 'ground') c.act = ''; this.busyWith = false;
+  }
   private state(): TalkState { const S = this.g.save, p = this.g.hand.f; return { side: this.folk.side ? 'trojan' : 'achaean', day: 1 + (S.kills % 40), hour: this.o.hour, hero: p.hero, kills: S.kills, spared: S.jars.reduce((a, j) => a + j.rec.deeds.filter((d) => d.kind === 'spared').length, 0), won_last: S.jars[0]?.rec.won ?? undefined, lost_friends: S.jars[0] ? S.jars[0].rec.lives.length > 2 : undefined, ...this.o.state, seen: new Set([...(this.o.state?.seen ?? S.met), ...this.had_]) }; }
   prompt() {
     this.hot = null; const g = this.g, w = g.world, p = g.hand.f; if (this.busyWith || this.bout || this.race?.on) return this.shoot || !this.bout ? null : null; const own = super.prompt(); if (own) return own; if (this.shoot) return null;
     const who = this.folk.before(); if (who) { const name = who.f!.who.name; this.hot = { text: `Talk to ${name || 'them'}`, f: () => void this.talk(who.role!, who.f!) }; return this.hot.text; }
     const near = (k: string, r: number) => w.near(k, p.x, p.z, r, k === 'inspect' ? undefined : p.y), th = near('inspect', 2.5); if (th && Math.abs(th.y - p.y - 1.2) < 2) { const id = th.data?.id as Thing, t = seeThing(id, this.folk.side ? 'trojan' : 'achaean'); this.hot = { text: `Look: ${t.title}`, f: () => void this.look(id) }; return this.hot.text; }
-    const sp = near('spar', 5); if (sp) { this.hot = { text: 'Ask for a bout with sticks', f: () => void this.wager(sp, 'What is it worth to you?').then((k) => { if (k) this.spar(sp); }) }; return this.hot.text; } const ra = near('range', 3); if (ra) { this.hot = { text: 'Take a bow: six arrows', f: () => void this.wager(ra, 'Six arrows, and one of the archers will shoot against you. What for?').then((k) => { if (k) this.range(ra); }) }; return this.hot.text; } const rc = near('race', 6); if (rc) { this.hot = { text: 'Run the strand against somebody', f: () => void this.wager(rc, 'To the post. What for?').then((k) => { if (k) this.run(rc); }) }; return this.hot.text; } return this.bed();
+    const sp = near('spar', 5); if (sp) { this.hot = { text: 'Ask for a bout with sticks', f: () => void this.wager(sp, 'What is it worth to you?').then((k) => { if (k) this.spar(sp); }) }; return this.hot.text; } const ra = near('range', 3); if (ra) { this.hot = { text: 'Take a bow: six arrows', f: () => void this.wager(ra, 'Six arrows, and one of the archers will shoot against you. What for?').then((k) => { if (k) this.range(ra); }) }; return this.hot.text; } const rc = near('race', 6); if (rc) { this.hot = { text: 'Run the strand against somebody', f: () => void this.wager(rc, 'To the post. What for?').then((k) => { if (k) this.run(rc); }) }; return this.hot.text; } const fi = near('fire', 2.4); if (fi && this.next()) { this.hot = { text: 'Sit down by the fire', f: () => void this.sit(fi) }; return this.hot.text; } return this.bed();
   }
   private bed() { const D = DOORS[this.o.door], p = this.g.hand.f; if (this.t < 25 || this.busyWith || Math.hypot(p.x - D.x, p.z - D.z) > 2.6) return null; this.hot = { text: this.o.onTag ? 'Turn in for the night' : 'Leave them to it', f: () => this.finish() }; return this.hot.text; }
   use() { if (this.T.useNow()) return true; this.hot?.f(); return !!this.hot; }
@@ -87,7 +107,7 @@ export class Walk extends Story {
 
   hurt(h: Hurt) { void h; }
   protected tick(dt: number) {
-    const g = this.g, p = g.hand.f; this.folk.update(dt); this.toward(dt); this.manners.update(dt, !this.busyWith && !this.bout && !this.shoot && !this.race); this.left(dt); if (this.shoot) this.shooting(dt); if (this.race) this.racing(dt); if (this.bout) { const b = this.bout; b.t += dt; if (p.dist(b.f) > 26) this.sparred(); }
+    const g = this.g, p = g.hand.f; if (!this.busyWith && !this.bout && !this.race && (this.hourT -= dt) < 0) { const h = this.next(); this.hourT = 1e9; if (h) g.temper.pass(h, 75, ++this.day + 2); } this.folk.update(dt); this.toward(dt); this.manners.update(dt, !this.busyWith && !this.bout && !this.shoot && !this.race); this.left(dt); if (this.shoot) this.shooting(dt); if (this.race) this.racing(dt); if (this.bout) { const b = this.bout; b.t += dt; if (p.dist(b.f) > 26) this.sparred(); }
     this.chat(dt); this.barkT -= dt; if (this.barkT < 0 && !g.hud.speaking && !this.busyWith && !this.bout && !this.scene) this.voices();
   }
   /** a conversation going on beside you, line by line */ private cried = new Set<string>(); private scene: { l: string[]; a: Fighter; b: Fighter; na: string; nb: string; i: number; t: number } | null = null;
@@ -107,7 +127,7 @@ export class Walk extends Story {
   }
   music(): [Mood, number?] { if (this.bout) return ['duel', 0.35]; const p = this.g.hand.f; return [this.g.world.inCity(p.x, p.z) ? 'city' : p.x < -230 ? 'camp' : 'eve', 0.4]; }
   finish() { if (this.ended) return; this.ended = true; (this.o.onOver ?? this.onOver ?? (() => void this.m.leave()))(); }
-  end() { super.end(); this.folk?.clear(); this.g.eye.shot = null; this.g.view.post.s.aperture = 0; }
+  end() { super.end(); this.g.temper.onHour = null; this.folk?.clear(); this.g.eye.shot = null; this.g.view.post.s.aperture = 0; }
 }
 const memo = { side: 0, hour: 'dusk' as Hour, door: '' };
 /** Choosing where to go and when. */
