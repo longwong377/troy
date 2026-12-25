@@ -62,6 +62,7 @@ export const SKIES: Record<string, Record<string, readonly [Mood, number]>> = {
   old_king: { load: ['fair', 0], camp: ['mist', 50] },
   games: { race: ['fair', 0], bow: ['towers', 60] },
   queen: { out: ['mist', 0], break: ['towers', 40], riders: ['dust', 30] },
+  wolfskin: { skin: ['fair', 0], count: ['mist', 40], home: ['mist', 0] }, dawns_son: { father: ['mist', 0], between: ['fair', 60] }, one_arrow: { ladders: ['dust', 0], heel: ['fair', 30] }, sheep: { vote: ['fair', 0], fog: ['mist', 0], morning: ['mist', 0], sea: ['fair', 60] }, bad_foot: { trail: ['mist', 0], foot: ['fair', 60] }, wooden_goddess: { round: ['fair', 0], chase: ['mist', 30] },
   horse: { still: ['fair', 0], street: ['mist', 40] },
   sack_in: { street: ['ash', 0] }, sack_out: { arms: ['ash', 0] }, last_sack: { breach: ['ash', 0] }, last_ships: { through: ['ash', 0] }, last_buckets: { wake: ['ash', 0] }, last_bread: { grass: ['fair', 0] }, last_doors: { walk: ['mist', 0], line: ['fair', 60] }, last_oars: { shoulder: ['mist', 0], rear: ['towers', 60] }, last_quiet: { down: ['mist', 0], things: ['fair', 70] }, last_oak: { oak: ['towers', 0] },
 };

@@ -2,7 +2,7 @@
 import { C, E, type Episode } from './episodes.ts';
 
 export const NIGHTS: readonly Episode[] = [
-E(12, 'last_sack', 'The Last Night', 'achaean', 'argive', 'night', 'battle', 'the streets of Troy', 'the taking of Troy',
+E(18, 'last_sack', 'The Last Night', 'achaean', 'argive', 'night', 'battle', 'the streets of Troy', 'the taking of Troy',
 `They've let you go in near the front. You have earned it, somebody said, and gave you a torch, as if it were a prize. Behind you there's a field that you know better than your father's. In front there is a street, going up. You have looked at the tops of these houses for longer than some of the men beside you have been able to shave. A shutter bangs. Someone up there is putting a table against a door.`,
 `breach | Get in, and up the street | They're coming down it, half of them barefoot.
 torch | Set fire to the lower town | You were given a torch. It wasn't to see by.
@@ -21,7 +21,7 @@ houses_burned: `By morning there isn't a lower town. There are the doorsteps. Yo
 houses_woken: `In the morning there is a line of people going up toward Ida, very small, with bundles. Nobody's sent after them. One of the captains asked who had let them out. It was quite a long time before anyone said anything. "They must've heard us coming," said the cook. "Ten years," he said. "I'd have heard us."`,
 houses_kept: `There's one street standing. It looks ridiculous: washing, and a row of pots, and a cat, and black on both sides of it. The king of men came by and asked how that had been missed. "The wind, sir," you told him. He looked up. There was no wind. He has a great deal to see to, today, and he went on.`,
 lost: `So near to it. They set you down on a step with your back against a blue door, and somebody said that he would be back. The rest of it went by you up the hill, with a good deal of noise. You had thought that you would mind more. It had been a long way to come, and there had been days when you didn't think about her at all.` }),
-E(12, 'last_ships', 'The Last Night', 'trojan', 'trojan', 'night', 'battle', 'the ships', 'the burning of the ships',
+E(18, 'last_ships', 'The Last Night', 'trojan', 'trojan', 'night', 'battle', 'the ships', 'the burning of the ships',
 `They have opened the gate for you, both leaves, and not to let anybody in. The whole city has come down to the street with whatever would burn: old chairs, a loom, a cradle. You've been given a torch that was a table leg. It's downhill all the way. You have not smelt the sea from close to since you were a boy; and then they built a wall in front of it out of their boats.`,
 `through | Break through to the ships | Everyone who can stand is between you and the water.
 burn | Set fire to three ships | Tar, and rope, and ten summers of dry pine.
@@ -39,7 +39,7 @@ hulls_asked | Shout, and light it | "Fire!" you shout, in their language. You've
 hulls_woken: `One of those whom you pulled out has been following you about since it got light. He's got one leg, and a stick. He doesn't say anything. When you sit down, he sits down. In the end he gets out a piece of bread, looks at it for some time, and breaks it; and that's the end of the war, though there's another month of talking about it.`,
 hulls_burned: `They're quiet now, both sides. They have found the place where the first ship was, and an old man of theirs is going to and fro in it with a sieve. The king has come down in his cart to see the sea. "It's bigger," he says. They have begun to sing up in the city. You ought to go. You stay, and hold the other side of the sieve.`,
 lost: `You got as far as the smell of them: tar, and wet rope, and somebody's supper. It was a good torch. It went on burning by itself on the sand, a yard from your hand, for quite a while, and lit nobody. But others were coming down behind you, all along the shore, with chairs, and with cradles; and one of them would be bound to look where he was putting his feet, and pick it up.` }),
-E(12, 'last_buckets', 'The Last Night', 'achaean', 'argive', 'night', 'battle', 'the ships', 'the saving of one ship',
+E(18, 'last_buckets', 'The Last Night', 'achaean', 'argive', 'night', 'battle', 'the ships', 'the saving of one ship',
 `You wake because you're warm. You haven't been warm since the autumn. Then you hear it: a noise like a great many people clapping, slowly; and somebody runs past the hut with his hair on fire, and doesn't stop to say anything.`,
 `wake | Get through to the water | They're in among the ships.
 buckets | Put out one ship | You can't save them all. You could perhaps save one.
@@ -58,7 +58,7 @@ wounded: `She was in sight until noon. They must have found somebody who could h
 gold: `She went down off Tenedos, in a flat calm, of her own weight. The fishermen there bring up a cup now and then. They use them for bait. You think about it less than one would expect; it's mostly the look of her, going out, so low, and shining, with nobody singing.`,
 boys: `They've got grandchildren, some of them. One still sends a jar of honey, every autumn, addressed to the man on the beach. You were eleven years walking home. It was a good road, on the whole. You were asked in nearly everywhere, once they'd seen that you hadn't any arms.`,
 lost: `You had a bucket in your hand. They found you with it, in the shallows, in the morning; and as nobody could get it away from you, it was put in too. It's a leather one. It had been mended twice, by somebody careful.` }),
-E(12, 'last_bread', 'The Last Day', 'achaean', 'argive', 'morning', 'walk', 'the plain before the gate', 'the day they came out',
+E(18, 'last_bread', 'The Last Day', 'achaean', 'argive', 'morning', 'walk', 'the plain before the gate', 'the day they came out',
 `The gate has been open since it got light, both leaves of it. They came out by themselves. They're sitting on the grass in front of you, some thousands of them, with nothing in their hands, and none of them is looking at anything. The army is standing there with all its spears. No one has thought what you do next. The cook has thought. He's put a bowl in your hand, and it's hot.`,
 `grass | Take it round | They're too tired to put out their hands.
 gate | Go up to the gate | There's one man who hasn't come out.
@@ -75,7 +75,7 @@ relieved: `You kept the gate till sunset. You'd said that you would. The left le
 past: `They pulled the wall down that winter; it was in the terms. It took the whole army, and it took three months, and it had taken ten years; and the old man was there every day, on a stool, watching, and now and then he'd tell them how it had been put together.`,
 fought: `It healed badly. It aches when there's rain coming. You're quite a good judge of weather now, and people ask you: shall we get the hay in? And you put your hand on your arm, and say yes, or no; and that's what is left of Troy.`,
 lost: `You'd put down the bowl, to have both hands. That was all it was.` }),
-E(12, 'last_doors', 'Both Doors', 'trojan', 'trojan', 'morning', 'walk', 'the plain before the gate', 'the day they went out',
+E(18, 'last_doors', 'Both Doors', 'trojan', 'trojan', 'morning', 'walk', 'the plain before the gate', 'the day they went out',
 `"Both doors," the king said. It takes six of you to lift the bar; you're not as strong as you were. It has been so long since the left one moved that there's a bird's nest behind it. Then there is all that light. You've been asked to walk in front. It was thought that they wouldn't shoot at someone who was walking slowly.`,
 `walk | Walk out in front of them | Not too fast. There are people behind you with sticks.
 line | Bring them to the ditch | They've all stood up, over there.
@@ -94,7 +94,7 @@ laid: `They're both still there, you've been told: yours and his. The grass has 
 kept: `Six people are alive because you had it, and you know all of their names. Two of them asked you to their weddings. You kept it by the door, for years, wherever you lived. In the end you used it for beans.`,
 broken: `You have half of it. A man with a scar has the other: he asked you for it, by signs, that evening. He was going to use it for an axe, he told you, or perhaps for a flute. You never found out which.`,
 lost: `It was a mistake. Everybody has said so. It was a boy, with a sling, who'd been told to watch you, and whose hand had got tired. They carried you in between them, some of theirs and some of yours; and after that nobody on that field could have lifted anything.` }),
-E(12, 'last_oars', 'The Last Morning', 'achaean', 'argive', 'dawn', 'battle', 'the ditch', 'the launching of the ships',
+E(18, 'last_oars', 'The Last Morning', 'achaean', 'argive', 'dawn', 'battle', 'the ditch', 'the launching of the ships',
 `Nobody gave the order. You heard one keel go, and then another, a sound like a big animal clearing its throat; and when you came out of your hut half the beach was moving. Someone's put his shoulder to yours already. You go and put your own next to it. Up on the wall, a long way off, they have begun to notice.`,
 `shoulder | Get her down the sand | She hasn't been in the water for ten years.
 rear | Hold the ditch till the horn | Somebody has to be last.
@@ -113,7 +113,7 @@ lifted: `There was a ship from there in the harbour, twenty years on, with figs.
 stepped: `Your wife hadn't married again. She had only got older, like you; it was quite hard to know what to say. You'd be lying there, and hear somebody call. "It's only the owl," she'd say. It was, nearly always.`,
 drink: `You were thirsty for two days. Nobody would give you any, because you wouldn't say how you'd lost yours. It's a small thing to be proud of. You've told people about the ladders, and about the river; you haven't ever told them that.`,
 lost: `They waited as long as they could. Your bench was left empty the whole way, and it made her pull a little to one side, so that they had to keep on putting her straight.` }),
-E(12, 'last_quiet', 'No Smoke', 'trojan', 'trojan', 'morning', 'walk', 'the empty camp', 'the morning they had gone',
+E(18, 'last_quiet', 'No Smoke', 'trojan', 'trojan', 'morning', 'walk', 'the empty camp', 'the morning they had gone',
 `There's no smoke. That was what woke people. The king sent a boy, and then a man; and then everybody was going, in slippers, with the children running on in front. You've looked at that beach each morning for ten years. You know who had which fire. You'd given some of them names.`,
 `down | Go down to the beach | You've never walked it. You've only ever run.
 things | See what they've left | One doesn't like to touch it.
@@ -132,7 +132,7 @@ carried: `He got well. It surprised everybody. He couldn't go home, there was no
 stayed: `You buried him where the hut had been. You didn't know his name, so on the stone they put: a man who had a goat. People leave things there. Nobody remembers now which side he was on, and there are some who'll tell you that he was from here.`,
 killed: `They had a feast, with torches, that went on for nine days. You went to it. You were asked to say something, having been there from the start. You stood up. You could hear the sea, now that there was nothing in the way of it.`,
 lost: `There was a stake left standing in the ditch, that was all, under the grass.` }),
-E(12, 'last_oak', 'Under the Oak', 'achaean', 'argive', 'gold', 'walk', 'the oak of Zeus', 'the peace',
+E(18, 'last_oak', 'Under the Oak', 'achaean', 'argive', 'gold', 'walk', 'the oak of Zeus', 'the peace',
 `It's to be done under the oak, by two old men. You've been chosen to stand there. You aren't to say anything; there is to be one from each side, somebody whom the others will know, and you're to stand there and be seen, with nothing in your hands. You've washed your neck. The one from their side has washed his too. You've met before.`,
 `oak | Walk to the oak | They've let the grass grow, the whole of this year.
 swear | Stand there while they swear | It takes a long time to say. Old men wrote it.

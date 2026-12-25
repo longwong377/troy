@@ -138,8 +138,8 @@ test('shouts: twelve or more for each case and side, two to nine words', () => {
 });
 
 // ---------------------------------------------------------------- the Song, the War, the Fates, the frame
-test('episodes: ten to twelve and an epilogue', () => {
-  unique(EPISODES.map((e) => e.id), 'episode'); within(Math.max(...EPISODES.map((e) => e.n)), 10, 12, 'episodes'); assert.ok(EPISODES.some((e) => e.kind === 'walk')); const marks = new Set<string>();
+test('episodes: eighteen and an epilogue', () => {
+  unique(EPISODES.map((e) => e.id), 'episode'); within(Math.max(...EPISODES.map((e) => e.n)), 18, 18, 'episodes'); assert.ok(EPISODES.some((e) => e.kind === 'walk')); const marks = new Set<string>();
   EPISODES.forEach((e, i) => {
     assert.ok(e.n === (EPISODES[i - 1]?.n ?? 0) + 1 || e.n === EPISODES[i - 1].n, e.id); assert.match(e.roman, /^[IVX]+$/); assert.equal(e.hero, e.who in HEROES || e.who === 'priam'); within(words(e.open), 60, 110, `${e.id} opening`); within(e.objectives.length, 3, 6, `${e.id} objectives`); unique(e.objectives.map((o) => o.id), e.id);
     for (const [p, s] of strings(e)) if (!/\.(id|at|side|who|kind|hour|roman)$/.test(p) || p.startsWith('.cues')) clean(s, `${e.id}${p}`); for (const c of [...e.cues, ...e.choices]) assert.ok(e.objectives.some((o) => o.id === c.at), `${e.id}: no objective ${c.at}`);

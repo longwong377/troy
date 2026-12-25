@@ -9,7 +9,7 @@ export interface Named { name: string; text: string }
 export const TITLE = { name: 'Kleos', sub: 'The Siege of Troy', line: 'Kleos: the glory of being remembered in song.' } as const;
 export type ModeId = RunRecord['mode'] | 'lesson';
 export const MODES = rows<ModeId>(`
-song | The Song | Twelve episodes, from the ships and from the wall by turns, as an old man remembers them. Some of what happens is up to you.
+song | The Song | Eighteen episodes, from the ships and from the wall by turns, as an old man remembers them. Some of what happens is up to you.
 long_war | The Long War | One year at Troy, day by day. When you're killed you are the next man in the line, who had a name already. See how long the line is.
 single_combat | Single Combat | You, and one other. Both armies sit down.
 ares | One Battle | Choose the ground, the hour and the side, and nothing else. It will not mean anything. That can be a relief.

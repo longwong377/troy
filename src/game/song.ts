@@ -1,4 +1,4 @@
-// The Song: twelve parts, an old singer, and what you did when he got to the part about you.
+// The Song: eighteen parts, an old singer, and what you did when he got to the part about you.
 import type { Mood } from '../audio/api.ts';
 import { type Fighter, ST } from '../combat/fighter.ts';
 import type { BandDef } from '../ai/army.ts';
@@ -39,7 +39,7 @@ export class Telling extends Teller {
   private gone = -1; private sky(i: number, again: boolean) { this.g.temper.tell(this.ep.id, this.beats.map((b) => b[0]), i, again); }
   private tick = (dt: number) => { if (this.fin) return; this.echoes(dt); if (this.gen) { const r = this.gen.next(dt); if (r.done) this.gen = null; } if (!(this.mode instanceof Battle)) this.show(); };
   done(won: boolean, mark?: string) { if (this.fin) return; this.fin = true; this.g.W.truce = false; const k = this.g.kleos; if (k) k.rec.won = won; this.g.hud.unpointAll(); this.over(won, mark); }
-  get you(): { id: string; side: number; alt: boolean; person?: Person } { if (this.war) { const y = this.war.you; return { id: y.id, side: y.side, alt: y.alt, person: y.person }; } return { id: this.ep.who as string, side: this.ep.side === 'trojan' ? 1 : 0, alt: false }; }
+  get you(): { id: string; side: number; alt: boolean; person?: Person } { if (this.war) { const y = this.war.you; return { id: y.id, side: y.side, alt: y.alt, person: y.person }; } return { id: this.ep.who as string, side: this.ep.side === 'trojan' ? 1 : 0, alt: false, person: PEOPLE[this.ep.id] }; }
   get side() { return this.war ? this.war.you.side : this.ep.side === 'trojan' ? 1 : 0; }
 
   // ---- stages
@@ -86,11 +86,13 @@ export class Telling extends Teller {
 }
 
 const done = (m: Menu) => { const S = m.g.save.song; return (e: Episode) => S[e.id]; };
-/** The twelve parts, and which have been sung. */
+/** The eighteen parts, and which have been sung. */
+/** Men from the ranks who had names, and are called by them. */
+const PEOPLE: Record<string, Person> = { wolfskin: { name: 'Dolon', parent: 'Eumedes', town: 'Troy', side: 'trojan', people: 'Trojan', weapon: 'javelin' }, dawns_son: { name: 'Antilochus', parent: 'Nestor', town: 'Pylos', side: 'achaean', people: 'Pylian', weapon: 'spear' }, bad_foot: { name: 'Neoptolemus', parent: 'Achilles', town: 'Scyros', side: 'achaean', people: 'Myrmidon', weapon: 'spear' }, wooden_goddess: { name: 'Xanthias', parent: 'Theano', town: 'Troy', side: 'trojan', people: 'Trojan', weapon: 'spear' } };
 export function songPage(m: Menu) {
   const g = m.g, S = g.save, p = el('div', 'episodes'), c = el('div', 'col wide', '', p), D = done(m); heading(MODES.song.name, c); say('p', MODES.song.text + (EPISODES.some((e) => !D(e)) ? ' Each part opens when the one before it has been sung.' : ''), c, 'soft'); const l = el('div', 'list parts', '', c); let first: HTMLElement | null = null, open = true; { const a = S.at, e = a ? EPISODES.find((q) => q.id === a.id) : null, k = a && e ? stageAt(e.id, a.beat) : 0; if (e && k > 0) { first = choice(l, 'Go on', () => void begin(m, e, k), { note: `${e.roman}. ${e.title}, from “${e.objectives[Math.min(k, e.objectives.length - 1)].text}”`, big: true }); open = false; } }
   for (const e of EPISODES) { const won = !!D(e), prev = EPISODES.filter((q) => q.n < e.n), ok = prev.every((q) => D(q) || EPISODES.some((x) => x.n === q.n && x !== q && D(x))); const b = choice(l, `${e.roman}. ${e.title}`, () => void begin(m, e, 0), { note: `${e.side === 'trojan' ? 'From the wall' : 'From the ships'}. ${HOUR_NAMES[e.hour]}, ${e.where}.${won ? ' Sung.' : ''}`, off: !ok && !won }); if (ok && !won && open) { first = b; open = false; b.classList.add('next'); } }
-  const f = el('div', 'row', '', c); if (EPISODES.filter((e) => e.n === 12).some((e) => D(e))) choice(f, 'What became of them', () => void ending(m)); choice(f, 'Back', () => m.title(), { quiet: true }); m.pages.show({ el: p, theme: 'clay', back: () => m.title(), first: first ?? l.querySelector('button') }); void S; first?.scrollIntoView({ block: 'center' });
+  const f = el('div', 'row', '', c); if (EPISODES.filter((e) => e.n === 18).some((e) => D(e))) choice(f, 'What became of them', () => void ending(m)); choice(f, 'Back', () => m.title(), { quiet: true }); m.pages.show({ el: p, theme: 'clay', back: () => m.title(), first: first ?? l.querySelector('button') }); void S; first?.scrollIntoView({ block: 'center' });
 }
 const marksOf = (g: Game) => Object.values(g.save.song).flatMap((v) => v.split(' ')).filter(Boolean);
 export async function begin(m: Menu, e: Episode, from: number) {

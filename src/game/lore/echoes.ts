@@ -3,6 +3,32 @@ import { EPISODES } from './episodes.ts';
 
 export interface Echo { mark: string; ep: string; beat: string; /** nobody: the singer says it */ who: string; say: string }
 export const ECHOES: Echo[] = `
+told | fire | gate |  | Two of the men in front of you are leading white horses, as though they'd bought them. You know whose they were. You find that you're looking at your belt.
+lied | fire | gate | The man beside you | Somebody sent the clever one off to the fig tree, last night! In the dark! Straight into Aeneas! I'd like to shake that man's hand.
+silent | fire | ditch | The man beside you | They got the Thracians, last night, every one. Some boy talked. Well, I'd have talked.
+shouted | sheep | vote | Nestor | You're too patient, all of you. My boy would have told them that they were old fools. He told me.
+asked | sheep | vote | Nestor | He asked me to go for help. He was always very considerate. I've been thinking about that.
+waved | sheep | morning |  | A mare is standing among the sheep, quite calm. Someone has let her out. She's looking up the beach, as if there might be somebody.
+water | bad_foot | trail | Odysseus | Your father? They say that somebody gave him a drink, at the end. One of theirs. We never learned who. I'd have liked to thank him.
+sat | bad_foot | trail | Odysseus | Your father? They say he was sitting by the gate, talking to somebody about birds. I thought that you'd like to have that.
+sorry | bad_foot | trail | Odysseus | Your father? He'd been laughing, they say. His face had. I've seen a good many, and I'd not seen that.
+took | wooden_goddess | beggar | A beggar | I knew a man who took my hand when he'd sooner have broken it. I think about that hand. Is there any more of that cheese?
+walked | wooden_goddess | beggar | A beggar | Nobody looks at a beggar's hand. You hold it out, and they go by. I had some practice, before.
+spoke | wooden_goddess | beggar | A beggar | It isn't the ones who talk well, sir. I talk well. Look at me.
+given | bad_foot | ship | Philoctetes | Teucer's woman, is it? No: Ajax's. She threw it in the sea? With her own hands? I'd like to meet her.
+sat_down | bad_foot | ship | Philoctetes | He held them for a day, you say. All of them? Was it heavy? Well, somebody ought to have asked him.
+teucer | bad_foot | ship | Philoctetes | So he sent for his brother. That's sense. I shouted for mine for a year or two, when the wind was right.
+lied_home | horse | still | A man in the dark | Old Bad-foot's outside with the others. He won't come in with us. He says he's been in the dark with Odysseus before.
+told_him | horse | still | A man in the dark | Is it true he told him to his face that he'd got fat? Move over. It's true.
+half_true | horse | still | A man in the dark | Is that Achilles' boy at the back? Why does he keep wiping his hands?
+stayed | horse | mouth |  | Somebody's hand comes out of the dark, and finds your shoulder, and stays there. It's the boy's, Achilles' son's. He's done it before for somebody, you'd say.
+took_bow | horse | mouth |  | Achilles' son is at the back, by himself. There's room for another man on each side of him, and nobody has taken it.
+fed | horse | street | Odysseus | If you see a guard up there with a plain sort of face, who offers you cheese: you're to let him alone. That's an order.
+turned | horse | street | Odysseus | Go close to the wall, and groan. No one stops a man who's groaning. I've tried it.
+asked_scar | horse | street | Odysseus | If anyone asks you anything, don't tell him the truth, not even a bit at the front. I nearly died of it.
+rang | sack_out | arms |  | People are coming out of their doors already dressed. They've slept like that ever since the bell. They look at one another, and nod.
+carved | sack_out | arms | A woman | I'm going up for the goddess. Don't be silly. She weighs nothing, she's only wood.
+kept | sack_out | arms | A neighbour | It's all right. It's all right, we've got the goddess! Haven't we?
 horn_spared | fire | ditch | The man beside you | It was me who blew the horn, the day they came. One of them had me by the neck, and he let me run. I've never understood it.
 horn_killed | games | spear | A boy | What's that horn you've got? Can you play it? Go on. Play it.
 gave_sword | games | wrestle | Ajax | That's a good sword he gave me. I don't like to wear it, now. I don't like to leave it at home, either.

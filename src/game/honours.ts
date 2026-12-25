@@ -37,7 +37,7 @@ export const HONOURS: Honour[] = [
   { id: 'gate', name: 'Three times round', line: 'Sing of the gate.', ok: (s) => sung(s, 'gate') },
   { id: 'king', name: 'The old man’s hands', line: 'Sing of the king who came at night.', ok: (s) => sung(s, 'old_king') },
   { id: 'horse', name: 'It was hollow', line: 'Sing of the horse.', ok: (s) => sung(s, 'horse') },
-  { id: 'all', name: 'The whole song', line: 'Sing every part of it.', ok: (s) => Object.keys(s.song).length >= 11 },
+  { id: 'all', name: 'The whole song', line: 'Sing every part of it.', ok: (s) => Object.keys(s.song).length >= 18 },
   { id: 'both', name: 'From both sides of the wall', line: 'See the city fall from inside, and from outside.', ok: (s) => sung(s, 'sack_in') && sung(s, 'sack_out') },
   { id: 'war', name: 'Ten days of it', line: 'Live through ten days of the long war.', ok: (s) => s.best.days >= 10 },
   { id: 'war_end', name: 'It stopped', line: 'See the end of a long war.', ok: (s) => (s.wars ?? 0) >= 1 },

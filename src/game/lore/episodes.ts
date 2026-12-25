@@ -1,33 +1,12 @@
-// The Song: twelve episodes, told from the ships and from the wall by turns. An old singer is telling it, long afterwards,
-// and when it goes wrong he stops, and says how it went. Plain text below is read into typed parts.
-import type { Hour, Side } from '../deeds.ts';
-import type { HeroId } from './names.ts';
+// The Song: eighteen parts, told from the ships and from the wall by turns. An old singer is telling it, long afterwards,
+// and when it goes wrong he stops, and says how it went.
+import { C, E, type Episode, q, rows } from './episode.ts';
+import { LATER } from './later.ts';
 
-export interface Objective { id: string; text: string; why: string }
-/** Something said while that objective is afoot. */
-export interface Cue { at: string; who: string; say: string }
-/** `id` is also the mark it leaves: later parts and the epilogue read it. */
-export interface Option { id: string; say: string; then: string }
-export interface Choice { id: string; at: string; ask: string; options: Option[] }
-export interface Episode {
-  id: string; n: number; roman: string; title: string; side: Side;
-  /** a hero, or a kind of soldier from troops.ts, or the king */
-  who: HeroId | 'priam' | 'argive' | 'ithacan' | 'trojan' | 'salaminian'; hero: boolean; hour: Hour; kind: 'battle' | 'duel' | 'walk' | 'games' | 'night';
-  /** as RunRecord wants them */ where: string; battle: string;
-  open: string; objectives: Objective[]; cues: Cue[]; choices: Choice[];
-  /** 'won', 'lost', and for some endings the mark that led to them */
-  close: { won: string; lost: string; [mark: string]: string };
-}
+export { C, E };
+export type { Choice, Cue, Episode, Objective, Option } from './episode.ts';
 
-const q = (s: string) => s.trim().replace(/\s+/g, ' ').replace(/'/g, '’').replace(/(^|[\s(])"/g, '$1“').replace(/"/g, '”').replace(/(^|[\s(“])’(?=[A-Z])/g, '$1‘');
-const rows = (s: string) => s.trim().split('\n').map((l) => l.split('|').map(q));
-export const E = (n: number, id: string, title: string, side: Side, who: Episode['who'], hour: Hour, kind: Episode['kind'], where: string, battle: string, open: string, todo: string, cues: string, choices: Choice[], close: Record<string, string>): Episode => ({
-  id, n, roman: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][n - 1], title, side, who, hero: !/^(argive|ithacan|trojan|salaminian)$/.test(who), hour, kind, where, battle, open: q(open),
-  objectives: rows(todo).map(([a, b, c]) => ({ id: a, text: b, why: c })), cues: rows(cues).map(([a, b, c]) => ({ at: a, who: b, say: c })), choices, close: Object.fromEntries(Object.entries(close).map(([k, v]) => [k, q(v)])) as Episode['close'],
-});
-export const C = (id: string, at: string, ask: string, options: string): Choice => ({ id, at, ask: q(ask), options: rows(options).map(([a, b, c]) => ({ id: a, say: b, then: c })) });
-
-export const EPISODES: readonly Episode[] = [
+const FIRST_TWELVE: readonly Episode[] = [
 E(1, 'landing', 'The First Foot', 'achaean', 'argive', 'dawn', 'battle', 'the beach', 'the landing',
 `Nine years before the rest of it. The sea is grey, and the land comes up out of it like something you had forgotten. A priest has said that the first man to set his foot on that sand will not take it off again; and so a thousand ships have stopped rowing. You are third on the left, in the ship from Phylace. Your captain is Protesilaus, two months married. He looks along the benches at all of you, and you all look at your oars. Then he laughs, and puts one hand on the rail. On the dunes, as far as you can see, something is flashing.`,
 `jump | Go over the side | He has gone first. Nobody can say now that it has to be you.
@@ -84,7 +63,7 @@ husband_drag | Drag him home by it | Ten paces. Twenty. Your whole army is on it
 { won: `They beat you off the wall, of course. But it has been touched. All evening men come by to tell you what it is like. "It's warm," they say. "It is only stone." You still have the helmet. You turn it round. The leather inside is dark with oil, and you know which oil; she used to make it. Somebody in white was on the tower the whole time. You had been careful not to look. You wish now that you'd looked.`,
 lost: `You lie there with your red hair in the dust, and he stands over you, more surprised than anyone. "He did win once," says the singer. "He won her. He was never let win twice. Again, from the white stones."` }),
 
-E(4, 'fire', 'Fire', 'trojan', 'trojan', 'night', 'night', 'the ships', 'the night of the fire',
+E(5, 'fire', 'Fire', 'trojan', 'trojan', 'night', 'night', 'the ships', 'the night of the fire',
 `For nine years you have looked at them from the wall, a black line, like writing that you couldn't read. Tonight you're on your belly in the grass, so close that you can smell the pitch. Hector has been all along the line and put a hand on each man's back. He didn't make a speech. You've a pot of coals wrapped in wet hide, and an armful of pine. The man on your left has another, and has been sick. Behind that fence they are asleep. If the ships burn, there is nowhere for the war to live. Somewhere a dog has started to bark.`,
 `ditch | Cross the ditch | It is full of stakes. Go where the smell is: they'll have left a way to throw out the kitchen water.
 gate | Keep them off Hector | He has found a stone for the gate. It'll take him three breaths to lift it.
@@ -104,7 +83,7 @@ left_rower | Leave him | You put the fire in. You didn't hear anything; that's w
 { won: `One ship. It was only one, but they saw it from the wall. They say that the old king had to hold on to the parapet, and that the women sang. She burned down to the ribs, and every rib had a red edge to it, and then she sat down in the sand with a sigh, like an old dog. You will stink of pitch for a month. Your daughter says that you smell of boats. She has never been in a boat. None of the children has.`,
 lost: `There is a great deal of water in the world, and it's all on their side, and they have thrown it at you out of helmets. The singer shakes his head. "There was fire that night," he says. "On that they all agree. So somebody got through. Let's see if it was you."` }),
 
-E(5, 'borrowed_armour', 'Borrowed Armour', 'achaean', 'patroclus', 'gold', 'battle', 'the ships', 'the fight at the ships',
+E(6, 'borrowed_armour', 'Borrowed Armour', 'achaean', 'patroclus', 'gold', 'battle', 'the ships', 'the fight at the ships',
 `It is a little too big for you. You've put wool in the helmet. He did up the buckles himself, and said nothing, and then said it all at once: drive them off the ships, and come back. Not the wall. Come back. Outside there's a ship on fire, and men whom you've been bandaging since the morning are holding one another up by the belt. You go out to them. And the noise changes. All down the line, like wind going over barley, they turn to look at you; and what they see is him.`,
 `ships | Drive them off the ships | They think that you're Achilles. Don't speak.
 ditch | Chase them over the ditch | It is full already. They're climbing over one another.
@@ -124,7 +103,7 @@ broke_promise | The wall! | Three times you have a hand on the top of it; three 
 { won: `The strap goes first. Then the helmet, rolling, with that plume in the dust, where it had never been. Somebody from behind; and then Hector in front, looking puzzled, like a man who has opened the wrong door. You tell him what is coming to him. It isn't a threat. You have only seen further up the road. The ships are safe; you did that. What you mind about is the tent, with the lamp lit, and him at the door of it, counting them in. He will look for the plume. He'll see it, too, on somebody else.`,
 lost: `The ships are burning, and it was for nothing, and you have got his best armour dirty. "No, no," says the singer. "He did save them. That's why it hurts. Once more; and don't speak."` }),
 
-E(6, 'river', 'The River That Rose', 'trojan', 'trojan', 'storm', 'battle', 'the ford of the Scamander', 'the slaughter at the river',
+E(7, 'river', 'The River That Rose', 'trojan', 'trojan', 'storm', 'battle', 'the ford of the Scamander', 'the slaughter at the river',
 `Yesterday he was only a name that people shouted. Now he has come out; and he isn't angry, that's what nobody had told you. He goes through the barley like a man with a job to finish before it rains. This morning your company was two hundred, and you're the one who is looking back. In front of you is the ford, and everyone you know is trying to be in it. The river has come up since dawn. It is brown, and it's carrying things. Behind you somebody says "Please," quite quietly, and stops.`,
 `run | Get to the ford | Don't stand in front of him. Nobody who has can tell you what it is like.
 haul | Pull three men out of the water | Bronze sinks. Cut the straps, and take hold of the hair.
@@ -142,7 +121,7 @@ let_sink | You have only the one rope | You look somewhere else; there's plenty 
 { won: `There has never been a flood like it. It came down with whole trees in it, and reared up; and he fought it. You saw that from the bank with your own eyes: a man up to his neck, striking a river in the face. It nearly had him. Then the wind went round. Forty-one of you walk in at the gate; and the women count, and then they count again, as though they might have done it wrong.`,
 lost: `It is quieter under the water. There's a light up there, and legs. "That was a great many of them, that day," says the singer. "But somebody held the rope. I have met a man whose grandfather had the other end of it. Come up. Come up, and breathe."` }),
 
-E(7, 'gate', 'The Man Outside the Gate', 'achaean', 'achilles', 'noon', 'duel', 'the Scaean Gate', 'the duel at the gate',
+E(8, 'gate', 'The Man Outside the Gate', 'achaean', 'achilles', 'noon', 'duel', 'the Scaean Gate', 'the duel at the gate',
 `You haven't eaten since he died. You have washed, because they made you. The new armour is beautiful. Your mother brought it up out of the sea before it was light, and it weighs less than a shirt, and you hate it. It's noon. They have all gone in, like sheep, and the gate has been shut; and outside it is one man. He has leaned his shield against the tower. He is looking at you, and working something out. Up on the wall an old man is holding out both hands to him. There's no old man there for you. There is nobody there for you at all.`,
 `call | Call him out | Say his name, once. He's the kind who comes.
 round | Run him down | Three times round the city, past the washing troughs, past the fig tree. You are faster. He knows the ground.
@@ -158,7 +137,7 @@ body_left | Leave him where he is | You walk away. Your men bring him along afte
 { won: `There's a sound from the wall that you have never heard before. It isn't shouting. It is as if the whole city, roof by roof, had breathed in. Then a woman comes running along the top with her hair down. She had been heating water. Later you will think of that; you'll think about the water. You had supposed that there would be something on the other side of this. Now you have come out on the other side, and it's only the beach.`,
 lost: `He stands over you, shaking; and nobody is more amazed than he is. Up on the wall they have gone mad. The singer has stopped, with his mouth open. "It doesn't go like that," he says. And then, so that only the front bench can hear it: "I have often wished it did." He tunes the string again, and begins from noon.` }),
 
-E(8, 'old_king', 'The Old King’s Walk', 'trojan', 'priam', 'night', 'walk', 'the plain by night', 'the walk to the ships',
+E(9, 'old_king', 'The Old King’s Walk', 'trojan', 'priam', 'night', 'walk', 'the plain by night', 'the walk to the ships',
 `Eleven days he has been out there. You have not slept; and tonight you got up, and said, "Harness the mules." Your wife told you that you were a mad old man, and you said yes. The cart has the best of what's left: robes, the gold, and a cup from Thrace that you were always fond of. Your sons came to stop you, and you shouted at them. You'd like to have that back. The gate opens as far as a cart needs, and no further. It's two miles. You are not as frightened as you had expected. You take up the reins yourself.`,
 `load | Load the cart | Don't count it. If you start counting you will start keeping.
 ford | Cross the ford in the dark | The mules know it. They used to come this way for the barley.
@@ -178,7 +157,7 @@ kissed_hands | Say nothing, and kiss his hands | They are ordinary hands. There'
 { won: `He had him washed where you wouldn't see. He lifted him into the cart himself. "How many days do you want?" he said, and you said eleven; and on the twelfth they could fight, if they must. He gave you supper, and you ate it, and it was the first thing that had tasted of anything. Now the sky's going grey behind the city, and somebody has seen you from the tower. You let the mules take their own time. He always was a good sleeper, on a journey.`,
 lost: `They have turned you round, quite politely, and walked you back as far as the ditch. "Go to bed, grandfather." The singer waits until you've got your breath. "He was over seventy," he says, "and he went. I don't think that one sentry would have stopped him. Try the side by the horses."` }),
 
-E(9, 'games', 'A Lump of Iron, a Mare, a Cup', 'achaean', 'argive', 'morning', 'games', 'the beach', 'the funeral games',
+E(10, 'games', 'A Lump of Iron, a Mare, a Cup', 'achaean', 'argive', 'morning', 'games', 'the beach', 'the funeral games',
 `Yesterday you all burned Patroclus. It took the whole night, and wouldn't light at first. Today nobody knows what to do with his hands; and so there are to be games. Achilles has had the prizes carried out on to the sand: a mare, tripods, a lump of iron, a cup with two handles. He's sitting a little to one side. Someone has scratched a line with a stick. And all along the beach there are men who have killed people every day for nine years, hopping on one leg to get a stone out of a sandal, and laughing.`,
 `race | Run the foot-race | To the wrecked chariot and back. It's soft by the ox-pens. Watch where the others slip.
 wrestle | Go three falls with Epeius | He will apologise first.
@@ -196,7 +175,7 @@ shot_dove | Take the bird | A clean shot. They clap. You carry her back by the f
 { won: `You have won a cauldron. It has a pattern of flowers, and is the size of a sheep, and you'll have to share a tent with it. They're round the fires now, very stiff, telling one another about it as if it had been years ago. He got up just now, and went off along the edge of the water by himself. Nobody followed him. But somebody has put a cup down where he was sitting; and somebody else has filled it.`,
 lost: `You came in last, and they cheered you further than the winner. There turns out to be a prize for that. It's a goat. You lead her home along the beach, and she eats your wreath. "He'd have liked that," someone says; and it is the first time all day that anyone has said it out loud.` }),
 
-E(10, 'queen', 'The Queen From the Thermodon', 'trojan', 'penthesilea', 'dawn', 'battle', 'the tomb of Ilos', 'the ride of the Amazons',
+E(11, 'queen', 'The Queen From the Thermodon', 'trojan', 'penthesilea', 'dawn', 'battle', 'the tomb of Ilos', 'the ride of the Amazons',
 `You came because of a deer. You threw at a deer, and your sister stood up behind it. No river takes that off. But an old king had sent word that he was short of captains, and you thought: there, at least, it will be of use to somebody. Twelve of you came in by the eastern gate, and the whole city stood on its doorsteps. The children wanted to hold the axe. It isn't light yet. Somebody's daughter has put a plait in your horse's mane. There's a young man down there whom no one has been able to stop, and you have said that you'll stop him.`,
 `out | Go out ahead of the men | They have just come from a funeral. Let them see somebody who isn't tired.
 break | Break the line at the tomb | Twelve of you, and the sun coming up behind. They have never fought women. That's worth about as long as it takes to say.
@@ -214,7 +193,7 @@ queen_fought | "I came a long way for this" | "So did I," he says; and there isn
 { won: `He caught you as you fell. Both sides tell it so, and then they stop, because nobody's sure how to go on. He held you as if he'd been handed something, and not told where it went. One of his own men made a joke about it, and never made another. They sent you back to the city with your axe, and twelve horses walking; and the king put you in his father's tomb. In the street of the bakers the girls play at being you. They take turns. No one wants to be the other one.`,
 lost: `You didn't get as far as him. "She did, though," says the singer. "They were up to their knees in the sea, some of them. They had never been so frightened. Start again, from when it's still dark."` }),
 
-E(11, 'horse', 'Thirty Men in the Dark', 'achaean', 'ithacan', 'night', 'night', 'the horse, inside the walls', 'the night of the horse',
+E(17, 'horse', 'Thirty Men in the Dark', 'achaean', 'ithacan', 'night', 'night', 'the horse, inside the walls', 'the night of the horse',
 `There are thirty of you, and room for twenty. Your knees are in somebody's back, and somebody's knees are in yours. Epeius sits by the door, since only he knows how it opens, and he has been sorry about it since noon. It smells of pine and of men. They took down a piece of their own wall to get you in. There was singing, and now there's less of it. Somebody is walking round and round out there, slowly, trailing one hand along the planks; and then a woman's voice, close by your ear, says the name that your wife has for you, in your wife's voice.`,
 `still | Keep still | There's a cramp in your left leg that would like to speak to the king of Troy.
 mouth | Keep him quiet | The man beside you has heard his wife as well. Put your hand over his mouth.
@@ -234,7 +213,7 @@ killed_guard | The knife | It's quick. You have had practice. He always had the 
 { won: `The bar goes up, and the gate comes in toward you, as it must have done for weddings; and there's the plain, grey, and quite empty, and smelling of thyme. Then it isn't empty. They make hardly any noise. They go by on both sides of you, men you have known for ten years, and not one of them looks at you. Up on the hill a dog barks, and then another. At a window somebody says, "What is it?" And you find that you would like to answer.`,
 lost: `Somebody coughed. That's all it takes, after ten years. You can hear them outside, going quiet, one after another; and then someone is calling for fire. "It might have gone that way," says the singer. "It was as near as that: one man with a cold. Put your hand over your mouth, and try again."` }),
 
-E(12, 'sack_in', 'What Was Behind the Wall', 'achaean', 'argive', 'night', 'battle', 'the streets of Troy', 'the sack',
+E(18, 'sack_in', 'What Was Behind the Wall', 'achaean', 'argive', 'night', 'battle', 'the streets of Troy', 'the sack',
 `So this is what it looks like. You had thought that it would be bigger. You'd thought that it would be gold. It is a street. It has washing hung across it, and a step with a clay horse on, and a cat going along a wall as if this were any night. Then the roofs go up at the end of it, and you can see everything. The men who came in with you have begun to run. You've ten years of this in your arms, and they know what to do. "Burn it!" somebody's shouting, quite hoarse; and after a time you notice whose voice that is.`,
 `street | Take the lower street | They're fighting in their shirts, with pots, with roof-tiles.
 bell | Stop the alarm bell | Somebody is still ringing it. It's a boy.
@@ -255,7 +234,7 @@ door_passed | Walk on | It isn't your street. Behind you a latch goes. You will 
 { won: `In the morning there's a little rain. There are men asleep in doorways, in other people's cloaks. They are sharing it out down at the ships: so many tripods, so many women. You have a lamp in your hand, a good one, and can't think where you got it. From up here you can see your own camp, for the first time: a row of scratches on a beach. You could cover it with your thumb. "Well," somebody says, "that's that." And everyone waits for somebody to say what comes next.`,
 lost: `It turns out that one can still be killed, on the last night, with a roof-tile, by somebody's aunt. "That happened," says the singer. "It happened to a number of them; and they had come all that way. Get up. There's a door that I want you to see."` }),
 
-E(12, 'sack_out', 'The Low Door', 'trojan', 'trojan', 'night', 'battle', 'the streets of Troy', 'the last night',
+E(18, 'sack_out', 'The Low Door', 'trojan', 'trojan', 'night', 'battle', 'the streets of Troy', 'the last night',
 `You had drunk your share. Everybody had. You were asleep on a roof with your sandals off, dreaming that it was morning; and then it was, but it was the wrong colour, and in the wrong place. There is a noise coming up out of the lower city that you have heard on the plain for ten years, and never once from this side. There's no line. There's no captain. There are only doors, and people standing at them in their night things, who look at you, since you have a helmet. And you remember that somebody once told you about a cupboard.`,
 `arms | Find your shield | It's by the door, where it always is. Somebody has hung a wreath on it.
 street | Hold the street of the bakers | It's as wide as two carts. Four of you can shut it for a while.
@@ -276,14 +255,42 @@ left_by_door | Go through, and bar it behind you | You go in backwards. It's dar
 stayed_at_door: `Nobody saw it, so there are several ways of telling it. They found you in the morning in the corner by the cistern, sitting up, with a good many round you. They looked behind you, to see what it was that you had been keeping; and it was only a cupboard. In a town by a river, a long way to the west, there are people who put a lamp at the back door on one night of the year. They have forgotten what it's for. They say that it is for the man who was last.`,
 lost: `They came up both ends of the street. "Most of them didn't get out," says the singer. "But there are people alive who say that they come from there. So somebody must have known about the door. Let us say that it was you."` }),
 ];
+/** All eighteen, in the order they happened. */
+export const EPISODES: readonly Episode[] = [...FIRST_TWELVE, ...LATER].sort((a, b) => a.n - b.n);
 export const episodeOf = (id: string): Episode | undefined => EPISODES.find((e) => e.id === id);
 
 /** What became of it, for each mark that a choice can leave. */
 export const AFTERMATH: Readonly<Record<string, string>> = Object.fromEntries(rows(`
+told | A quiet voice in the dark got everything that it wanted. It belonged to Odysseus. He says that the boy with the wolfskin was the only man at Troy who never lied to him, and that he's sorry.
+lied | There's a saying in Ithaca, for when somebody has been too clever: "He asked a wolf the way." Odysseus started it himself. He was rather proud of it.
+silent | They remember the youngest of the five sisters. She had a very long life, and always told her own children the same thing: that it's no shame if your teeth chatter.
+shouted | Nestor is a hundred now, or says so. He's still telling them. Nobody has called him an old fool for thirty years, and one can see him, now and then, listening for it.
+asked | There's a stone where Memnon fell. It's wet in the mornings, in the driest summer. The shepherds won't sit on it; they say, very politely, that it's taken.
+waved | The mare had a foal, late in life. Nestor called it after his son. "It isn't at all like him," he says. "It's a good deal slower."
+water | The cup is in Sparta. She keeps it at the back. When Menelaus asked her whose it had been she told him, "Somebody who was thirsty."
+sat | There are always swallows at that gate. They build in the arch. When the wall came down they went on coming, for years, and flew about, at about that height.
+sorry | Oenone could have cured Paris, up on the hill, and she wouldn't. He sent to tell her that he quite understood. It was that that she couldn't forgive.
+took | Odysseus gave the armour to the boy, to Neoptolemus, before the end. "I'd only won it," he said.
+walked | Odysseus met Ajax once more, he says, in a place that he doesn't care to talk about, and held out his hand again. He says that Ajax walked past it. "He was quite right," he says.
+spoke | They've cut it over the harbour, at Salamis, in letters as long as your arm: HE HELD THE SHIPS. It was all that he could think of to say, and nobody's ever thought of anything better.
+given | There's a shoal off that beach where the nets always tear. The fishermen say that it's a sword, standing on its point. They throw it a fish, when they've got one over.
+sat_down | They call it Eurysaces' question, in Salamis, when a child asks a thing that a grown man ought to have. There's no answer to it. You are supposed to put your arm round them.
+teucer | Teucer's father wouldn't have him in the house, for coming home so late. So he went and built another Salamis, in Cyprus. It's got a very big bed in it, that's never been slept in. It's for visitors.
+lied_home | Philoctetes got home in the end. He'd stopped asking by then whether it was true. The gulls came with him: some of them; nobody knows why.
+told_him | Odysseus had got fat. It was the first thing that Philoctetes said to him; and Odysseus looked down, and said, "It's the oars. One stops rowing." They got on, after that, as well as people do.
+half_true | Neoptolemus was asked, once, what he'd learned at Troy. "That you can say a thing that's quite true," he said, "and still have to wash your hands."
+stayed | The bow's in a temple in the south. If you put your hand on it you'll find a place where it's worn; and just above that another one, smaller, from somebody who had only held it once.
+took_bow | The bow's in a temple in the south. They'd like to have it looked at. It makes a sound, now and then, at night, with nobody near it: like someone saying a name, to see if you're there.
+fed | Odysseus, when he had got home, and was a beggar again for a bit, was given a piece of cheese by a pig-man; and to the pig-man's great alarm he put his head down on the table, and wept.
+turned | Of that night Odysseus says only that the Trojans were very careless about their beggars. "I should have been stopped four times," he says. "One feels almost let down."
+asked_scar | Only two people ever knew him by that scar. One was his old nurse, who had washed his feet as a boy. The other blew out like a lamp, or his lamp did; and he's never found out which.
+rang | The bell from the temple's in Rhodes now. It hasn't got a good note. It was made to be rung once.
+carved | They carry her through the streets, in Italy, on her own day. The women throw flowers. Every so often somebody who knows about wood gets a good look at her, and goes home, and says nothing about it to anybody.
+kept | He'd shut that door every night until the last one, with nothing behind it. He's a door-keeper now, in Thebes. They say he's the best that they have ever had. No one can tell from his face if there's anybody in.
 horn_spared | The boy with the horn had nine more years. He used to tell it up on the wall, doing both the voices. He had you rather taller.
 horn_killed | Nobody ever did learn to blow that horn. It hangs in a house in Phylace, and the children are told not to touch it.
-gave_sword | Ajax kept the sword. It was the one he fell on, in the end. No one had told it that it was a present.
-kept_sword | Ajax died by his own hand. There was one man, he had said, who might have talked him out of it; and that was a Trojan, and dead.
+gave_sword | Ajax kept Hector's sword for as long as he was at Troy. No one had told it that it was a present, he used to say. It always seemed to be looking for somebody.
+kept_sword | There was one man, Ajax had said, whom he could have talked to about it, on that last night; and that was a Trojan, and dead. They'd fought until dark once, and gone home to supper.
 husband_sword | Menelaus got her back. They live in Sparta, and are very civil. He still can't abide the smell of roses.
 husband_drag | Menelaus got her back. She keeps that helmet in a chest, and once a year they take it out, and one of them laughs.
 woke_rower | The old rower got home. He hung an oar over the hearth, and whenever there were guests he would say, "A Trojan woke me."

@@ -31,7 +31,7 @@ export class Master implements Mode {
   }
   private put() { const A = this.g.army, s = this.mine, [x, z] = A.at(s ? 3.6 : -3.6, 0); return this.g.man(s ? 'trojan' : 'argive', s, x, z, A.facing(s), { arms: this.T.you, brain: false, rank: 1.8 }); }
   private call() {
-    const g = this.g, A = g.army, T = this.T, s = 1 - this.mine, [x, z] = A.at(s ? 3.6 : -3.6, 0), [w, sh, sp] = T.his.split('+').map((q) => (q && q !== '-' ? q : null)), tr = HEROKIT[T.foe].traits; this.foe = g.man(T.foe, s, x, z, A.facing(s), { kit: { weapon: w, shield: sh ?? null, spare: sp ?? null }, traits: { skill: clamp(tr.skill * (0.35 + 0.65 * T.k), 0, 1), speed: 1 + (tr.speed - 1) * T.k } }); if (T.foe === 'paris' && w === 'bow') this.foe.missiles = 60; A.ring = null; A.challenge(this.you, this.foe, 6.4); this.foe.brain!.aware = true;
+    const g = this.g, A = g.army, T = this.T, s = 1 - this.mine, far = T.his.startsWith('bow') ? 8.5 : 3.6, [x, z] = A.at(s ? far : -far, 0), [w, sh, sp] = T.his.split('+').map((q) => (q && q !== '-' ? q : null)), tr = HEROKIT[T.foe].traits; this.foe = g.man(T.foe, s, x, z, A.facing(s), { kit: { weapon: w, shield: sh ?? null, spare: sp ?? null }, traits: { skill: clamp(tr.skill * (0.35 + 0.65 * T.k), 0, 1), speed: 1 + (tr.speed - 1) * T.k, tough: tr.tough * (T.need.some(([k]) => k === 'beat') ? 2.2 : 1) } }); if (T.foe === 'paris' && w === 'bow') this.foe.missiles = 60; A.ring = null; A.challenge(this.you, this.foe, far > 6 ? 9 : 6.4); this.foe.brain!.aware = true;
   }
   /** The same again, at once: nobody learns anything from a loading page. */
   private again() {
