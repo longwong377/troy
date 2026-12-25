@@ -23,6 +23,23 @@ const ARMS: Record<string, School> = {
   two: { keep: 0.55, line: read(`3 : dr*\n3 : dr l\n2 : l r\n2 : r_ d~\n2 ward: d*\n2 ward: K dl*\n2 answer: r\n1 : dl? r_\n1 open: d*`) },
   fist: { keep: 0.4, line: read(`3 : r l\n2 : l r l\n2 ward: K r\n1 : t t\n1 open: d`) },
 };
+/** Some arms are a trade of their own, and a man who carries one has been taught what it is for: read the hand, and you know what is coming. */
+const TRADES: Record<string, School> = {
+  // nothing to cut with and nothing to stab with: everything is weight, and weight takes its time
+  club: { keep: 0.7, line: read(`4 : d*\n3 : dr* l\n2 : r_* W\n3 ward: d* d*\n2 ward: K dr*\n2 answer: r\n2 open: d*`) },
+  mace: { keep: 0.7, line: read(`3 : d r\n3 : dr~ dl~\n2 : r_ d*\n4 ward: d* B\n2 ward: B d\n3 answer: d\n2 open: d*`) },
+  // hook the rim, drag it down, and come back over the top of it
+  axe: { keep: 0.7, line: read(`3 : dr l\n3 : r~ d\n2 : ul dr*\n4 ward: d* r\n3 ward: dr* l\n2 answer: l dr\n2 open: d*`) },
+  khopesh: { keep: 0.75, line: read(`4 : r l_\n3 : S r l\n2 : ur dl\n5 ward: dr* l\n3 ward: dl* r_\n3 answer: S r\n2 open: d*`) },
+  // swung from the shoulder like a cleaver, in pairs, with the whole arm
+  kopis: { keep: 0.7, line: read(`4 : dr dl\n3 : dl~ dr\n2 : r_ d*\n3 ward: d* dl\n2 ward: K dr*\n3 answer: dr\n2 open: d*`) },
+  // inside your arms or nowhere
+  dagger: { keep: 0.75, line: read(`4 : I t_ t\n3 : S t t_ t\n2 : r? t_\n3 : J I t_\n4 ward: S t_ t\n2 ward: K t t\n4 answer: t t_\n2 open: t t t`) },
+  // one long line and the feet behind it
+  rapier: { keep: 0.75, line: read(`4 : t J\n3 : t? t_\n3 : J t t\n2 : t* W\n3 ward: t_ o\n3 answer: t t\n2 open: t*`) },
+  longsword: { keep: 0.65, line: read(`3 : dr l t\n3 : r~ l\n2 : ur d\n3 ward: K dl*\n2 ward: r_ d\n3 answer: l t\n1 open: d*`) },
+};
+TRADES.sagaris = TRADES.axe;
 /** A people's habits, laid over the arm they carry. */
 const PEOPLES: Record<string, readonly Phrase[]> = {
   myrmidon: read(`4 : r l r\n3 : t_ dl r\n2 : S l r`), spartan: read(`4 : o o t_\n3 : B t`), trojan: read(`3 ward: B t_\n3 answer: t dr`), amazon: read(`4 : r l r l\n3 : S r l`), salaminian: read(`4 : d* d\n2 : K dr*`), thracian: read(`3 : l_ d~\n2 : J r_`), lycian: read(`2 : J J`), dardanian: read(`3 : t W t`),
@@ -54,7 +71,7 @@ const HEROES: Record<string, School> = {
 /** The same phrase with a shaft in the hand: level cuts go straight in, falling ones over the rim. */
 const SHAFT = new Map<Step, Step>(); const st = (n: string, q: Step): Step => { const c = CUT[n]; return { ...q, k: c[0], dx: c[1], dy: c[2], at: c[3] }; };
 const shaft = (q: Step): Step => { if (q.k !== 'slash') return q; let s = SHAFT.get(q); if (!s) SHAFT.set(q, s = st(q.dy < -0.5 ? 'o' : q.at > 0 && q.at < 0.9 ? 't_' : q.dx > 0 ? 't' : 'o', q)); return s; };
-export const schoolOf = (f: Fighter): School => (f.hero && HEROES[f.hero]) || ARMS[f.a.wdef.guard] || ARMS.sword;
+export const schoolOf = (f: Fighter): School => (f.hero && HEROES[f.hero]) || TRADES[f.a.wdef.id] || ARMS[f.a.wdef.guard] || ARMS.sword;
 /** Choose what to do next, seeing how the other man stands. */
 export function phrase(f: Fighter, t: Fighter, o: { answer?: boolean; far?: boolean; sk: number }): readonly Step[] | null {
   const S = schoolOf(f), hurt = !!S.late && f.hp < f.hpMax * 0.52, own = hurt ? S.late! : S.line, w = f.a.wdef, when = o.far ? 'far' : o.answer ? 'answer' : t.open || t.s >= 13 ? 'open' : t.ward ? 'ward' : ''; if (!o.far && rnd.next() > S.keep * (f.hero ? 1 : 0.35 + 0.9 * o.sk)) return null;
