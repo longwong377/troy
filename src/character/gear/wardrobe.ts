@@ -82,7 +82,7 @@ export class Wardrobe {
   suit(names: readonly string[], l: number) {
     const plate = names.some((n) => PIECES[n].slot === 'body' && n !== 'disc'); return mergeGeos(names.map((n) => { const g = this.light(n, l); if (!plate || PIECES[n].slot !== 'under') return g;
       // cloth under a cuirass is not worth drawing, and from afar it would fight with it
-      const k = `${n}${l}|cut`; let c = this.thin.get(k); if (c) return c; const P = g.attributes.position, I = g.index!.array, o: number[] = []; for (let i = 0; i < I.length; i += 3) { let y = 0, x = 0; for (let q = 0; q < 3; q++) { y += P.getY(I[i + q]) / 3; x += P.getX(I[i + q]) / 3; } if (y > 1.02 && Math.abs(x) < 0.19) continue; o.push(I[i], I[i + 1], I[i + 2]); } c = new THREE.BufferGeometry(); for (const q in g.attributes) c.setAttribute(q, g.attributes[q]); c.setIndex(o); this.thin.set(k, c); return c; }));
+      const k = `${n}${l}|cut`; let c = this.thin.get(k); if (c) return c; const P = g.attributes.position, I = g.index!.array, o: number[] = []; for (let i = 0; i < I.length; i += 3) { let y = 0, x = 0; for (let q = 0; q < 3; q++) { y += P.getY(I[i + q]) / 3; x += P.getX(I[i + q]) / 3; } if (y > 1.02 && Math.abs(x) < 0.13) continue; /* the sleeve and what it hangs from stay, or his shoulder looks out through the hole */ o.push(I[i], I[i + 1], I[i + 2]); } c = new THREE.BufferGeometry(); for (const q in g.attributes) c.setAttribute(q, g.attributes[q]); c.setIndex(o); this.thin.set(k, c); return c; }));
   }
   merged(names: readonly string[], lod: number) { return mergeGeos(names.map((n) => { const g = this.get(n); return g.lods[Math.min(lod, g.lods.length - 1)]; })); }
 }

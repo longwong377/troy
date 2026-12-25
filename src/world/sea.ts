@@ -116,7 +116,7 @@ export class Sea {
   /** Call once a frame, after the camera has been placed. */
   update(dt: number, _focus: THREE.Vector3) {
     const w = G.uWind.value, want = sat((w.w - 1.1) / 1.3); this.state = this.state < 0 ? want : this.state + clamp(want - this.state, -dt * 0.08, dt * 0.08); const s = this.state, a0 = Math.atan2(w.y, w.x) * 0.5, sw = LAND.uSwell.value as THREE.Vector4; sw.set(0.42 + 0.75 * s, 7.5, 7 + 5 * s, s); // the bay bends every wind a little toward the beach
-    this.t += dt; for (let i = 0; i < NS; i++) { const [L, a, st] = SWELL[i], k = TAU / L, A = (st / k) * (0.55 + 0.45 * Math.min(w.w, 1.4)) * (1 + 1.25 * s); this.wv[i].set(Math.cos(a0 + a), Math.sin(a0 + a), k, A); this.ph[i] = (this.ph[i] + Math.sqrt(9.81 * k) * dt) % TAU; (this.u.uPh.value as number[])[i] = this.ph[i]; } this.patches.update(this.view.cam);
+    this.t += dt; for (let i = 0; i < NS; i++) { const [L, a, st] = SWELL[i], k = TAU / L, A = (st / k) * (0.55 + 0.45 * Math.min(w.w, 1.4)) * (1 + (i < 3 ? 2.3 : 1.35) * s); this.wv[i].set(Math.cos(a0 + a), Math.sin(a0 + a), k, A); this.ph[i] = (this.ph[i] + Math.sqrt(9.81 * k) * dt) % TAU; (this.u.uPh.value as number[])[i] = this.ph[i]; } this.patches.update(this.view.cam);
   }
   /** Height of the water at a place, now. Inland it lies below the ground. */
   height(x: number, z: number): number {

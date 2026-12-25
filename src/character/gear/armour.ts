@@ -1,11 +1,11 @@
 // What men wear below the neck. Measurements are metres on the rest pose of the first body.
-import { add, B, clamp, cross, dot, Fit, Geo, lerp, mad, MAT, mix3, mul, norm, rims, sat, SEG, setWeights, smooth, spline, sub, type V3, type VOpt } from './kit.ts';
+import { AROUND, add, B, clamp, cross, dot, Fit, Geo, lerp, mad, MAT, mix3, mul, norm, rims, sat, SEG, setWeights, smooth, spline, sub, type V3, type VOpt } from './kit.ts';
 
 const AX: V3 = [0, 0, 0.022];
 const ang = (p: V3) => Math.atan2(p[0], p[2] - AX[2]);
 const neckHole = (p: V3, rx: number, rz: number, z = 0.03) => (p[1] < 1.36 ? 1 : (Math.hypot(p[0] / rx, (p[2] - z) / rz) - 1) * 0.09);
 const armHole = (p: V3, ry: number, rz: number, x0: number, cy = 1.385) => Math.max((Math.hypot((p[1] - cy) / ry, (p[2] - 0.010) / rz) - 1) * 0.08, x0 - Math.abs(p[0]));
-const torsoUV = (hem: number) => (p: V3): [number, number] => [ang(p) * 0.16, p[1] - hem];
+const torsoUV = (hem: number) => (p: V3): [number, number] => [ang(p) * AROUND / 6.283185, p[1] - hem];
 
 /** Outline of hips and legs seen from the axis, so skirts clear them. */
 function hull(fit: Fit, y: number, n: number): number[] {

@@ -23,6 +23,8 @@ export interface VOpt { ao?: number; wear?: number; sway?: number; dye?: number;
 const NOBIND = 65535;
 
 /** Growable triangle soup with everything a gear vertex needs. */
+/** Once round the body, in the measure of the cloth: 48 scales exactly. */
+export const AROUND = 48 * 0.021;
 export class Geo {
   p: number[] = []; n: number[] = []; uv: number[] = [];
   /** occlusion, wear, sway, dye */
@@ -36,6 +38,12 @@ export class Geo {
     this.p.push(p[0], p[1], p[2]); this.n.push(0, 0, 0); this.uv.push(u, v); this.c.push(o.ao ?? 1, o.wear ?? 0, o.sway ?? 0, o.dye ?? 0);
     this.si.push(0, 0, 0, 0); this.sw.push(0, 0, 0, 0); this.bind.push(o.vid ?? NOBIND);
     return i;
+  }
+  /** A garment's cloth is measured round the body, and behind the back the measure starts again: without a second set of vertices there one strip of it would hold the whole pattern, squeezed. */
+  unseam(): this {
+    const again = new Map<number, number>(); for (let i = 0; i < this.t.length; i += 3) { if (this.tm[i / 3] === MAT.emblem) continue; const u = [0, 1, 2].map((k) => this.uv[this.t[i + k] * 2]); if (Math.max(...u) < 0.35 || Math.min(...u) > -0.35 || Math.max(...u) > 0.51 || Math.min(...u) < -0.51) continue;
+      for (let k = 0; k < 3; k++) { if (u[k] > 0) continue; const v = this.t[i + k]; let w = again.get(v); if (w === undefined) { w = this.count; again.set(v, w); this.p.push(...this.P(v)); this.n.push(...this.N(v)); this.uv.push(this.uv[v * 2] + AROUND, this.uv[v * 2 + 1]); this.c.push(...this.c.slice(v * 4, v * 4 + 4)); this.si.push(...this.si.slice(v * 4, v * 4 + 4)); this.sw.push(...this.sw.slice(v * 4, v * 4 + 4)); this.bind.push(this.bind[v]); } this.t[i + k] = w; } }
+    return this;
   }
   tri(a: number, b: number, c: number) { this.t.push(a, b, c); this.tm.push(this.mat); this.ts.push(this.seg); this.tf.push(this.flag); }
   quad(a: number, b: number, c: number, d: number) { this.tri(a, b, c); this.tri(a, c, d); }
@@ -360,7 +368,7 @@ export function rims(g: Geo, r: number, mat: number, o: { sides?: number; min?: 
 }
 
 export function gear(name: string, lods: Geo[], o: { crease?: number; pivot?: V3 } = {}): GearGeo {
-  const g = lods.map((l) => l.build(o.crease ?? 50)); g[0].computeBoundingBox(); const c = new THREE.Vector3(); g[0].boundingBox!.getCenter(c);
+  const g = lods.map((l) => l.unseam().build(o.crease ?? 50)); g[0].computeBoundingBox(); const c = new THREE.Vector3(); g[0].boundingBox!.getCenter(c);
   return { name, lods: g, pivot: o.pivot ? new THREE.Vector3(...o.pivot) : c };
 }
 export { B, SEG, MAT, clamp, lerp, sat, smooth };

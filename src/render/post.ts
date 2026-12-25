@@ -135,7 +135,7 @@ ${GLSL_LIGHT}
 vec3 halo(vec2 uv, float z){
   vec3 vp = viewPos(uv); float L = min(length(vp), 60.); vec3 rd = normalize(mat3(uInvView) * vp), c = vec3(0.);
   for(int i = 0; i < min(uPLn, 8); i++){ vec3 d = uPL[i].xyz - uCam; float b = dot(d, rd), h2 = max(dot(d, d) - b * b, 0.) + .05, h = sqrt(h2), rr = uPL[i].w; if(h > rr) continue; float w = 1. - h / rr; c += uPLc[i].rgb * w * w * (atan((L - b) / h) + atan(b / h)) / h; }
-  return c * uReek * .0796;
+  c *= uReek * .0796; return c / (1. + dot(c, vec3(.3, .55, .15)) * 11.); /* standing next to a bonfire is bright, not blind */
 }
 vec4 upsample(sampler2D t, vec2 uv, float z){ // depth aware: compare against the four half resolution neighbours
   vec2 p = uv / uHalf - .5, f = fract(p), b = (floor(p) + .5) * uHalf; vec4 s = vec4(0); float w = 0.;

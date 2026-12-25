@@ -364,7 +364,7 @@ void main(){
       #endif
       // a painter's three bands: gold over the brow, red across the middle where the sun and the wine have been, and grey-green where the beard comes through
       if(h.y > -.16 && near > -1.){ float w_ = step(3.5, float(vI.z)), fr = smoothstep(-.06, -.02, h.z), brow = smoothstep(.022, .050, h.y), mid = exp(-pow((h.y + .030) / .034, 2.)) * fr, jaw = smoothstep(-.055, -.085, h.y) * smoothstep(-.10, -.03, h.z); c *= mix(vec3(1.), vec3(1.06, 1.00, .84), brow * .8); c *= mix(vec3(1.), vec3(1.08, .86, .80), mid * (.75 - .35 * w_) * (.6 + .8 * n1)); c *= mix(vec3(1.), vec3(.86, .92, .90), jaw * (1. - w_) * .8);
-        c *= 1. - .10 * smoothstep(.52, .80, vnoise3(b * 210. + seed * 3.)) * smoothstep(.40, .66, n1) * (1. - .6 * w_); /* weather */ }
+        c *= 1. - .035 * smoothstep(.45, .85, vnoise3(b * 130. + seed * 3.)) * smoothstep(.40, .66, n1) * (1. - .6 * w_); /* weather */ }
       // the plain comes up as far as the knees, and the hands are never clean
       if(h.y < -.2){ float low = smoothstep(.72, .10, b.y + .10 * n1), gr = smoothstep(.38, .72, fbm3(b * vec3(19., 11., 19.) + seed * 4.)); c = mix(c, vec3(.30, .235, .165) * (.8 + .4 * n2), low * gr * .62); c = mix(c, c * vec3(.62, .55, .48), .35 * smoothstep(.50, .74, fbm3(b * 23. + seed)) * smoothstep(.30, .62, abs(b.x))); }
       // freckles and sun
@@ -382,7 +382,7 @@ void main(){
       { float dl = length(vec3(ax - e.x, h.y, h.z)) - e.w, lash = vPb.y * smoothstep(.0042, .0014, dl), up = smoothstep(-.004, .002, h.y); c = mix(c, vec3(.022, .015, .012), lash * mix(.50 * up, max(.92 * up, .55), fem)); if(fem > .5){ c = mix(c, c * vec3(.98, .58, .58), vPb.x * .42); c = mix(c, c * vec3(1.06, .80, .77), (.26 + .20 * fract(seed * 2.3)) * exp(-dot(vec3(ax, h.y, h.z) - vec3(.044, -.036, -.006), vec3(ax, h.y, h.z) - vec3(.044, -.036, -.006)) / .00058)); /* a fold over the lid, and a little depth beside the nose and under the lip */ float fold = smoothstep(.0016, .0004, abs(dl - .0030)) * up * step(abs(ax - e.x), e.w * .95); c *= 1. - .22 * fold * near; c *= 1. - .10 * exp(-dot(vec2(ax - .017, h.y + .040), vec2(ax - .017, h.y + .040)) / .00006) - .12 * exp(-(pow(h.x / .013, 2.) + pow((h.y + .083) / .004, 2.))); } } // lashes; and the women of Troy line their eyes
       s.albedo = c; s.sss = 1. - .7 * stub; s.f0 = .028; s.ao = pow(sat(vPa.x * 1.08), .75) * (1. - .22 * furrow);
       float sweat = l1.a; s.rough = .56 - .10 * n2 - .10 * vPb.x - .16 * vPb.z; s.rough = mix(s.rough, .33 + .14 * n2, sweat * smoothstep(.42, .70, n1 + .2 * n2)); s.rough = mix(s.rough, .30, vPb.w); { float tz = exp(-pow(h.x / .026, 2.)) * smoothstep(-.075, -.03, h.y) * step(-.02, h.z) + .6 * smoothstep(.03, .06, h.y) * step(-.03, h.z); s.rough -= .11 * sat(tz) * (.6 + .8 * n2); } // brow and nose shine
-      float pores = vnoise3(b * 1050.) * .45 + vnoise3(b * 560.) * .35 + vnoise3(b * 260.) * .20, pit = smoothstep(.52, .26, pores); s.rough = clamp(s.rough + (n2 - .5) * .22 + .16 * pit * near - .05, .26, .80); s.albedo *= 1. - .20 * pit * near; s.ao *= 1. - .25 * pit * near; s.N = bump(s.N, vP, pores * .00072 * near + n2 * .0012 + bw * bh * .0011 * near, 1.);
+      float pores = vnoise3(b * 1050.) * .45 + vnoise3(b * 560.) * .35 + vnoise3(b * 260.) * .20, pit = smoothstep(.52, .26, pores); s.rough = clamp(s.rough + (n2 - .5) * .22 + .10 * pit * near - .04, .26, .80); /* pores are a matter of shine, never of colour: painted dark they are a disease */ s.N = bump(s.N, vP, pores * .00042 * near + n2 * .0012 + bw * bh * .0011 * near, 1.);
     }
   #endif
 

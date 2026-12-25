@@ -9,7 +9,7 @@ export type P3 = readonly [number, number, number];
 export type RGB = readonly [number, number, number];
 /** What a vertex shader may do with a surface. */
 export const FLAG = { cloth: 1, glow: 2, foliage: 4, wet: 8 } as const;
-export interface Light { x: number; y: number; z: number; r: number; kind: 'fire' | 'torch' | 'brazier' | 'hearth' | 'lamp' }
+export interface Light { x: number; y: number; z: number; r: number; kind: 'fire' | 'torch' | 'brazier' | 'hearth' | 'lamp' | 'pyre' }
 /** Places the game cares about: spawn points, doors, people, things to look at. */
 export interface Mark { kind: string; x: number; y: number; z: number; yaw: number; data?: Record<string, unknown> }
 export interface FaceOpt { /** occlusion at the lower and upper edge */ ao0?: number; ao1?: number; /** texture offset in metres */ u?: number; v?: number; turn?: boolean }
