@@ -9,7 +9,10 @@ dead | Cross the field | Yesterday was a bad day, and nobody's had time to tidy 
 count | Count their fires | Three places, and lie still in each one.
 steps | Run | Two of them. They've been behind you the whole way. They were going the other way, to look at you.
 knots | Get your hands loose | They have gone to see whether it was true.
-home | Go home | You can run. It's the one thing everybody knows about you.`,
+home | Go home | You can run. It's the one thing everybody knows about you.
+warn | Get to the Thracians first | You told them where; and you told them that there weren't any sentries. They're walking. You can run.
+stay | Keep him off them | There are nine men behind you with no shoes on.
+creep | Go home, and don't run | Nobody's after you. But they've put out sentries, now that it's too late, and what they are looking for is a dog.`,
 `skin | Hector | Go on your belly after the tomb. And, Dolon: it's only looking.
 dead | A voice, among the dead | Is it morning? You there, dog. Is it morning yet?
 count | An Achaean sentry | I'd give this whole beach for an onion.
@@ -21,6 +24,7 @@ lied | Tell them something else | You tell them the south side, by the fig tree.
 silent | Say nothing | You find that you can't. It isn't courage. Your teeth are knocking together, and there's no room to get a word through. The broad one lifts his arm. "Leave it," the other says. "He's got sisters. Look at him, he's got sisters all over him." They tie your hands with your own belt.`)],
 { won: `Hector was still up. He listened to all of it, and asked good questions. You didn't get the horses; no one ever did. He gave you his own cloak, to go to bed in. Your youngest sister had waited up. She wanted to know what the wolfskin was for. "It was so they'd think that I was somebody else," you said.`,
 told: `They'd killed thirteen in their sleep, and the king was the thirteenth. They took the white horses. One could hear the hoofs, going away down to the ships. Nobody ever asked you how they'd known where to look. You've waited, all your life, for somebody to ask.`,
+warned: `Six of them, or seven, sat round you until it was light, with blankets on, and nobody spoke your language. They'd kept the horses. In the morning their king came to look at you. He took off one of his arm-rings, and it went twice round yours. Hector asked how you had known to go there. You told him that you'd heard something. "That's what I sent you for," he said. It was in your mouth to tell him; and it's been there ever since.`,
 lied: `You could hear it from the tomb: shouting, and then a good deal more shouting, and two people running extremely fast in the other direction. Aeneas asked who'd sent them. "I did," you said. It was the only thing that you ever said that was repeated.`,
 silent: `They got the horses anyway. They'd found some other boy. You've thought about him. He must have been lying quite near; and you hope that he had been able to talk, and that it was quick, and that he hadn't any sisters.`,
 lost: `In the usual version he dies on the plain, by the tamarisks, and no one is sorry. They hung the skin up on a bush, so as to find the place again in the dark. It was only a wolf's. He had got it from an uncle.` }),

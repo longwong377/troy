@@ -21,7 +21,7 @@ dune | A Trojan | Go home! What do you want here?
 body | A rower | He weighs nothing. Is that right, that he should weigh nothing?`,
 [C('horn', 'dune', `Behind the dune sits a boy with a horn in his lap. It was he who blew it. He is perhaps fifteen. He holds it out to you, as though that was what you had come for.`,
 `horn_spared | Take the horn, and let him run | He runs like a hare, this way and that, all the way to the wall. By night everyone in the city knows what you look like. Tired, he tells them, mostly.
-horn_killed | Strike | He had been going to say something. It is a good horn. You carry it about for nine years, and never learn to blow it.`)],
+horn_killed | Strike | He had been going to say something. It is a good horn. You carry it about for nine years. You'll blow it once, today, and badly.`)],
 { won: `By noon there are ropes ashore, and fires, and someone has hung up a wet shirt. The first ditch that is dug is for Protesilaus. His helmet is on the mound, looking inland. You sit down on the sand of Asia and empty out your sandals. "How long do you give it?" says the man beside you. You look at the walls, a long way off and very small, with the sun on them. "We'll be home for the vintage," you say.`,
 lost: `The sea lays you down, and comes back, and moves you a little further up. Behind you the ships are backing their oars. The singer stops, and wipes the strings with his sleeve. "There were a thousand ships," he says. "There was always someone else. Go back to where he laughs."` }),
 

@@ -10,7 +10,7 @@ import { type Episode, EPISODES, epilogue } from './lore/episodes.ts';
 import { HOUR_NAMES, MODES } from './lore/ui.ts';
 import { type Echo, echoesOf, whence } from './lore/echoes.ts';
 import { type Script, Story, streets, Teller } from './story.ts';
-import { type Cam, regard, unregard } from './film.ts';
+import { type Cam, cut, regard, unregard } from './film.ts';
 import { HEROKIT } from './troops.ts';
 import { el } from '../ui/hud.ts';
 import { heading, type Menu, type Pick as Who } from '../ui/menu.ts';
@@ -32,7 +32,7 @@ export class Telling extends Teller {
   constructor(g: Game, m: Menu, ep: Episode, from: number, marks: Iterable<string>, over: (won: boolean, mark?: string) => void) { super(g, m, ep.n * 31 + from); this.ep = ep; this.marks = new Set(marks); this.beats = STAGES[ep.id]; this.over = over; this.at = from; }
   /** the last night of a long war: he comes as he is, with what he has on */ war: { you: Who; day: number; dress: (f: Fighter) => void; /** he has come as far as this */ mark?: (beat: number) => void } | null = null;
   start() { this.gen = this.run(); this.gen.next(0); if (!this.mode) throw new Error(`${this.ep.id}: nothing on the stage`); this.g.hud.title(this.ep.title, this.war ? `Day ${this.war.day}` : `${this.ep.roman}. ${HOUR_NAMES[this.ep.hour]}.`, 5); return this.mode; }
-  private *run(): Script { const first = this.beats[this.at]; let i = stageAt(this.ep.id, this.at); this.at = this.gone = i; (this.beats[i][2] ?? first[2])?.(this); for (; i < this.beats.length; i++) { this.at = i; if (this.war) this.war.mark?.(i); else { this.g.save.at = { id: this.ep.id, beat: i }; this.g.keep(); } this.sky(i, i === this.gone); this.gone = -1; this.echo(this.beats[i][0]); yield* this.beats[i][1](this); } yield* this.wait(2.5); this.done(true); }
+  private *run(): Script { const first = this.beats[this.at]; let i = stageAt(this.ep.id, this.at); this.at = this.gone = i; (this.beats[i][2] ?? first[2])?.(this); for (; i < this.beats.length; i++) { this.at = i; if (this.g.eye.shot || this.g.hud.root.classList.contains('film')) cut(this); /* whatever the last part was shown through, this one is walked through */ if (this.war) this.war.mark?.(i); else { this.g.save.at = { id: this.ep.id, beat: i }; this.g.keep(); } this.sky(i, i === this.gone); this.gone = -1; this.echo(this.beats[i][0]); yield* this.beats[i][1](this); } yield* this.wait(2.5); this.done(true); }
   /** Something done in an earlier part is heard of again in this one, once there is a quiet moment for it. */
   private echo(beat: string) { this.due = echoesOf(this.ep.id, beat, this.marks); this.dueT = 6.5; } private due: Echo[] = []; private dueT = 0;
   private echoes(dt: number) { const g = this.g, e = this.due[0]; if (!e || g.hud.speaking || g.eye.shot || g.state !== 'play' || g.hud.root.classList.contains('film') || (this.dueT -= dt) > 0) return; this.due.shift(); this.dueT = 5; if (e.who) this.say(e.who, e.say); else g.hud.verse(e.say, true); const w = whence(e.mark); if (w) g.hud.hint(`Something you did in “${w}” has come round again.`, 7); }

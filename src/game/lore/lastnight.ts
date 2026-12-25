@@ -6,8 +6,11 @@ E(18, 'last_sack', 'The Last Night', 'achaean', 'argive', 'night', 'battle', 'th
 `They've let you go in near the front. You have earned it, somebody said, and gave you a torch, as if it were a prize. Behind you there's a field that you know better than your father's. In front there is a street, going up. You have looked at the tops of these houses for longer than some of the men beside you have been able to shave. A shutter bangs. Someone up there is putting a table against a door.`,
 `breach | Get in, and up the street | They're coming down it, half of them barefoot.
 torch | Set fire to the lower town | You were given a torch. It wasn't to see by.
+lane | Keep your street | They're not Trojans. They're from the next fire along, and they've noticed that you missed one.
 stand | Break the last of them | There is one man left whom they'll all still follow.
-citadel | Take the citadel | Up there is the roof that you've been looking at.`,
+citadel | Take the citadel | Up there is the roof that you've been looking at.
+people | See them out by the river gate | They've got a bird in a cage. It would be a pity, having come so far.
+roofs | Get out from under it | You lit it at the bottom, and the way out's at the top.`,
 `breach | A captain | Up! Up, before they've got their boots on!
 torch | An Achaean | Which do we do? Do we do all of them?
 stand | A Trojan | Here. This is far enough.

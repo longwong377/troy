@@ -4,6 +4,8 @@ import { trouble } from './game/settings.ts';
 import { INK, ringOfKeys, warrior } from './ui/figures.ts';
 import { inscribe, meander } from './ui/glyph.ts';
 
+/** The bench and the handles it needs exist only while the game is being worked on. */
+const DEV = !!(import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV;
 const $ = <T extends Element>(id: string) => document.getElementById(id) as unknown as T, q = new URLSearchParams(location.search);
 /** A band of clay on which one more man is painted for every part of the world that is ready. */
 class Frieze {
@@ -19,9 +21,9 @@ class Frieze {
 
 addEventListener('error', (e) => trouble(e.error ?? e.message, 'error')); addEventListener('unhandledrejection', (e) => trouble(e.reason, 'promise'));
 async function boot() {
-  const canvas = $<HTMLCanvasElement>('c'), ui = $<HTMLElement>('ui'), f = new Frieze(); void document.fonts?.load('17px Neo'); const game = new Game(canvas, ui); (window as unknown as { game: Game }).game = game;
-  try { await game.load((l, k) => f.set(l, k), { parts: q.get('parts') ?? undefined, quality: q.get('q') ?? undefined, bare: q.has('dev') }); } catch (e) { console.error(e); trouble(e, 'loading'); const b = $<HTMLElement>('boot-line'); b.textContent = !(document.createElement('canvas').getContext('webgl2')) ? 'This browser cannot draw it. The game needs WebGL 2, which current versions of Chrome, Edge, Firefox and Safari have.' : `Something went wrong while loading: ${(e as Error).message}. Reloading the page usually helps.`; return; }
-  if (q.has('dev')) { const { bench } = await import('./dev/bench.ts'); f.end(); await bench(game, q); return; }
+  const canvas = $<HTMLCanvasElement>('c'), ui = $<HTMLElement>('ui'), f = new Frieze(); void document.fonts?.load('17px Neo'); const game = new Game(canvas, ui); if (DEV) (window as unknown as { game: Game }).game = game;
+  try { await game.load((l, k) => f.set(l, k), { parts: q.get('parts') ?? undefined, quality: q.get('q') ?? undefined, bare: DEV && q.has('dev') }); } catch (e) { console.error(e); trouble(e, 'loading'); const b = $<HTMLElement>('boot-line'); b.textContent = !(document.createElement('canvas').getContext('webgl2')) ? 'This browser cannot draw it. The game needs WebGL 2, which current versions of Chrome, Edge, Firefox and Safari have.' : `Something went wrong while loading: ${(e as Error).message}. Reloading the page usually helps.`; return; }
+  if (DEV && q.has('dev')) { const { bench } = await import('./dev/bench.ts'); f.end(); await bench(game, q); return; }
   const { Menu } = await import('./ui/menu.ts'); f.end(); new Menu(game).first();
 }
-const ready = boot(); (window as unknown as { lab: { ready: Promise<void> } }).lab = { ready };
+const ready = boot(); if (DEV) (window as unknown as { lab: { ready: Promise<void> } }).lab = { ready };
