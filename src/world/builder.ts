@@ -22,6 +22,15 @@ class Buf {
 }
 export interface Chunk { geo: THREE.BufferGeometry; /** 0 always drawn, 1 middle distance, 2 near only */ lod: number; x: number; z: number; tris: number }
 
+export interface RawChunk { lod: number; x: number; z: number; p: Float32Array; n: Int8Array; uv: Float32Array; m: Uint8Array; t: Uint8Array; i: Uint32Array | Uint16Array; /** centre and radius */ ball: [number, number, number, number] }
+/** Once the graphics card has its own copy nobody here will ask for these numbers again, and there are three hundred megabytes of them. */
+function forget(this: THREE.BufferAttribute) { (this as { array: unknown }).array = null; }
+/** Finished geometry. Attributes: position; normal (int8 x4); uv in metres; mat (uint8 x4: layer, flags, sway); tint (rgb where 0.5 is neutral, a = occlusion). */
+export function dress(c: RawChunk): Chunk {
+  const g = new THREE.BufferGeometry(), A = (a: THREE.TypedArray, s: number, nm = false, int = false) => { const q = new THREE.BufferAttribute(a, s, nm); if (int) q.gpuType = THREE.IntType; return q.onUpload(forget); };
+  g.setAttribute('position', A(c.p, 3)); g.setAttribute('normal', A(c.n, 4, true)); g.setAttribute('uv', A(c.uv, 2)); g.setAttribute('mat', A(c.m, 4, false, true)); g.setAttribute('tint', A(c.t, 4, true)); g.setIndex(A(c.i, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.ball[0], c.ball[1], c.ball[2]), c.ball[3]); return { geo: g, lod: c.lod, x: c.x, z: c.z, tris: c.i.length / 3 };
+}
+
 export class Builder {
   readonly solids: Solids; readonly marks: Mark[] = []; readonly lights: Light[] = []; readonly rng: Rng;
   /** 0 silhouettes that are always drawn, 1 details out to ~170 m, 2 small things out to ~60 m */
@@ -116,11 +125,14 @@ export class Builder {
   light(x: number, y: number, z: number, kind: Light['kind'], r = kind === 'fire' ? 11 : kind === 'brazier' ? 9 : 7): this { const w = this.world([x, y, z]); this.lights.push({ x: w[0], y: w[1], z: w[2], r, kind }); return this; }
   mark(kind: string, x: number, y: number, z: number, yaw = 0, data?: Record<string, unknown>): this { const w = this.world([x, y, z]); this.marks.push({ kind, x: w[0], y: w[1], z: w[2], yaw: this.yaw + yaw, data }); return this; }
 
-  /** Finished geometry. Attributes: position; normal (int8 x4); uv in metres; mat (uint8 x4: layer, flags, sway); tint (rgb where 0.5 is neutral, a = occlusion). */
-  build(): Chunk[] {
-    const out: Chunk[] = []; for (const [k, b] of this.bufs) { if (!b.ni) continue; const g = new THREE.BufferGeometry(), A = (a: THREE.TypedArray, s: number, nm = false, int = false) => { const q = new THREE.BufferAttribute(a, s, nm); if (int) q.gpuType = THREE.IntType; return q; }; g.setAttribute('position', A(b.p.slice(0, b.nv * 3), 3)); g.setAttribute('normal', A(b.n.slice(0, b.nv * 4), 4, true)); g.setAttribute('uv', A(b.uv.slice(0, b.nv * 2), 2)); g.setAttribute('mat', A(b.m.slice(0, b.nv * 4), 4, false, true)); g.setAttribute('tint', A(b.t.slice(0, b.nv * 4), 4, true)); g.setIndex(new THREE.BufferAttribute(b.nv > 65535 ? b.i.slice(0, b.ni) : Uint16Array.from(b.i.subarray(0, b.ni)), 1)); g.computeBoundingSphere(); const [cx, cz, lod] = k.split(',').map(Number); out.push({ geo: g, lod, x: (cx + 0.5) * CHUNK, z: (cz + 0.5) * CHUNK, tris: b.ni / 3 }); }
+  /** What has been laid, as bare numbers: this can be sent from one thread to another without copying. */
+  raw(): RawChunk[] {
+    const out: RawChunk[] = []; for (const [k, b] of this.bufs) { if (!b.ni) continue; const [cx, cz, lod] = k.split(',').map(Number), p = b.p.slice(0, b.nv * 3), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < p.length; i++) { const c = i % 3, v = p[i]; if (v < lo[c]) lo[c] = v; if (v > hi[c]) hi[c] = v; }
+      const o = [0, 1, 2].map((c) => (lo[c] + hi[c]) / 2); let r = 0; for (let i = 0; i < p.length; i += 3) r = Math.max(r, (p[i] - o[0]) ** 2 + (p[i + 1] - o[1]) ** 2 + (p[i + 2] - o[2]) ** 2);
+      out.push({ lod, x: (cx + 0.5) * CHUNK, z: (cz + 0.5) * CHUNK, p, n: b.n.slice(0, b.nv * 4), uv: b.uv.slice(0, b.nv * 2), m: b.m.slice(0, b.nv * 4), t: b.t.slice(0, b.nv * 4), i: b.nv > 65535 ? b.i.slice(0, b.ni) : Uint16Array.from(b.i.subarray(0, b.ni)), ball: [o[0], o[1], o[2], Math.sqrt(r)] }); }
     this.bufs.clear(); this.cur = null; return out;
   }
+  build(): Chunk[] { return this.raw().map(dress); }
 }
 const sub3 = (a: P3, b: P3): P3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a: P3, b: P3): P3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm = (a: P3): P3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 export { SURF };

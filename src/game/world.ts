@@ -10,11 +10,12 @@ import type { View } from '../render/view.ts';
 import type { Effects } from '../combat/effects.ts';
 import type { Fire, Plume } from '../render/particles.ts';
 import { bakeTextures } from '../world/bakery.ts';
-import { Builder, type Light, type Mark } from '../world/builder.ts';
+import { Builder, type Chunk, dress, type Light, type Mark } from '../world/builder.ts';
 import { Flora } from '../world/flora.ts';
 import { CITADEL, citadelR, cityR, FORDS, GATES, RIVER_Y, riverDist, roadDist, SHORE_X } from '../world/layout.ts';
 import { Sea } from '../world/sea.ts';
 import { type Ground as Strewn, strew } from '../world/strewn.ts';
+import type { Made, Part } from '../world/mason.ts';
 import { type Solid, type Solids, SURF } from '../world/solids.ts';
 import { Stage, worldMaterials } from '../world/stone.ts';
 import { Terrain } from '../world/terrain.ts';
@@ -23,25 +24,36 @@ import type { Hour } from './deeds.ts';
 export type GateId = keyof typeof GATES;
 export interface Gate { id: GateId; open: number; want: number; leaves: { m: THREE.Object3D[]; hx: number; hz: number; yaw: number; s: number }[]; solid: Solid; speed: number }
 type Step = (label: string, k: number) => Promise<void>;
+const SEEDS: Record<Part, number> = { camp: 7, landing: 5, plain: 9, troy: 11 };
+/** Have a part of the world built on another thread; null where that can't be had, and then it is built here. */
+function hire(part: Part): Promise<Made | null> {
+  return new Promise((done) => {
+    try { const w = new Worker(new URL('../world/mason.ts', import.meta.url), { type: 'module' }), end = (m: Made | null) => { clearTimeout(t); w.terminate(); done(m && !m.error ? m : null); }, t = setTimeout(() => end(null), 90000); w.onmessage = (e) => end(e.data as Made); w.onerror = (e) => { e.preventDefault(); end(null); }; w.onmessageerror = () => end(null); w.postMessage({ part, seed: SEEDS[part] }); } catch { done(null); }
+  });
+}
 
 export class World {
   readonly view: View; readonly sol: Solids; readonly land: Terrain; readonly sea: Sea; readonly flora: Flora; readonly stage: Stage; readonly sky: Skylight; readonly marks: Mark[] = []; readonly lights: Light[] = []; readonly gates = new Map<GateId, Gate>(); private fires: { f: Fire; l: Light }[] = []; hour: Hour = 'morning'; storm = 0; /** extra stages that come and go: the Horse, siege ladders, wreckage */ private extras = new Map<string, { st: Stage; solids: Solid[]; marks: Mark[]; lights: Light[] }>(); private amb: Partial<Ambience> = {};
   private constructor(view: View, sol: Solids) { this.view = view; this.sol = sol; this.land = new Terrain(view, sol); this.sea = new Sea(view); this.flora = new Flora(view, this.land, sol, view.q.grass); this.stage = new Stage(view); this.sky = new Skylight(sol); }
 
   static async raise(view: View, sol: Solids, step: Step, parts = 'camp,plain,troy'): Promise<World> {
+    const hired = Object.fromEntries((['camp', 'plain', 'troy'] as const).filter((p) => parts.includes(p)).map((p) => [p, hire(p)])) as Record<Part, Promise<Made | null>>;
     await step('Grinding pigments', 0.02); await bakeTextures(view.gl, view.q.tier === 0 ? 256 : 512); await step('Laying out the plain', 0.12); const w = new World(view, sol);
-    if (parts.includes('camp')) { await step('Drawing up the ships', 0.30); const { buildCamp, CAMP_LANES, CAMP_YARDS } = await import('../world/camp.ts'); w.land.pave(CAMP_LANES.map((l) => ({ ...l, kind: 'track' }))); w.build('camp', 7, buildCamp, true); w.land.pave(CAMP_YARDS); }
-    if (parts.includes('plain')) { await step('Setting stones on the plain', 0.48); const P = import.meta.glob('../world/plain.ts'); const l = Object.values(P)[0]; if (l) { const m = (await l()) as { buildPlain?: (b: Builder) => void }; if (m.buildPlain) w.build('plain', 9, m.buildPlain); } }
-    if (parts.includes('troy')) { await step('Raising the walls of Troy', 0.56); const { buildTroy, layGateLeaf } = await import('../world/troy.ts'); w.build('troy', 11, buildTroy); for (const id of Object.keys(GATES) as GateId[]) w.hang(id, layGateLeaf); } return w;
+    if (parts.includes('camp')) { await step('Drawing up the ships', 0.30); const { buildCamp, CAMP_LANES, CAMP_YARDS } = await import('../world/camp.ts'); w.land.pave(CAMP_LANES.map((l) => ({ ...l, kind: 'track' }))); const m = await hired.camp; if (m) { CAMP_YARDS.length = 0; CAMP_YARDS.push(...(m.yards as typeof CAMP_YARDS)); w.raiseUp('camp', m, true); } else w.build('camp', SEEDS.camp, buildCamp, true); w.land.pave(CAMP_YARDS); }
+    if (parts.includes('plain')) { await step('Setting stones on the plain', 0.48); const m = await hired.plain; if (m) w.raiseUp('plain', m); else w.build('plain', SEEDS.plain, (await import('../world/plain.ts')).buildPlain); }
+    if (parts.includes('troy')) { await step('Raising the walls of Troy', 0.56); const { buildTroy, layGateLeaf } = await import('../world/troy.ts'); const m = await hired.troy; if (m) w.raiseUp('troy', m); else w.build('troy', SEEDS.troy, buildTroy); for (const id of Object.keys(GATES) as GateId[]) w.hang(id, layGateLeaf); } return w;
   }
+  /** Set up what another thread has made. */
+  private raiseUp(name: string, m: Made, extra = false) { for (const s of m.solids) this.sol.add(s); this.stand(name, m.chunks.map(dress), m.solids, m.marks, m.lights, extra); }
+  private stand(name: string, chunks: Chunk[], solids: Solid[], marks: Mark[], lights: Light[], extra: boolean) { const st = extra ? new Stage(this.view) : this.stage; st.add(chunks); this.marks.push(...marks); this.lights.push(...lights); this.sky.stale(); if (extra) this.extras.set(name, { st, solids, marks, lights }); this.view.shadows.invalidate(); }
   /** Run a builder and put what it makes on stage; a name lets it be taken away again. */
   build(name: string, seed: number, f: (b: Builder) => void, extra = false) {
     if (extra) this.raze(name);
-    const n0 = this.sol.list.length, b = new Builder(this.sol, new Rng(seed)); try { f(b); } catch (e) { console.error(`building ${name}:`, e); } const st = extra ? new Stage(this.view) : this.stage; st.add(b.build()); this.marks.push(...b.marks); this.lights.push(...b.lights); this.sky.stale(); if (extra) this.extras.set(name, { st, solids: this.sol.list.slice(n0), marks: b.marks, lights: b.lights }); this.view.shadows.invalidate(); return b;
+    const n0 = this.sol.list.length, b = new Builder(this.sol, new Rng(seed)); try { f(b); } catch (e) { console.error(`building ${name}:`, e); } this.stand(name, b.build(), this.sol.list.slice(n0), b.marks, b.lights, extra); return b;
   }
   raze(name: string) { const e = this.extras.get(name); if (!e) return; e.st.clear(); for (const s of e.solids) this.sol.remove(s); for (const m of e.marks) { const i = this.marks.indexOf(m); if (i >= 0) this.marks.splice(i, 1); } for (const l of e.lights) { const i = this.lights.indexOf(l); if (i >= 0) this.lights.splice(i, 1); } this.extras.delete(name); this.sky.stale(); this.view.shadows.invalidate(); }
   /** The tenth year, or the first morning. */
-  async era(first: boolean) { if (first === this.has('landing')) return; const M = await import('../world/camp.ts'); if (first) { this.raze('camp'); this.build('landing', 5, M.buildLanding, true); } else { this.raze('landing'); this.build('camp', 7, M.buildCamp, true); } }
+  async era(first: boolean) { const to: Part = first ? 'landing' : 'camp', from = first ? 'camp' : 'landing'; if (this.has(to)) return; const m = await hire(to); this.raze(from); if (m) this.raiseUp(to, m, true); else { const M = await import('../world/camp.ts'); this.build(to, SEEDS[to], first ? M.buildLanding : M.buildCamp, true); } }
   has(name: string) { return this.extras.has(name); }
 
   // ---- gates
