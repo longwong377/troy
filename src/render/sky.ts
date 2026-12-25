@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { G, GB, GLSL_ENV, GLSL_PANO, material } from './globals.ts';
 import { blit, FS_VERT, rt } from './fullscreen.ts';
-import { DEG, lerp, Rng, sat } from '../core/math.ts';
+import { DEG, lerp, Rng, sat, smooth } from '../core/math.ts';
 
 /** One of the hours of the day, as Homer might name it. */
 export interface Hour {
@@ -33,9 +33,9 @@ export const HOURS: Record<string, Hour> = {
   dawn: H({ name: 'Rosy-fingered dawn', az: 98, el: 5.5, haze: 1.8, cover: 0.52, cloud: 1.3, cirrus: 1.1, exposure: 1.0, fog: 0.0022, fogFall: 0.045, fogTint: [1.08, 0.96, 0.97], glow: 0.9, shafts: 1.3, dust: 0.3, mist: 1.15, lift: [0.006, 0.002, 0.012], gamma: [1.02, 0.99, 1.0], gain: [1.07, 0.97, 0.97], sat: 1.08, contrast: 1.10, dapple: 0.35, rays: 1, gale: 0.7 }),
   morning: H({ name: 'Morning', az: 118, el: 21, haze: 0.8, cover: 0.55, cloud: 1.35, cirrus: 0.6, exposure: 0.66, fog: 0.00085, fogFall: 0.022, glow: 0.5, shafts: 0.7, mist: 0.36, gain: [1.04, 1, 0.95], sat: 1.08, contrast: 1.2, dapple: 0.66, rays: 0.8 }),
   noon: H({ name: 'White noon', az: 205, el: 53, haze: 1.0, fill: 0.66, cover: 0.52, cloud: 1.5, cirrus: 0.35, exposure: 0.50, fog: 0.0010, fogFall: 0.02, fogTint: [1.03, 1.0, 0.95], glow: 0.3, shafts: 0.55, dust: 1.1, mist: 0.05, lift: [0.004, 0.004, 0.006], gamma: [1.02, 1.0, 0.98], gain: [1.06, 1.0, 0.92], sat: 1.10, contrast: 1.32, dapple: 0.7, rays: 0.3, gale: 0.8, chaff: 0.9 }),
-  gold: H({ name: 'The golden hour', az: 262, el: 9.5, haze: 0.8, cover: 0.57, cloud: 1.45, cirrus: 1, exposure: 0.80, fog: 0.0013, fogFall: 0.028, fogTint: [1.10, 0.99, 0.86], glow: 0.6, shafts: 0.85, dust: 0.75, mist: 0.30, lift: [0.004, 0.002, 0.007], gamma: [1.02, 1, 0.97], gain: [1.09, 0.99, 0.88], sat: 1.06, contrast: 1.17, dapple: 0.62, rays: 1, chaff: 1 }),
-  dusk: H({ name: 'Wine-dark dusk', az: 276, el: 2.2, fill: 1.3, rim: 2.2, haze: 1.8, cover: 0.6, cloud: 1.5, cirrus: 1.2, exposure: 1.42, fog: 0.0019, fogFall: 0.028, fogTint: [1.08, 0.95, 0.96], glow: 1, shafts: 1.35, dust: 0.6, mist: 0.75, lift: [0.004, 0.003, 0.013], gamma: [0.99, 0.99, 1.03], gain: [1.06, 0.985, 0.98], sat: 1.0, contrast: 1.08, dapple: 0.3, rays: 1, chaff: 0.5 }),
-  night: H({ name: 'Ambrosial night', az: 150, el: 38, night: 1, fill: 1.7, rim: 7, soft: 2, haze: 0.7, cover: 0.46, cloud: 1.2, cirrus: 0.3, sun: 0.095, exposure: 2.3, fog: 0.0009, fogFall: 0.045, fogTint: [0.62, 0.80, 1.18], glow: 0.35, shafts: 0.8, dust: 0.3, mist: 0.95, lift: [0.0, 0.002, 0.008], gamma: [0.97, 0.99, 1.05], gain: [0.93, 0.98, 1.09], sat: 0.98, contrast: 1.26, dapple: 0.6, rays: 0, gale: 0.7, chaff: 0.15 }),
+  gold: H({ name: 'The golden hour', az: 262, el: 9.5, haze: 0.8, cover: 0.57, cloud: 1.45, cirrus: 1, exposure: 0.80, fog: 0.0013, fogFall: 0.028, fogTint: [1.03, 1.0, 0.95], glow: 0.6, shafts: 0.85, dust: 0.75, mist: 0.30, lift: [0.001, 0.003, 0.011], gamma: [1.0, 1, 1.0], gain: [1.045, 1.0, 0.935], sat: 1.08, contrast: 1.17, dapple: 0.62, rays: 1, chaff: 1 }),
+  dusk: H({ name: 'Wine-dark dusk', az: 276, el: 2.2, fill: 1.3, rim: 2.2, haze: 1.8, cover: 0.6, cloud: 1.5, cirrus: 1.2, exposure: 1.42, fog: 0.0019, fogFall: 0.028, fogTint: [1.02, 0.97, 1.02], glow: 1, shafts: 1.35, dust: 0.6, mist: 0.75, lift: [0.004, 0.003, 0.013], gamma: [0.99, 0.99, 1.03], gain: [1.03, 0.99, 1.0], sat: 1.04, contrast: 1.10, dapple: 0.3, rays: 1, chaff: 0.5 }),
+  night: H({ name: 'Ambrosial night', az: 150, el: 38, night: 1, fill: 1.75, rim: 7, soft: 2, haze: 0.7, cover: 0.46, cloud: 1.2, cirrus: 0.3, sun: 0.062, exposure: 2.25, fog: 0.0009, fogFall: 0.045, fogTint: [0.62, 0.80, 1.18], glow: 0.35, shafts: 0.8, dust: 0.3, mist: 0.95, lift: [0.0, 0.002, 0.008], gamma: [0.97, 0.99, 1.05], gain: [0.93, 0.98, 1.09], sat: 0.98, contrast: 1.26, dapple: 0.6, rays: 0, gale: 0.7, chaff: 0.15 }),
   storm: H({ name: 'Zeus of the dark clouds', gloom: 0.85, fill: 0.6, rim: 1.7, soft: 7, az: 235, el: 38, haze: 1.8, cover: 0.985, cloud: 2.1, cirrus: 0, sun: 0.15, exposure: 1.62, fog: 0.0024, fogFall: 0.014, fogTint: [0.86, 0.96, 1.04], glow: 0.35, shafts: 1.1, dust: 0.15, mist: 0.6, gamma: [0.98, 1, 1.02], gain: [0.93, 1, 1.07], sat: 1.02, contrast: 1.22, dapple: 0, rays: 0, rain: 1, bolts: 1, gale: 2.3, chaff: 0 }),
 };
 
@@ -299,7 +299,7 @@ export class Sky {
     const k = 13.5 * h.sun;
     const f = (br: number, o3: number) => k * Math.exp(-(br * or + bm * 1.1 * om + o3 * oz));
     out.set(f(5.8e-6, 0.65e-6), f(13.5e-6, 1.88e-6) * 0.985, f(33.1e-6, 0.085e-6) * 0.95);
-    if (h.night) out.set(k * 0.72, k * 0.86, k * 1.12);
+    if (h.night > 0) { /* the moon comes into it as the night does, not all at once */ const n = smooth(sat(h.night)); out.set(out.x + (k * 0.72 - out.x) * n, out.y + (k * 0.86 - out.y) * n, out.z + (k * 1.12 - out.z) * n); }
   }
 
   /** Change the hour and rebuild everything the sky lights, at once. */

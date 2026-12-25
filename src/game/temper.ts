@@ -63,7 +63,7 @@ export const SKIES: Record<string, Record<string, readonly [Mood, number]>> = {
   games: { race: ['fair', 0], bow: ['towers', 60] },
   queen: { out: ['mist', 0], break: ['towers', 40], riders: ['dust', 30] },
   horse: { still: ['fair', 0], street: ['mist', 40] },
-  sack_in: { street: ['ash', 0] }, sack_out: { arms: ['ash', 0] },
+  sack_in: { street: ['ash', 0] }, sack_out: { arms: ['ash', 0] }, last_sack: { breach: ['ash', 0] }, last_ships: { through: ['ash', 0] },
 };
 
 export class Temper {

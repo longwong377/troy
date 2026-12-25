@@ -39,7 +39,7 @@ export class Input {
   private raw(a: Action) { return this.enabled && (this.binds[a].some((c) => this.down.has(c)) || this.padDown.has(a) || this.touch.down.has(a) || this.bot.has(a)); }
   /** was it pressed since the last frame */ hit(a: Action) { return this.enabled && (this.fresh.has(a) || this.padFresh.has(a) || this.touch.fresh.has(a)); }
   /** what to call it on the screen */ name(a: Action): string {
-    if (this.device === 'pad') { const i = this.pad.indexOf(a), N = this.sony ? SONY : XBOX; return i >= 0 ? N[i] : a === 'forward' ? 'the left stick' : a === 'over' ? `${this.name('attack')} with the right stick down` : a === 'photo' ? `${this.name('pause')}, then “Look at it”` : ''; }
+    if (this.device === 'pad') { const i = this.pad.indexOf(a), N = this.sony ? SONY : XBOX; return i >= 0 ? N[i] : a === 'forward' ? 'the left stick' : a === 'over' ? `${this.name('attack')} with the right stick down` : a === 'photo' ? `${this.name('pause')}, then “Photo mode”` : a === 'map' ? `${this.name('pause')}, then “The map”` : ''; }
     if (this.device === 'touch') return TOUCHNAME[a] ?? (a === 'forward' ? 'your left thumb' : ''); return keyName(this.binds[a][0] ?? '');
   }
   padName(i: number) { return (this.sony ? SONY : XBOX)[i] ?? `Button ${i + 1}`; }

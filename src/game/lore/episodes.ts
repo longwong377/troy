@@ -21,11 +21,11 @@ export interface Episode {
 
 const q = (s: string) => s.trim().replace(/\s+/g, ' ').replace(/'/g, '’').replace(/(^|[\s(])"/g, '$1“').replace(/"/g, '”').replace(/(^|[\s(“])’(?=[A-Z])/g, '$1‘');
 const rows = (s: string) => s.trim().split('\n').map((l) => l.split('|').map(q));
-const E = (n: number, id: string, title: string, side: Side, who: Episode['who'], hour: Hour, kind: Episode['kind'], where: string, battle: string, open: string, todo: string, cues: string, choices: Choice[], close: Record<string, string>): Episode => ({
+export const E = (n: number, id: string, title: string, side: Side, who: Episode['who'], hour: Hour, kind: Episode['kind'], where: string, battle: string, open: string, todo: string, cues: string, choices: Choice[], close: Record<string, string>): Episode => ({
   id, n, roman: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][n - 1], title, side, who, hero: !/^(argive|ithacan|trojan|salaminian)$/.test(who), hour, kind, where, battle, open: q(open),
   objectives: rows(todo).map(([a, b, c]) => ({ id: a, text: b, why: c })), cues: rows(cues).map(([a, b, c]) => ({ at: a, who: b, say: c })), choices, close: Object.fromEntries(Object.entries(close).map(([k, v]) => [k, q(v)])) as Episode['close'],
 });
-const C = (id: string, at: string, ask: string, options: string): Choice => ({ id, at, ask: q(ask), options: rows(options).map(([a, b, c]) => ({ id: a, say: b, then: c })) });
+export const C = (id: string, at: string, ask: string, options: string): Choice => ({ id, at, ask: q(ask), options: rows(options).map(([a, b, c]) => ({ id: a, say: b, then: c })) });
 
 export const EPISODES: readonly Episode[] = [
 E(1, 'landing', 'The First Foot', 'achaean', 'argive', 'dawn', 'battle', 'the beach', 'the landing',

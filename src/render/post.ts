@@ -201,7 +201,7 @@ vec3 house(vec3 c, float k){
   float s = mix(.74, 1.20, smoothstep(.20, .52, w)); s = mix(min(s, .70), s, smoothstep(.012, .10, L + max(0., w - .60) * .4)); /* wet earth in a bad light is grey, blood never is */ s = mix(s, .40, smoothstep(0., .14, g)); s = mix(s, .64, smoothstep(0., .2, b)); vec3 h = mix(vec3(L), c, s); h = mix(h, h * vec3(1.10, .97, .86), smoothstep(0., .18, g)); h = mix(h, h * vec3(1.05, .985, .945), smoothstep(.02, .30, b));
   { float p = clamp((min(c.r, c.b) - c.g) / mx, 0., 1.); vec3 q = mix(vec3(L), c, .55) * vec3(1.05, .93, .88); h = mix(h, q, smoothstep(.10, .42, p)); } /* murex is a brown sort of purple */
   { float o = smoothstep(.10, .34, w + .5 * y) * smoothstep(.02, .3, y) * step(c.b, c.g); h *= mix(vec3(1.), vec3(1.06, .965, .98), o); } /* ochre leans to red, never to green */
-  h *= mix(vec3(.80, .94, 1.16), vec3(1.035, 1., .945), smoothstep(.0, .34, L)); return max(mix(c, h, k), 0.); }
+  h *= mix(vec3(.78, .94, 1.20), vec3(1.02, 1., .965), smoothstep(.0, .34, L)); /* light is warm and shadow is cool, or an evening is all one brown */ return max(mix(c, h, k), 0.); }
 vec3 look(vec2 uv){
   vec3 c = textureLod(uColor, uv, 0.).rgb;
   if(uCA > 0.){ vec2 d = (uv - .5) * uCA; c.r = textureLod(uColor, uv + d, 0.).r; c.b = textureLod(uColor, uv - d, 0.).b; }

@@ -14,8 +14,8 @@ export const WEAPONS: Record<string, WeaponDef> = {
   longsword: W('longsword', 'long sword', 'sword', 1, 1.0, 0.08, 0.76, -0.08, 1.12, 1.0, 0.35, 0.33, 0.21, 0.32, 10, 0.65, 0.95, { twohandable: true }),
   kopis: W('kopis', 'curved sword', 'sword', 1, 1.0, 0.10, 0.61, -0.07, 1.35, 0.55, 0.45, 0.34, 0.20, 0.34, 10.5, 0.85, 0.5),
   khopesh: W('khopesh', 'sickle sword', 'sword', 1, 1.1, 0.24, 0.56, -0.07, 1.3, 0.3, 0.5, 0.36, 0.21, 0.35, 11, 0.8, 0.2, { hook: true }),
-  rapier: W('rapier', 'thrusting sword', 'sword', 1, 0.9, 0.08, 0.94, -0.09, 0.78, 1.38, 0.25, 0.30, 0.18, 0.28, 8.5, 0.45, 1.3),
-  dagger: W('dagger', 'dagger', 'sword', 1, 0.35, 0.05, 0.31, -0.06, 0.6, 1.05, 0.15, 0.17, 0.14, 0.18, 4.5, 0.15, 1.2),
+  rapier: W('rapier', 'thrusting sword', 'sword', 1, 0.9, 0.08, 0.94, -0.09, 0.80, 1.60, 0.25, 0.28, 0.17, 0.25, 7.5, 0.45, 1.3),
+  dagger: W('dagger', 'dagger', 'sword', 1, 0.35, 0.05, 0.31, -0.06, 0.7, 1.25, 0.15, 0.17, 0.14, 0.18, 4.5, 0.15, 1.2),
   dory: W('dory', 'spear', 'spear', 1, 1.6, 1.24, 1.455, -0.92, 0.55, 1.2, 0.55, 0.35, 0.19, 0.30, 9, 0.7, 1.4, { throw: 17 }),
   enchos: W('enchos', 'great spear', 'pole', 2, 2.4, 1.64, 1.95, -1.04, 0.75, 1.2, 0.8, 0.43, 0.21, 0.48, 13.5, 1.0, 1.4, { left: 0.62, throw: 15 }),
   javelin: W('javelin', 'javelin', 'spear', 1, 0.7, 0.70, 0.815, -0.62, 0.35, 1.05, 0.3, 0.28, 0.17, 0.26, 7, 0.5, 1.2, { throw: 23 }),
@@ -23,11 +23,11 @@ export const WEAPONS: Record<string, WeaponDef> = {
   shaft: W('shaft', 'broken spear', 'spear', 1, 0.8, -0.20, 0.45, -0.46, 0.2, 0.8, 0.6, 0.25, 0.17, 0.26, 7, 0.4, 1),
   labrys: W('labrys', 'double axe', 'two', 2, 2.6, 0.42, 0.66, -0.44, 1.5, 0.2, 1.1, 0.50, 0.24, 0.54, 16, 1.9, 0.2, { left: -0.30, thick: 0.05, head: 0.16 }),
   axe: W('axe', 'axe', 'sword', 1, 1.3, 0.38, 0.50, -0.16, 1.3, 0.25, 0.8, 0.36, 0.20, 0.36, 11.5, 1.35, 0.2, { hook: true, head: 0.11, thick: 0.03 }),
-  sagaris: W('sagaris', 'battle-axe', 'sword', 1, 1.15, 0.45, 0.53, -0.18, 1.1, 0.9, 0.75, 0.32, 0.19, 0.32, 10, 1.15, 0.6, { head: 0.1, thick: 0.03 }),
+  sagaris: W('sagaris', 'battle-axe', 'sword', 1, 1.15, 0.45, 0.53, -0.18, 1.15, 1.0, 1.0, 0.32, 0.19, 0.30, 9.5, 1.3, 0.6, { hook: true, head: 0.1, thick: 0.03 }),
   maul: W('maul', 'war hammer', 'two', 2, 4.2, 0.48, 0.62, -0.46, 0.1, 0.2, 2.1, 0.64, 0.27, 0.66, 22, 2.6, 0.3, { left: -0.32, thick: 0.07, head: 0.12 }),
   club: W('club', 'club', 'sword', 1, 2.0, 0.24, 0.62, -0.1, 0.1, 0.15, 1.5, 0.43, 0.22, 0.48, 13.5, 1.5, 0.3, { thick: 0.05 }),
   mace: W('mace', 'mace', 'sword', 1, 1.5, 0.40, 0.505, -0.14, 0.15, 0.15, 1.2, 0.37, 0.20, 0.42, 12, 1.3, 0.3, { thick: 0.045 }),
-  falx: W('falx', 'long scythe-sword', 'two', 2, 2.2, 0.22, 0.86, -0.39, 1.85, 0.7, 0.6, 0.43, 0.23, 0.42, 14, 1.5, 0.5, { left: -0.24, hook: true }),
+  falx: W('falx', 'long scythe-sword', 'two', 2, 2.2, 0.22, 0.86, -0.39, 1.6, 0.7, 0.6, 0.48, 0.24, 0.56, 18, 0.9, 0.5, { left: -0.24, hook: true }),
   torch: W('torch', 'torch', 'sword', 1, 0.8, 0.30, 0.47, -0.2, 0.05, 0.1, 0.7, 0.30, 0.19, 0.30, 7, 0.3, 0.5, { thick: 0.035 }),
   bow: W('bow', 'bow', 'bow', 2, 0.9, 0, 0.1, -0.1, 0, 0, 0.3, 0.35, 0.18, 0.35, 6, 0.1, 0),
   rock: W('rock', 'stone', 'fist', 1, 2.0, -0.08, 0.08, -0.08, 0, 0, 1.3, 0.34, 0.20, 0.34, 9, 0.9, 0.4, { throw: 12, thick: 0.08 }),
@@ -58,7 +58,7 @@ export const massOf = (g: readonly string[]) => g.reduce((m, k) => m + (ARMOUR[k
 
 /** What each arm does, and no other, when the blow is held back a moment and then let go. */
 export const HELD: Record<string, string> = {
-  xiphos: 'Held back and thrust from close in, it goes round the rim of a shield.', dagger: 'Held back and thrust from close in, it goes round the rim of a shield.', longsword: 'A held cut doesn’t stop at the first man.',
+  xiphos: 'Held back and thrust from close in, it goes round the rim of a shield; a held cut beats the shield aside.', dagger: 'Held back and thrust from close in, it goes round the rim of a shield.', longsword: 'A held cut doesn’t stop at the first man.',
   kopis: 'A held cut bites the shield itself, and takes a piece away.', khopesh: 'A held cut hooks the rim and pulls the shield down.', axe: 'A held cut hooks the rim and pulls the shield down.',
   labrys: 'Held back, it goes through a guard as if nobody had raised one, and on.', club: 'Held back, it breaks a guard open and staggers whoever is near.', mace: 'Held back, it breaks a guard open and staggers whoever is near.',
   rapier: 'A held thrust feels for the join in the plates, and bronze stops only half of it.', sagaris: 'A held blow comes down beak first, and the beak goes through bronze.', maul: 'Held back, it knocks a man off his feet through anything he holds up.', falx: 'A held cut reaches past the guard for an arm or a leg, and keeps it.', pike: 'A held thrust drives a man off his ground, and the man behind him.', torch: 'Pushed into a face, it blinds.',

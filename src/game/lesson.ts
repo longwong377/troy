@@ -11,7 +11,7 @@ import { type Script, Story } from './story.ts';
 import type { Menu } from '../ui/menu.ts';
 
 /** left out unless asked for */
-const LATER = new Set(['heavy', 'point', 'low', 'throw', 'bind', 'shout', 'gap', 'bow', 'orders']);
+const LATER = new Set(['heavy', 'low', 'throw', 'shout', 'gap', 'bow', 'orders']);
 const X = -64, Z = 84, Q = Math.PI;
 export class Lesson extends Story {
   readonly id = 'lesson'; private pal!: Fighter; private got: { by: 'me' | 'him'; H?: Hurt; what: string }[] = []; private idleT = 24; private n = 0; /** how long he has been at the thing in hand */ private busy = 0; private swing: 'none' | 'slash' | 'over' | 'thrust' = 'none'; private swingT = 0;
@@ -53,7 +53,7 @@ export class Lesson extends Story {
       const fn = done.get(s.id); if (!fn) return; S.skip = false; S.how = 0; S.lag = Math.min(S.lag, 0.7); S.busy = 0; if (first) first = false; else yield* T.until(() => !g.hud.speaking, 9); for (const m of [p(), f()]) if (!m.a.shield && m.a.weapon !== 'bow') { m.a.carry('aspis'); m.weigh(); } for (const m of [p(), f()]) m.shieldHp = m.shieldMax = Math.max(m.shieldMax, m.a.sdef?.hp ?? 0); T.say(LESSON.friend, s.say); const text = hint(s.hint, S.name), t = T.task(s.id, text); let nag = 22, t1 = 0, off: (() => void) | null = null; const run = fn(); let r = run.next(); while (!r.done && !S.skip) { const dt = yield; if (S.how) t.part = S.how; nag -= dt; t1 += dt; S.busy = t1; if (!p().a.shield && s.id !== 'bow' && s.id !== 'throw' && p().s === ST.free) { p().a.carry('aspis'); p().weigh(); p().shieldHp = p().shieldMax = p().a.sdef?.hp ?? 100; g.hud.hint('He hands you his spare.', 2.5); } if (t1 > 14 && !off && s.id !== 'mercy') { const f0 = f(); off = T.offer('Ask him to go on to the next thing', f0.x, f0.z, s.id === 'throw' ? 2 : 3.4, () => { S.skip = true; }); } if (nag < 0) { nag = 26; T.say(LESSON.friend, s.again); } r = run.next(dt); } if (!r.done) run.return(false); off?.(); const well = !S.skip && r.value !== false; t.state = well ? 'done' : 'lost'; if (well) g.snd?.play('ui_ok', { gain: 0.5 }); S.swing = 'none'; S.shut = false; yield* T.wait(0.5); g.hud.hush(); T.say(LESSON.friend, well ? s.well : T.rng.pick(LESSON.passed)); yield* T.wait(1.6);
     };
     let more = false; for (const s of LESSON.steps) {
-      if (LATER.has(s.id) && !more) continue; if (s.id === 'mercy' && !more) { const i = yield* T.ask('That’s the bones of it. There’s more, if you’ve an hour: the point, the heavy blow, where armour stops, the bow, giving an order, binding yourself up. Or you can learn those from people who mean it.', [{ say: 'Show me the rest', note: 'Nine more things' }, { say: 'One last thing, then' }], LESSON.friend); if (i === 0) { more = true; for (const q of LESSON.steps) if (LATER.has(q.id)) yield* one(q); more = false; } }
+      if (LATER.has(s.id) && !more) continue; if (s.id === 'mercy' && !more) { const i = yield* T.ask('That’s the bones of it. There’s more, if you’ve an hour: the heavy blow, where armour stops, the bow, giving an order, throwing what you have. Or you can learn those from people who mean it.', [{ say: 'Show me the rest', note: 'Seven more things' }, { say: 'One last thing, then' }], LESSON.friend); if (i === 0) { more = true; for (const q of LESSON.steps) if (LATER.has(q.id)) yield* one(q); more = false; } }
       yield* one(s); }
     this.mood = ['eve', 0.5]; for (const l of LESSON.close) T.say(LESSON.friend, l); yield* T.until(() => !g.hud.speaking, 26); g.save.lesson = true; g.keep(); this.undo?.(); void this.m.leave();
   }

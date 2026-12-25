@@ -40,7 +40,8 @@ export class Builder {
   private bufs = new Map<string, Buf>(); private fx = 0; private fy = 0; private fz = 0; private fc = 1; private fs = 0; private yaw = 0; private fk = 1; private layer = 0; private flags = 0; private tint: RGB = [1, 1, 1]; private cur: Buf | null = null;
   constructor(solids: Solids, rng: Rng) { this.solids = solids; this.rng = rng; }
   /** How much coarser things have to be cut here, 1 as drawn: a patch of ground can only carry so much, and where it is full the next jar gets fewer facets, not the player fewer frames. */
-  get thrift(): number { const t = this.buf().ni / 3; return this.lod < 1 ? 1 : this.lod === 1 ? (t < 12e3 ? 1 : t < 20e3 ? 1.7 : t < 30e3 ? 2.6 : 4) : t < 26e3 ? 1 : t < 44e3 ? 1.8 : t < 64e3 ? 2.8 : t < 90e3 ? 4 : 6; }
+  get thrift(): number { const t = this.buf().ni / 3 * this.lean; return this.lod < 1 ? 1 : this.lean * (this.lod === 1 ? (t < 12e3 ? 1 : t < 20e3 ? 1.7 : t < 30e3 ? 2.6 : 4) : t < 26e3 ? 1 : t < 44e3 ? 1.8 : t < 64e3 ? 2.8 : t < 90e3 ? 4 : 6); }
+  /** 1 as drawn; more on a machine that has little to draw it with */ lean = 1;
   /** Bare terrain height at a world position. */
   ground(x: number, z: number) { return this.solids.terrain(x, z); }
 

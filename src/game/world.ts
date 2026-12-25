@@ -26,9 +26,10 @@ export interface Gate { id: GateId; open: number; want: number; leaves: { m: THR
 type Step = (label: string, k: number) => Promise<void>;
 const SEEDS: Record<Part, number> = { camp: 7, landing: 5, plain: 9, years: 13, troy: 11 };
 /** Have a part of the world built on another thread; null where that can't be had, and then it is built here. */
+let lean = 1;
 function hire(part: Part): Promise<Made | null> {
   return new Promise((done) => {
-    try { const w = new Worker(new URL('../world/mason.ts', import.meta.url), { type: 'module' }), end = (m: Made | null) => { clearTimeout(t); w.terminate(); done(m && !m.error ? m : null); }, t = setTimeout(() => end(null), 90000); w.onmessage = (e) => end(e.data as Made); w.onerror = (e) => { e.preventDefault(); end(null); }; w.onmessageerror = () => end(null); w.postMessage({ part, seed: SEEDS[part] }); } catch { done(null); }
+    try { const w = new Worker(new URL('../world/mason.ts', import.meta.url), { type: 'module' }), end = (m: Made | null) => { clearTimeout(t); w.terminate(); done(m && !m.error ? m : null); }, t = setTimeout(() => end(null), 90000); w.onmessage = (e) => end(e.data as Made); w.onerror = (e) => { e.preventDefault(); end(null); }; w.onmessageerror = () => end(null); w.postMessage({ part, seed: SEEDS[part], lean }); } catch { done(null); }
   });
 }
 
@@ -37,7 +38,7 @@ export class World {
   private constructor(view: View, sol: Solids) { this.view = view; this.sol = sol; this.land = new Terrain(view, sol); this.sea = new Sea(view); this.flora = new Flora(view, this.land, sol, view.q.grass); this.stage = new Stage(view); this.sky = new Skylight(sol); }
 
   static async raise(view: View, sol: Solids, step: Step, parts = 'camp,plain,troy'): Promise<World> {
-    const hired = Object.fromEntries((['camp', 'plain', 'troy'] as const).filter((p) => parts.includes(p)).map((p) => [p, hire(p)])) as Record<Part, Promise<Made | null>>;
+    lean = view.q.tier === 0 ? 2.2 : 1; const hired = Object.fromEntries((['camp', 'plain', 'troy'] as const).filter((p) => parts.includes(p)).map((p) => [p, hire(p)])) as Record<Part, Promise<Made | null>>;
     await step('Grinding pigments', 0.02); await bakeTextures(view.gl, view.q.tier === 0 ? 256 : 512); await step('Laying out the plain', 0.12); const w = new World(view, sol);
     if (parts.includes('camp')) { await step('Drawing up the ships', 0.30); const { buildCamp, CAMP_LANES, CAMP_YARDS } = await import('../world/camp.ts'); w.land.pave(CAMP_LANES.map((l) => ({ ...l, kind: 'track' }))); const m = await hired.camp; if (m) { CAMP_YARDS.length = 0; CAMP_YARDS.push(...(m.yards as typeof CAMP_YARDS)); w.raiseUp('camp', m, true); } else w.build('camp', SEEDS.camp, buildCamp, true); w.land.pave(CAMP_YARDS); }
     if (parts.includes('plain')) { await step('Setting stones on the plain', 0.48); const m = await hired.plain; if (m) w.raiseUp('plain', m); else w.build('plain', SEEDS.plain, (await import('../world/plain.ts')).buildPlain); await w.aged(true); }
@@ -51,7 +52,7 @@ export class World {
   /** Run a builder and put what it makes on stage; a name lets it be taken away again. */
   build(name: string, seed: number, f: (b: Builder) => void, extra = false) {
     if (extra) this.raze(name);
-    const n0 = this.sol.list.length, b = new Builder(this.sol, new Rng(seed)); try { f(b); } catch (e) { console.error(`building ${name}:`, e); } this.stand(name, b.build(), this.sol.list.slice(n0), b.marks, b.lights, extra); return b;
+    const n0 = this.sol.list.length, b = new Builder(this.sol, new Rng(seed)); b.lean = lean; try { f(b); } catch (e) { console.error(`building ${name}:`, e); } this.stand(name, b.build(), this.sol.list.slice(n0), b.marks, b.lights, extra); return b;
   }
   raze(name: string) { const e = this.extras.get(name); if (!e) return; e.st.clear(); for (const s of e.solids) this.sol.remove(s); for (const m of e.marks) { const i = this.marks.indexOf(m); if (i >= 0) this.marks.splice(i, 1); } for (const l of e.lights) { const i = this.lights.indexOf(l); if (i >= 0) this.lights.splice(i, 1); } this.extras.delete(name); this.sky.stale(); this.view.shadows.invalidate(); }
   /** The tenth year, or the first morning. */

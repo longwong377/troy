@@ -91,8 +91,8 @@ export function worldMaterials() {
 
 /** Puts chunks on screen and hides small things that are far away. */
 export class Stage {
-  readonly far = [Infinity, 190, 70]; private list: { m: THREE.Mesh; s: THREE.Mesh; c: Chunk; r: number }[] = []; private view: View;
-  constructor(view: View) { this.view = view; }
+  private far = [Infinity, 190, 70]; private list: { m: THREE.Mesh; s: THREE.Mesh; c: Chunk; r: number }[] = []; private view: View;
+  constructor(view: View) { this.view = view; if (view.q.tier === 0) this.far = [Infinity, 130, 44]; }
   add(chunks: Chunk[]) {
     const M = worldMaterials(); for (const c of chunks) { const m = new THREE.Mesh(c.geo, M.main), s = new THREE.Mesh(c.geo, M.cast); const low = this.view.q.tier === 0; if (c.lod === 1) Shadows.only(s, ...(low ? [0, 1] : [0, 1, 2])); if (c.lod === 2) Shadows.only(s, ...(low ? [] : [0, 1])); m.matrixAutoUpdate = s.matrixAutoUpdate = false; this.view.scene.add(m); this.view.shadows.casters.add(s); this.list.push({ m, s, c, r: c.geo.boundingSphere!.radius }); }
   }

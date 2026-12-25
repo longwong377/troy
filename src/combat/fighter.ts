@@ -142,6 +142,7 @@ export class Fighter {
   /** On the ground, alive: get the bones back when they have come to rest. */
   private lying(W: War) { const d = this.a.doll; this.downT += 0; if (!d) { this.set(ST.free); return; } const settled = d.still > 0.12 || d.asleep; if (this.t > 0.55 && (settled || this.t > 2.2) && this.t > this.T && !this.held) W.stand(this); }
 
+  private good: [number, number, number] = [0, 0, 0];
   /** Travel, footing and the body's instructions for this frame. */
   move(dt: number, W: War) {
     const i = this.i, a = this.a, c = a.c, s = this.s; if (s === ST.bound) { this.vx = this.vz = this.kx = this.kz = 0; return; } if (s === ST.down || s === ST.dead) { const d = a.doll; if (d) { this.x = d.cx; this.z = d.cz; this.y = d.cy; } return; }
@@ -154,7 +155,7 @@ export class Fighter {
     if (s === ST.roll) { const k = clamp(a.anim.rootZ, 0, 7) * load; this.kx = f * k; this.kz = g * k; } else { const q = Math.exp(-(s === ST.dodge ? 5.0 : this.air ? 0.2 : 7.5) * dt); this.kx *= q; this.kz *= q; }
     // ---- turning
     let rate = s === ST.free ? (run ? 8 : 13) : s === ST.wind ? 7 : s === ST.recover || s === ST.aim ? 8 : s === ST.strike ? 2.2 : s === ST.reel || s === ST.flinch ? 1 : 0; if (this.player && s !== ST.strike) rate *= 1.5; if (rate) { const d = wrapAngle(i.yaw - this.yaw); this.yaw = wrapAngle(this.yaw + clamp(d * damp(rate, dt), -rate * dt * 1.1, rate * dt * 1.1)); }
-    W.travel(this, dt);
+    W.travel(this, dt); /* a sum that has gone wrong puts one man back where he last stood, and nothing worse */ if (Number.isFinite(this.x + this.y + this.z + this.vx + this.vz + this.vy + this.yaw)) { const g_ = this.good; g_[0] = this.x; g_[1] = this.y; g_[2] = this.z; } else { [this.x, this.y, this.z] = this.good; this.vx = this.vy = this.vz = this.kx = this.kz = 0; if (!Number.isFinite(this.yaw)) this.yaw = 0; }
     this.instruct(dt, W);
   }
   /** seconds until he notices that it is over */ calmT = 0; private wardW = 0; private guardW = 0; private crouchW = 0;
