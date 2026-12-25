@@ -58,6 +58,12 @@ void main(){
   s.albedo = a.rgb * a.rgb * vT.rgb * 2. * (.80 + .40 * m) * mix(1., .72 + .56 * streak, .55);
   s.albedo = mix(s.albedo, vec3(.36, .28, .19) * (.6 + .5 * m), (1. - vT.a) * .5 * sat(1. - abs(N0.y)));
   s.albedo *= 1. - .45 * lip * (1. - coat); s.rough = q.b; s.ao = q.a * vT.a * (1. - .35 * lip * (1. - coat));
+  if((vM.x == ${LAYERS.paving[0]} || vM.x == ${LAYERS.cobble[0]}) && N0.y > .7 && dist < 160.){ // a street people have used for three hundred years: sand trodden into every join, drifts of it where feet don't go, the stones rubbed pale between, slops thrown out of doors, chaff
+    vec2 p = vP.xz; float s0 = vnoise(p * .17 + 9.), s1 = vnoise(p * .71 + 23.), s2 = vnoise(p * 2.9), s3 = vnoise(p * 23.), drift = s0 * .50 + s1 * .32 + s2 * .18, lie = smoothstep(.46, .72, drift), lvl = mix(.36, .74, lie) + (s3 - .5) * .10, cob = float(vM.x == ${LAYERS.cobble[0]}); lvl -= .06 * cob;
+    vec3 dust_ = mix(vec3(.50, .40, .265), vec3(.35, .275, .19), s1) * (.80 + .22 * s3 + .16 * vnoise(p * 90.)); float full = smoothstep(lvl + .09, lvl - .07, a.a) * .94;
+    s.albedo *= mix(vec3(1.26, 1.15, .98), vec3(.94, .84, .73), s1) * (1. + .20 * smoothstep(.5, .8, a.a) * (1. - lie)); s.albedo = mix(s.albedo, dust_, max(full, .28 * lie)); s.ao = mix(s.ao, max(s.ao, .9 * vT.a), full); s.rough = mix(s.rough, .95, full); s.N = normalize(mix(s.N, N0, .75 * full));
+    float slop = smoothstep(.62, .74, vnoise(p * .43 + 61.) * .74 + s2 * .26); s.albedo *= 1. - .36 * slop; s.rough = mix(s.rough, .5, slop * .7 * (1. - full));
+    float chaff = smoothstep(.50, .70, vnoise(p * .39 + 87.) * .7 + s2 * .3) * smoothstep(18., 7., dist); if(chaff > .02){ float w = 0.; for(int i = 0; i < 4; i++){ vec2 g = p * (5.5 + float(i) * 1.3) + float(i) * 13.7, k = floor(g), f = fract(g) - .5; float h = hash12(k + float(i) * 17.), an = h * 40., l = .20 + .22 * fract(h * 57.); vec2 r = vec2(dot(f, vec2(cos(an), sin(an))), dot(f, vec2(-sin(an), cos(an)))); r.y += r.x * r.x * (fract(h * 91.) - .5); w = max(w, step(.72 - .40 * chaff, fract(h * 23.)) * smoothstep(.022, .008, abs(r.y)) * smoothstep(l, l - .04, abs(r.x)) * (.6 + .4 * fract(h * 131.))); } s.albedo = mix(s.albedo, vec3(.52, .42, .22), w * chaff * .85); } }
   if(vM.x == ${LAYERS.bronze[0]}){ s.metal = 1.; }
   if((fl & ${FLAG.cloth | FLAG.foliage}) != 0){ // light through cloth and leaves
     float back = sat(-dot(N0, uSunDir)); s.emissive += s.albedo * s.albedo * 1.6 * uSunCol * back * shadowAt(vP, -N0) / PI; }
