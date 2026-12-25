@@ -841,7 +841,7 @@ b: A plough. I've done a drawing. There is a curve to it here, for stones; there
 `;
 
 const HOUR_WORDS = { night: ['night', 'dusk'], early: ['dawn', 'morning'] } as const;
-function readCond(s: string): Cond {
+export function readCond(s: string): Cond {
   const cmp = /^(day|kills|spared)([<>])(\d+)$/.exec(s); if (cmp) return { flag: cmp[1] as Flag, op: cmp[2] as '<' | '>', value: Number(cmp[3]) };
   const no = s[0] === '!', k = no ? s.slice(1) : s, op = no ? 'not' : 'is'; if (/^(won_last|lost_friends|famine|omen|hero)$/.test(k)) return { flag: k as Flag, op }; if (k in HOUR_WORDS) return { flag: 'hour', op, value: k };
   return k === 'achaean' || k === 'trojan' ? { flag: 'side', op, value: k } : { flag: 'hero', op, value: k };

@@ -60,6 +60,7 @@ export class Ragdoll {
   readonly rig: Rig; readonly scale: number; /** body index per segment */ readonly b = new Int32Array(11).fill(-1); readonly shapes: RigShapes;
   /** the segments it really has: a lost arm is a doll of its own, and what it lacks points at the nearest thing it kept */ own: number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; /** only a limb */ part = false; /** joint still whole, per segment (to its parent) */ readonly whole = new Uint8Array(11).fill(1); readonly rP = new Float64Array(33); readonly rC = new Float64Array(33);
   /** pose the muscles still try to hold */ readonly hold = new Float64Array(33); tone = 0; toneFade = 2.2; lift = 0; /** seconds his legs go on giving way under him before he is only weight, and how far through that he is */ stay = 0; stayT = 0; /** the foot he goes down over: 8 left, 10 right, 0 neither */ foot = 0; /** 0..1 per segment: how much of the tone it gets */ readonly grip = new Float32Array(11).fill(1);
+  /** how his legs stood when he was struck and how they mean to fold, hip and knee of each: the fold is drawn out over the dying */ readonly from = new Float64Array(12); readonly goal = new Float64Array(12); /** which way he tips when his knees are down */ tx = 0; tz = 1; /** he has put his hands out */ reach = false; /** seconds since the will went out of him: hands and feet hang only after that */ limp = 0; /** seconds his trunk has lain on something */ down = 0; /** how fast the liveliest part of him moved last frame, squared */ stir = 9; /** where every part lay when he last moved in earnest */ readonly lay = new Float64Array(33);
   asleep = false; still = 0; age = 0; dead = false; /** set by the owner */ tag = 0; readonly wG = new Float32Array(NB * 4); readonly wP = new Float32Array(NB * 3); readonly rot = new Float32Array(NB * 4);
   /** local rotations the simulation does not carry: collar, hands, feet */ readonly loose = new Float32Array(NB * 4); private relax = 0; cx = 0; cy = 0; cz = 0; /** someone is holding this point: body segment and world position */ drag: { seg: number; x: number; y: number; z: number; k: number } | null = null; pinned: { seg: number; lx: number; ly: number; lz: number; x: number; y: number; z: number; k: number } | null = null;
   constructor(rig: Rig, scale: number, shapes: RigShapes) { this.rig = rig; this.scale = scale; this.shapes = shapes; }
@@ -78,19 +79,43 @@ export class Phys {
   private im = new Float64Array(CAP); private ip = new Float64Array(CAP); private ia = new Float64Array(CAP); private ax = new Float64Array(CAP * 3); private wa = new Float64Array(CAP * 3); private sc = new Float64Array(CAP); private gs = new Float64Array(CAP).fill(1); private shape: (Shape | null)[] = new Array(CAP).fill(null); private free: number[] = [];
   /** contact balls added to a body: a spear standing in a chest */ private extra = new Map<number, number[]>();
   readonly dolls: Ragdoll[] = []; readonly props: Prop[] = []; readonly ropes: Rope[] = [];
-  private cb = new Int32Array(MAXC); private cr = new Float64Array(MAXC * 3); private cn = new Float64Array(MAXC * 4); private cs = new Float64Array(MAXC); private cmu = new Float64Array(MAXC); private nc = 0;
+  private cb = new Int32Array(MAXC); private cr = new Float64Array(MAXC * 3); private cn = new Float64Array(MAXC * 4); private cs = new Float64Array(MAXC); private cmu = new Float64Array(MAXC); /** how deep it was already when the frame began: that much is given back gently, not shot out */ private ck = new Float64Array(MAXC); private cv = new Float64Array(MAXC); private nc = 0; /** whose limb a body is, and which */ private man: (Ragdoll | null)[] = new Array(CAP).fill(null); private part = new Int8Array(CAP); /** extra drag on a body that has come down, per second */ private mire = new Float64Array(CAP); private hit = new Uint8Array(CAP);
   /** something struck the ground: body kind, speed, place */ onThud: ((what: Ragdoll | Prop, v: number, x: number, y: number, z: number) => void) | null = null; sub = 8; active = 0; time = 0;
   constructor(env: Env) { this.env = env; for (let i = CAP - 1; i >= 0; i--) this.free.push(i); }
 
   private body(s: Shape, x: number, y: number, z: number, q: ArrayLike<number>, qi: number, scale: number): number {
     const b = this.free.pop(); if (b === undefined) return -1; const X = this.X, k = scale; X[b * 3] = x; X[b * 3 + 1] = y; X[b * 3 + 2] = z; for (let i = 0; i < 4; i++) this.Q[b * 4 + i] = q[qi + i]; for (let i = 0; i < 3; i++) this.V[b * 3 + i] = this.W[b * 3 + i] = 0;
-    this.im[b] = 1 / (s.m * k * k * k); this.ip[b] = s.ip / k ** 5; this.ia[b] = s.ia / k ** 5; this.ax[b * 3] = s.ax; this.ax[b * 3 + 1] = s.ay; this.ax[b * 3 + 2] = s.az; this.sc[b] = k; this.gs[b] = 1; this.shape[b] = s; return b;
+    this.im[b] = 1 / (s.m * k * k * k); this.ip[b] = s.ip / k ** 5; this.ia[b] = s.ia / k ** 5; this.ax[b * 3] = s.ax; this.ax[b * 3 + 1] = s.ay; this.ax[b * 3 + 2] = s.az; this.sc[b] = k; this.gs[b] = 1; this.mire[b] = 0; this.man[b] = null; this.shape[b] = s; return b;
   }
-  /** Nobody drops as a stone does. The knees go, and what is left in them lets him down: slowly at first, then not at all. The foot with his weight on it stays where it is. */
+  /** The blow has landed: note how he stands and which way it sends him. */
+  private brace(d: Ragdoll) {
+    for (let k = 0; k < 4; k++) { this.jointAngles(d, 7 + k, a3); for (let i = 0; i < 3; i++) { d.from[k * 3 + i] = a3[i]; d.goal[k * 3 + i] = d.hold[(7 + k) * 3 + i]; } }
+    qRot(a3, 0, this.Q, d.b[0] * 4, 0, 0, 1); const c = d.b[0] * 3, p = d.b[1] * 3, V = this.V, side = d.foot === 10 ? -0.4 : 0.4; let x = (V[c] + V[p]) * 0.6 + a3[0] * 0.5 + a3[2] * side, z = (V[c + 2] + V[p + 2]) * 0.6 + a3[2] * 0.5 - a3[0] * side; const l = Math.hypot(x, z) || 1; x /= l; z /= l; d.tx = x; d.tz = z; d.reach = false; d.limp = 0;
+    if (d.grip[3] <= 1 && d.grip[3] > 0.3) { d.hold[11] = Math.max(d.hold[11], 0.12); d.hold[17] = Math.min(d.hold[17], -0.12); for (const s of [3, 4, 5, 6]) d.grip[s] = Math.min(d.grip[s], 0.38); } // arms go out from the sides as he loses his balance
+  }
+  /** Nobody drops as a stone does. He is thrown on to his other foot and stands a moment on giving legs, his back still trying to keep him upright; then the knees go down to the ground, and only then he tips, with his hands out if there is time. */
   private fail(d: Ragdoll, dt: number) {
-    d.stayT += dt; const t = d.stayT / d.stay, V = this.V, W = this.W; if (t >= 1) { d.stay = 0; return; } const most = 0.75 + 3.4 * t * t;
-    for (const s of [0, 1, 2]) { const i = d.b[s] * 3 + 1; if (V[i] < -most) V[i] = -most; else if (V[i] > 0.5) V[i] = 0.5; } const calm = Math.max(0, 1 - 7 * (1 - t) * dt); for (const s of [0, 1]) for (let k = 0; k < 3; k++) W[d.b[s] * 3 + k] *= calm;
-    for (const s of [8, 10]) { const i = d.b[s] * 3; if (V[i + 1] > 0.35) V[i + 1] = 0.35; const k = Math.max(0, 1 - (s === d.foot ? 26 : 9) * (1 - t) * dt); V[i] *= k; V[i + 2] *= k; } for (const s of [7, 9]) { const i = d.b[s] * 3 + 1; if (V[i] > 0.5) V[i] = 0.5; }
+    d.stayT += dt; const all = d.stay * 1.55, t = d.stayT / all, V = this.V, W = this.W, X = this.X; if (t >= 1) { d.stay = 0; /* the legs unfold again under no will but their own weight */ for (const k of [7, 8, 9, 10]) { d.hold[k * 3] = k & 1 ? 0.1 : k === d.foot ? -0.9 : -0.3; d.grip[k] *= 0.75; } return; }
+    const will = clamp(d.grip[1], 0.25, 1), c = d.b[0] * 3, p = d.b[1] * 3, ease = sat(t / 0.55), e = ease * ease * (3 - 2 * ease), kn = sat((t - 0.35) / 0.3);
+    // the fold of the legs, from how he stood to his knees
+    for (let k = 0; k < 4; k++) { const knee = k & 1, g = d.goal[k * 3], to = knee ? g + (Math.min(g, -1.75) - g) * kn + 0.8 * sat((t - 0.8) / 0.15) : g + (0.12 - g) * kn; d.hold[(7 + k) * 3] = d.from[k * 3] + (to - d.from[k * 3]) * e; }
+    // what is left in him lets the weight down slowly at first, then not at all
+    const most = t < 0.3 ? 0.22 + 1.6 * t : 0.7 + 4.2 * (t - 0.3); for (const s of [0, 1, 2]) { const i = d.b[s] * 3 + 1; if (V[i] < -most) V[i] += (-most - V[i]) * (0.55 + 0.45 * will); else if (V[i] > 0.4) V[i] = 0.4; }
+    // the back keeps its balance while it can
+    const up = 1 - sat((t - 0.45) / 0.3); for (const [s, k] of [[0, 16], [1, 22]]) { const i = d.b[s] * 3; qRot(a3, 0, this.Q, d.b[s] * 4, 0, 1, 0); const lx = d.tx * 0.22, lz = d.tz * 0.22, f = k * up * will * dt; W[i] += (a3[1] * lz - a3[2]) * f; W[i + 2] += (a3[0] - a3[1] * lx) * f; const calm = Math.max(0, 1 - 7 * (1 - t) * dt); W[i] *= calm; W[i + 1] *= calm; W[i + 2] *= calm; }
+    // and when the knees are down he goes over the way he was sent
+    if (t > 0.6) { const f = 3.2 * dt; V[c] += d.tx * f; V[c + 2] += d.tz * f; }
+    const other = d.foot === 8 ? 10 : 8, fast = Math.hypot(V[p], V[p + 2]); for (const s of [8, 10]) { if (!d.whole[s] || !d.whole[s - 1]) continue; /* a leg he has lost holds nothing up */
+      const i = d.b[s] * 3;
+      if (s === other && d.foot && t < 0.34 && fast > 0.35 && will > 0.5) { /* the catching step */ const w = t / 0.34, gx = X[p] + V[p] * 0.22 - X[i], gz = X[p + 2] + V[p + 2] * 0.22 - X[i + 2], l = Math.hypot(gx, gz) || 1, q = Math.min(3, l * 9), m = Math.min(1, 14 * dt); V[i] += ((gx / l) * q - V[i]) * m; V[i + 2] += ((gz / l) * q - V[i + 2]) * m; const uy = 0.7 - 1.6 * w; V[i + 1] += (uy - V[i + 1]) * m; continue; }
+      if (V[i + 1] > 0.35) V[i + 1] = 0.35; const k = Math.max(0, 1 - (s === d.foot || t < 0.5 ? 26 : 9) * (1 - t) * dt); V[i] *= k; V[i + 2] *= k; }
+    for (const s of [7, 9]) { if (!d.whole[s]) continue; const i = d.b[s] * 3 + 1; if (V[i] > 0.5) V[i] = 0.5; }
+  }
+  /** A falling man puts his hands out, forwards or behind him, as long as there is anything left in him to do it. */
+  private catchFall(d: Ragdoll) {
+    const c = d.b[0] * 3, V = this.V; if (d.reach || d.part || d.tone < 0.12 || V[c + 1] > -0.9 || d.grip[3] < 0.3 && d.grip[5] < 0.3) return; if (d.stay > 0 && d.stayT < d.stay * 0.75) return;
+    d.reach = true; qRot(a3, 0, this.Q, d.b[0] * 4, 0, 0, 1); qRot(b3, 0, this.Q, d.b[0] * 4, 0, 1, 0); const ahead = a3[1] < -0.15 ? 1 : a3[1] > 0.25 ? -1 : V[c] * a3[0] + V[c + 2] * a3[2];
+    for (const s of [3, 5]) { if (d.grip[s] > 1.2 && (s === 3) === (d.foot === 8)) continue; /* one hand stays on the wound */ const z = s === 3 ? 0.35 : -0.35; d.hold[s * 3] = ahead >= 0 ? -1.15 : 0.6; d.hold[s * 3 + 1] = 0; d.hold[s * 3 + 2] = z; d.hold[(s + 1) * 3] = ahead >= 0 ? 0.35 : 0.1; d.grip[s] = d.grip[s + 1] = 0.8; }
   }
   private drop(b: number) { if (b < 0) return; this.shape[b] = null; this.extra.delete(b); this.free.push(b); }
   get room() { return this.free.length; }
@@ -99,7 +124,7 @@ export class Phys {
   ragdoll(rig: Rig, scale: number, G: Float32Array, P: Float32Array, pG: Float32Array | null, pP: Float32Array | null, dt: number): Ragdoll | null {
     if (this.free.length < 14) return null; const S = shapesOf(rig), d = new Ragdoll(rig, scale, S), J = rig.joint, k = scale;
     for (let s = 0; s < 11; s++) {
-      const bn = SEG_BONE[s], c = S.com, ox = (c[s * 3] - J[bn * 3]) * k, oy = (c[s * 3 + 1] - J[bn * 3 + 1]) * k, oz = (c[s * 3 + 2] - J[bn * 3 + 2]) * k; qRot(a3, 0, G, bn * 4, ox, oy, oz); const x = P[bn * 3] + a3[0], y = P[bn * 3 + 1] + a3[1], z = P[bn * 3 + 2] + a3[2], b = this.body(S.shape[s], x, y, z, G, bn * 4, k); d.b[s] = b;
+      const bn = SEG_BONE[s], c = S.com, ox = (c[s * 3] - J[bn * 3]) * k, oy = (c[s * 3 + 1] - J[bn * 3 + 1]) * k, oz = (c[s * 3 + 2] - J[bn * 3 + 2]) * k; qRot(a3, 0, G, bn * 4, ox, oy, oz); const x = P[bn * 3] + a3[0], y = P[bn * 3 + 1] + a3[1], z = P[bn * 3 + 2] + a3[2], b = this.body(S.shape[s], x, y, z, G, bn * 4, k); d.b[s] = b; this.man[b] = d; this.part[b] = s;
       if (pG && pP && dt > 0) { qRot(b3, 0, pG, bn * 4, ox, oy, oz); const m = 1 / dt; this.V[b * 3] = clamp((x - pP[bn * 3] - b3[0]) * m, -14, 14); this.V[b * 3 + 1] = clamp((y - pP[bn * 3 + 1] - b3[1]) * m, -14, 14); this.V[b * 3 + 2] = clamp((z - pP[bn * 3 + 2] - b3[2]) * m, -14, 14); qMulB(qa, G, bn * 4, pG, bn * 4); qLog(c3, 0, qa, 0); for (let i = 0; i < 3; i++) this.W[b * 3 + i] = clamp(c3[i] * m, -14, 14); }
     }
     for (let s = 1; s < 11; s++) {
@@ -109,7 +134,7 @@ export class Phys {
   }
   /** Take the segments in `mask` out of a doll and let them be a doll by themselves. */
   split(d: Ragdoll, mask: number): Ragdoll {
-    const e = new Ragdoll(d.rig, d.scale, d.shapes), lost = d.own.filter((s) => mask >> s & 1), kept = d.own.filter((s) => !(mask >> s & 1)); e.whole.set(d.whole); e.rP.set(d.rP); e.rC.set(d.rC); e.hold.set(d.hold); e.b.set(d.b); e.wG.set(d.wG); e.wP.set(d.wP); e.loose.set(d.loose); e.own = lost; e.part = !(mask & 1); e.age = d.age; d.own = kept;
+    const e = new Ragdoll(d.rig, d.scale, d.shapes), lost = d.own.filter((s) => mask >> s & 1), kept = d.own.filter((s) => !(mask >> s & 1)); e.whole.set(d.whole); e.rP.set(d.rP); e.rC.set(d.rC); e.hold.set(d.hold); e.b.set(d.b); e.wG.set(d.wG); e.wP.set(d.wP); e.loose.set(d.loose); e.own = lost; e.part = !(mask & 1); e.age = d.age; e.limp = d.limp; d.own = kept; for (const s of lost) this.man[d.b[s]] = e;
     for (const [q, l] of [[e, lost], [d, kept]] as const) for (let s = 0; s < 11; s++) { if (!l.includes(s)) { q.b[s] = q.b[l[0]]; q.whole[s] = 0; } else if (s && !l.includes(SEG_PARENT[s])) q.whole[s] = 0; } this.wake(d); this.dolls.push(e); this.sync(e); return e;
   }
   removeDoll(d: Ragdoll) { const i = this.dolls.indexOf(d); if (i < 0) return; this.dolls.splice(i, 1); for (const s of d.own) this.drop(d.b[s]); d.dead = true; for (const r of this.ropes) if (r.body >= 0 && !this.shape[r.body]) r.body = -1; }
@@ -119,8 +144,12 @@ export class Phys {
   attach(b: number, pts: number[]) { const l = this.extra.get(b) ?? []; l.push(...pts); this.extra.set(b, l); }
   local(b: number, x: number, y: number, z: number, o: Float64Array | Float32Array, oi = 0) { qRotInv(o, oi, this.Q, b * 4, x - this.X[b * 3], y - this.X[b * 3 + 1], z - this.X[b * 3 + 2]); }
   world(b: number, x: number, y: number, z: number, o: Float64Array | Float32Array, oi = 0) { qRot(o, oi, this.Q, b * 4, x, y, z); o[oi] += this.X[b * 3]; o[oi + 1] += this.X[b * 3 + 1]; o[oi + 2] += this.X[b * 3 + 2]; }
-  impulse(b: number, x: number, y: number, z: number, jx: number, jy: number, jz: number) { const rx = x - this.X[b * 3], ry = y - this.X[b * 3 + 1], rz = z - this.X[b * 3 + 2], m = this.im[b]; this.V[b * 3] += jx * m; this.V[b * 3 + 1] += jy * m; this.V[b * 3 + 2] += jz * m; this.axisW(b); this.inv(b, ry * jz - rz * jy, rz * jx - rx * jz, rx * jy - ry * jx, a3); for (let i = 0; i < 3; i++) this.W[b * 3 + i] = clamp(this.W[b * 3 + i] + a3[i], -22, 22); }
-  wake(d: Ragdoll | Prop) { d.asleep = false; d.still = 0; }
+  /** A blow at a point. A light limb takes only as much as flesh lets it run away with; the rest goes through the joint into what it hangs on. */
+  impulse(b: number, x: number, y: number, z: number, jx: number, jy: number, jz: number) {
+    const d = this.man[b], s = this.part[b]; if (d && s && d.whole[s]) { const most = s === 2 ? 3.2 : 5.5, dv = Math.sqrt(jx * jx + jy * jy + jz * jz) * this.im[b]; if (dv > most) { const k = most / dv, q = 1 - k; qRot(d3, 0, this.Q, b * 4, d.rC[s * 3], d.rC[s * 3 + 1], d.rC[s * 3 + 2]); this.impulse(d.b[SEG_PARENT[s]], this.X[b * 3] + d3[0], this.X[b * 3 + 1] + d3[1], this.X[b * 3 + 2] + d3[2], jx * q, jy * q, jz * q); jx *= k; jy *= k; jz *= k; } } const spin = !d ? 22 : s === 2 ? 7 : 11;
+    const rx = x - this.X[b * 3], ry = y - this.X[b * 3 + 1], rz = z - this.X[b * 3 + 2], m = this.im[b]; this.V[b * 3] += jx * m; this.V[b * 3 + 1] += jy * m; this.V[b * 3 + 2] += jz * m; this.axisW(b); this.inv(b, ry * jz - rz * jy, rz * jx - rx * jz, rx * jy - ry * jx, a3); for (let i = 0; i < 3; i++) this.W[b * 3 + i] = clamp(this.W[b * 3 + i] + a3[i], -spin, spin);
+  }
+  wake(d: Ragdoll | Prop) { d.asleep = false; d.still = 0; if (d instanceof Ragdoll) d.stir = 9; }
   sever(d: Ragdoll, s: number) { d.whole[s] = 0; this.wake(d); }
 
   // ---- small algebra on body b
@@ -134,7 +163,7 @@ export class Phys {
     const { X, Q, im } = this, p = d.b[SEG_PARENT[s]], c = d.b[s]; this.axisW(p); this.axisW(c);
     // ---- limits first, then the muscle that is left
     this.jointAngles(d, s, a3); const L = LIMIT[s], e0 = a3[0] < L[0] ? a3[0] - L[0] : a3[0] > L[1] ? a3[0] - L[1] : 0, e1 = a3[1] < L[2] ? a3[1] - L[2] : a3[1] > L[3] ? a3[1] - L[3] : 0, e2 = a3[2] < L[4] ? a3[2] - L[4] : a3[2] > L[5] ? a3[2] - L[5] : 0;
-    if (e0 || e1 || e2) this.twistBack(d, s, p, c, e0, e1, e2, 0.0002 / (h * h)); const tn = d.tone * d.grip[s]; if (tn > 0.01) this.twistBack(d, s, p, c, a3[0] - e0 - d.hold[s * 3], a3[1] - e1 - d.hold[s * 3 + 1], a3[2] - e2 - d.hold[s * 3 + 2], 0.0012 / (tn * tn) / (h * h));
+    if (e0 || e1 || e2) this.twistBack(d, s, p, c, e0, e1, e2, 0.0002 / (h * h)); { /* sinew tightens before bone meets bone */ const m0 = Math.min(0.22, (L[1] - L[0]) * 0.15), low = s === 8 || s === 10 ? 0.85 : m0 /* calf and thigh are thick: a dead knee does not stay shut */, m1 = Math.min(0.2, (L[3] - L[2]) * 0.2), m2 = Math.min(0.2, (L[5] - L[4]) * 0.2), f0 = a3[0] < L[0] + low ? a3[0] - L[0] - low : a3[0] > L[1] - m0 ? a3[0] - L[1] + m0 : 0, f1 = a3[1] < L[2] + m1 ? a3[1] - L[2] - m1 : a3[1] > L[3] - m1 ? a3[1] - L[3] + m1 : 0, f2 = a3[2] < L[4] + m2 ? a3[2] - L[4] - m2 : a3[2] > L[5] - m2 ? a3[2] - L[5] + m2 : 0; if (f0 || f1 || f2) this.twistBack(d, s, p, c, f0, f1, f2, 0.012 / (h * h)); } const tn = d.tone * d.grip[s]; if (tn > 0.01) this.twistBack(d, s, p, c, a3[0] - e0 - d.hold[s * 3], a3[1] - e1 - d.hold[s * 3 + 1], a3[2] - e2 - d.hold[s * 3 + 2], 0.0012 / (tn * tn) / (h * h));
     // ---- the joint itself
     qRot(b3, 0, Q, p * 4, d.rP[s * 3], d.rP[s * 3 + 1], d.rP[s * 3 + 2]); qRot(c3, 0, Q, c * 4, d.rC[s * 3], d.rC[s * 3 + 1], d.rC[s * 3 + 2]); const rx = b3[0], ry = b3[1], rz = b3[2], sx = c3[0], sy = c3[1], sz = c3[2]; let nx = X[c * 3] + sx - X[p * 3] - rx, ny = X[c * 3 + 1] + sy - X[p * 3 + 1] - ry, nz = X[c * 3 + 2] + sz - X[p * 3 + 2] - rz; const l = Math.sqrt(nx * nx + ny * ny + nz * nz); if (l < 1e-7) return; nx /= l; ny /= l; nz /= l;
     const ux = ry * nz - rz * ny, uy = rz * nx - rx * nz, uz = rx * ny - ry * nx, vx = sy * nz - sz * ny, vy = sz * nx - sx * nz, vz = sx * ny - sy * nx; this.inv(p, ux, uy, uz, b3); this.inv(c, vx, vy, vz, c3); const w = im[p] + im[c] + ux * b3[0] + uy * b3[1] + uz * b3[2] + vx * c3[0] + vy * c3[1] + vz * c3[2], k = l / w;
@@ -149,11 +178,11 @@ export class Phys {
 
   private touch(b: number, lx: number, ly: number, lz: number, r: number, mu: number, margin: number, self: Ragdoll | null) {
     if (this.nc >= MAXC - 4) return; qRot(a3, 0, this.Q, b * 4, lx, ly, lz); const x = this.X[b * 3] + a3[0], y = this.X[b * 3 + 1] + a3[1], z = this.X[b * 3 + 2] + a3[2], R = r + margin;
-    if (this.env.ball(x, y, z, R, _c)) this.addContact(b, lx, ly, lz, _c.nx, _c.ny, _c.nz, x * _c.nx + y * _c.ny + z * _c.nz + _c.t - margin, mu);
+    if (this.env.ball(x, y, z, R, _c)) this.addContact(b, lx, ly, lz, _c.nx, _c.ny, _c.nz, x * _c.nx + y * _c.ny + z * _c.nz + _c.t - margin, mu, _c.t - margin, 2);
     // other bodies lying about are round and soft
-    if (self) for (const o of this.dolls) { if (o === self || o.part) continue; const dx = x - o.cx, dy = y - o.cy, dz = z - o.cz; if (dx * dx + dy * dy + dz * dz > 1.3) continue; for (const [s, e, rr] of MOUND) { const i = o.b[s], j = o.b[e]; if (i < 0) continue; const ax = this.X[i * 3], ay = this.X[i * 3 + 1], az = this.X[i * 3 + 2], bx = this.X[j * 3] - ax, by = this.X[j * 3 + 1] - ay, bz = this.X[j * 3 + 2] - az, l = bx * bx + by * by + bz * bz; if (l > 0.6) continue; const t = sat(((x - ax) * bx + (y - ay) * by + (z - az) * bz) / (l + 1e-6)); let nx = x - ax - bx * t, ny = y - ay - by * t, nz = z - az - bz * t; const q = Math.sqrt(nx * nx + ny * ny + nz * nz) + 1e-6; if (q > rr + R) continue; nx /= q; ny /= q; nz /= q; this.addContact(b, lx, ly, lz, nx, ny, nz, x * nx + y * ny + z * nz + rr + r - q, 0.6); if (this.nc >= MAXC - 4) return; } }
+    if (self) for (const o of this.dolls) { if (o === self || o.part) continue; const dx = x - o.cx, dy = y - o.cy, dz = z - o.cz; if (dx * dx + dy * dy + dz * dz > 1.3) continue; for (const [s, e, rr] of MOUND) { const i = o.b[s], j = o.b[e]; if (i < 0) continue; const ax = this.X[i * 3], ay = this.X[i * 3 + 1], az = this.X[i * 3 + 2], bx = this.X[j * 3] - ax, by = this.X[j * 3 + 1] - ay, bz = this.X[j * 3 + 2] - az, l = bx * bx + by * by + bz * bz; if (l > 0.6) continue; const t = sat(((x - ax) * bx + (y - ay) * by + (z - az) * bz) / (l + 1e-6)); let nx = x - ax - bx * t, ny = y - ay - by * t, nz = z - az - bz * t; const q = Math.sqrt(nx * nx + ny * ny + nz * nz) + 1e-6; if (q > rr + R) continue; nx /= q; ny /= q; nz /= q; if (o.asleep && s === 0 && this.part[b] < 2) { /* a man falling hard on one who lies still stirs him */ const u = -(this.V[b * 3] * nx + this.V[b * 3 + 1] * ny + this.V[b * 3 + 2] * nz); if (u > 2.2) { this.wake(o); const J = u * 3; this.impulse(i, x, y, z, -nx * J, -ny * J, -nz * J); } } this.addContact(b, lx, ly, lz, nx, ny, nz, x * nx + y * ny + z * nz + rr + r - q, 0.6, rr + r - q, 0.8); if (this.nc >= MAXC - 4) return; } }
   }
-  private addContact(b: number, lx: number, ly: number, lz: number, nx: number, ny: number, nz: number, d: number, mu: number) { const n = this.nc++; this.cb[n] = b; this.cr[n * 3] = lx; this.cr[n * 3 + 1] = ly; this.cr[n * 3 + 2] = lz; this.cn[n * 4] = nx; this.cn[n * 4 + 1] = ny; this.cn[n * 4 + 2] = nz; this.cn[n * 4 + 3] = d; this.cs[n] = 0; this.cmu[n] = mu; }
+  private addContact(b: number, lx: number, ly: number, lz: number, nx: number, ny: number, nz: number, d: number, mu: number, deep: number, out: number) { const n = this.nc++; this.ck[n] = Math.max(0, deep - 0.004); this.cv[n] = out; this.cb[n] = b; this.cr[n * 3] = lx; this.cr[n * 3 + 1] = ly; this.cr[n * 3 + 2] = lz; this.cn[n * 4] = nx; this.cn[n * 4 + 1] = ny; this.cn[n * 4 + 2] = nz; this.cn[n * 4 + 3] = d; this.cs[n] = 0; this.cmu[n] = mu; }
   private gather(b: number, dt: number, self: Ragdoll | null) {
     const s = this.shape[b]!, k = this.sc[b], v = Math.hypot(this.V[b * 3], this.V[b * 3 + 1], this.V[b * 3 + 2]) + 0.3 * Math.hypot(this.W[b * 3], this.W[b * 3 + 1], this.W[b * 3 + 2]), m = Math.min(0.5, 0.03 + v * dt * 1.3 + 0.5 * G9 * dt * dt); for (let i = 0; i < s.pts.length; i += 4) this.touch(b, s.pts[i] * k, s.pts[i + 1] * k, s.pts[i + 2] * k, s.pts[i + 3] * k, s.mu, m, self); const e = this.extra.get(b); if (e) for (let i = 0; i < e.length; i += 4) this.touch(b, e[i], e[i + 1], e[i + 2], e[i + 3], 0.8, m, null);
   }
@@ -161,30 +190,35 @@ export class Phys {
   step(dt: number) { this.tick++;
     if (dt <= 0) return; this.time += dt; const { X, Q, V, W, pX, pQ, im } = this, live: number[] = [], dolls: Ragdoll[] = []; this.nc = 0;
     for (const d of this.dolls) if (!d.asleep) { dolls.push(d); for (const s of d.own) live.push(d.b[s]); } for (const p of this.props) if (!p.asleep) live.push(p.b); this.active = live.length; if (!live.length && !this.ropes.length) return;
-    for (const d of dolls) { for (const s of d.own) this.gather(d.b[s], dt, d); const g = 1 - d.lift; for (const s of d.own) this.gs[d.b[s]] = g; } for (const p of this.props) if (!p.asleep) this.gather(p.b, dt, null);
+    for (const d of dolls) { for (const s of d.own) this.gather(d.b[s], dt, d); const g = 1 - d.lift; for (const s of d.own) this.gs[d.b[s]] = g; if (d.stay > 0 && d.stayT === 0) this.brace(d); /* once he is down and all but still, the ground has him: it takes the last of the movement out */ const my = d.stay > 0 || d.age < 0.6 || d.drag ? 0 : 7 * sat(1 - d.stir / 0.6) + 5 * sat((d.down - 0.5) / 1.5) + 18 * sat((d.down - 2) / 2); for (const s of d.own) this.mire[d.b[s]] = my; } for (const p of this.props) if (!p.asleep) this.gather(p.b, dt, null);
     const n = this.sub, h = dt / n, ih = 1 / h;
     for (let it = 0; it < n; it++) {
       for (const b of live) {
         const i = b * 3, j = b * 4; V[i + 1] -= G9 * this.gs[b] * h; for (let k = 0; k < 3; k++) { pX[i + k] = X[i + k]; X[i + k] += V[i + k] * h; } for (let k = 0; k < 4; k++) pQ[j + k] = Q[j + k]; this.turn(b, W[i] * h, W[i + 1] * h, W[i + 2] * h); this.axisW(b);
       }
       for (const d of dolls) { for (let s = 1; s < 11; s++) if (d.whole[s]) this.solveJoint(d, s, h); this.selfTouch(d); if (d.drag) this.pull(d, d.drag.seg, 0, 0, 0, d.drag.x, d.drag.y, d.drag.z, d.drag.k); if (d.pinned) this.pull(d, d.pinned.seg, d.pinned.lx, d.pinned.ly, d.pinned.lz, d.pinned.x, d.pinned.y, d.pinned.z, d.pinned.k); }
-      for (let c = 0; c < this.nc; c++) {
-        const b = this.cb[c]; qRot(d3, 0, Q, b * 4, this.cr[c * 3], this.cr[c * 3 + 1], this.cr[c * 3 + 2]); const rx = d3[0], ry = d3[1], rz = d3[2], nx = this.cn[c * 4], ny = this.cn[c * 4 + 1], nz = this.cn[c * 4 + 2], px = X[b * 3] + rx, py = X[b * 3 + 1] + ry, pz = X[b * 3 + 2] + rz, pen = this.cn[c * 4 + 3] - (px * nx + py * ny + pz * nz); if (pen <= 0) { this.cs[c] = 0; continue; }
-        this.axisW(b); this.shove(b, rx, ry, rz, nx, ny, nz, pen); this.cs[c] = pen;
+      for (let round = 0; round < 2; round++) for (let c = 0; c < this.nc; c++) { const flesh = this.cv[c] < 1; if (flesh !== !round) continue; /* men lying on men first, the ground last: it has the final word */
+        const b = this.cb[c]; qRot(d3, 0, Q, b * 4, this.cr[c * 3], this.cr[c * 3 + 1], this.cr[c * 3 + 2]); const rx = d3[0], ry = d3[1], rz = d3[2], nx = this.cn[c * 4], ny = this.cn[c * 4 + 1], nz = this.cn[c * 4 + 2], px = X[b * 3] + rx, py = X[b * 3 + 1] + ry, pz = X[b * 3 + 2] + rz; let pen = this.cn[c * 4 + 3] - Math.max(0, this.ck[c] - this.cv[c] * h * (it + 1)) - (px * nx + py * ny + pz * nz); if (pen <= 0) { this.cs[c] = 0; continue; } if (flesh) { const o = this.man[b]; if (o && o.down > 0.4 && this.part[b] > 2) pen *= 0.12; /* an arm caught under another man is pressed flat, it does not fight him */ if (pen > 5 * h) pen = 5 * h; }
+        this.axisW(b); this.shove(b, rx, ry, rz, nx, ny, nz, pen); this.cs[c] = pen; this.hit[b] = 1;
         // friction: undo sliding since the last substep, as far as the load allows
         qRot(d3, 0, pQ, b * 4, this.cr[c * 3], this.cr[c * 3 + 1], this.cr[c * 3 + 2]); qRot(a3, 0, Q, b * 4, this.cr[c * 3], this.cr[c * 3 + 1], this.cr[c * 3 + 2]); let tx = X[b * 3] + a3[0] - pX[b * 3] - d3[0], ty = X[b * 3 + 1] + a3[1] - pX[b * 3 + 1] - d3[1], tz = X[b * 3 + 2] + a3[2] - pX[b * 3 + 2] - d3[2]; const tn = tx * nx + ty * ny + tz * nz; tx -= nx * tn; ty -= ny * tn; tz -= nz * tn; const t = Math.sqrt(tx * tx + ty * ty + tz * tz); if (t > 1e-7) this.shove(b, a3[0], a3[1], a3[2], -tx / t, -ty / t, -tz / t, Math.min(t, pen * this.cmu[c]));
       }
       for (const b of live) {
-        const i = b * 3, j = b * 4; for (let k = 0; k < 3; k++) V[i + k] = (X[i + k] - pX[i + k]) * ih; qMulB(qb, Q, j, pQ, j); const sg = qb[3] < 0 ? -2 * ih : 2 * ih; W[i] = qb[0] * sg; W[i + 1] = qb[1] * sg; W[i + 2] = qb[2] * sg; const v2 = V[i] * V[i] + V[i + 1] * V[i + 1] + V[i + 2] * V[i + 2]; if (v2 > 900) { const k = 30 / Math.sqrt(v2); V[i] *= k; V[i + 1] *= k; V[i + 2] *= k; } const w2 = W[i] * W[i] + W[i + 1] * W[i + 1] + W[i + 2] * W[i + 2]; if (w2 > 900) { const k = 30 / Math.sqrt(w2); W[i] *= k; W[i + 1] *= k; W[i + 2] *= k; } const f = 1 - 0.35 * h, g = 1 - 1.1 * h; V[i] *= f; V[i + 1] *= f; V[i + 2] *= f; W[i] *= g; W[i + 1] *= g; W[i + 2] *= g;
+        const i = b * 3, j = b * 4; for (let k = 0; k < 3; k++) V[i + k] = (X[i + k] - pX[i + k]) * ih; qMulB(qb, Q, j, pQ, j); const sg = qb[3] < 0 ? -2 * ih : 2 * ih; W[i] = qb[0] * sg; W[i + 1] = qb[1] * sg; W[i + 2] = qb[2] * sg; const v2 = V[i] * V[i] + V[i + 1] * V[i + 1] + V[i + 2] * V[i + 2]; if (v2 > 900) { const k = 30 / Math.sqrt(v2); V[i] *= k; V[i + 1] *= k; V[i + 2] *= k; } const w2 = W[i] * W[i] + W[i + 1] * W[i + 1] + W[i + 2] * W[i + 2]; if (w2 > 900) { const k = 30 / Math.sqrt(w2); W[i] *= k; W[i + 1] *= k; W[i + 2] *= k; } const my = this.mire[b], f = 1 - (0.35 + my) * h, g = 1 - (1.1 + my + (this.hit[b] && this.man[b] ? 5 : 0)) * h; this.hit[b] = 0; V[i] *= f; V[i + 1] *= f; V[i + 2] *= f; W[i] *= g; W[i + 1] *= g; W[i + 2] *= g;
       }
       // flesh: joints resist being whirled about
-      for (const d of dolls) { const kd = Math.min(1, (5 + 16 * d.tone) * h); for (let s = 1; s < 11; s++) if (d.whole[s]) { const p = d.b[SEG_PARENT[s]] * 3, c = d.b[s] * 3, ip = this.ip[d.b[SEG_PARENT[s]]], ic = this.ip[d.b[s]], k = kd / (ip + ic); for (let i = 0; i < 3; i++) { const w = W[c + i] - W[p + i]; W[p + i] += w * k * ip; W[c + i] -= w * k * ic; } } }
+      for (const d of dolls) { const settle = 9 + 45 * sat((d.down - 0.3) / 1.2); for (let s = 1; s < 11; s++) if (d.whole[s]) { const kd = Math.min(1, (settle + 16 * d.tone) * FLESH[s] * h), p = d.b[SEG_PARENT[s]] * 3, c = d.b[s] * 3, ip = this.ip[d.b[SEG_PARENT[s]]], ic = this.ip[d.b[s]], k = kd / (ip + ic); for (let i = 0; i < 3; i++) { const w = W[c + i] - W[p + i]; W[p + i] += w * k * ip; W[c + i] -= w * k * ic; } } }
       if (it === 0 && this.onThud) this.thuds();
       for (const p of this.props) if (!p.asleep && p.shape.bounce > 0) this.bounce(p);
     }
     for (const r of this.ropes) this.stepRope(r, dt);
-    for (const d of dolls) if (d.stay > 0) this.fail(d, dt);
-    for (const d of dolls) { d.age += dt; d.tone = Math.max(0, d.tone - (d.tone * d.toneFade + 0.12) * dt); d.lift = Math.max(0, d.lift - dt * 1.4); let m = 0; for (let s = 0; s < 11; s++) { const i = d.b[s] * 3; m = Math.max(m, V[i] * V[i] + V[i + 1] * V[i + 1] + V[i + 2] * V[i + 2] + 0.04 * (W[i] * W[i] + W[i + 1] * W[i + 1] + W[i + 2] * W[i + 2])); } d.still = m < 0.020 && !d.drag && !d.pinned ? d.still + dt : m < 0.08 && !d.drag && d.age > 5 ? d.still + dt * 0.5 : 0; this.sync(d); if (d.still > 0.45) { d.asleep = true; for (let s = 0; s < 11; s++) { const i = d.b[s] * 3; for (let k = 0; k < 3; k++) V[i + k] = W[i + k] = 0; } }}
+    for (const d of dolls) { if (d.stay > 0) this.fail(d, dt); else if (d.stayT > 0 && !d.down && d.limp < 2 && !d.drag) { /* a dead man does not sit balanced on his heels */ const i = d.b[0] * 3; V[i] += d.tx * 2.4 * dt; V[i + 2] += d.tz * 2.4 * dt; } this.catchFall(d); }
+    for (const d of dolls) {
+      d.age += dt; if (d.stay <= 0) d.limp += dt; let lies = false; for (let c = 0; c < this.nc; c++) if (this.cs[c] > 0) { const b = this.cb[c]; if (this.man[b] === d && (d.part || this.part[b] < 2)) { lies = true; break; } } if (d.stay > 0 || d.drag) d.down = 0; else if (lies) d.down += dt; else d.down = Math.max(0, d.down - dt * 0.5); const fade = d.stay > 0 ? 0.35 : d.down > 0.12 ? 3.2 : d.reach ? 0.8 : 1.6; d.tone = Math.max(0, d.tone - (d.tone * d.toneFade + 0.12) * fade * dt); d.lift = Math.max(0, d.lift - dt * 1.4);
+      let m = 0, far = 0; for (const s of d.own) { if (s > 1 && d.down > 4) continue; /* after so long only his trunk is asked */ const i = d.b[s] * 3; m = Math.max(m, V[i] * V[i] + V[i + 1] * V[i + 1] + V[i + 2] * V[i + 2] + 0.03 * (W[i] * W[i] + W[i + 1] * W[i + 1] + W[i + 2] * W[i + 2])); far = Math.max(far, Math.abs(X[i] - d.lay[s * 3]) + Math.abs(X[i + 1] - d.lay[s * 3 + 1]) + Math.abs(X[i + 2] - d.lay[s * 3 + 2])); }
+      d.stir = m; /* he sleeps when he has gone nowhere for a while, whatever trembles */ const long = Math.min(d.down, 6); if (far > 0.014 + 0.008 * long || m > 0.15 + 0.1 * long || d.drag || d.pinned || d.stay > 0) { d.still = 0; for (const s of d.own) { const i = d.b[s] * 3; for (let k = 0; k < 3; k++) d.lay[s * 3 + k] = X[i + k]; } } else d.still += dt;
+      this.sync(d); if (d.still > 0.4) { d.asleep = true; for (const s of d.own) { const i = d.b[s] * 3; for (let k = 0; k < 3; k++) V[i + k] = W[i + k] = 0; } }
+    }
     for (const p of this.props) if (!p.asleep) { p.age += dt; const i = p.b * 3, m = V[i] * V[i] + V[i + 1] * V[i + 1] + V[i + 2] * V[i + 2] + 0.02 * (W[i] * W[i] + W[i + 1] * W[i + 1] + W[i + 2] * W[i + 2]); p.still = m < 0.02 ? p.still + dt : 0; this.syncProp(p); if (p.still > 0.4 || p.age > 12) p.asleep = true; }
   }
   private pull(d: Ragdoll, s: number, lx: number, ly: number, lz: number, x: number, y: number, z: number, k: number) { const b = d.b[s]; qRot(d3, 0, this.Q, b * 4, lx, ly, lz); const rx = d3[0], ry = d3[1], rz = d3[2]; let nx = x - this.X[b * 3] - rx, ny = y - this.X[b * 3 + 1] - ry, nz = z - this.X[b * 3 + 2] - rz; const l = Math.sqrt(nx * nx + ny * ny + nz * nz); if (l < 1e-6) return; nx /= l; ny /= l; nz /= l; this.axisW(b); this.shove(b, rx, ry, rz, nx, ny, nz, Math.min(l, 0.06) * k); }
@@ -222,7 +256,7 @@ export class Phys {
     const has = (s: number) => mask >> s & 1, mixQ = (b: number, s: number, e: number, t: number) => { const i = d.b[s] * 4, j = d.b[e] * 4; let dot = 0; for (let k = 0; k < 4; k++) dot += Q[i + k] * Q[j + k]; const sg = dot < 0 ? -t : t; for (let k = 0; k < 4; k++) G[b * 4 + k] = Q[i + k] * (1 - t) + Q[j + k] * sg; qNormalize(G, b * 4); }, from = (b: number, p: number) => { qRot(a3, 0, G, p * 4, rig.off[b * 3] * S, rig.off[b * 3 + 1] * S, rig.off[b * 3 + 2] * S); for (let k = 0; k < 3; k++) P[b * 3 + k] = P[p * 3 + k] + a3[k]; };
     if (has(0) && has(1)) { mixQ(B.spine1, 1, 0, 0.30); mixQ(B.spine2, 1, 0, 0.72); from(B.spine1, B.pelvis); from(B.spine2, B.spine1); }
     if (has(0) && has(2)) { mixQ(B.neck, 0, 2, 0.5); from(B.neck, B.spine3); }
-    const f = Math.min(1, d.age / 0.8); d.age; for (const [b, s] of LOOSE) { if (!has(s)) continue; const p = PARENT[b], t = RELAX[b]; qNl(qa, d.loose, b * 4, t, f * (b === B.clavL || b === B.clavR ? 0.35 : 0.8)); qMul(G, b * 4, G, p * 4, qa, 0); from(b, p); }
+    const slack = d.part ? d.age : d.limp; for (const [b, s] of LOOSE) { if (!has(s)) continue; const hand = b === B.handL || b === B.handR, w = sat(hand ? (slack - 0.5) / 1.1 : slack / 0.8), f = w * w * (3 - 2 * w); /* the fingers are the last to know */ const p = PARENT[b], t = RELAX[b]; qNl(qa, d.loose, b * 4, t, f * (b === B.clavL || b === B.clavR ? 0.35 : 0.8)); qMul(G, b * 4, G, p * 4, qa, 0); from(b, p); }
     for (const [s, c] of [[3, B.clavL], [5, B.clavR]]) if (has(0) && has(s)) { /* the arm hangs where the simulation has it */ void c; }
     for (let b = 0; b < NB; b++) toLocal(rot, G, b); rot[0] = G[0]; rot[1] = G[1]; rot[2] = G[2]; rot[3] = G[3];
   }
@@ -236,6 +270,8 @@ export class Phys {
   }
 }
 const MOUND: [number, number, number][] = [[0, 1, 0.135], [7, 8, 0.075], [9, 10, 0.075]];
+/** how thick the flesh is about each joint: a neck does not whip, a wrist or an ankle may */
+const FLESH = [1, 2.2, 6, 1.1, 1, 1.1, 1, 1.5, 1.2, 1.5, 1.2];
 const LOOSE: [number, number][] = [[B.clavL, 0], [B.clavR, 0], [B.uarmRollL, 3], [B.uarmRollR, 5], [B.farmRollL, 4], [B.farmRollR, 6], [B.handL, 4], [B.handR, 6], [B.footL, 8], [B.footR, 10], [B.toeL, 8], [B.toeR, 10]];
 /** hands curl in, feet point */
 const RELAX: Record<number, Float64Array> = {}; for (const [b] of LOOSE) { const q = new Float64Array([0, 0, 0, 1]); if (b === B.footL || b === B.footR) qExp(q, 0, 0.42, 0, 0); RELAX[b] = q; }

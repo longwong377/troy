@@ -45,7 +45,7 @@ export function makeVerb(sr: number): Verb {
   };
 }
 /** What the listener's surroundings do to a sound: 0 plain, 1 street, 2 hall, 3 the hall where the music lives. */
-export const PLACES: readonly RoomMix[] = [{ walls: [15, 0, 0, 0], t60: 1.15, cut: 2300, wash: 1.1 }, { walls: [0, 8.8, 0, 0], t60: 0.9, cut: 4200, wash: 2.9 }, { walls: [0, 0, 8.2, 0], t60: 1.75, cut: 3000, wash: 3.5 }, { walls: [0, 0, 0, 6.6], t60: 2.8, cut: 3300, wash: 2.8 }];
+export const PLACES: readonly RoomMix[] = [{ walls: [16, 0, 0, 0], t60: 1.45, cut: 2500, wash: 1.35 }, { walls: [0, 9.4, 0, 0], t60: 1.05, cut: 4300, wash: 3 }, { walls: [0, 0, 8.6, 0], t60: 2.15, cut: 3200, wash: 3.6 }, { walls: [0, 0, 0, 6.6], t60: 2.8, cut: 3300, wash: 2.8 }];
 
 const processor = () => `const makeVerb = ${makeVerb.toString()};
 registerProcessor('kleos-rooms', class extends AudioWorkletProcessor {

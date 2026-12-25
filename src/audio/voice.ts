@@ -1,7 +1,7 @@
 // Human voices. A glottal pulse that is never twice the same, breath that leaks while the folds are open, false folds
 // that growl, and a throat whose formants travel between real vowels. Cries are built from phonemes: the men shout Greek.
 import { clamp, lerp, PI, Rng, sat, TAU } from '../core/math.ts';
-import { Bench, curve, decay, drive, filt, fade, mix, Noise, peak, scale, sec, type F32, finishing, whole } from './dsp.ts';
+import { Bench, curve, decay, drive, filt, fade, mix, Noise, peak, scale, sec, Svf, type F32, finishing, whole } from './dsp.ts';
 import type { Cry, Voice } from './api.ts';
 
 // ------------------------------------------------------------------------------------------
@@ -114,15 +114,15 @@ const last = (a: number[], t: number) => a.map((x, i) => (i & 1 ? x : x * t));
 
 const PLANS: Record<Cry, Plan> = {
   effort(r, w) {
-    const say = word(r.pick(['h ^: h', 'h a h', '? ^: h', 'h E: h', '? O h', 'h y p h', 'n ^: h']), r.range(0.7, 1.05)), L = total(say) + 0.1, f = shout(r, w, 1.45, 2.05), pk = r.range(0.12, 0.3);
+    const say = word(r.pick(['h ^: h', 'h a h', '? ^: h', 'h E: h', '? O h', 'h y p h', 'n ^: h', 'h a: h', 'N ^ h', 'm ^: h', 'r a h', '? E h', 'h ^ ^: h', 'j a h']), r.range(0.7, 1.05)), L = total(say) + 0.1, f = shout(r, w, 1.45, 2.05), pk = r.range(0.12, 0.3);
     return { act: { len: L, say, f0: last([0, f * 0.86, pk, f, 0.6, f * 0.86, 1, f * 0.62], L), amp: last([0, 0.1, 0.06, 1, 0.35, 0.95, 0.62, 0.5, 1, 0], L), tense: last([0, 0.6, 0.12, 0.9, 0.5, 0.82, 0.8, 0.45, 1, 0.2], L), air: last([0, 0.55, 0.15, 0.12, 0.5, 0.2, 0.75, 0.55, 1, 0.25], L), rough: last([0, 0.2, 0.2, 0.25 + w.rough * 0.5, 0.7, 0.2 + w.rough * 0.4, 1, 0.5], L), open: 0.5 } };
   },
   hurt(r, w) {
-    const say = word(r.pick(['? a: h', '? a:: h', '? ^: h', 'a: i', 'h a: @ h', '? O: h', 'a: h', 'E: a h', 'N a: h']), r.range(0.75, 1.3)), L = total(say) + 0.14, f = shout(r, w, 2.1, 3.1), pk = r.range(0.14, 0.34), crack = r.chance(0.35) ? r.range(1.2, 1.5) : 1;
+    const say = word(r.pick(['? a: h', '? a:: h', '? ^: h', 'a: i', 'h a: @ h', '? O: h', 'a: h', 'E: a h', 'N a: h', '? a h', '? ^ h', 's a: h', 'a: u h', 'N: h', 'm a:: h', '? E: i h', 'o: u h', 'a: ^ a: h']), r.range(0.75, 1.3)), L = total(say) + 0.14, f = shout(r, w, 2.1, 3.1), pk = r.range(0.14, 0.34), crack = r.chance(0.35) ? r.range(1.2, 1.5) : 1;
     return { act: { len: L, say, f0: last([0, f * 0.74, pk * 0.5, f * 0.96, pk, f * crack, pk + 0.08, f, 0.7, f * 0.8, 1, f * 0.46], L), amp: last([0, 0.15, 0.05, 1, 0.4, 0.9, 0.7, 0.55, 1, 0], L), tense: last([0, 0.8, 0.1, 0.96, 0.5, 0.88, 0.8, 0.5, 1, 0.15], L), air: last([0, 0.2, 0.2, 0.12, 0.55, 0.2, 0.8, 0.5, 1, 0.3], L), rough: last([0, 0.45, 0.15, 0.08 + w.rough * 0.38, 0.5, 0.14 + w.rough * 0.45, 1, 0.7], L), open: 0.95, jitter: 0.014 } };
   },
   death(r, w) {
-    const say = word(r.pick(['? a:: O: @: h', 'a:: ^: @: h', 'h a:: O: ^ h', 'a:: i: @: h', 'O:: a: @: m', 'E: a:: O @: h', 'o i m o: i @: h']), r.range(1.1, 1.75)), L = total(say) + 0.35, f = shout(r, w, 2.3, 3.3), pk = r.range(0.07, 0.16);
+    const say = word(r.pick(['? a:: O: @: h', 'a:: ^: @: h', 'h a:: O: ^ h', 'a:: i: @: h', 'O:: a: @: m', 'E: a:: O @: h', 'o i m o: i @: h', '? a: k', 'a::: a: @:: h', 'h ^: h a:: @: h', 'N a:: ^: @: h', 'a: O: ^: m:: h', 'E:: a: @ h ^: h']), r.range(1.1, 1.75)), L = total(say) + 0.35, f = shout(r, w, 2.3, 3.3), pk = r.range(0.07, 0.16);
     return { act: { len: L, say, f0: last([0, f * 0.7, pk, f, pk + 0.12, f * r.range(0.9, 1.06), 0.5, f * 0.7, 0.75, f * 0.42, 1, f * 0.27], L), amp: last([0, 0.1, 0.03, 1, 0.3, 0.86, 0.6, 0.45, 0.82, 0.2, 1, 0], L), tense: last([0, 0.8, 0.06, 0.95, 0.35, 0.86, 0.65, 0.5, 1, 0.1], L), air: last([0, 0.2, 0.2, 0.14, 0.5, 0.3, 0.75, 0.65, 1, 0.35], L), rough: last([0, 0.4, 0.1, 0.2 + w.rough * 0.4, 0.45, 0.45, 0.8, 0.85, 1, 1], L), open: 0.9, jitter: 0.02 } };
   },
   choke(r, w) {
@@ -166,13 +166,28 @@ const PLANS: Record<Cry, Plan> = {
     air.push(0, 1, t, 1); return { act: { len: t + 0.05, say, f0: [0, 90, 1, 90], amp, tense: [0, 0.05, 1, 0.05], air, rough: [0, 0, 1, 0], open: 0.3, chest: 0.2 }, after: (o, sr) => { filt(o, sr, 'hp', 190, 0.7); } };
   },
 };
+/** Two men hit alike do not cry alike. What happens to a voice under load: it breaks and leaps, it is cut short by the next breath, it is squeezed through shut teeth, it shakes. */
+function strainIt(k: Cry, act: Act, r: Rng) {
+  if (k !== 'effort' && k !== 'hurt' && k !== 'death' && k !== 'rage' && k !== 'fear' && k !== 'cheer') return;
+  const L = act.len, bend = (p: readonly number[], f: (v: number, t: number) => number) => { const o: number[] = []; for (let i = 0; i <= 48; i++) { const t = L * i / 48; o.push(t, f(curve(p, t), t)); } return o; };
+  if (k !== 'effort' && r.chance(0.45)) { const at = L * r.range(0.2, 0.6), w = r.range(0.04, 0.1), up = r.chance(0.7) ? r.range(1.18, 1.42) : r.range(0.62, 0.8), b = (t: number) => Math.exp(-(((t - at) / w) ** 2)); act.f0 = bend(act.f0, (v, t) => v * (1 + (up - 1) * b(t))); act.rough = bend(act.rough, (v, t) => Math.min(1, v + 0.55 * b(t - w * 0.7))); }
+  if (r.chance(k === 'hurt' || k === 'effort' ? 0.35 : 0.15)) { const at = L * r.range(0.42, 0.66); act.amp = bend(act.amp, (v, t) => v * (t < at ? 1 : Math.exp(-(t - at) / 0.035))); } // the wind knocked out of it
+  if (r.chance(0.3)) { const hz = r.range(7, 13), d = r.range(0.12, 0.3), p = r.range(0, 6); act.amp = bend(act.amp, (v, t) => v * (1 - d * 0.5 + d * 0.5 * Math.sin(TAU * hz * t + p))); }
+  if (k !== 'cheer' && r.chance(0.25)) { act.open = (act.open ?? 0) * 0.3; act.nasal = 0.5; act.rough = bend(act.rough, (v) => Math.min(1, v + 0.2)); } // teeth shut
+}
+/** What a hard-driven throat and a body add to the bare vowel: the level held up as a man holds it, the chest, the ring in the upper throat that lets one voice carry over a thousand, and a rasp that comes only with the loudest of it. */
+function flesh(o: F32, sr: number, r: Rng, rough: number, deep: number) {
+  let e = 0; const p = peak(o) || 1, up = 1 - Math.exp(-1 / (0.004 * sr)), dn = 1 - Math.exp(-1 / (0.07 * sr)); for (let i = 0; i < o.length; i++) { const x = o[i] / p, a = Math.abs(x); e += (a > e ? up : dn) * (a - e); o[i] = x * (0.2 / (0.2 + e)) ** 0.42; }
+  const q = peak(o) || 1, n = new Noise(r.int(1, 2e9)), w = new Float32Array(o.length), s = new Svf(2100 * r.range(0.85, 1.15), 0.8, sr); let m = 0; for (let i = 0; i < o.length; i++) { const x = o[i] / q; m += 0.02 * (Math.max(0, x) - m); s.tick(n.white() * Math.max(0, x) * (0.25 + 0.75 * m)); /* breath torn off by each opening of the folds */ const g = 1.5 + 2.2 * rough; w[i] = Math.tanh(g * x + 0.22 * rough) - Math.tanh(0.22 * rough); o[i] = 0.55 * x + 0.5 * w[i] + (0.25 + 0.7 * rough) * s.bp; }
+  filt(o, sr, 'peak', r.range(170, 230) * (1.12 - 0.24 * deep), 0.9, 3 + 3 * deep); filt(o, sr, 'peak', r.range(560, 700), 1.1, -2.5); filt(o, sr, 'peak', r.range(2500, 3200), 1, r.range(4, 7)); filt(o, sr, 'hp', 85, 0.7);
+}
 /** One cry, never the same twice. */
 export const renderCry = (k: Cry, v: Voice, seed: number, sr: number): F32 => whole(crying(k, v, seed, sr));
 export function* crying(k: Cry, v: Voice, seed: number, sr: number): Generator<void, F32, void> {
   const r = new Rng((Math.imul(seed | 0, 2654435761) ^ Math.imul(v.seed * 65537 | 0, 40503) ^ 0x2f6e2b1) >>> 0), w = who(v); w.tract *= 1 + 0.03 * Math.sin(v.seed * 12.9898); w.f0 *= 1 + 0.05 * Math.sin(v.seed * 78.233);
-  const { act, after } = PLANS[k](r, w), o = sec(act.len + 0.03, sr); yield* uttering(o, sr, 0.004, w, act, r.int(1, 2e9)); if (after) after(o, sr, r);
+  const { act, after } = PLANS[k](r, w); strainIt(k, act, r); const o = sec(act.len + 0.03, sr); yield* uttering(o, sr, 0.004, w, act, r.int(1, 2e9)); if (after) after(o, sr, r);
   // a mouth close by: the head and chest give it weight, the ear gives up a little
-  const loud = act.open ?? 0; filt(o, sr, 'loshelf', 210, 0.7, 2.5); filt(o, sr, 'hishelf', 1750, 0.6, 2 + 7 * loud); filt(o, sr, 'hishelf', 5600, 0.6, 6 + 7 * loud); const p = peak(o) || 1; scale(o, 0.9 / p); if (k !== 'breath' && k !== 'groan') drive(o, 1.5);
+  const loud = act.open ?? 0; filt(o, sr, 'loshelf', 210, 0.7, 2.5); filt(o, sr, 'hishelf', 1750, 0.6, 2 + 7 * loud); filt(o, sr, 'hishelf', 5600, 0.6, 6 + 7 * loud); const p = peak(o) || 1; scale(o, 0.9 / p); if (k !== 'breath') { flesh(o, sr, r, k === 'laugh' || k === 'cheer' ? w.rough * 0.5 : 0.2 + w.rough * 0.8, 1 - sat(v.pitch)); scale(o, 0.9 / (peak(o) || 1)); if (k !== 'groan') drive(o, 1.3); }
   yield; return yield* finishing(o, sr, k === 'breath' ? -25 : k === 'groan' ? -21 : -16, 0.94, 0.002, 0.03);
 }
 export { drive, fade, mix, decay };

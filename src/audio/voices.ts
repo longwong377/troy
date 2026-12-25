@@ -11,9 +11,11 @@ import type { Stock } from './stock.ts';
 type Kind = 'h' | 'e' | 'f' | 'p';
 interface Chain { kind: Kind; in: GainNode[]; lp: BiquadFilterNode; g: GainNode; head: PannerNode | null; side: StereoPannerNode | null; send: GainNode; src: AudioBufferSourceNode[]; rate: number[]; left: number; loud: number; t0: number; end: number; leg: Leg; /** where it is, how far it carries, how loud it is, and what share of its top it keeps */ x: number; y: number; z: number; ref: number; k: number; cut: number; still: boolean; turn: number; aimed: number }
 /** Each bus has a dry and a wet leg, so that turning one down also empties its echo. */
-export type Leg = 'sfx' | 'voice' | 'ambience' | 'poem';
+export type Leg = 'sfx' | 'far' | 'voice' | 'ambience' | 'poem';
 export type Outs = Record<Leg, { dry: AudioNode; wet: AudioNode }>;
 export const LIMIT = 48;
+/** the most parts one sound is put together from: the whole blow, then edge, body, ring and what he wears */
+const PARTS = 6;
 const POOLS: Record<Kind, number> = { h: 6, e: 46, f: 10, p: 6 }, CLOSE = 9;
 interface Bucket { near: number; far: number; t: number }
 
@@ -26,7 +28,7 @@ export class Voices {
   }
   private chain(kind: Kind): Chain {
     const c = this.ctx, g = gain(c), lp = lowpass(c, 21000, g), send = gain(c, 0), sd = kind === 'e' ? side(c) : null; g.connect(send); if (sd) g.connect(sd);
-    return { kind, in: [gain(c, 0), gain(c, 0), gain(c, 0)], lp, g, head: null, side: sd, send, src: [], rate: [], left: 0, loud: 0, t0: 0, end: 0, leg: 'sfx', x: 0, y: 0, z: 0, ref: 1, k: 1, cut: 1, still: true, turn: -1, aimed: 0 };
+    return { kind, in: Array.from({ length: PARTS }, () => gain(c, 0)), lp, g, head: null, side: sd, send, src: [], rate: [], left: 0, loud: 0, t0: 0, end: 0, leg: 'sfx', x: 0, y: 0, z: 0, ref: 1, k: 1, cut: 1, still: true, turn: -1, aimed: 0 };
   }
   /** A chain is wired to its bus only while it sounds: silent nodes are not free. The head is a new one every time, because a used one glides from its last bearing to the next for some 45 ms, which is all there is of a blow. */
   private join(c: Chain, leg: Leg) { c.leg = leg; const o = this.outs[leg]; if (c.kind === 'h') { c.head = head(this.ctx); c.g.connect(c.head); } (c.head ?? c.side ?? c.g).connect(o.dry); c.send.connect(o.wet); }
@@ -56,13 +58,13 @@ export class Voices {
 
   play(k: Sfx, o: SfxOpt, now: number) {
     const s = SFX[k]; if (!s) return; const flat = s.poem || o.x === undefined, d = flat ? 0 : this.distance(o); if (d > s.reach) return; const close = d < CLOSE; if (!this.may(k, s.near, s.far, close, now)) return;
-    const f = sat(o.force ?? 0.6), r = o.seed !== undefined ? new Rng(o.seed | 0) : this.r, L = s.plan(o, f, r), near = sat(1.25 - d / 8); if (o.seed !== undefined) for (const l of L) l.i ??= Math.abs(o.seed | 0) % BANK[l.n].n;
-    if (s.sub && near > 0 && f > 0.3 && L.length < 3) L.push({ n: 'sub', g: s.sub * near * (f - 0.2) * 1.5, p: 1.12 - 0.25 * f }); let pitch = clamp(o.pitch ?? 1, 0.3, 3) * (1 + (s.vary ?? 0.045) * (this.r.next() * 2 - 1));
+    const f = sat(o.force ?? 0.6), r = o.seed !== undefined ? new Rng(o.seed | 0) : this.r, L = s.plan(o, f, r), near = sat(1.25 - d / 8); if (s.parts && !flat && close) for (const l of s.parts(o, f, this.r)) if (l.g > 0.05) L.push({ ...l, g: l.g * (0.35 + 0.65 * near) }); /* what only a man standing there would hear */ if (o.seed !== undefined) for (const l of L) l.i ??= Math.abs(o.seed | 0) % BANK[l.n].n;
+    if (s.sub && near > 0 && f > 0.3) L.splice(1, 0, { n: 'sub', g: s.sub * near * (f - 0.2) * 1.5, p: 1.12 - 0.25 * f }); let pitch = clamp(o.pitch ?? 1, 0.3, 3) * (1 + (s.vary ?? 0.045) * (this.r.next() * 2 - 1));
     if (k === 'parry') { this.ring = now - this.ringT < 4 ? Math.min(4, this.ring + 1) : 0; this.ringT = now; pitch *= [1, 9 / 8, 4 / 3, 3 / 2, 16 / 9][this.ring]; } // a run of parries climbs
-    const ok = this.sound(L, { flat, poem: !!s.poem, d, x: o.x ?? 0, y: o.y ?? this.ear.y, z: o.z ?? this.ear.z, ref: s.ref, wet: s.wet, g: Math.max(0, o.gain ?? 1), pitch, rank: s.rank ?? 1, dull: close ? 0.35 + 0.65 * Math.sqrt(f) : 1, now, leg: s.poem ? 'poem' : 'sfx' }); if (ok && s.duck && near > 0) this.onDuck(s.duck * f * near);
+    const ok = this.sound(L, { flat, poem: !!s.poem, d, x: o.x ?? 0, y: o.y ?? this.ear.y, z: o.z ?? this.ear.z, ref: s.ref, wet: s.wet, g: Math.max(0, o.gain ?? 1), pitch, rank: s.rank ?? 1, dull: close ? 0.35 + 0.65 * Math.sqrt(f) : 1, now, leg: s.poem ? 'poem' : close ? 'sfx' : 'far' }); if (ok && s.duck && near > 0) this.onDuck(s.duck * f * near);
   }
   private sound(L: readonly Layer[], q: { flat: boolean; poem: boolean; d: number; x: number; y: number; z: number; ref: number; wet: number; g: number; pitch: number; rank: number; dull: number; now: number; leg: Leg; at?: number }, given?: AudioBuffer): boolean {
-    const { now, d } = q, at = attenuate(d, q.ref); let loud = 0; const B: { b: AudioBuffer; l: Layer }[] = []; for (const l of L) { const b = given ?? this.stock.take(l.n, l.i); if (b && B.length < 3) { B.push({ b, l }); loud = Math.max(loud, l.g * 10 ** ((given ? -16 : BANK[l.n].db) / 20)); } } if (!B.length) return false; loud *= q.g * at * q.rank; if (loud < 0.0006) return false;
+    const { now, d } = q, at = attenuate(d, q.ref); let loud = 0; const B: { b: AudioBuffer; l: Layer }[] = []; for (const l of L) { const b = given ?? this.stock.take(l.n, l.i); if (b && B.length < PARTS) { B.push({ b, l }); loud = Math.max(loud, l.g * 10 ** ((given ? -16 : BANK[l.n].db) / 20)); } } if (!B.length) return false; loud *= q.g * at * q.rank; if (loud < 0.0006) return false;
     const c = this.grab(q.poem ? 'p' : q.flat ? 'f' : d > 1.8 && d < 14 && now > this.headReady && this.live.size < 26 && this.heads < 3 ? 'h' : 'e', loud, now); if (!c) return false; if (c.kind === 'h') this.heads++; this.join(c, q.leg);
     const t = Math.max(now + 0.002, q.at ?? 0) + (d > 18 ? Math.min(d, 420) / 343 + this.r.next() * 0.012 : 0), slow = q.poem ? 1 : this.slow; c.x = q.flat ? this.ear.x : q.x; c.y = q.flat ? this.ear.y : q.y; c.z = q.flat ? this.ear.z : q.z; c.ref = q.ref; c.cut = q.dull; c.still = q.flat;
     // a lone layer needs no gain of its own, and a sound at arm's length no filter: every node spared counts

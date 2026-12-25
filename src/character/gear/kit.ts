@@ -81,7 +81,7 @@ export class Geo {
       const a = path[o.closed ? (i - 1 + m) % m : Math.max(0, i - 1)], b = path[o.closed ? (i + 1) % m : Math.min(m - 1, i + 1)], t = norm(sub(b, a));
       let s = cross(t, up); if (len(s) < 1e-3) s = cross(t, [1, 0, 0.1]); s = norm(s); const q = cross(s, t); up = q;
       const R = typeof r === 'number' ? r : r(i), ring: V3[] = [];
-      for (let k = 0; k < n; k++) { const an = (k / n) * Math.PI * 2; ring.push(mad(mad(path[i], s, Math.cos(an) * R), q, Math.sin(an) * R * (o.flat ?? 1))); }
+      for (let k = 0; k < n; k++) { const an = (k / n) * Math.PI * 2; ring.push(mad(mad(path[i], s, Math.cos(an) * R), q, -Math.sin(an) * R * (o.flat ?? 1))); /* this way round, or every cord and rim is seen from its inside */ }
       rings.push(ring); L += i ? len(sub(path[i], path[i - 1])) : 0; ls.push(L);
     }
     if (o.closed) { rings.push(rings[0]); ls.push(L + len(sub(path[0], path[m - 1]))); }

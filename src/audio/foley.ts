@@ -178,6 +178,42 @@ add(0.5, 0.55, 0.4); add(1, 1.5, 0.5); add(1.5, 1.1, 0.26); add(2, 1.75, 0.55); 
   gush(r, sr) { const b = bench(1.3, sr, r); spurt(b, 0, r.range(0.8, 1.1), 1); b.bubbles(0.1, 0.9, 22, 380, 1800, 0.28, 0.1, 1); return b.o; },
   gurgle(r, sr) { const b = bench(1.5, sr, r), k = r.int(3, 5); for (let i = 0; i < k; i++) { const t = i * 1.15 / k + r.range(0, 0.08); b.bubbles(t, r.range(0.12, 0.26), r.int(12, 22), r.range(170, 330), r.range(900, 1700), 0.8 * (1 - i / (k + 2)), 0.5, 1, 3); tear(b, t, 0.2, 520, 900, 2.2, 0.4 * (1 - i / k), 90, [0, 0, 0.3, 1, 1, 0], 0.05, 0.008); } return b.o; },
 
+  // ---- what a blow is made of ----
+  // A real blow is four things one after the other: the edges touching, the thing struck, what it is made of ringing on, and the man behind it
+  // being moved. The recipes above are whole blows; these are the parts, laid under and after them by map.ts, a new choice every time.
+  /** the first millisecond: two hard edges finding each other, a small dry bite with no note in it */
+  crack(r, sr) { const b = bench(0.12, sr, r), k = r.int(1, 3); let t = 0; for (let i = 0; i < k; i++) { const g = 0.75 ** i; b.air(t, r.range(0.003, 0.007), r.range(3000, 6200), 0.6, g, { kind: 'hp', att: 0.00006 }); b.air(t, r.range(0.007, 0.014), r.range(1500, 3100), 0.9, 0.8 * g, { att: 0.0001 }); b.hit(t, 0.00012, blade(r, r.range(70, 130), 0.022, r.range(900, 1600), 1500), 0.22 * g); t += r.range(0.0015, 0.007); } b.thump(0, r.range(260, 380), 1.3, 0.016, 0.45, 0.0006); return drive(scale(b.o, 0.9 / peak(b.o)), 1.8); },
+  /** bronze that goes on speaking after the blow has gone: no attack of its own, so it can lie under any of them */
+  *ring_out(r, sr, i) {
+    const b = bench(1.9, sr, r), big = i & 1, f = big ? r.range(210, 330) : r.range(520, 900), m = big ? plate(r, f, r.range(0.9, 1.4), 1.5) : [...sheet(r, f * 2, r.range(0.8, 1.3)), ...shell(r, f, r.range(0.7, 1.1), 1.4)]; b.hit(0, big ? 0.0006 : 0.0003, m, 0.4); yield;
+    if (r.chance(0.5)) b.hit(r.range(0.02, 0.05), 0.0004, m, 0.12, 2, 0.03); const { o } = b, n = Math.round(0.012 * sr), w = TAU * r.range(3.2, 6.5) / sr, d = r.range(0.06, 0.2), p = r.range(0, 6); for (let j = 0; j < o.length; j++) o[j] *= (j < n ? (j / n) ** 1.5 : 1) * (1 - d + d * Math.sin(w * j + p)); return o; // the sheet turns as it rings
+  },
+  /** the man behind the shield, or inside the armour, taking it: chest and ground, felt more than heard */
+  whump(r, sr) { const b = bench(0.42, sr, r); b.thump(0.001, r.range(58, 74), r.range(1.6, 2.1), r.range(0.13, 0.2), 1, 0.003); b.thump(0.002, r.range(128, 176), 1.4, r.range(0.06, 0.09), 0.85, 0.002); b.air(0, r.range(0.05, 0.08), r.range(300, 460), 0.7, 0.9, { kind: 'lp', att: 0.002 }); b.air(0.001, 0.03, r.range(700, 1100), 0.8, 0.5, { att: 0.0012 }); tear(b, 0.012, 0.1, 1300, 600, 0.8, 0.16, 180); return drive(scale(b.o, 0.9 / peak(b.o)), 2.2); },
+  /** everything he wears, settling again: scales, buckles, the cheek-piece against the jaw */
+  settle(r, sr) { const b = bench(0.62, sr, r), k = r.int(9, 16), f = r.range(1300, 2300); for (let i = 0; i < k; i++) { const u = r.next() ** 1.5; b.hit(0.004 + 0.36 * u, r.range(0.00014, 0.0006), plate(r, f * r.range(0.5, 1.9), r.range(0.03, 0.12), 1.5).slice(0, 12), 0.42 * r.range(0.3, 1) * (1 - 0.7 * u)); } b.grit(0, 0.3, 26, 2400, 6800, 0.012, 0.16, 1.4); b.creak(0.02, 0.16, [0, 210, 1, 90], timber(r, r.range(480, 700), 8, 5), 0.16, [0, 0, 0.2, 1, 1, 0]); return b.o; },
+  /** the blade coming out again */
+  wet(r, sr) { const b = bench(0.55, sr, r), l = r.range(0.12, 0.2); tear(b, 0.01, l, r.range(900, 1500), r.range(2300, 3400), 1.4, 0.7, 420, [0, 0, 0.35, 0.6, 0.8, 1, 1, 0], 0.05, 0.004); b.bubbles(0.02, l + 0.1, r.int(14, 26), 380, 2400, 0.42, 0.35, 1.2, 3.4); b.grit(l, 0.26, r.int(6, 16), 1100, 3600, 0.007, 0.26, 1.2); /* drops */ b.thump(0.006, 130, 1.3, 0.05, 0.3, 0.004); return b.o; },
+  /** wood and hide complaining under the load: straps, rim, the plies of the board */
+  strain(r, sr) { const b = bench(0.5, sr, r), t = r.range(0.015, 0.05); b.creak(t, r.range(0.12, 0.26), [0, r.range(120, 220), 0.5, r.range(60, 110), 1, 40], timber(r, r.range(260, 420), 13, 7), 0.7, [0, 0.6, 0.1, 1, 1, 0], 0.45); b.hit(t * 0.4, 0.0012, timber(r, r.range(170, 260), 12, 6), 0.6, r.int(1, 3), 0.03); if (r.chance(0.5)) snap(b, t, r.int(2, 4), 0.07, (q) => timber(q, q.range(800, 1700), 9, 5), 0.3, 0.6); return b.o; },
+  /** a man in arms on the move: the shield knocks on his back, the strap gives, the scabbard taps his thigh */
+  gear(r, sr) { const b = bench(0.4, sr, r); b.hit(r.range(0, 0.02), 0.0018, timber(r, r.range(190, 300), 11, 6), 0.55); b.thump(0, r.range(110, 150), 1.2, 0.05, 0.35, 0.004); b.creak(0.02, r.range(0.1, 0.18), [0, 90, 0.5, 150, 1, 70], timber(r, r.range(520, 760), 8, 5), 0.3, [0, 0, 0.4, 1, 1, 0], 0.4); tear(b, 0, 0.18, 1500, 1000, 0.7, 0.3, 240, [0, 0, 0.3, 1, 1, 0]); rattle(b, 0.01, 0.16, r.int(2, 4), 0.4, r.range(1500, 2400)); return b.o; },
+  /** a standard cracking in the wind: a bow wave runs down the cloth and snaps at the free edge */
+  flap(r, sr) { const b = bench(1.1, sr, r), k = r.int(3, 6); let t = 0.02; for (let i = 0; i < k; i++) { const g = r.range(0.35, 1), l = r.range(0.09, 0.17); tear(b, t, l, r.range(320, 520), r.range(900, 1500), 0.7, 0.6 * g, 300, [0, 0, 0.75, 1, 1, 0], 0.5, 0.004); b.air(t + l * 0.8, r.range(0.018, 0.035), r.range(800, 1700), 0.7, g, { att: 0.0012 }); b.thump(t + l * 0.8, r.range(105, 150), 1.3, 0.04, 0.4 * g, 0.002); t += l + r.range(0.02, 0.09); } return b.o; },
+  /** two horses and a car on dry ground, coming past: hooves in fours, the axle's long groan, the tyre finding every stone */
+  *gallop(r, sr) {
+    const L = 4.6, b = bench(L, sr, r), e = (t: number) => Math.exp(-(((t - L / 2) / 1.25) ** 2)), beat = r.range(0.4, 0.46);
+    for (const h of [0, r.range(0.09, 0.2)]) { const f = r.range(88, 108); for (let t = 0.05 + h; t < L - 0.4; t += beat * r.range(0.97, 1.03)) for (const d of [0, 0.1, 0.17, 0.25]) { const a = e(t + d) * r.range(0.6, 1); if (a < 0.03) continue; const q = t + d * beat / 0.43; b.thump(q, f * r.range(0.9, 1.12), 1.5, 0.08, a, 0.0025); b.air(q, 0.03, r.range(600, 1000), 0.8, 0.6 * a, { att: 0.001 }); b.grit(q, 0.09, 6, 1100, 4200, 0.005, 0.13 * a); } yield; }
+    const { o, n } = b, A = new Svf2(150, 0.8, sr), B = new Svf2(900, 0.7, sr); let g = 0; for (let i = 0; i < o.length; i++) { const t = i / sr; if (i % 300 === 0) g += (r.next() ** 2 * 2 - g) * 0.35; const x = n.pink() * 3, w = e(t); o[i] += w * (0.55 * A.band(x) + 0.3 * g * B.band(x)); } yield;
+    for (let k = 0; k < 26; k++) { const t = r.range(0.3, L - 0.4); b.hit(t, 0.001, timber(r, r.range(220, 480), 13, 6), 0.4 * e(t) * r.next(), 1, 0.03); } b.creak(0.5, L - 1, [0, 34, 0.5, 46, 1, 28], timber(r, r.range(480, 620), 26, 6, 0.12), 0.12, [0, 0, 0.5, 1, 1, 0], 0.15); rattle(b, L * 0.25, L * 0.5, 16, 0.2, 1500); return b.o;
+  },
+  /** two lines of shields running into each other: it starts at one end and travels, and the shove comes after */
+  *wall_crash(r, sr) {
+    const b = bench(2.8, sr, r), N = 46; for (let i = 0; i < N; i++) { const u = Math.abs(r.gauss()) * 0.16, t = 0.03 + u, a = r.range(0.25, 1) * Math.exp(-u * 2.4), w = r.next(); if (w < 0.45) { b.hit(t, 0.0008, plate(r, r.range(105, 190), r.range(0.2, 0.45), 0.9), 0.24 * a); b.thump(t, r.range(62, 88), 1.6, 0.17, 0.75 * a); } else if (w < 0.8) { b.hit(t, 0.001, timber(r, r.range(150, 290), 15), 0.6 * a); b.air(t, 0.025, r.range(700, 1500), 0.7, 0.5 * a, { att: 0.0006 }); } else b.hit(t, 0.0002, blade(r, r.range(34, 62), 0.4, r.range(480, 760)), 0.24 * a, 2, 0.014); if (i % 8 === 0) yield; }
+    b.thump(0.05, 41, 1.8, 0.7, 1.3, 0.008); b.air(0.03, 0.35, 420, 0.6, 1, { kind: 'lp', att: 0.02 }); yield; rattle(b, 0.12, 1.1, 22, 0.16, 1500); yield;
+    for (let k = 0; k < 7; k++) b.creak(r.range(0.2, 1.4), r.range(0.3, 0.7), [0, 130, 0.5, 60, 1, 38], timber(r, r.range(170, 380), 16, 6, 0.12), 0.24, [0, 0, 0.2, 1, 1, 0], 0.4); yield; b.grit(0.1, 1.9, 90, 900, 4200, 0.008, 0.14, 1.2); tear(b, 0.15, 1.8, 900, 500, 0.6, 0.5, 260, [0, 0, 0.15, 1, 0.5, 0.6, 1, 0], 0.4, 0.006); /* a thousand soles sliding back */ return drive(scale(b.o, 0.9 / peak(b.o)), 2);
+  },
+
   // ---- falling ----
   bodyfall(r, sr) {
     const b = bench(1, sr, r), t1 = r.range(0.07, 0.14), t2 = t1 + r.range(0.09, 0.17); b.thump(0, r.range(78, 95), 1.5, 0.12, 0.55); b.air(0, 0.05, 420, 0.7, 0.5, { kind: 'lp', att: 0.004 });
@@ -229,7 +265,7 @@ add(0.5, 0.55, 0.4); add(1, 1.5, 0.5); add(1.5, 1.1, 0.26); add(2, 1.75, 0.55); 
   arrow_by(r, sr) {
     const b = bench(0.5, sr, r), { o, n } = b, A = new Svf2(2000, 6, sr), B = new Svf2(3000, 3, sr), v = r.range(46, 58), d0 = r.range(0.7, 1.5), f0 = r.range(1500, 2300), fl = r.range(70, 105), N = o.length, tc = 0.2;
     for (let i = 0; i < N; i++) { const t = i / sr - tc, x = v * t, d = Math.sqrt(x * x + d0 * d0); if ((i & 7) === 0) { const dop = 343 / (343 + v * (x / d)); A.set(f0 * dop, 7, sr); B.set(f0 * 2.3 * dop, 2, sr); } const w = n.white(), a = (d0 / d) ** 1.35; o[i] = a * (2.2 * A.band(w) * (1 + 0.5 * Math.sin(TAU * fl * i / sr)) + B.band(w) * 0.8); }
-    return b.o;
+    b.whoosh(tc - 0.07, r.range(0.13, 0.18), r.range(520, 760), 1.3, 0.8, 0.45, 2, 0.8); /* the air it pushes aside, felt on the cheek */ if (r.chance(0.5)) b.hit(tc - 0.03, 0.0014, timber(r, r.range(160, 230), 22, 5), 0.12, 5, 0.018); /* the shaft still bending from the string */ return b.o;
   },
   arrow_wood(r, sr) { const b = bench(0.85, sr, r); b.hit(0, 0.0006, timber(r, r.range(260, 380), 18), 0.9); b.air(0, 0.012, 2300, 0.8, 0.8, { att: 0.0002 }); b.thump(0, 118, 1.4, 0.07, 0.6); quiver(b, 0.004, r.range(46, 62), 0.5, 0.5); return drive(scale(b.o, 0.9 / peak(b.o)), 1.4); },
   arrow_dirt(r, sr) { const b = bench(0.5, sr, r); b.thump(0, 112, 1.5, 0.06, 0.8); b.air(0, 0.03, 700, 0.7, 0.8, { att: 0.0006 }); b.grit(0, 0.16, 26, 1200, 5200, 0.005, 0.22); quiver(b, 0.004, r.range(38, 50), 0.26, 0.35); return b.o; },

@@ -100,7 +100,8 @@ void main(){
 }`;
 
 const VOL = /* glsl */ `
-in vec2 vUv; out vec4 o; uniform float uShaft, uDust, uRainK; uniform float uFrame;
+in vec2 vUv; out vec4 o; uniform float uShaft, uDust, uRainK, uMist, uLow; uniform float uFrame;
+#define REACH 240.
 ${DEPTH}
 ${GLSL_LIGHT}
 float lightAt(vec3 P){
@@ -109,20 +110,29 @@ float lightAt(vec3 P){
 }
 void main(){
   vec3 vp = viewPos(vUv); float L = length(vp); vec3 rd = normalize((uInvView * vec4(vp, 0.)).xyz);
-  float D = min(L, 90.), n = 0.; vec3 acc = vec3(0); float tr = 1.;
+  float D = min(L, REACH); vec3 acc = vec3(0); float tr = 1.;
   float j = fract(ign(gl_FragCoord.xy) + uFrame * .61803);
-  const int K = 14; float prev = 0.; float veil = 0.; if(uRainK > 0.){ float az = atan(rd.x, rd.z); veil = uRainK * (.35 + .9 * vnoise(vec2(az * 34. + rd.y * 5., rd.y * 2.6 + uTime * 2.3)) * vnoise(vec2(az * 7. - uTime * .35, uTime * .4))) * .0125; } // rain at a distance is not drops, it is curtains
-  float mu = max(dot(rd, uSunDir), 0.), ph = .06 + .22 * pow(mu, 4.) + .9 * pow(mu, 24.);
-  for(int i = 0; i < K; i++){
-    float f = (float(i) + j) / float(K), t = D * f * f; float ds = t - prev; prev = t;
+  float prev = 0.; float veil = 0.; if(uRainK > 0.){ float az = atan(rd.x, rd.z); veil = uRainK * (.35 + .9 * vnoise(vec2(az * 34. + rd.y * 5., rd.y * 2.6 + uTime * 2.3)) * vnoise(vec2(az * 7. - uTime * .35, uTime * .4))) * .0085; } // rain at a distance is not drops, it is curtains
+  float mu = max(dot(rd, uSunDir), 0.), ph = .058 + .22 * pow(mu, 4.) + .85 * pow(mu, 22.); vec3 amb = irradiance(vec3(0, 1, 0)) * .32; vec2 wd = uWind.xy * uTime;
+  for(int i = 0; i < STEPS; i++){
+    float f = (float(i) + j) / float(STEPS), t = D * f * f; float ds = t - prev; prev = t;
     vec3 P = uCam + rd * t;
-    float h = max(P.y, 0.);
-    float den = uShaft * .006 * exp(-h * .035);
-    if(uDust > 0.){ vec3 q = P * .16 - vec3(uWind.x, 0., uWind.y) * uTime * .35; float nz = vnoise3(q) * .65 + vnoise3(q * 2.7) * .35; den += uDust * .020 * exp(-h * .28) * smoothstep(.32, .8, nz); }
+    float h = max(P.y, 0.), low = max(P.y - uLow, 0.), off = smoothstep(30., 150., t);
+    float den = uShaft * mix(.0060, .0032, off) * exp(-h * .030);
+    if(uMist > 0.){ // it lies in banks a man high, with bare ground between them, and goes where the wind takes it
+      vec3 q = vec3(P.x - wd.x * .8, P.y * 2.0 - uTime * .05, P.z - wd.y * .8) * .034; float nz = vnoise3(q);
+#if STEPS > 8
+      nz = nz * .66 + vnoise3(q * 3.1 + 5.) * .34;
+#endif
+      den += uMist * exp(-low * .34) * (.0035 + .046 * smoothstep(.36, .80, nz)) * smoothstep(.8, 11., t) * mix(1., .55, off); }
+    if(uDust > 0.){ vec3 q = P * .16 - vec3(uWind.x, 0., uWind.y) * uTime * .35; float nz = vnoise3(q);
+#if STEPS > 8
+      nz = nz * .65 + vnoise3(q * 2.7) * .35;
+#endif
+      den += uDust * .020 * exp(-low * .26) * smoothstep(.32, .8, nz) * (1. - .75 * off); }
     den += veil * smoothstep(1.5, 12., t);
     float s = lightAt(P); float a = 1. - exp(-den * ds);
-    vec3 S = uSunCol * s * ph + irradiance(vec3(0, 1, 0)) * .32;
-    acc += tr * a * S; tr *= 1. - a;
+    acc += tr * a * (uSunCol * s * ph + amb); tr *= 1. - a;
   }
   o = vec4(acc, tr);
 }`;
@@ -147,7 +157,7 @@ void main(){
     vec4 q = upsample(uAO, vUv, z); float a = mix(1., q.r, uAOk), cs = mix(1., q.b, uAOk); vec3 alb = vec3(.40, .31, .22), m = max(vec3(a), ((a * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * a + (2.7552 * alb + .6903)) * a); /* light gets into a corner by way of its walls */
     float lum = dot(c.rgb, vec3(.3, .6, .1)), hot = sat(lum * .035); vec3 dim = m * (1. - q.a) + mix(vec3(1.), m, .55) * cs * q.a; c.rgb *= mix(dim, vec3(1.), hot); }
   if(uSsrOn > 0.) c.rgb = max(c.rgb + upsample(uSsr, vUv, z).rgb, 0.);
-  if(uVolOn > 0.){ vec4 v = vec4(0); float vw = 0., zc = min(z, 95.); /* few steps, each pixel starting elsewhere: neighbours make up the rest */ for(int j = -1; j <= 1; j++) for(int i = -1; i <= 1; i++){ vec2 q = vUv + vec2(i, j) * uHalf * 1.55; float zz = min(linZ(textureLod(uDepth, q, 0.).r), 95.), k = (i == 0 && j == 0 ? 1.2 : i == 0 || j == 0 ? 1. : .8) / (.04 + abs(zz - zc) / zc); v += textureLod(uVol, q, 0.) * k; vw += k; } v /= vw; c.rgb = c.rgb * v.a + v.rgb; }
+  if(uVolOn > 0.){ vec4 v = vec4(0); float vw = 0., zc = min(z, 235.); /* few steps, each pixel starting elsewhere: neighbours make up the rest */ for(int j = -1; j <= 1; j++) for(int i = -1; i <= 1; i++){ vec2 q = vUv + vec2(i, j) * uHalf * 1.55; float zz = min(linZ(textureLod(uDepth, q, 0.).r), 235.), k = (i == 0 && j == 0 ? 1.2 : i == 0 || j == 0 ? 1. : .8) / (.04 + abs(zz - zc) / zc); v += textureLod(uVol, q, 0.) * k; vw += k; } v /= vw; c.rgb = c.rgb * v.a + v.rgb; }
   if(uFxOn > 0.){ vec4 f = upsample(uFx, vUv, z); /* dust may hide an army, never the man in front of you: thick as it likes far off, and near by only ever a veil */ float a = 1. - f.a, most = mix(.40, .86, smoothstep(9., 60., z)), k = most * (1. - exp(-a / most)); c.rgb = c.rgb * (1. - k) + f.rgb * (a > .001 ? k / a : 1.); }
   if(uReek > 0. && uPLn > 0) c.rgb += halo(vUv, z);
   o = vec4(min(max(c.rgb, vec3(0.)), vec3(400.)), c.a);
@@ -290,12 +300,12 @@ void main(){
 const NEAREST = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter } as const;
 export interface PostState {
   exposure: number; bloom: number; vignette: number; grain: number; ca: number; hurt: number; vase: number; vaseX: number; vaseY: number;
-  fade: number; fadeColor: THREE.Vector3; desat: number; dim: number; tint: THREE.Vector3; focus: number; aperture: number; ao: number; /** 0..1: how long the shutter stays open */ blur: number; shafts: number; dust: number; rain: number; sharpen: number;
+  fade: number; fadeColor: THREE.Vector3; desat: number; dim: number; tint: THREE.Vector3; focus: number; aperture: number; ao: number; /** 0..1: how long the shutter stays open */ blur: number; shafts: number; dust: number; /** banks of it on the ground */ mist: number; rain: number; sharpen: number;
 }
 
 export class Post {
   /** the eye opening in a dark room */ iris = 1; /** 0..1 how shut in the eye is: motes show in the light from a window */ inside = 0; /** how much smoke and damp hangs in the open air, for fires to light */ reek = 0;
-  s: PostState = { exposure: 1, bloom: 0.055, vignette: 0.32, grain: 0.014, ca: 0, hurt: 0, vase: 0, vaseX: 0.5, vaseY: 0.5, fade: 0, fadeColor: new THREE.Vector3(), desat: 0, dim: 0, tint: new THREE.Vector3(1, 1, 1), focus: 5, aperture: 0, ao: 1, blur: 0.5, shafts: 0.5, dust: 0.3, rain: 0, sharpen: 0.5 };
+  s: PostState = { exposure: 1, bloom: 0.055, vignette: 0.32, grain: 0.014, ca: 0, hurt: 0, vase: 0, vaseX: 0.5, vaseY: 0.5, fade: 0, fadeColor: new THREE.Vector3(), desat: 0, dim: 0, tint: new THREE.Vector3(1, 1, 1), focus: 5, aperture: 0, ao: 1, blur: 0.5, shafts: 0.5, dust: 0.3, mist: 0, rain: 0, sharpen: 0.5 };
   main!: THREE.WebGLRenderTarget;
   fx!: THREE.WebGLRenderTarget;
   private comp!: THREE.WebGLRenderTarget; private ao!: THREE.WebGLRenderTarget; private ao2!: THREE.WebGLRenderTarget; private vol!: THREE.WebGLRenderTarget; private vol2!: THREE.WebGLRenderTarget;
@@ -304,7 +314,7 @@ export class Post {
   private m: Record<string, THREE.RawShaderMaterial>;
   private moveU: Record<string, THREE.IUniform>; private viewU: Record<string, THREE.IUniform>; readonly depthU: Record<string, THREE.IUniform>;
   w = 0; h = 0;
-  opt = { ao: true, vol: true, samples: 4, fxaa: true, bloom: true, taa: true, ssr: true, slices: 2 }; /** how long the last frame took, seconds */ took = 1 / 60;
+  opt = { ao: true, vol: true, samples: 4, fxaa: true, bloom: true, taa: true, ssr: true, slices: 2, steps: 14 }; /** the lie of the land round the eye, where mist gathers, m */ low = 0; /** how long the last frame took, seconds */ took = 1 / 60;
   private r: THREE.WebGLRenderer;
   hasFx = false;
 
@@ -318,7 +328,7 @@ export class Post {
       ao: mk(AO, lit({ ...D, ...X, uPx: V(), uRad: N(0.55), uProjK: N(1) })),
       ssr: mk(SSR, lit({ ...D, ...X, uColor: T(), uG: J.uG, uPx: V() })), tile: mk(TILE, { ...c, ...D, ...J, ...S }), near: mk(NEAR_TILE, { ...c, ...S, uT: T() }), streak: mk(STREAK, { ...c, ...D, ...J, ...S, uT: T(), uTile: T(), uPxH: N(0) }),
       aoBlur: mk(BLUR_AO, { ...c, uT: T(), uDir: V() }),
-      vol: mk(VOL, lit({ ...D, uShaft: N(0), uDust: N(0), uRainK: N(0), uFrame: N(0) })),
+      vol: mk(VOL, lit({ ...D, uShaft: N(0), uDust: N(0), uRainK: N(0), uFrame: N(0), uMist: N(0), uLow: N(0) })),
       comp: mk(COMPOSITE, lit({ ...c, ...D, uReek: N(0), uColor: T(), uAO: T(), uVol: T(), uFx: T(), uHalf: V(), uAOk: N(0), uVolOn: N(0), uFxOn: N(0), uSsr: T(), uSsrOn: N(0) })),
       down: mk(DOWN, { ...c, uT: T(), uPx: V(), uFirst: N(0) }),
       up: mk(UP, { ...c, uT: T(), uBase: T(), uPx: V(), uK: N(0.5) }),
@@ -327,7 +337,7 @@ export class Post {
         uLift: { value: new THREE.Vector3() }, uGamma: { value: new THREE.Vector3(1, 1, 1) }, uGain: { value: new THREE.Vector3(1, 1, 1) }, uFadeCol: { value: this.s.fadeColor }, uTint: { value: this.s.tint }, uRes: V(), uVaseInk: { value: new THREE.Vector4(0.5, 0.5, 0, 0) } }),
       taa: mk(TAA, { ...c, ...D, uT: T(), uHist: T(), ...J, uPx: V(), uReset: N(1) }),
       fxaa: mk(FXAA, { ...c, uT: T(), uPx: V(), uSharp: N(0.4), uAA: N(1) }),
-    }; this.m.ao.defines = { SLICES: 2 };
+    }; this.m.ao.defines = { SLICES: 2 }; this.m.vol.defines = { STEPS: 14 };
   }
 
   resize(w: number, h: number) {
@@ -350,7 +360,7 @@ export class Post {
   setGrade(h: Hour) {
     const f = this.m.final.uniforms;
     f.uLift.value.set(...h.lift); f.uGamma.value.set(...h.gamma); f.uGain.value.set(...h.gain); f.uSat.value = h.sat; f.uContrast.value = h.contrast;
-    this.s.exposure = h.exposure; this.s.shafts = h.shafts; this.s.dust = h.dust;
+    this.s.exposure = h.exposure; this.s.shafts = h.shafts; this.s.dust = h.dust; this.s.mist = h.mist;
   }
 
   bindDepth(cam: THREE.PerspectiveCamera) {
@@ -381,7 +391,7 @@ export class Post {
     }
     const mirror = this.opt.ssr && GB.on && s.vase < 1; if (mirror) { m.ssr.uniforms.uColor.value = this.main.texture; m.ssr.uniforms.uPx.value.set(1 / hw, 1 / hh); blit(r, m.ssr, this.ssr); }
     const air = this.opt.vol || GB.on && this.inside > 0.04; if (air) {
-      m.vol.uniforms.uShaft.value = s.shafts * (1 + 1.6 * this.inside); m.vol.uniforms.uDust.value = s.dust * (1 + 2.4 * this.inside) + 0.8 * this.inside; m.vol.uniforms.uRainK.value = s.rain * (1 - this.inside); m.vol.uniforms.uFrame.value = frame % 64;
+      m.vol.uniforms.uShaft.value = s.shafts * (1 + 1.6 * this.inside); m.vol.uniforms.uDust.value = s.dust * (1 + 2.4 * this.inside) + 0.8 * this.inside; m.vol.uniforms.uRainK.value = s.rain * (1 - this.inside); m.vol.uniforms.uFrame.value = frame % 64; m.vol.uniforms.uMist.value = s.mist * (1 - this.inside); m.vol.uniforms.uLow.value = this.low; if (m.vol.defines!.STEPS !== this.opt.steps) { m.vol.defines!.STEPS = this.opt.steps; m.vol.needsUpdate = true; }
       blit(r, m.vol, this.vol);
       // the march is jittered; two small blurs hide it
       m.up.uniforms.uK.value = 1;

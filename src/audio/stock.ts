@@ -60,8 +60,8 @@ export class Stock {
     if (best.used > 5 && this.crying < 1) this.newCry(k, { ...v, pitch: this.r.next() }, 6, null);
   }
   bed(name: BedName): AudioBuffer | null { const x = this.beds.get(name); if (x) { x.seen = this.t; return x.b; } const e: { b: AudioBuffer | null; seen: number } = { b: null, seen: this.t }; this.beds.set(name, e); this.order({ k: 'bed', name, seed: this.r.int(1, 2e9) }, this.ctx.currentTime + 5, 1, /* behind any music that is due */ (b) => { e.b = b; this.trim(); }); return null; }
-  /** No more than eleven megabytes of beds at once: the one unheard for longest goes first. */
-  private trim() { let n = 0; const L = [...this.beds].filter(([, x]) => x.b).sort((p, q) => p[1].seen - q[1].seen); for (const [, x] of L) n += bytes(x.b); for (const [k, x] of L) { if (n < 11e6 || this.t - x.seen < 3) break; n -= bytes(x.b); this.beds.delete(k); } }
+  /** No more than sixteen megabytes of beds at once: the one unheard for longest goes first. */
+  private trim() { let n = 0; const L = [...this.beds].filter(([, x]) => x.b).sort((p, q) => p[1].seen - q[1].seen); for (const [, x] of L) n += bytes(x.b); for (const [k, x] of L) { if (n < 16e6 || this.t - x.seen < 3) break; n -= bytes(x.b); this.beds.delete(k); } }
   room(room: Room, got: Got) { this.order({ k: 'room', room, sr: this.ctx.sampleRate }, 0.9, 1, got); }
   tick(dt: number) {
     this.t += dt; this.shop?.run(3);
