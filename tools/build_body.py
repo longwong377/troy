@@ -307,6 +307,9 @@ for S in 'LR':
             f'thigh{S}': f'thigh{S}', f'calf{S}': f'shin{S}', f'foot{S}': f'foot{S}', f'toe{S}': f'foot{S}'}
 for i, b in enumerate(BONES):
     zone[dom == i] = ZI[B2Z[b[0]]]
+# whatever shows inside the neck of a tunic belongs to the neck, and is never drawn in under the cloth
+_p = E(BASE)
+zone[(np.hypot(_p[:, 0] / .150, (_p[:, 2] - .036) / .125) < 1) & (_p[:, 1] > 1.36) & (zone == ZI['torso'])] = ZI['neck']
 
 # Head coordinates, in millimetres from between the pupils of the first man
 Q = E(D['q'])
