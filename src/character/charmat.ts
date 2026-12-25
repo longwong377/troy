@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GB, GLSL_LIGHT, lit, material, type Uniforms } from '../render/globals.ts';
 import { type BodyGPU, LOOK_W, MAX_WOUNDS, FN, FO, FS, TW } from './bodygpu.ts';
+import { CU, CV, GLSL_CLOTH, NU, NV } from './cloth.ts';
 
 /** Materials a gear vertex can be made of. */
 export const MAT = {
@@ -92,7 +93,7 @@ void main(){
 }`;
 
 /** Gear follows the man wearing it: `gid.x` is the skin vertex under it. */
-const VERT_GEAR = /* glsl */ `
+const VERT_GEAR = GLSL_CLOTH + /* glsl */ `
 uniform highp sampler3D uFit; uniform vec3 uFitN;
 in vec3 position, normal; in vec2 uv; in uvec4 gid; in vec4 gp; // gid: skin vertex, segment, material, flags   gp: occlusion, wear, sway, dye
 void capsule(inout vec3 p, vec3 a, vec3 b, float ra, float rb){ vec3 d = b - a; float t = clamp(dot(p - a, d) / dot(d, d), 0., 1.12); vec3 c = a + d * t, q = p - c; float r = mix(ra, rb, min(t, 1.)), l = length(q); if(l < r) p = c + q / max(l, 1e-4) * r; }
@@ -119,6 +120,7 @@ void main(){
     vec3 wi = windAt(at); float flut = vnoise(at.xz * 3. + vec2(at.y * 4. - uTime * 5., uTime * 3.)) - .5;
     vec3 off = (-sw.xyz * .085 + wi * (.028 + .05 * abs(flut))) * s;
     #ifndef BANK
+    float told = pose(87, pr).w, felt = (fl & 9) != 0 ? fract(told) / .98 : 0.; vec3 stiff = q, stiffN = n;
     if((fl & 8) == 8){ // a cape is a weight on a string: where the hem has swung to is worked out for each man, and the cloth above follows it down in a curve
       vec4 cp = pose(87, pr); vec3 fw = normalize(mat3(skinM) * vec3(0., 0., 1.)); vec2 f2 = normalize(fw.xz + 1e-5), sd = vec2(f2.y, -f2.x);
       float rp = vnoise(vec2(uv.x * 7. + float(pr), uTime * (1.1 + .5 * uWind.w) - s * 2.6)) - .5, gust = length(wi.xz) + length(cp.xz) * 1.5; vec2 of = (cp.xz + wi.xz * .16) * s * mix(.45, 1., s) + f2 * rp * s * (.05 + .16 * min(gust, 1.6)) + sd * rp * s * .05;
@@ -134,6 +136,9 @@ void main(){
       vec3 q0 = q; float below = smoothstep(1.0, .84, position.y); /* at the hip itself the cloth lies on the bone */ capsule(q, hl, kl, .098 + up, .076 + up); capsule(q, hr, kr, .098 + up, .076 + up); q = mix(q0, q, below);
       if((fl & 4) == 4){ capsule(q, kl, boneAt(19, an), .070, .054); capsule(q, kr, boneAt(23, an * vec3(-1,1,1)), .070, .054); }
     } else { float ol = length(off), lim = .105 * s + .002; off *= lim * tanh(ol * 1.5 / lim) / max(ol, 1e-4); q += off; q.y -= dot(off.xz, off.xz) * 1.6 / max(s, .2); } // plumes and tassels stream back; they don't grow
+    #ifndef BANK
+    if(felt > 0.){ vec3 dn, d = draped(told, fl, position, dn); q = mix(q, stiff + d, felt); n = normalize(mix(n, stiffN + dn, felt)); } /* near by, the cloth is real */
+    #endif
   }
   vec3 w = toWorld(q, l0.z);
   vP = w; vN = dirWorld(n); vPa = gp; vPb = vec4(0); vUv = uv; vI = ivec4(int(aI.w + .5), int(gid.z), bd, pr);
@@ -141,7 +146,7 @@ void main(){
 }`;
 
 /** Things on the ground or in the air: one rigid transform per instance. */
-const VERT_LOOSE = /* glsl */ `
+const VERT_LOOSE = GLSL_CLOTH + /* glsl */ `
 in vec3 position, normal; in vec2 uv; in uvec4 gid; in vec4 gp; in vec4 aP, aQ; in float aLk; // position+scale, rotation, look row
 #ifdef MV
 in vec3 aV; out vec3 vMv; uniform float uStep;
@@ -149,7 +154,7 @@ in vec3 aV; out vec3 vMv; uniform float uStep;
 uniform mat4 projectionMatrix, viewMatrix; uniform vec3 uPivot; 
 flat out ivec4 vI; out vec3 vP, vN, vB; out vec4 vPa, vPb; out vec2 vUv;
 vec3 rot(vec4 q, vec3 v){ return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
-void main(){ vec3 p = position - uPivot; vB = position; vec3 w = rot(aQ, p) * aP.w + aP.xyz; if(int(gid.z) == ${MAT.emblem} && gp.z > .001){ float s = gp.z, t = uTime * 2.6 + aP.x * .7 + aP.z; vec2 a = vec2(uWind.x, uWind.y); w.xz += a * s * uWind.w * (.20 + .10 * sin(t - p.y * 3.) + .07 * sin(t * 1.9 + p.x * 6. - p.y * 5.)); w.y += s * s * .06; } vP = w; vN = rot(aQ, normal); vPa = gp; vPb = vec4(0); vUv = uv; vI = ivec4(int(aLk + .5), int(gid.z), 0, -1); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
+void main(){ vec3 p = position - uPivot; vB = position; vec3 w = rot(aQ, p) * aP.w + aP.xyz; vec3 dn = vec3(0.); int told = int(fract(aLk) * 64. + .5); if(told > 0 && int(gid.z) == ${MAT.emblem}){ vec4 h = texelFetch(uCloth, ivec2(0, told - 1), 0); w += sheet(told - 1, ${NU * NV}, ivec2(${CU}, ${CV}), false, vec2((h.x - position.x) / h.z * ${CU - 1}., (h.y - position.y) / h.w * ${CV - 1}.), dn); } else if(int(gid.z) == ${MAT.emblem} && gp.z > .001){ float s = gp.z, t = uTime * 2.6 + aP.x * .7 + aP.z; vec2 a = vec2(uWind.x, uWind.y); w.xz += a * s * uWind.w * (.20 + .10 * sin(t - p.y * 3.) + .07 * sin(t * 1.9 + p.x * 6. - p.y * 5.)); w.y += s * s * .06; } vP = w; vN = rot(aQ, normal); vN = normalize(vN + dn * (dot(dn, dn) > 0. ? 1. : 0.) * sign(dot(vN, vN + dn) + 1e-4)); vPa = gp; vPb = vec4(0); vUv = uv; vI = ivec4(int(aLk + .01), int(gid.z), 0, -1); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
 #ifdef MV
   vMv = -aV * uStep;
 #endif
@@ -229,7 +234,7 @@ void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout 
     if(l5.y > 0.) s.albedo *= 1.;
   } else if(m == ${MAT.leather} || m == ${MAT.hide}){
     vec2 c = cell(uv * 260.); float g = smoothstep(.05, .35, c.y - c.x) * smoothstep(.0009, .0003, fp), fold = 1. - abs(2. * vnoise(uv * vec2(17., 26.) + 1.6 * vec2(vnoise(uv * 9.), vnoise(uv * 9. + 5.))) - 1.), crease = pow(fold, 7.), scuff = smoothstep(.56, .74, fbm(uv * 21. + 4.)); vec3 c0 = m == ${MAT.hide} ? vec3(.40, .26, .15) : vec3(.155, .075, .036); c0 = mix(c0, Bc * vec3(.50, .42, .36), dye * .85);
-    s.albedo = c0 * (.62 + .6 * n1) * (.85 + .3 * n2); s.albedo = mix(s.albedo, s.albedo * 1.7 + .02, wear * .55); s.albedo *= 1. - .34 * crease; s.albedo = mix(s.albedo, s.albedo * 1.55 + vec3(.022, .014, .008), scuff * .6); s.rough = mix(.62, .45, wear) + .12 * n2 + .16 * scuff; s.N = bump(s.N, vP, g * .0005 + n1 * .002 - crease * .0016 - scuff * .0003, 1.);
+    s.albedo = c0 * (.62 + .6 * n1) * (.85 + .3 * n2); s.albedo = mix(s.albedo, s.albedo * 1.7 + .02, wear * .55); s.albedo *= 1. - .10 * crease; s.albedo = mix(s.albedo, s.albedo * 1.55 + vec3(.022, .014, .008), scuff * .6); s.rough = mix(.62, .45, wear) + .12 * n2 + .16 * scuff; s.N = bump(s.N, vP, g * .0005 + n1 * .002 - crease * .0004 + (fbm(uv * 90.) - .5) * .0011 * near - scuff * .0003, 1.);
   } else if(m == ${MAT.bronze} || m == ${MAT.dark} || m == ${MAT.silver} || m == ${MAT.gold} || m == ${MAT.scale} || m == ${MAT.iron}){
     hard = 1.; float pol = l6.x; vec3 c = vec3(.80, .52, .245); vec3 ta = vec3(.23, .125, .062);
     if(m == ${MAT.dark}){ c = vec3(.105, .088, .082); ta = vec3(.035, .03, .03); } if(m == ${MAT.silver}){ c = vec3(.72, .69, .63); ta = vec3(.18, .17, .16); } if(m == ${MAT.gold}){ c = vec3(1., .72, .29); ta = vec3(.5, .29, .10); pol = min(1., pol + .3); } if(m == ${MAT.iron}){ c = vec3(.38, .36, .35); ta = vec3(.10, .07, .055); }
@@ -468,9 +473,9 @@ export type Part = 'body' | 'gear' | 'hair' | 'loose';
 export class CharMaterials {
   readonly u: Uniforms;
   private cache = new Map<string, THREE.RawShaderMaterial>();
-  constructor(b: BodyGPU, pose: THREE.Texture, was: THREE.Texture, bank: THREE.Texture | null, look: THREE.Texture, emblem: THREE.Texture) {
+  constructor(b: BodyGPU, pose: THREE.Texture, was: THREE.Texture, bank: THREE.Texture | null, look: THREE.Texture, emblem: THREE.Texture, cloth: THREE.Texture) {
     this.u = {
-      uBody: { value: b.tex }, uFit: { value: b.field }, uFitN: { value: new THREE.Vector3(FN[0], FN[1], FN[2] * b.asset.bodies.length) }, uPose: { value: pose }, uPoseWas: { value: was }, uLook: { value: look }, uJoints: b.uJoints, uEmblem: { value: emblem }, uDust: { value: new THREE.Vector3(0.36, 0.28, 0.18) },
+      uBody: { value: b.tex }, uFit: { value: b.field }, uFitN: { value: new THREE.Vector3(FN[0], FN[1], FN[2] * b.asset.bodies.length) }, uPose: { value: pose }, uPoseWas: { value: was }, uLook: { value: look }, uJoints: b.uJoints, uEmblem: { value: emblem }, uCloth: { value: cloth }, uDust: { value: new THREE.Vector3(0.36, 0.28, 0.18) },
       uL: { value: new THREE.Vector4(b.L.body, b.L.delta, b.L.face, b.L.expr) }, uGripL: { value: b.L.grip }, uMaskOut: { value: 1 }, uHeat: { value: 0 },
     };
     this.bank = { uPose: { value: bank } };

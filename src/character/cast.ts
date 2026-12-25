@@ -6,6 +6,7 @@ import { GB } from '../render/globals.ts';
 import { CharMaterials, type Part } from './charmat.ts';
 import { ALL_SEGS } from './skeleton.ts';
 import { Shadows } from '../render/shadows.ts';
+import { Drapery } from './cloth.ts';
 
 export const LIVE_ROWS = 256;
 export const LOOK_ROWS = 4096;
@@ -25,7 +26,7 @@ interface Batch { mesh: THREE.Mesh; shadow: THREE.Mesh | null; at: THREE.Instanc
 
 export class Cast {
   readonly gpu: BodyGPU;
-  readonly mats: CharMaterials;
+  readonly mats: CharMaterials; /** the cloth of those who are near */ readonly drape: Drapery;
   readonly pose = new Float32Array(POSE_W * 4 * LIVE_ROWS);
   readonly look = new Float32Array(LOOK_W * 4 * LOOK_ROWS);
   /** the pose of a frame ago: how each limb moves is the difference */ readonly was = new Float32Array(POSE_W * 4 * LIVE_ROWS); private wasTex: THREE.DataTexture; private touched = new Set<number>(); private fresh = new Set<number>();
@@ -39,7 +40,7 @@ export class Cast {
     this.gpu = gpu; this.scene = scene; this.shadows = shadows;
     const t = (d: Float32Array, w: number, h: number) => { const x = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.FloatType); x.minFilter = x.magFilter = THREE.NearestFilter; x.generateMipmaps = false; x.needsUpdate = true; return x; };
     this.poseTex = t(this.pose, POSE_W, LIVE_ROWS); this.lookTex = t(this.look, LOOK_W, LOOK_ROWS); this.wasTex = t(this.was, POSE_W, LIVE_ROWS);
-    this.mats = new CharMaterials(gpu, this.poseTex, this.wasTex, bank, this.lookTex, emblem);
+    this.drape = new Drapery(gpu); this.mats = new CharMaterials(gpu, this.poseTex, this.wasTex, bank, this.lookTex, emblem, this.drape.tex);
     for (let i = LIVE_ROWS - 1; i >= 0; i--) this.freeRow.push(i);
     for (let i = LOOK_ROWS - 1; i >= 0; i--) this.freeLook.push(i);
     for (let l = 0; l < 4; l++) this.bodyGeo.push(gpu.geometry(l));
@@ -125,7 +126,7 @@ export class Cast {
       b.geo.instanceCount = b.n; b.mesh.visible = b.n > 0; if (b.shadow) b.shadow.visible = b.n > 0;
       if (b.n) for (const a of b.at) { a.clearUpdateRanges(); a.addUpdateRange(0, b.n * a.itemSize); a.needsUpdate = true; }
     }
-    this.remember(this.fresh); if (this.poseDirty) { this.poseTex.needsUpdate = true; this.poseDirty = false; }
+    this.drape.end(); this.remember(this.fresh); if (this.poseDirty) { this.poseTex.needsUpdate = true; this.poseDirty = false; }
     if (this.lookDirty) { this.lookTex.needsUpdate = true; this.lookDirty = false; }
   }
 }

@@ -7,6 +7,7 @@ import { Animator, Ctl } from './animator.ts';
 import { Cast, type GearGeo, type Look, newLook, writeLook } from './cast.ts';
 import { ALL_SEGS, B, BONE_SEG, NB, PARENT, rigidRow, type Rig, SEG, segSubtree, skin } from './skeleton.ts';
 import { PIECES, type Wardrobe } from './gear/wardrobe.ts';
+import type { Sheet } from './cloth.ts';
 import { ARMOUR, SHIELDS, WEAPONS, type ShieldDef, type WeaponDef } from '../combat/arms.ts';
 import { type Phys, type Prop, propShape, type Ragdoll, type Shape } from '../physics/phys.ts';
 
@@ -46,13 +47,16 @@ export class Stagehand {
 const q1 = new Float32Array(4), v1 = new Float32Array(3), v2 = new Float32Array(3), rot = new Float32Array(NB * 4);
 export class Actor {
   readonly S: Stagehand; readonly rig: Rig; readonly kit: Kit; readonly anim: Animator; readonly c = new Ctl(); readonly look: Look; worn: string[] = []; weapon: string | null; shield: string | null; wdef: WeaponDef; sdef: ShieldDef | null;
+  /** his cloth, while he is near enough for it to be felt out */ sheet: Sheet | null = null; get clothes(): GearGeo[] { return this.hidden || !this.ok ? [] : this.gear; }
+  /** Too far off now: his clothes go back to swaying by rule. */
+  unhang() { const p = this.pieces[0]; if (!p) return; this.S.cast.pose[p.row * POSE_W * 4 + 84 * 4 + 15] = 0; this.S.cast.touchPose(p.row); }
   readonly pieces: Piece[] = []; doll: Ragdoll | null = null; private gear: GearGeo[] = []; private hair = true; private locks = false; private beard = true; private wg: GearGeo | null = null; private sg: GearGeo | null = null; hidden = false; lod = 0; readonly stuck: Stuck[] = []; readonly pG = new Float32Array(NB * 4); readonly pP = new Float32Array(NB * 3); private dt = 1 / 60; private lookDirty = false; frozen = false;
   constructor(S: Stagehand, kit: Kit) {
     this.S = S; this.kit = kit; this.rig = S.cast.gpu.rigs[kit.body]; this.anim = new Animator(this.rig, S.clips, S.h0); this.c.scale = kit.scale ?? 1; this.weapon = null; this.shield = null; this.wdef = WEAPONS.fist; this.sdef = null; this.look = newLook({ body: kit.body, face: kit.face, scale: 1, ...kit.look }); this.worn = [...kit.gear];
     const row = S.cast.allocRow(), look = S.cast.allocLook(); this.pieces.push({ mask: ALL_SEGS, row, look }); this.arm(kit.weapon); this.carry(kit.shield); this.dress();
   }
   get ok() { return this.pieces[0].row >= 0 && this.pieces[0].look >= 0; }
-  dispose() { for (const p of this.pieces) { this.S.cast.releaseRow(p.row); this.S.cast.releaseLook(p.look); } for (const p of this.pieces) if (p.doll) this.S.phys.removeDoll(p.doll); this.pieces.length = 0; if (this.doll) { this.S.phys.removeDoll(this.doll); this.doll = null; } }
+  dispose() { this.S.cast.drape.drop(this); for (const p of this.pieces) { this.S.cast.releaseRow(p.row); this.S.cast.releaseLook(p.look); } for (const p of this.pieces) if (p.doll) this.S.phys.removeDoll(p.doll); this.pieces.length = 0; if (this.doll) { this.S.phys.removeDoll(this.doll); this.doll = null; } }
   arm(name: string | null) { this.weapon = name; this.wdef = WEAPONS[name ?? 'fist']; this.wg = name && PIECES[name] ? this.S.ward.get(name) : null; const c = this.c; c.weapon = name ? this.wdef.guard : null; c.hands = this.wdef.hands; c.left = this.wdef.left; if (this.shield && this.wdef.hands === 2 && this.wdef.guard !== 'pole') this.carry(null); }
   carry(name: string | null) { this.shield = name; this.sdef = name ? SHIELDS[name] : null; this.sg = name ? this.S.ward.get(name) : null; this.c.shield = !!name; this.c.centre = name === 'buckler'; this.c.bigShield = !!name && SHIELDS[name].hy > 0.5; }
   dress() { const w = this.S.ward, bare = !this.worn.some((n) => { const s = PIECES[n]?.slot; return s === 'body' || (s === 'under' && n !== 'kilt'); }); this.gear = this.worn.map((n) => w.get(bare && PIECES[n + 'Bare'] ? n + 'Bare' : n)); this.look.hidden = w.hidden(this.worn); this.hair = !w.covers(this.worn); this.locks = this.worn.some((n) => PIECES[n]?.slot === 'hair'); this.beard = this.look.beard > 0.1; this.lookDirty = true; }
@@ -116,6 +120,7 @@ export class Actor {
       if (!d || !d.asleep || !this.frozen) {
         if (d) { if (i) this.S.phys.pose(d, p.mask, tG, tP, rot); else this.sync(); const G = i ? tG : d.wG, P = i ? tP : d.wP; skin(this.rig, i ? rot : d.rot, G, P, cast.pose, o, this.c.scale); this.held(cast.pose, o, G, P); this.anim.writeExtras(cast.pose, o, i > 0); } else if (i === 0) this.anim.write(cast.pose, o, this.c.scale); else continue; cast.touchPose(p.row);
       }
+      if (i === 0 && this.sheet) { const w = cast.drape.step(this, this.gear, cast.pose, o); cast.pose[o + 84 * 4 + 15] = w; cast.touchPose(p.row); }
       cast.drawBody(p.row, p.look, Math.min(3, lod)); for (const g of this.gear) cast.drawGear(g, p.row, p.look, lod);
       if (p.mask >> SEG.head & 1 && lod < 2) { const h = Math.min(1, face); if (this.hair) { const up = this.locks && this.worn.some((n) => n === 'hairWoman' || n === 'hairFall'); cast.drawHair(`${up ? 'coif' : this.locks ? 'under' : 'scalp'}${h}`, ward.shells('scalp', h as 0 | 1), up ? this.S.KW : this.locks ? this.S.KU : this.S.K, p.row, p.look); }; if (this.beard) cast.drawHair(`beard${h}`, ward.shells('beard', h as 0 | 1), this.S.KB, p.row, p.look); }
       if (i === 0) { if (this.wg && !d) cast.drawGear(this.wg, p.row, p.look, lod); if (this.sg) cast.drawGear(this.sg, p.row, p.look, lod); }
