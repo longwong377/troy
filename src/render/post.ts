@@ -32,7 +32,7 @@ void main(){
   vec3 P = viewPos(vUv);
   vec3 r = viewPos(vUv + vec2(uPx.x, 0)) - P, l = P - viewPos(vUv - vec2(uPx.x, 0)), t = viewPos(vUv + vec2(0, uPx.y)) - P, b = P - viewPos(vUv - vec2(0, uPx.y));
   vec3 N = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(t.z) < abs(b.z) ? t : b)), V = normalize(-P); float z = -P.z;
-  float nigh = 1. - smoothstep(2., 9., z); /* close to, a man's own nose and neck must not count as a cave */ float R = uRad * mix(1., .50, nigh) * (1. + sat(z / 30.) * 2.5), rp = min(uProjK * R / z, .22);
+  float nigh = 1. - smoothstep(1.3, 3.2, z); /* close to, a man's own nose and neck must not count as a cave */ float R = uRad * mix(1., .50, nigh) * (1. + sat(z / 30.) * 2.5), rp = min(uProjK * R / z, .22);
   float n1 = fract(ign(gl_FragCoord.xy) + uTurn * .61803), n2 = fract(ign(gl_FragCoord.yx + 47.) + uTurn * .75488), a = 0.; vec3 Q = P * .9985 + N * (.004 + z * uPx.y * .5); // multisampled depth is only known to about a pixel
   for(int s = 0; s < SLICES; s++){
     float ph = (float(s) + n1) * PI / float(SLICES); vec2 w = vec2(cos(ph), sin(ph)), uvw = w * vec2(uPx.x / uPx.y, 1.) * rp; vec3 D = vec3(w, 0.), oD = D - V * dot(D, V), ax = normalize(cross(oD, V)), pN = N - ax * dot(N, ax);
@@ -128,8 +128,15 @@ void main(){
 }`;
 
 const COMPOSITE = /* glsl */ `
-in vec2 vUv; out vec4 o; uniform sampler2D uColor, uAO, uVol, uFx, uSsr; uniform vec2 uHalf; uniform float uAOk, uVolOn, uFxOn, uSsrOn;
+in vec2 vUv; out vec4 o; uniform sampler2D uColor, uAO, uVol, uFx, uSsr; uniform vec2 uHalf; uniform float uAOk, uVolOn, uFxOn, uSsrOn, uReek;
 ${DEPTH}
+${GLSL_LIGHT}
+/** Smoke hangs in a room and mist over a camp at night, and round every flame it is lit: what one light gives back along the whole way to a wall, summed exactly. */
+vec3 halo(vec2 uv, float z){
+  vec3 vp = viewPos(uv); float L = min(length(vp), 60.); vec3 rd = normalize(mat3(uInvView) * vp), c = vec3(0.);
+  for(int i = 0; i < min(uPLn, 8); i++){ vec3 d = uPL[i].xyz - uCam; float b = dot(d, rd), h2 = max(dot(d, d) - b * b, 0.) + .05, h = sqrt(h2), rr = uPL[i].w; if(h > rr) continue; float w = 1. - h / rr; c += uPLc[i].rgb * w * w * (atan((L - b) / h) + atan(b / h)) / h; }
+  return c * uReek * .0796;
+}
 vec4 upsample(sampler2D t, vec2 uv, float z){ // depth aware: compare against the four half resolution neighbours
   vec2 p = uv / uHalf - .5, f = fract(p), b = (floor(p) + .5) * uHalf; vec4 s = vec4(0); float w = 0.;
   for(int i = 0; i < 4; i++){ vec2 q = vec2(i & 1, i >> 1); vec2 c = b + q * uHalf; float zz = linZ(textureLod(uDepth, c, 0.).r); vec2 g = mix(1. - f, f, q); float k = (g.x * g.y + .002) / (.02 + abs(zz - z) / z * 12.); s += textureLod(t, c, 0.) * k; w += k; }
@@ -141,7 +148,8 @@ void main(){
     float lum = dot(c.rgb, vec3(.3, .6, .1)), hot = sat(lum * .035); vec3 dim = m * (1. - q.a) + mix(vec3(1.), m, .55) * cs * q.a; c.rgb *= mix(dim, vec3(1.), hot); }
   if(uSsrOn > 0.) c.rgb = max(c.rgb + upsample(uSsr, vUv, z).rgb, 0.);
   if(uVolOn > 0.){ vec4 v = vec4(0); float vw = 0., zc = min(z, 95.); /* few steps, each pixel starting elsewhere: neighbours make up the rest */ for(int j = -1; j <= 1; j++) for(int i = -1; i <= 1; i++){ vec2 q = vUv + vec2(i, j) * uHalf * 1.55; float zz = min(linZ(textureLod(uDepth, q, 0.).r), 95.), k = (i == 0 && j == 0 ? 1.2 : i == 0 || j == 0 ? 1. : .8) / (.04 + abs(zz - zc) / zc); v += textureLod(uVol, q, 0.) * k; vw += k; } v /= vw; c.rgb = c.rgb * v.a + v.rgb; }
-  if(uFxOn > 0.){ vec4 f = upsample(uFx, vUv, z); c.rgb = c.rgb * f.a + f.rgb; }
+  if(uFxOn > 0.){ vec4 f = upsample(uFx, vUv, z); /* dust may hide an army, never the man in front of you: thick as it likes far off, and near by only ever a veil */ float a = 1. - f.a, most = mix(.40, .86, smoothstep(9., 60., z)), k = most * (1. - exp(-a / most)); c.rgb = c.rgb * (1. - k) + f.rgb * (a > .001 ? k / a : 1.); }
+  if(uReek > 0. && uPLn > 0) c.rgb += halo(vUv, z);
   o = vec4(min(max(c.rgb, vec3(0.)), vec3(400.)), c.a);
 }`;
 
@@ -286,7 +294,7 @@ export interface PostState {
 }
 
 export class Post {
-  /** the eye opening in a dark room */ iris = 1; /** 0..1 how shut in the eye is: motes show in the light from a window */ inside = 0;
+  /** the eye opening in a dark room */ iris = 1; /** 0..1 how shut in the eye is: motes show in the light from a window */ inside = 0; /** how much smoke and damp hangs in the open air, for fires to light */ reek = 0;
   s: PostState = { exposure: 1, bloom: 0.055, vignette: 0.32, grain: 0.014, ca: 0, hurt: 0, vase: 0, vaseX: 0.5, vaseY: 0.5, fade: 0, fadeColor: new THREE.Vector3(), desat: 0, dim: 0, tint: new THREE.Vector3(1, 1, 1), focus: 5, aperture: 0, ao: 1, blur: 0.5, shafts: 0.5, dust: 0.3, rain: 0, sharpen: 0.5 };
   main!: THREE.WebGLRenderTarget;
   fx!: THREE.WebGLRenderTarget;
@@ -311,7 +319,7 @@ export class Post {
       ssr: mk(SSR, lit({ ...D, ...X, uColor: T(), uG: J.uG, uPx: V() })), tile: mk(TILE, { ...c, ...D, ...J, ...S }), near: mk(NEAR_TILE, { ...c, ...S, uT: T() }), streak: mk(STREAK, { ...c, ...D, ...J, ...S, uT: T(), uTile: T(), uPxH: N(0) }),
       aoBlur: mk(BLUR_AO, { ...c, uT: T(), uDir: V() }),
       vol: mk(VOL, lit({ ...D, uShaft: N(0), uDust: N(0), uRainK: N(0), uFrame: N(0) })),
-      comp: mk(COMPOSITE, { ...c, ...D, uColor: T(), uAO: T(), uVol: T(), uFx: T(), uHalf: V(), uAOk: N(0), uVolOn: N(0), uFxOn: N(0), uSsr: T(), uSsrOn: N(0) }),
+      comp: mk(COMPOSITE, lit({ ...c, ...D, uReek: N(0), uColor: T(), uAO: T(), uVol: T(), uFx: T(), uHalf: V(), uAOk: N(0), uVolOn: N(0), uFxOn: N(0), uSsr: T(), uSsrOn: N(0) })),
       down: mk(DOWN, { ...c, uT: T(), uPx: V(), uFirst: N(0) }),
       up: mk(UP, { ...c, uT: T(), uBase: T(), uPx: V(), uK: N(0.5) }),
       dof: mk(DOF, { ...c, ...D, uT: T(), uPx: V(), uFocus: N(5), uAperture: N(0) }),
@@ -372,8 +380,8 @@ export class Post {
       m.aoBlur.uniforms.uT.value = this.ao2.texture; m.aoBlur.uniforms.uDir.value.set(0, 1 / hh); blit(r, m.aoBlur, this.ao);
     }
     const mirror = this.opt.ssr && GB.on && s.vase < 1; if (mirror) { m.ssr.uniforms.uColor.value = this.main.texture; m.ssr.uniforms.uPx.value.set(1 / hw, 1 / hh); blit(r, m.ssr, this.ssr); }
-    if (this.opt.vol) {
-      m.vol.uniforms.uShaft.value = s.shafts * (1 + 1.6 * this.inside); m.vol.uniforms.uDust.value = s.dust * (1 + 2.4 * this.inside); m.vol.uniforms.uRainK.value = s.rain * (1 - this.inside); m.vol.uniforms.uFrame.value = frame % 64;
+    const air = this.opt.vol || GB.on && this.inside > 0.04; if (air) {
+      m.vol.uniforms.uShaft.value = s.shafts * (1 + 1.6 * this.inside); m.vol.uniforms.uDust.value = s.dust * (1 + 2.4 * this.inside) + 0.8 * this.inside; m.vol.uniforms.uRainK.value = s.rain * (1 - this.inside); m.vol.uniforms.uFrame.value = frame % 64;
       blit(r, m.vol, this.vol);
       // the march is jittered; two small blurs hide it
       m.up.uniforms.uK.value = 1;
@@ -381,7 +389,7 @@ export class Post {
     }
     const c = m.comp.uniforms;
     c.uColor.value = this.main.texture; c.uAO.value = this.ao.texture; c.uVol.value = this.vol.texture; c.uFx.value = this.fx.texture; c.uHalf.value.set(1 / hw, 1 / hh);
-    c.uAOk.value = this.opt.ao ? s.ao : 0; c.uVolOn.value = this.opt.vol ? 1 : 0; c.uFxOn.value = this.hasFx ? 1 : 0; c.uSsr.value = this.ssr.texture; c.uSsrOn.value = mirror ? 1 : 0;
+    c.uAOk.value = this.opt.ao ? s.ao : 0; c.uVolOn.value = air ? 1 : 0; c.uReek.value = this.reek + 0.055 * this.inside; c.uFxOn.value = this.hasFx ? 1 : 0; c.uSsr.value = this.ssr.texture; c.uSsrOn.value = mirror ? 1 : 0;
     blit(r, m.comp, this.comp); let shot = this.comp;
     if (this.jit) {
       const t = m.taa.uniforms; this.flip ^= 1; const to = this.past[this.flip];

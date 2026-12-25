@@ -267,7 +267,12 @@ export class Animator {
     this.writeExtras(out, o, false);
   }
   gazeX = 0; gazeY = 0;
-  writeExtras(out: Float32Array, o: number, part: boolean) { const a = o + 84 * 4; out[a] = part ? 0.35 : this.gripL; out[a + 1] = part ? 0.35 : this.gripR; out[a + 2] = this.shout; out[a + 3] = this.pain; out[a + 4] = this.gazeX; out[a + 5] = this.gazeY; out[a + 6] = this.blink; out[a + 7] = this.dead; out[a + 8] = this.swayX; out[a + 9] = this.swayY; out[a + 10] = this.swayZ; }
+  writeExtras(out: Float32Array, o: number, part: boolean) { const a = o + 84 * 4; out[a] = part ? 0.35 : this.gripL; out[a + 1] = part ? 0.35 : this.gripR; out[a + 2] = this.shout; out[a + 3] = this.pain; out[a + 4] = this.gazeX; out[a + 5] = this.gazeY; out[a + 6] = this.blink; out[a + 7] = this.dead; out[a + 8] = this.swayX; out[a + 9] = this.swayY; out[a + 10] = this.swayZ; out[a + 12] = this.hemX; out[a + 13] = this.hemY; out[a + 14] = this.hemZ; }
+  /** where the hem of a cape has swung to, from where it would hang if he stood still */ hemX = 0; hemY = 0; hemZ = 0; private hvX = 0; private hvZ = 0; private yaw0 = 9;
+  drape(vx: number, vy: number, vz: number, yaw: number, dt: number) {
+    if (this.yaw0 === 9) this.yaw0 = yaw; dt = Math.min(dt, 0.05); const bx = -Math.sin(yaw) * 0.26, bz = -Math.cos(yaw) * 0.26; this.hemX += -Math.sin(this.yaw0) * 0.26 - bx; this.hemZ += -Math.cos(this.yaw0) * 0.26 - bz; this.yaw0 = yaw; // when he turns, the hem is still where it was
+    for (let n = 0; n < 2; n++) { const h = dt / 2; this.hvX += ((-vx * 0.085 - this.hemX) * 46 - this.hvX * 6.5) * h; this.hvZ += ((-vz * 0.085 - this.hemZ) * 46 - this.hvZ * 6.5) * h; this.hemX = clamp(this.hemX + this.hvX * h, -0.8, 0.8); this.hemZ = clamp(this.hemZ + this.hvZ * h, -0.8, 0.8); } this.hemY += (clamp(-vy * 0.07, -0.05, 0.4) - this.hemY) * Math.min(1, dt * 9);
+  }
   /** World transform the weapon has at strike position u, with the body as it is now. For fine sweeps between frames. */
   strikeAt(b: Blow, u: number, c: Ctl, p: Float32Array, q: Float32Array) {
     const h = blowPose(b, 2, u, H1), k = this.k, S = c.scale, r = 1 - smooth(u / 0.32), cs = Math.cos(c.yaw), sn = Math.sin(c.yaw); qBasisHold(q1, h); qLog(v1, 0, this.oQ, 0); qExp(q2, 0, v1[0] * r, v1[1] * r, v1[2] * r); qMul(q3, 0, q2, 0, q1, 0); qAxis(q1, 0, 0, 1, 0, c.yaw); qMul(q, 0, q1, 0, q3, 0);

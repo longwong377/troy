@@ -45,6 +45,9 @@ void main(){
     vec2 dx = dFdx(uv), dy = dFdy(uv); bool sq = vM.x == ${LAYERS.ashlar[0]}; float l = (vnoise(vP.xz * .31 + vP.y * .29) * .72 + vnoise(vP.zx * .9 + vP.y * .8) * .28) * 7., k = floor(l), L = float(vM.x); vec2 oa = vec2(hash12(vec2(k, 13.1)), sq ? 0. : hash12(vec2(k, 17.7))), ob = vec2(hash12(vec2(k + 1., 13.1)), sq ? 0. : hash12(vec2(k + 1., 17.7)));
     vec4 a1 = textureGrad(uAlb, vec3(uv + oa, L), dx, dy), a2 = textureGrad(uAlb, vec3(uv + ob, L), dx, dy); float f = smoothstep(-.06, .06, (a2.a - a1.a) * .5 + (fract(l) - .5) * 1.6);
     a = mix(a1, a2, f); q = mix(textureGrad(uNrm, vec3(uv + oa, L), dx, dy), textureGrad(uNrm, vec3(uv + ob, L), dx, dy), f); }
+  float coat = 0., lip = 0.; if(vM.x == ${LAYERS.rubble[0]} && vP.x > 300. && abs(vN.y) < .35){ // these walls were all plastered once. What nine years have left of it clings in sheets, thickest up under the eaves, and has gone first at the foot
+    float h1 = vnoise(vP.xz * .42 + vP.y * .47 + 5.) * .62 + vnoise(vP.zx * 1.7 + vP.y * 1.9) * .26 + vnoise(vP.xz * 6.1 + vP.y * 5.3) * .12, e = h1 - .56 + .24 * smoothstep(.55, .98, vT.a); coat = smoothstep(-.006, .006, e); lip = smoothstep(.035, .0, abs(e));
+    if(coat > 0.){ vec2 pu = vUv * uSize[${LAYERS.plaster[0]}]; vec4 pa = texture(uAlb, vec3(pu, ${LAYERS.plaster[0]}.)), pq = texture(uNrm, vec3(pu, ${LAYERS.plaster[0]}.)); float who = vnoise(vP.xz * .085); pa.rgb *= sqrt(who < .38 ? vec3(1.02, .84, .62) : who < .62 ? vec3(1.02, .97, .88) : vec3(1.04, .82, .70)); a = mix(a, pa, coat); q = mix(q, pq, coat); } }
   if((fl & ${FLAG.foliage}) != 0 && a.a < .42) discard;
   vec3 V = normalize(uCam - vP), N0 = normalize(vN); if(dot(N0, V) < 0. && (fl & ${FLAG.cloth | FLAG.foliage}) != 0) N0 = -N0;
   vec3 nt = vec3(q.xy * 2. - 1., 0.); nt.z = sqrt(max(.05, 1. - dot(nt.xy, nt.xy))); vec3 N = normalize(cotangent(N0, vP, uv) * nt);
@@ -54,7 +57,7 @@ void main(){
   float streak = abs(N0.y) < .4 ? vnoise(vec2(dot(vP.xz, vec2(N0.z, -N0.x)) * 2.3, vP.y * .22)) : .5;
   s.albedo = a.rgb * a.rgb * vT.rgb * 2. * (.80 + .40 * m) * mix(1., .72 + .56 * streak, .55);
   s.albedo = mix(s.albedo, vec3(.36, .28, .19) * (.6 + .5 * m), (1. - vT.a) * .5 * sat(1. - abs(N0.y)));
-  s.rough = q.b; s.ao = q.a * vT.a;
+  s.albedo *= 1. - .45 * lip * (1. - coat); s.rough = q.b; s.ao = q.a * vT.a * (1. - .35 * lip * (1. - coat));
   if(vM.x == ${LAYERS.bronze[0]}){ s.metal = 1.; }
   if((fl & ${FLAG.cloth | FLAG.foliage}) != 0){ // light through cloth and leaves
     float back = sat(-dot(N0, uSunDir)); s.emissive += s.albedo * s.albedo * 1.6 * uSunCol * back * shadowAt(vP, -N0) / PI; }

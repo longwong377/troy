@@ -118,6 +118,15 @@ void main(){
     #endif
     vec3 wi = windAt(at); float flut = vnoise(at.xz * 3. + vec2(at.y * 4. - uTime * 5., uTime * 3.)) - .5;
     vec3 off = (-sw.xyz * .085 + wi * (.028 + .05 * abs(flut))) * s;
+    #ifndef BANK
+    if((fl & 8) == 8){ // a cape is a weight on a string: where the hem has swung to is worked out for each man, and the cloth above follows it down in a curve
+      vec4 cp = pose(87, pr); vec3 fw = normalize(mat3(skinM) * vec3(0., 0., 1.)); vec2 f2 = normalize(fw.xz + 1e-5), sd = vec2(f2.y, -f2.x);
+      float rp = vnoise(vec2(uv.x * 7. + float(pr), uTime * (1.1 + .5 * uWind.w) - s * 2.6)) - .5, gust = length(wi.xz) + length(cp.xz) * 1.5; vec2 of = (cp.xz + wi.xz * .16) * s * mix(.45, 1., s) + f2 * rp * s * (.05 + .16 * min(gust, 1.6)) + sd * rp * s * .05;
+      float ahead = dot(of, f2); of -= f2 * max(ahead - .02, 0.); /* never through the man */ float ol = length(of), lim = .62 * s + .002; of *= lim * tanh(ol / lim) / max(ol, 1e-4); q.xz += of; q.y += (ol = length(of), ol * ol * .62 / max(s, .15)) + cp.y * s;
+      vec3 h = uJoints[bd].xyz, k = uJoints[6 + bd].xyz, an = uJoints[12 + bd].xyz; vec3 q0 = q; capsule(q, boneAt(18, h), boneAt(18, k), .128, .108); capsule(q, boneAt(22, h * vec3(-1,1,1)), boneAt(22, k * vec3(-1,1,1)), .128, .108); capsule(q, boneAt(18, k), boneAt(19, an), .102, .085); capsule(q, boneAt(22, k * vec3(-1,1,1)), boneAt(23, an * vec3(-1,1,1)), .102, .085);
+      n = normalize(n + vec3(f2.x, 0., f2.y) * rp * s * 1.1);
+    } else
+    #endif
     if((fl & 1) == 1){ // skirts: hang, lag, and never pass through a thigh
       float sl = length(off.xz), lim = .20 * s + .001; /* it swings about the waist: it does not grow */ off.xz *= lim * tanh(sl / lim) / max(sl, 1e-4); sl = length(off.xz); q += off * vec3(1., .25, 1.); q.y += sl * sl * 1.15 / max(s, .2);
       vec3 h = uJoints[bd].xyz, k = uJoints[6 + bd].xyz, an = uJoints[12 + bd].xyz; float up = float((fl >> 1) & 1) * .012 + (bd == 2 ? .036 : bd == 1 ? .024 : .004);
@@ -194,7 +203,7 @@ float folds(vec2 uv, vec3 b, float se, float stand, bool stiff, out float fold, 
     /* cloth pinned at two shoulders hangs between them in chains, each deeper than the last, no two of a width, a little to one side */
     float lean = (hash12(vec2(se * 13., 2.)) - .5) * .05, cx = b.x - lean + .018 * (vnoise(vec2(yb * 9., se * 7.)) - .5), qq = 1. - pow(abs(cx) / .165, 2.), sag = (1.485 - yb) / max(qq, .16), bk = step(0., b.z), ph = sag * 15. + 1.1 * vnoise(vec2(sag * 11., se * 9. + bk * 3.)) + .5 * vnoise(vec2(cx * 14., sag * 6.)), id_ = floor(ph), fr = fract(ph), am = .35 + .65 * hash12(vec2(id_, se * 17. + bk * 5.));
     float where_ = smoothstep(.10, .45, qq) * smoothstep(.10, .17, sag) * smoothstep(.62, .34, sag) * smoothstep(.2, .17, abs(b.x)), ch = (fr < .62 ? smoothstep(0., .62, fr) : smoothstep(1., .62, fr)) * am * where_;
-    drape += ch * .0125; tone *= 1. - .20 * (am - ch) * where_; }
+    drape += ch * .0125; tone *= 1. - .20 * (am - ch) * where_; float hung = smoothstep(.0, .05, stand); drape *= 1. - hung; tone = mix(tone, 1., hung); /* a cape has its folds in its cut */ }
   return (fold - .5) * .021 * smoothstep(.0, .04, stand) + drape;
 }
 void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout float hard){
@@ -410,6 +419,7 @@ void main(){
   vec3 col = shade(s, sh) + kindly(s);
   if(gStrand.w > 0.) col += strands(gStrand.xyz, normalize(vN), V, s.albedo, (gStrand.w - .75) * .5, sh, vP) * s.ao * (1. - wet);
   if(uBold > 0. && l6.w > 0.){ vec3 c = abs(l6.w - uBold) < .5 ? vec3(.10, .42, 1.) : vec3(1., .16, .04); float lum = dot(col, vec3(.3, .55, .15)), rim = pow(1. - sat(dot(normalize(vN), V)), 2.); col = mix(col, c * (lum * 1.6 + .10 * max(uSH[0].g, .05)), .62) + c * rim * max(uSH[0].g, .08) * .9; }
+  { /* near by, every man has an edge of his own light whatever the weather: warm if he came in the ships, cool if he was born here */ float d = distance(uCam, vP), by = (1. - smoothstep(9., 17., d)) * smoothstep(1.2, 2.6, d); if(by > 0. && l6.w > 0.) col += (l6.w < 1.5 ? vec3(1.12, .92, .70) : vec3(.74, .94, 1.22)) * pow(1. - sat(dot(normalize(vN), V)), 3.) * (.35 + .65 * sat(vN.y * .6 + .5)) * max(uSH[0].g, .035) * .20 * by * s.ao; }
   if(living){ float back = pow(sat(dot(-V, uSunDir)), 3.) * pow(1. - sat(dot(s.N, V)), 5.); col += uSunCol * sh * back * s.albedo * vec3(1.25, .8, .6) * .22; }
   col = applyFog(col, vP);
   o = vec4(col, uMaskOut);

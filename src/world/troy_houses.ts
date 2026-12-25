@@ -24,7 +24,7 @@ function style(r: Rng, rich: number): Style {
 function openings(r: Rng, len: number, v: Vol, sh: number, front: boolean, rich: number, from: number, doorAt: number, balcony: boolean): Op[] {
   const o: Op[] = []; if (len < 1.7) return o; v.f.forEach((f, i) => {
     const ground = i === 0 && !v.upper, n = Math.max(1, Math.floor((len - 0.5) / r.range(1.9, 2.9))), pair = front && !ground && r.chance(0.25 + rich * 0.3), tall = !ground && r.chance(0.25);
-    for (let k = 0; k < n; k++) { let x = ((k + 0.5) * len) / n; if (ground && front && doorAt >= 0 && Math.abs(x - doorAt) < 1.35) continue; if (f + 1 < from || !r.chance(front ? (ground ? 0.5 : 0.86) : ground ? 0.24 : 0.46)) continue; x += r.range(-0.12, 0.12);
+    for (let k = 0; k < n; k++) { let x = ((k + 0.5) * len) / n; if (ground && front && doorAt >= 0 && Math.abs(x - doorAt) < 1.35) continue; if (f + 1 < from || !r.chance(front ? (ground ? 0.7 : 0.9) : ground ? 0.44 : 0.64)) continue; x += r.range(-0.12, 0.12);
       if (balcony && !ground && front && i === v.f.length - 1 && k === n >> 1) { o.push({ k: 'balcony', x0: x - 0.45, x1: x + 0.45, y0: f + 0.05, y1: f + 2.05, d: 0.3 }); continue; }
       const w = ground ? r.range(0.42, 0.62) : tall ? r.range(0.55, 0.7) : r.range(0.62, 0.92), h = ground ? r.range(0.42, 0.65) : tall ? r.range(1.3, 1.5) : r.range(0.8, 1.1), y = ground ? f + r.range(1.35, 1.6) : f + (tall ? 0.6 : 0.9), kind: Kind = ground ? (r.chance(0.5) ? 'lattice' : 'slit') : tall ? 'tall' : 'win'; if (y + h > v.top - 0.25) continue;
       if (pair && len / n > 2.1) { for (const s of [-1, 1]) o.push({ k: kind, x0: x + s * 0.5 - w * 0.42, x1: x + s * 0.5 + w * 0.42, y0: y, y1: y + h, d: 0.28 }); } else o.push({ k: kind, x0: x - w / 2, x1: x + w / 2, y0: y, y1: y + h, d: 0.28 }); }

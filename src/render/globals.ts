@@ -24,6 +24,7 @@ export const G = {
   uShadowSoft: { value: 1.6 },
   /** how far the pattern of samples is turned from pixel to pixel, and by how much more in this frame: a whole turn when the frames are averaged, a nudge when they are not */ uSpin: { value: new THREE.Vector2(0.9, 0) },
   /** light given back to people by everything round them: from the front, and along the edge */ uFill: { value: new THREE.Vector2(0.4, 0.3) },
+  /** how far a fire's light goes round a room, against how far it goes in the open */ uHearth: { value: 1 },
   /** density, height falloff, base height, sun glow */
   uFog: v4(0.0006, 0.02, 0, 0.6),
   uFogTint: v3(1, 1, 1),
@@ -247,7 +248,7 @@ vec3 shade(Surf s, float shadow){
   R = mix(R, s.N, a * .6);
   vec2 ab = envBRDF(nv, s.rough);
   vec3 multi = 1. + f0 * (1. / max(ab.x + ab.y, .05) - 1.); // give rough metal its lost energy back
-  float out_ = skyAt(s.P, s.N); vec3 day = dayIn(out_), all_ = max(uSH[0], vec3(0)); /* light in a room has been round it more than once: it comes from every side, the floor's included */ vec3 amb = mix(mix(irradiance(s.N), all_ * (.86 - .14 * s.N.y), .8), irradiance(s.N), out_); if(s.sss > 0.) amb *= mix(vec3(1.), vec3(.98, .80, .69), s.sss * mix(1., .75, out_)); /* what comes back out of skin has been through blood, in shade as in sun */ float at_ = uNighN > 0 && out_ < .97 ? mix(feet(s.P, s.N), 1., out_) : 1.; col += (amb * day + vec3(.85, .95, 1.15) * uSkyK.z * (1. - day)) * diff * mix(sqrt(s.ao), s.ao, out_) * at_;
+  float out_ = skyAt(s.P, s.N); vec3 day = dayIn(out_), all_ = max(uSH[0], vec3(0)); /* light in a room has been round it more than once: it comes from every side, the floor's included */ vec3 amb = mix(mix(irradiance(s.N), all_ * (.86 - .14 * s.N.y), .8), irradiance(s.N), out_); if(s.sss > 0.) amb *= mix(vec3(1.), vec3(.98, .80, .69), s.sss * mix(1., .75, out_)); /* what comes back out of skin has been through blood, in shade as in sun */ float at_ = uNighN > 0 ? mix(1., feet(s.P, s.N), 1. - .30 * out_) : 1.; col += (amb * day + vec3(.85, .95, 1.15) * uSkyK.z * (1. - day)) * diff * mix(sqrt(s.ao), s.ao, out_) * at_;
   col += day * envSpec(R, s.rough) * (f0 * ab.x + ab.y) * multi * spao * mix(1., mix(.26, .52, shadow), smoothstep(.15, -.55, R.y));
   gGloss = vec2(s.rough, dot((f0 * ab.x + ab.y) * multi, vec3(.3333)) * spao);
   // Fires
