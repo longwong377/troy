@@ -29,7 +29,7 @@ export const G = {
   uWind: v4(1, 0, 0.3, 1), // xz direction, gustiness, strength
   uPL: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4()) },
   uPLc: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4()) },
-  uPLn: { value: 0 },
+  uPLn: { value: 0 }, /** whose side is painted blue, and the other red (1 or 2; 0: nobody's, as it is meant to look) */ uBold: { value: 0 },
   /** the nearest people, for the shadows firelight makes of them: x, feet, z, height */ uNigh: { value: Array.from({ length: NIGH }, () => new THREE.Vector4()) }, uNighN: { value: 0 },
   /** a whole town alight: where the middle of it is, and how strongly it burns */ uBlaze: { value: new THREE.Vector4(0, 0, 0, 0) },
   /** low resolution top-down map of light from fires: rgb irradiance */

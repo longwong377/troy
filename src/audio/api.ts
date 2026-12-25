@@ -16,6 +16,7 @@ export type Sfx =
   | 'bow_draw' | 'bow_loose' | 'arrow_by' | 'arrow_hit' // b = what it hit
   | 'spear_throw' | 'spear_hit' | 'draw_blade' | 'sheathe' | 'pickup' | 'strap' // buckling armour
   | 'whet' | 'hammer' | 'fire_flare' | 'thunder' | 'horn' | 'drum' | 'gate_creak' | 'gate_boom' | 'bell' | 'horse' | 'dog' | 'gull' | 'wings' | 'cicada' | 'owl' | 'coins' | 'pour' | 'door' | 'dice'
+  | 'cue_low' | 'cue_high' // a blow on its way, for those who fight by ear
   | 'ui_move' | 'ui_ok' | 'ui_back' | 'ui_page' | 'verse' | 'glory' | 'omen' | 'heartbeat' | 'darkness';
 export interface SfxOpt { x?: number; y?: number; z?: number; /** 0..1 */ force?: number; size?: number; speed?: number; a?: Mat; b?: Mat; gain?: number; pitch?: number; armour?: number; weight?: number; seed?: number }
 export type Cry = 'effort' | 'hurt' | 'death' | 'choke' | 'rage' | 'taunt' | 'fear' | 'cheer' | 'order' | 'laugh' | 'groan' | 'breath';

@@ -157,7 +157,7 @@ vec3 strands(vec3 T, vec3 N, vec3 V, vec3 c, float jit, float sh, vec3 P){
 
 export const FRAG_CHAR = /* glsl */ `
 flat in ivec4 vI; in vec3 vP, vN, vB; in vec4 vPa, vPb; in vec2 vUv; layout(location = 0) out vec4 o;
-uniform highp sampler2D uLook, uPose; uniform vec4 uJoints[24]; uniform sampler2D uEmblem; uniform float uMaskOut, uHeat;
+uniform highp sampler2D uLook, uPose; uniform vec4 uJoints[24]; uniform sampler2D uEmblem; uniform float uMaskOut, uHeat, uBold; uniform vec3 uDust;
 ${GLSL_LIGHT}${GLSL_STRANDS}
 vec4 lk(int i){ return texelFetch(uLook, ivec2(i, vI.x), 0); }
 float footprint(vec3 p){ return max(length(dFdx(p)), length(dFdy(p))); }
@@ -409,6 +409,7 @@ void main(){
   float sh = shadowAt(softly ? vP + uSunDir * .045 : vP, normalize(vN)); /* hair does not lie in the shadow of its own strands */
   vec3 col = shade(s, sh) + kindly(s);
   if(gStrand.w > 0.) col += strands(gStrand.xyz, normalize(vN), V, s.albedo, (gStrand.w - .75) * .5, sh, vP) * s.ao * (1. - wet);
+  if(uBold > 0. && l6.w > 0.){ vec3 c = abs(l6.w - uBold) < .5 ? vec3(.10, .42, 1.) : vec3(1., .16, .04); float lum = dot(col, vec3(.3, .55, .15)), rim = pow(1. - sat(dot(normalize(vN), V)), 2.); col = mix(col, c * (lum * 1.6 + .10 * max(uSH[0].g, .05)), .62) + c * rim * max(uSH[0].g, .08) * .9; }
   if(living){ float back = pow(sat(dot(-V, uSunDir)), 3.) * pow(1. - sat(dot(s.N, V)), 5.); col += uSunCol * sh * back * s.albedo * vec3(1.25, .8, .6) * .22; }
   col = applyFog(col, vP);
   o = vec4(col, uMaskOut);
@@ -473,7 +474,7 @@ export class CharMaterials {
     if (GB.on && !o.bank && !o.shadow ) defines.MV = 1;
     const uniforms = { ...lit(this.u), ...(o.bank ? this.bank : {}), uPivot: { value: o.pivot ?? new THREE.Vector3() }, uHairK: { value: o.hair ?? new THREE.Vector4() } };
     const vertex = part === 'loose' ? VERT_LOOSE : VERT_HEAD + (part === 'body' ? VERT_BODY : part === 'gear' ? VERT_GEAR : VERT_HAIR);
-    m = material({ name: `char-${key}`, vertex, fragment: o.shadow ? FRAG_SHADOW : part === 'hair' ? FRAG_HAIR : FRAG_CHAR.replace('uniform float uMaskOut, uHeat;', 'uniform float uMaskOut, uHeat; uniform vec3 uDust;'), uniforms, defines, side: o.shadow || o.double || part !== 'body' ? THREE.DoubleSide : THREE.FrontSide });
+    m = material({ name: `char-${key}`, vertex, fragment: o.shadow ? FRAG_SHADOW : part === 'hair' ? FRAG_HAIR : FRAG_CHAR, uniforms, defines, side: o.shadow || o.double || part !== 'body' ? THREE.DoubleSide : THREE.FrontSide });
     this.cache.set(key, m);
     return m;
   }

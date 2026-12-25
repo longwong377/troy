@@ -72,3 +72,7 @@ input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 22p
 /* the buttons of a pad, at the foot of every page once one is in use */
 .padkeys { position: absolute; right: 0; bottom: 0; z-index: 5; display: flex; gap: 18px; padding: 8px 18px; background: rgba(13, 9, 7, .82); color: var(--bone); font-size: 15px; pointer-events: none; } .padkeys span { display: inline-flex; align-items: center; gap: 7px; } .padkeys b { min-width: 26px; padding: 1px 6px; border: 1.5px solid currentColor; border-radius: 13px; text-align: center; font-weight: normal; }
 .bypad .page { padding-bottom: max(56px, 1em); scroll-padding-bottom: 60px; } .bypad :focus { outline: 3px solid var(--clay); outline-offset: 2px; }
+
+/* the way out of the settings is never scrolled away, however large the words */
+.large .stick-foot.keep, .stick-foot.keep { position: sticky !important; bottom: 0; margin-top: 10px !important; padding: 8px 0 10px !important; background: inherit; z-index: 2; }
+.trial { position: fixed; left: 24px; bottom: 20px; z-index: 40; padding: 6px 14px; background: rgba(13, 9, 7, .8); color: #f3e7d2; font-size: 18px; }

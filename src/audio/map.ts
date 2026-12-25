@@ -62,6 +62,8 @@ export const SFX: Record<Sfx, Spec> = {
   coins: spec(2.6, 16, 4, 1, 0.12, just('coins', 0.6)), pour: spec(2.4, 12, 2, 1, 0.1, just('pour', 0.6)), door: spec(3.6, 40, 2, 1, 0.3, just('door', 0.6), { sub: 0.2 }), dice: spec(2.2, 12, 4, 1, 0.14, just('dice', 0.6)),
   ui_move: spec(1, 9, 14, 9, 0.05, () => [one('ui_move')], { poem: true, vary: 0.02 }), ui_ok: spec(1, 9, 8, 8, 0.2, () => [one('ui_ok')], { poem: true, vary: 0 }), ui_back: spec(1, 9, 8, 8, 0.08, () => [one('ui_back')], { poem: true, vary: 0.02 }), ui_page: spec(1, 9, 6, 6, 0.08, () => [one('ui_page')], { poem: true }),
   verse: spec(1, 9, 1, 1, 0.55, () => [one('verse')], { poem: true, rank: 9, vary: 0 }), glory: spec(1, 9, 1, 1, 0.5, () => [one('glory')], { poem: true, rank: 9, vary: 0, duck: 1.6 }), omen: spec(1, 9, 1, 1, 0.5, () => [one('omen')], { poem: true, rank: 9, vary: 0, duck: 1.4 }),
+  // for whoever fights by ear: a knock as the arm goes back, a clear tick when it is time to turn it
+  cue_low: spec(9, 60, 6, 2, 0, () => [one('clack', 1.3, 0.55)], { rank: 8, vary: 0 }), cue_high: spec(9, 60, 6, 2, 0, () => [one('tick', 1.7, 1.7)], { rank: 9, vary: 0 }),
   heartbeat: spec(1, 9, 4, 4, 0, (_o, f) => [one('heartbeat', 0.35 + 0.65 * f, 1.06 - 0.12 * f)], { poem: true, rank: 9, vary: 0.01 }), darkness: spec(1, 9, 1, 1, 0.4, () => [one('darkness')], { poem: true, rank: 9, vary: 0, duck: 2 }),
 };
 

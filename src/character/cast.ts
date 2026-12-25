@@ -138,7 +138,7 @@ export interface Look {
   dyeA: [number, number, number]; emblem: number;
   dyeB: [number, number, number]; pattern: number;
   blood: number; dirt: number; hidden: number; seed: number;
-  polish: number; burn: number; ember: number;
+  polish: number; burn: number; ember: number; /** 1 Achaean, 2 Trojan: for whoever asks for the sides to be coloured */ team?: number;
   gloss: number;
   /** ax ay az halfwidth bx by bz kind+age */
   wounds: number[][]; /** a body lying anyhow: his legs are drawn whole under the cloth */ fallen?: boolean;
@@ -148,7 +148,7 @@ const yearsOf = (k: Look) => { if (k.age !== undefined) return k.age; const [r, 
 export const newLook = (o: Partial<Look> = {}): Look => ({ body: 0, face: 0, scale: 1, vis: ALL_SEGS, skin: [0.42, 0.24, 0.145], sweat: 0.3, hair: [0.03, 0.018, 0.01], beard: 0.6, dyeA: [0.5, 0.45, 0.36], emblem: 0, dyeB: [0.25, 0.03, 0.02], pattern: 1, blood: 0, dirt: 0.15, hidden: 0, seed: 0.5, polish: 0.7, burn: 0, ember: 0, gloss: 0.5, wounds: [], ...o });
 export function writeLook(c: Cast, row: number, k: Look) {
   const d = c.look, o = row * LOOK_W * 4;
-  d.set([k.body, k.face, k.scale, k.vis, ...k.skin, k.sweat, ...k.hair, k.beard, ...k.dyeA, k.emblem, ...k.dyeB, k.pattern, k.blood, k.dirt, k.hidden, k.seed, k.polish, k.burn, k.ember, 0, Math.min(MAX_WOUNDS, k.wounds.length), k.gloss, yearsOf(k), k.fallen ? 1 : 0], o);
+  d.set([k.body, k.face, k.scale, k.vis, ...k.skin, k.sweat, ...k.hair, k.beard, ...k.dyeA, k.emblem, ...k.dyeB, k.pattern, k.blood, k.dirt, k.hidden, k.seed, k.polish, k.burn, k.ember, k.team ?? 0, Math.min(MAX_WOUNDS, k.wounds.length), k.gloss, yearsOf(k), k.fallen ? 1 : 0], o);
   for (let i = 0; i < Math.min(MAX_WOUNDS, k.wounds.length); i++) d.set(k.wounds[i], o + 32 + i * 8);
   c.touchLook(row);
 }
