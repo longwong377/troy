@@ -1,4 +1,4 @@
-// KLEOS, the ear. Builds the graph, keeps the clock, and passes each request to whoever knows about it: Voices for what
+// Kleos, the ear. Builds the graph, keeps the clock, and passes each request to whoever knows about it: Voices for what
 // happens, Ambient for what is always there, Band for the song. Nothing here touches an AudioContext before start().
 import { clamp, damp, sat, smoothstep } from '../core/math.ts';
 import { Ambient } from './ambient.ts';

@@ -10,7 +10,7 @@ export function sum(name: string, ms: readonly number[]): Shot {
   if (!ms.length) return { name, fps: 0, low: 0, worst: 0, frames: 0 }; const s = [...ms].sort((a, b) => b - a), k = Math.max(1, Math.round(s.length / 100)), all = s.reduce((a, b) => a + b, 0), bad = s.slice(0, k).reduce((a, b) => a + b, 0) / k;
   return { name, fps: (1000 * s.length) / all, low: 1000 / bad, worst: s[0], frames: s.length };
 }
-export const said = (t: Told) => ['KLEOS speed test', t.machine, `${t.size}, ${t.quality}, ${t.men} men on the field`, ...t.shots.map((s) => `${s.name}: ${s.fps.toFixed(0)} frames a second, slowest hundredth ${s.low.toFixed(0)}, worst frame ${s.worst.toFixed(0)} ms`), ...(t.capped ? ['Held to the speed of the screen: the machine could do more.'] : [])].join('\n');
+export const said = (t: Told) => ['Kleos speed test', t.machine, `${t.size}, ${t.quality}, ${t.men} men on the field`, ...t.shots.map((s) => `${s.name}: ${s.fps.toFixed(0)} frames a second, slowest hundredth ${s.low.toFixed(0)}, worst frame ${s.worst.toFixed(0)} ms`), ...(t.capped ? ['Held to the speed of the screen: the machine could do more.'] : [])].join('\n');
 
 type Eye = (k: number, out: number[]) => void;
 const SECS = 9, SETTLE = 1.6;

@@ -1,4 +1,4 @@
-"""Retargets DeepMind's cleaned CMU mocap archive onto the KLEOS skeleton."""
+"""Retargets DeepMind's cleaned CMU mocap archive onto the Kleos skeleton."""
 import json
 import re
 import struct
@@ -64,7 +64,7 @@ def slerp(a, b, t):
 
 
 class Body:
-    """The KLEOS skeleton as written by build_body.py."""
+    """The Kleos skeleton as written by build_body.py."""
 
     def __init__(self, path='public/assets/body.bin', which=0):
         raw = open(path, 'rb').read()

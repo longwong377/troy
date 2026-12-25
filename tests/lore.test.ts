@@ -164,3 +164,10 @@ test('the frame: modes, hardness, help, waiting, the lesson, thanks', () => {
   assert.equal(CREDITS, readFileSync(new URL('../docs/DESIGN.md', import.meta.url), 'utf8').split('## Credits')[1].replace(/\s+/g, ' ').trim());
 });
 test('the numbers that name lines do not collide', () => { const all = [SIMILES, ART, CUT, FLIGHT, REAP, THROUGH, THRUST, WEIGHT, INVOCATIONS, COUPLETS, TITLES].flat() as string[]; assert.equal(new Set(all.map(hashStr)).size, all.length); });
+
+test('every choice in the Song is heard of again, later, in a part that has that moment', async () => {
+  const { ECHOES, echoesOf, whence } = await import('../src/game/lore/echoes.ts'), { EPISODES } = await import('../src/game/lore/episodes.ts');
+  for (const e of ECHOES) { const to = EPISODES.find((q) => q.id === e.ep), from = EPISODES.find((q) => q.choices.some((c) => c.options.some((o) => o.id === e.mark))); assert.ok(to && from, e.mark); assert.ok(to.objectives.some((o) => o.id === e.beat), `${e.ep} has no ${e.beat}`); assert.ok(EPISODES.indexOf(to) > EPISODES.indexOf(from), `${e.mark} comes back before it was done`); assert.ok(e.say.length > 20 && whence(e.mark)); }
+  const last = EPISODES.at(-1)!.id; for (const e of EPISODES) if (e.id !== last) for (const c of e.choices) for (const o of c.options) assert.ok(ECHOES.some((q) => q.mark === o.id), `${o.id} is never heard of again`);
+  assert.equal(echoesOf('sack_out', 'reeds', new Set(['door_held'])).length, 1);
+});

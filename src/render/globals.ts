@@ -32,6 +32,7 @@ export const G = {
   uPL: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4()) },
   uPLc: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4()) },
   uPLn: { value: 0 }, /** whose side is painted blue, and the other red (1 or 2; 0: nobody's, as it is meant to look) */ uBold: { value: 0 },
+  /** the man he is fighting: the middle of him, and how thin the player's own shield and spear should be where they cover him; and which look is the player's */ uVeil: v4(0, 0, 0, 0), uVeilMe: { value: -1 },
   /** the nearest people, for the shadows firelight makes of them: x, feet, z, height */ uNigh: { value: Array.from({ length: NIGH }, () => new THREE.Vector4()) }, uNighN: { value: 0 },
   /** a whole town alight: where the middle of it is, and how strongly it burns */ uBlaze: { value: new THREE.Vector4(0, 0, 0, 0) },
   /** low resolution top-down map of light from fires: rgb irradiance */

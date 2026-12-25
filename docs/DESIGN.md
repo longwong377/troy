@@ -1,4 +1,4 @@
-# KLEOS — The Siege of Troy
+# Kleos
 
 *Kleos: the glory of being remembered in song.*
 

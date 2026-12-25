@@ -24,7 +24,7 @@ import type { Hour } from './deeds.ts';
 export type GateId = keyof typeof GATES;
 export interface Gate { id: GateId; open: number; want: number; leaves: { m: THREE.Object3D[]; hx: number; hz: number; yaw: number; s: number }[]; solid: Solid; speed: number }
 type Step = (label: string, k: number) => Promise<void>;
-const SEEDS: Record<Part, number> = { camp: 7, landing: 5, plain: 9, troy: 11 };
+const SEEDS: Record<Part, number> = { camp: 7, landing: 5, plain: 9, years: 13, troy: 11 };
 /** Have a part of the world built on another thread; null where that can't be had, and then it is built here. */
 function hire(part: Part): Promise<Made | null> {
   return new Promise((done) => {
@@ -40,9 +40,11 @@ export class World {
     const hired = Object.fromEntries((['camp', 'plain', 'troy'] as const).filter((p) => parts.includes(p)).map((p) => [p, hire(p)])) as Record<Part, Promise<Made | null>>;
     await step('Grinding pigments', 0.02); await bakeTextures(view.gl, view.q.tier === 0 ? 256 : 512); await step('Laying out the plain', 0.12); const w = new World(view, sol);
     if (parts.includes('camp')) { await step('Drawing up the ships', 0.30); const { buildCamp, CAMP_LANES, CAMP_YARDS } = await import('../world/camp.ts'); w.land.pave(CAMP_LANES.map((l) => ({ ...l, kind: 'track' }))); const m = await hired.camp; if (m) { CAMP_YARDS.length = 0; CAMP_YARDS.push(...(m.yards as typeof CAMP_YARDS)); w.raiseUp('camp', m, true); } else w.build('camp', SEEDS.camp, buildCamp, true); w.land.pave(CAMP_YARDS); }
-    if (parts.includes('plain')) { await step('Setting stones on the plain', 0.48); const m = await hired.plain; if (m) w.raiseUp('plain', m); else w.build('plain', SEEDS.plain, (await import('../world/plain.ts')).buildPlain); }
+    if (parts.includes('plain')) { await step('Setting stones on the plain', 0.48); const m = await hired.plain; if (m) w.raiseUp('plain', m); else w.build('plain', SEEDS.plain, (await import('../world/plain.ts')).buildPlain); await w.aged(true); }
     if (parts.includes('troy')) { await step('Raising the walls of Troy', 0.56); const { buildTroy, layGateLeaf } = await import('../world/troy.ts'); const m = await hired.troy; if (m) w.raiseUp('troy', m); else w.build('troy', SEEDS.troy, buildTroy); for (const id of Object.keys(GATES) as GateId[]) w.hang(id, layGateLeaf); } return w;
   }
+  /** Nine years of graves, stakes and rags on the plain; none of it on the first morning. */
+  private async aged(on: boolean) { if (!on) { this.raze('years'); return; } if (this.has('years')) return; const m = await hire('years'); if (m) this.raiseUp('years', m, true); else this.build('years', SEEDS.years, (await import('../world/plain.ts')).nineYears, true); }
   /** Set up what another thread has made. */
   private raiseUp(name: string, m: Made, extra = false) { for (const s of m.solids) this.sol.add(s); this.stand(name, m.chunks.map(dress), m.solids, m.marks, m.lights, extra); }
   private stand(name: string, chunks: Chunk[], solids: Solid[], marks: Mark[], lights: Light[], extra: boolean) { const st = extra ? new Stage(this.view) : this.stage; st.add(chunks); this.marks.push(...marks); this.lights.push(...lights); this.sky.stale(); if (extra) this.extras.set(name, { st, solids, marks, lights }); this.view.shadows.invalidate(); }
@@ -53,7 +55,7 @@ export class World {
   }
   raze(name: string) { const e = this.extras.get(name); if (!e) return; e.st.clear(); for (const s of e.solids) this.sol.remove(s); for (const m of e.marks) { const i = this.marks.indexOf(m); if (i >= 0) this.marks.splice(i, 1); } for (const l of e.lights) { const i = this.lights.indexOf(l); if (i >= 0) this.lights.splice(i, 1); } this.extras.delete(name); this.sky.stale(); this.view.shadows.invalidate(); }
   /** The tenth year, or the first morning. */
-  async era(first: boolean) { const to: Part = first ? 'landing' : 'camp', from = first ? 'camp' : 'landing'; if (this.has(to)) return; const m = await hire(to); this.raze(from); if (m) this.raiseUp(to, m, true); else { const M = await import('../world/camp.ts'); this.build(to, SEEDS[to], first ? M.buildLanding : M.buildCamp, true); } }
+  async era(first: boolean) { const to: Part = first ? 'landing' : 'camp', from = first ? 'camp' : 'landing'; if (this.has(to)) return; const m = await hire(to); this.raze(from); if (m) this.raiseUp(to, m, true); else { const M = await import('../world/camp.ts'); this.build(to, SEEDS[to], first ? M.buildLanding : M.buildCamp, true); } if (this.has('years') === first) await this.aged(!first); }
   has(name: string) { return this.extras.has(name); }
 
   // ---- gates

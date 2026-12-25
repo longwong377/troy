@@ -4,7 +4,7 @@ What is ready, and what only the owner of the Steamworks account can do.
 
 ## Ready
 
-- `npm run package` makes `release/win-unpacked` (start `KLEOS.exe`) and `release/linux-unpacked` (start `kleos`), about 300 MB each. Nothing needs installing.
+- `npm run package` makes `release/win-unpacked` (start `Kleos.exe`) and `release/linux-unpacked` (start `kleos`), about 300 MB each. Nothing needs installing.
 - The game runs offline. It blocks every web request, opens no accounts, and collects nothing.
 - Saves are plain files, written beside and swapped in, with the last good one kept.
 - Full screen from the start; `--windowed` starts it in a window, and `F11` or `Alt+Enter` changes over.
@@ -15,7 +15,7 @@ What is ready, and what only the owner of the Steamworks account can do.
 
 | Where | What to enter |
 |---|---|
-| Launch options, Windows 64-bit | `KLEOS.exe` |
+| Launch options, Windows 64-bit | `Kleos.exe` |
 | Launch options, Linux 64-bit | `kleos` |
 | Steam Cloud, Windows root | `WinAppDataRoaming`, folder `Kleos/saves`, pattern `*.json` |
 | Steam Cloud, Linux override | `LinuxXdgConfigHome`, same folder |
@@ -35,7 +35,7 @@ One depot for each system, with the content root set to its folder:
 The game keeps 33 honours of its own in the save and shows them on the title page. To pass them on to Steam:
 
 1. In Steamworks, make one achievement for each row below, with the first column as its API name.
-2. Put a file `steam_appid.txt` beside `KLEOS.exe` or `kleos` with the app's number in it. The library that talks to Steam (`steamworks.js`, MIT) is already packed inside the build.
+2. Put a file `steam_appid.txt` beside `Kleos.exe` or `kleos` with the app's number in it. The library that talks to Steam (`steamworks.js`, MIT) is already packed inside the build.
 
 Without that file the game still runs, and keeps the honours to itself. This has been written but not tried against Steam, which needs an app number.
 

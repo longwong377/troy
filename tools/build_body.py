@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Builds public/assets/body.bin: the human anatomy used by every character in KLEOS.
+Builds public/assets/body.bin: the human anatomy used by every character in Kleos.
 
 The people are sculpted by our own code in tools/human (skulls, muscles, faces, hands), in Blender's Python:
 
@@ -553,7 +553,7 @@ header = dict(
     faces=[f[0] for f in FACES], expressions=list(EXPR), segments=SEG, zones=ZONES,
     cuts=[dict(name=n, prox=SI[c[3]], dist=SI[c[4]], point=c[0].round(5).tolist(), normal=c[1].round(5).tolist()) for n, c in CUTS.items()],
     prefix=prefix, buffers=meta,
-    credit='Human anatomy sculpted for KLEOS by tools/human',
+    credit='Human anatomy sculpted for Kleos by tools/human',
 )
 hj = json.dumps(header, separators=(',', ':')).encode()
 hj += b' ' * ((-len(hj)) % 4)

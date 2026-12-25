@@ -2,7 +2,7 @@
   "name": "kleos",
   "version": "0.9.5",
   "private": true,
-  "description": "KLEOS - The Siege of Troy. A browser-native action game of bronze, dust and memory.",
+  "description": "Kleos. A browser-native action game of bronze, dust and memory.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -31,7 +31,7 @@
   "main": "desktop/main.cjs",
   "build": {
     "appId": "game.kleos.troy",
-    "productName": "KLEOS",
+    "productName": "Kleos",
     "files": [
       "dist/**",
       "desktop/**",

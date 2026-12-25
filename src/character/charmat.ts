@@ -191,6 +191,10 @@ void eyeBall(inout Surf s, vec4 l5){
   vec3 scl = vec3(.66, .60, .55) * (1. - .28 * smoothstep(.7, 1.3, a)); scl = mix(scl, vec3(.62, .22, .17), .25 * smoothstep(.55, .75, fbm(d.xy * 26. + l5.w)) * smoothstep(.5, 1.1, a));
   s.albedo = mix(scl, mix(iris, vec3(.004), pu), ir); s.albedo *= mix(.40, 1., smoothstep(.55, .02, d.y - g.y * .5)) * mix(.55, 1., smoothstep(-.75, -.30, d.y)) * mix(.6, 1., smoothstep(.75, .35, abs(d.x))) * mix(1., .5, g.w);
   s.rough = .12; s.f0 = mix(.016, .006, ir); s.sss = .3; s.ao = .82; // wet, and shaded from the sky by the brow
+  { // the brightest thing there is, seen small in the eye: without it nobody is at home
+    vec3 V = normalize(uCam - vP), n = normalize(vN), rt = normalize(cross(vec3(0., 1., 0.), V) + 1e-5), H = normalize(V * 1.9 + vec3(0., .62, 0.) + rt * .34), h2 = normalize(V * 1.9 - vec3(0., .70, 0.) - rt * .20);
+    float far = distance(uCam, vP), one = smoothstep(.9895, .9935, dot(n, H)), low = smoothstep(.955, .99, dot(n, h2)), k = smoothstep(9., 4., far) * (1. - g.w), amb = max(uSH[0].g, .035);
+    s.emissive += (vec3(1.02, 1., .96) * one * 1.9 + vec3(.95, .82, .66) * low * .10) * amb * k; }
 }
 void gore(inout Surf s, float r, vec2 q){ // a cross section: bone, marrow, muscle, fat, skin
   float n = fbm(q * 7.), f = fbm(q * 23.); vec3 mu = mix(vec3(.24, .012, .010), vec3(.44, .05, .035), f) * (.6 + .7 * n);
@@ -342,7 +346,14 @@ vec2 years(float ax, vec3 h, float seed, float ag){
   return vec2(d, f); }
 #endif
 
+#ifdef VEILED
+uniform vec4 uVeil; uniform int uVeilMe;
+#endif
 void main(){
+  #ifdef VEILED
+    // his own shield and spear, where they stand between his eye and the man in front of him, are only half there
+    if(uVeil.w > 0. && vI.x == uVeilMe){ vec3 a = uVeil.xyz - uCam, d = vP - uCam; float L = length(a), z = dot(d, a) / L; if(z > .05 && z < L - .55){ vec3 q = d * (L / z) - a; vec2 e = vec2(length(q.xz), q.y) / vec2(.40, .98); float in_ = smoothstep(1.25, .70, length(e)) * uVeil.w; if(in_ > ign(gl_FragCoord.xy + uSpin.y)) discard; } }
+  #endif
   vec3 N = normalize(vN), V = normalize(uCam - vP); if(!gl_FrontFacing) N = -N;
   Surf s = newSurf(vP, N, V); float fp = footprint(vB);
   vec4 l3 = lk(3), l4 = lk(4), l5 = lk(5), l6 = lk(6), l7 = lk(7); float seed = l5.w * 57., hard = 0.; bool living = false;
@@ -389,7 +400,7 @@ void main(){
       float hw = mix(mix(.0050, .0062, fract(seed * .37)), mix(.0036, .0050, fract(seed * .37)), fem) * mix(1., .34, bt * bt) * smoothstep(-.05, .16, bt), bw = step(.02, vPa.w) * step(-.05, h.z) * smoothstep(.062, .050, ax) * smoothstep(.004, .010, ax) * smoothstep(1.15, .45, abs(bd + (bh - .5) * .0016) / max(hw, .0004)); c = mix(c, hc * vec3(.62, .58, .55) * (.45 + .7 * bh), bw * mix(.80, .55 + .45 * smoothstep(.25, .55, bh), near) * mix(.92, .84, fem));
       { float dl = length(vec3(ax - e.x, h.y, h.z)) - e.w, lash = vPb.y * smoothstep(.0030, .0009, dl), up = smoothstep(-.004, .002, h.y); c = mix(c, vec3(.022, .015, .012), lash * mix(.50 * up, max(.92 * up, .55), fem)); if(fem > .5){ c = mix(c, c * vec3(.98, .58, .58), vPb.x * .42); c = mix(c, c * vec3(1.06, .80, .77), (.26 + .20 * fract(seed * 2.3)) * exp(-dot(vec3(ax, h.y, h.z) - vec3(.044, -.036, -.006), vec3(ax, h.y, h.z) - vec3(.044, -.036, -.006)) / .00058)); /* a fold over the lid, and a little depth beside the nose and under the lip */ float fold = smoothstep(.0016, .0004, abs(dl - .0030)) * up * step(abs(ax - e.x), e.w * .95); c *= 1. - .22 * fold * near; c *= 1. - .10 * exp(-dot(vec2(ax - .017, h.y + .040), vec2(ax - .017, h.y + .040)) / .00006) - .12 * exp(-(pow(h.x / .013, 2.) + pow((h.y + .083) / .004, 2.))); } } // lashes; and the women of Troy line their eyes
       s.albedo = c; s.sss = 1. - .7 * stub; s.f0 = .028; s.ao = pow(sat(vPa.x * 1.08), .75) * (1. - .22 * furrow);
-      float sweat = l1.a; s.rough = .56 - .10 * n2 - .10 * vPb.x - .16 * vPb.z; s.rough = mix(s.rough, .33 + .14 * n2, sweat * smoothstep(.42, .70, n1 + .2 * n2)); s.rough = mix(s.rough, .30, vPb.w); { float tz = exp(-pow(h.x / .026, 2.)) * smoothstep(-.075, -.03, h.y) * step(-.02, h.z) + .6 * smoothstep(.03, .06, h.y) * step(-.03, h.z); s.rough -= .11 * sat(tz) * (.6 + .8 * n2); } // brow and nose shine
+      float sweat = l1.a; s.rough = .56 - .10 * n2 - .19 * vPb.x - .16 * vPb.z; s.rough = mix(s.rough, .33 + .14 * n2, sweat * smoothstep(.42, .70, n1 + .2 * n2)); s.rough = mix(s.rough, .30, vPb.w); { float tz = exp(-pow(h.x / .026, 2.)) * smoothstep(-.075, -.03, h.y) * step(-.02, h.z) + .6 * smoothstep(.03, .06, h.y) * step(-.03, h.z); s.rough -= .11 * sat(tz) * (.6 + .8 * n2); } // brow and nose shine
       float pores = vnoise3(b * 1050.) * .45 + vnoise3(b * 560.) * .35 + vnoise3(b * 260.) * .20, pit = smoothstep(.52, .26, pores); s.rough = clamp(s.rough + (n2 - .5) * .22 + .10 * pit * near - .04, .26, .80); /* pores are a matter of shine, never of colour: painted dark they are a disease */ s.N = bump(s.N, vP, pores * .00042 * near + n2 * .0012 + bw * bh * .0011 * near, 1.);
     }
   #endif
@@ -490,7 +501,7 @@ export class CharMaterials {
     let m = this.cache.get(key);
     if (m) return m;
     const defines: Record<string, number> = {};
-    if (part === 'gear' || part === 'loose') defines.GEAR = 1;
+    if (part === 'gear' || part === 'loose') defines.GEAR = 1; if (part === 'loose' && !o.shadow) defines.VEILED = 1;
     if (o.bank) { defines.BANK = 1; defines.SHADOW_CHEAP = 1; }
     if (GB.on && !o.bank && !o.shadow ) defines.MV = 1;
     const uniforms = { ...lit(this.u), ...(o.bank ? this.bank : {}), uPivot: { value: o.pivot ?? new THREE.Vector3() }, uHairK: { value: o.hair ?? new THREE.Vector4() } };
