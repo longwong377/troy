@@ -22,6 +22,7 @@ export const G = {
   uShadowInfo: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, // centre xyz, radius
   uShadowPx: { value: 1 / 4096 },
   uShadowSoft: { value: 1.6 },
+  /** how far the pattern of samples is turned from pixel to pixel, and by how much more in this frame: a whole turn when the frames are averaged, a nudge when they are not */ uSpin: { value: new THREE.Vector2(0.9, 0) },
   /** light given back to people by everything round them: from the front, and along the edge */ uFill: { value: new THREE.Vector2(0.4, 0.3) },
   /** density, height falloff, base height, sun glow */
   uFog: v4(0.0006, 0.02, 0, 0.6),
@@ -121,7 +122,7 @@ uniform vec3 uSH[9];
 uniform highp sampler2DShadow uShadow;
 uniform mat4 uShadowM[4];
 uniform vec4 uShadowInfo[4];
-uniform float uShadowPx, uShadowSoft, uWet; uniform vec2 uFill;
+uniform float uShadowPx, uShadowSoft, uWet; uniform vec2 uFill, uSpin;
 uniform vec4 uFog;
 uniform vec4 uPL[${MAX_LIGHTS}], uPLc[${MAX_LIGHTS}];
 uniform int uPLn; uniform vec4 uBlaze; uniform vec4 uNigh[${NIGH}]; uniform int uNighN;
@@ -156,20 +157,22 @@ float castAt(vec3 P, vec3 N){
     #ifdef IN_VERTEX
     float a = hash12(P.xz * 7.3) * TAU, s = sin(a), co = cos(a);
     #else
-    float a = (ign(gl_FragCoord.xy + float(c) * 17.) - .5) * .9, s = sin(a), co = cos(a);
+    float a = (ign(gl_FragCoord.xy + float(c) * 17. + uSpin.y) - .5) * uSpin.x, s = sin(a), co = cos(a);
     #endif
     mat2 R = mat2(co, s, -s, co);
-    float r = uShadowSoft * uShadowPx * (c == 0 ? 1.5 : 1.);
+    // the surface is not square to the light: each sample is measured against the wall where that sample lies, or a wall the sun only grazes gets an edge like a saw
+    vec3 X = vec3(uShadowM[c][0].x, uShadowM[c][1].x, uShadowM[c][2].x), Y = vec3(uShadowM[c][0].y, uShadowM[c][1].y, uShadowM[c][2].y), Z = vec3(uShadowM[c][0].z, uShadowM[c][1].z, uShadowM[c][2].z); float nz = dot(N, Z) / dot(Z, Z); nz = (nz < 0. ? -1. : 1.) * max(abs(nz), .22 * length(N) / length(Z)); vec2 tilt = -vec2(dot(N, X) / dot(X, X), dot(N, Y) / dot(Y, Y)) / (dot(N, N) > .01 ? nz : 1e9);
+    float r = uShadowSoft * uShadowPx * (c == 0 ? 1.5 : (c == 2 ? 1.8 : 1.) + .9 * (1. - smoothstep(.12, .5, ndl)));
     float sum = 0.;
     #ifdef SHADOW_CHEAP
-      for(int i = 0; i < 4; i++) sum += texture(uShadow, vec3(h.xy + R * VOGEL[i*4+3] * r, h.z));
+      for(int i = 0; i < 4; i++) { vec2 o = R * VOGEL[i*4+3] * r; sum += texture(uShadow, vec3(h.xy + o, h.z + dot(o, tilt))); }
       sum *= .25;
     #else
       // the further off the thing that throws it, the softer its edge: a rooftop's shadow is a hand wide where a spear's is a line
       if(c < 2){ float w = 0.; vec4 t = uShadowM[c] * vec4(q + uSunDir * 2.6, 1.); for(int i = 12; i < 16; i++) w += 1. - texture(uShadow, vec3(h.xy + R * VOGEL[i] * r * (c == 0 ? 4. : 2.2), t.z)); vec4 u = uShadowM[c] * vec4(q + uSunDir * 7., 1.); w += (1. - texture(uShadow, vec3(h.xy, u.z))) * 2.; r *= 1. + min(w, 4.) * (c == 0 ? .8 : .32); }
       // the rim first: only where that disagrees is there an edge worth the other twelve
-      for(int i = 12; i < 16; i++) sum += texture(uShadow, vec3(h.xy + R * VOGEL[i] * r, h.z));
-      if(sum > .01 && sum < 3.99){ for(int i = 0; i < 12; i++) sum += texture(uShadow, vec3(h.xy + R * VOGEL[i] * r, h.z)); sum *= .0625; } else sum *= .25;
+      for(int i = 12; i < 16; i++) { vec2 o = R * VOGEL[i] * r; sum += texture(uShadow, vec3(h.xy + o, h.z + dot(o, tilt))); }
+      if(sum > .01 && sum < 3.99){ for(int i = 0; i < 12; i++) { vec2 o = R * VOGEL[i] * r; sum += texture(uShadow, vec3(h.xy + o, h.z + dot(o, tilt))); } sum *= .0625; } else sum *= .25;
     #endif
     // fade the outermost cascade instead of cutting it
     if(c == 3 || uShadowInfo[min(c + 1, 3)].w <= 0.) sum = mix(sum, 1., smoothstep(.8, .97, d));

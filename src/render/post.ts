@@ -355,7 +355,7 @@ export class Post {
 
   /** Before the picture is drawn: move the eye by part of a pixel. */
   shake(cam: THREE.PerspectiveCamera, frame: number) {
-    this.plain.copy(cam.projectionMatrix); this.jit = this.opt.taa; const hal = (i: number, b: number) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r - 0.5; };
+    this.plain.copy(cam.projectionMatrix); this.jit = this.opt.taa; G.uSpin.value.set(this.jit ? 6.2832 : 0.9, this.jit ? (frame % 64) * 5.588238 : 0); const hal = (i: number, b: number) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r - 0.5; };
     this.VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); G.uPrevVP.value.copy(this.fresh ? this.VP : this.was); if (!this.jit) return;
     const i = (frame % 8) + 1; cam.projectionMatrix.elements[8] += (hal(i, 2) * 2) / this.w; cam.projectionMatrix.elements[9] += (hal(i, 3) * 2) / this.h; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
   }
