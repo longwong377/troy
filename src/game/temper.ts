@@ -24,7 +24,7 @@ export function moodOf(b: Air, m: Mood): Air {
     case 'mist': return { ...b, fog: 0.019, fogFall: 0.055, fogTint: tint(b.fogTint, [1.12, 1.08, 1.02]), haze: b.haze * 2.2, cover: Math.max(b.cover, 0.6), cirrus: 0, sun: b.sun * 0.8, soft: Math.max(b.soft, 3.5), exposure: b.exposure * 1.04, sat: b.sat * 0.84, shafts: 1.5, dust: 0.5, dapple: 0, rays: b.rays * 0.4, gale: 0.3, chaff: 0 };
     case 'dust': return { ...b, fog: 0.0060, fogFall: 0.040, fogTint: tint(b.fogTint, [1.22, 0.92, 0.66]), haze: b.haze * 2.4, cirrus: 0.2, sun: b.sun * 0.92, dust: 1.5, shafts: b.shafts * 1.5, dapple: 0.3, gale: 2.1, chaff: 1.6, sat: b.sat * 0.98, gain: tint(b.gain, [1.05, 0.985, 0.92]), soft: b.soft * 1.4 };
     case 'brass': return { ...b, cover: 0.16, cirrus: 0.15, haze: b.haze * 1.9, exposure: b.exposure * 1.12, fog: b.fog * 1.7, fogTint: tint(b.fogTint, [1.10, 1.01, 0.84]), gain: tint(b.gain, [1.04, 1.01, 0.90]), sat: b.sat * 0.86, contrast: b.contrast * 1.08, dapple: 0, rays: 0, gale: 0.3, dust: b.dust * 1.2, chaff: 0.35 };
-    case 'ash': return { ...b, cover: 0.66, gloom: 0.25 * day, haze: b.haze * 2.2, fog: 0.0042, fogFall: 0.03, fogTint: tint(b.fogTint, [1.28, 0.86, 0.62]), sun: b.sun * 0.75, exposure: b.exposure * 1.12, ash: 1, ember: 0.7, chaff: 0, dapple: 0.4, gale: 1.3, sat: b.sat, contrast: b.contrast * 1.04 };
+    case 'ash': return { ...b, cover: 0.86, cloud: 1.6, cirrus: 0, gloom: 0.38 * day, haze: b.haze * 2.6, fog: 0.0050, fogFall: 0.018, fogTint: tint(b.fogTint, [1.36, 0.80, 0.52]), gain: tint(b.gain, [1.08, 0.96, 0.86]), sun: b.sun * 0.8, exposure: b.exposure * 1.30, ash: 1.6, ember: 0.9, chaff: 0, dapple: 0.4, gale: 1.3, sat: b.sat, contrast: b.contrast * 1.04 };
   }
 }
 
@@ -71,7 +71,7 @@ export class Temper {
     // the day is decided, and the light has an opinion about it
     const A = g.army; if (A.def && A.won !== null && !this.won) { this.won = true; if (this.r.next() < 0.8) { this.plan.length = 0; const mine = A.won === g.hand.f.side; if (mine) { if (this.mood !== 'fair') this.turn(this.air.rain > 0.1 || this.mood === 'towers' ? 'after' : 'fair', 16, false); } else if (this.mood !== 'tempest') this.turn('towers', 14, false); } }
     if (this.k < 1) {
-      this.k = Math.min(1, this.k + dt / this.secs); const k = smooth(this.k), a = this.air = mixHour(this.from, this.to_, k), s = smooth(clamp(this.k * 2.4, 0, 1)); a.az = this.from.az + (this.to_.az - this.from.az) * s; a.el = this.from.el + (this.to_.el - this.from.el) * s; /* the sun has moved before anybody can see it again */
+      this.k = Math.min(1, this.k + dt / this.secs); const k = smooth(this.k), a = this.air = mixHour(this.from, this.to_, k), s = smooth(clamp(this.k * 2.4, 0, 1)); a.az = this.from.az + (this.to_.az - this.from.az) * s; a.el = this.from.el + (this.to_.el - this.from.el) * s; /* the sun has moved before anybody can see it again */ { const d = this.to_.exposure > this.from.exposure, e = d ? smooth(clamp((this.k - 0.4) / 0.6, 0, 1)) : smooth(clamp(this.k / 0.6, 0, 1)); a.exposure = this.from.exposure + (this.to_.exposure - this.from.exposure) * e; } /* it gets dark first, and the eye gets used to it afterwards */
       const moved = this.from.az !== this.to_.az || this.from.el !== this.to_.el; v.sky.apply(a); v.post.setGrade(a); if (moved && this.k * 2.4 < 1.1 && (this.cast += dt) > 0.5) { this.cast = 0; v.shadows.invalidate(); }
     }
     g.world.air(this.air, g.fx, dt); this.thunder(dt);

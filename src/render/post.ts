@@ -178,7 +178,7 @@ float lumi(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }
 /** The painter's box. A pot has black, bone, madder and bronze on it, and this war is told on a pot: those four stay strong, straw and stone are hushed, leaves go to olive and the sky leans to wine; what is dark is dark like ink and not like mud. */
 vec3 house(vec3 c, float k){
   float L = lumi(c), mx = max(c.r, max(c.g, c.b)) + 1e-4, w = (c.r - max(c.g, c.b)) / mx, g = (c.g - max(c.r, c.b)) / mx, b = (c.b - max(c.r, c.g)) / mx, y = (c.g - c.b) / mx * step(0., w + .001);
-  float s = mix(.74, 1.20, smoothstep(.16, .46, w)); s = mix(s, .40, smoothstep(0., .14, g)); s = mix(s, .64, smoothstep(0., .2, b)); vec3 h = mix(vec3(L), c, s); h = mix(h, h * vec3(1.10, .97, .86), smoothstep(0., .18, g)); h = mix(h, h * vec3(1.05, .985, .945), smoothstep(.02, .30, b));
+  float s = mix(.74, 1.20, smoothstep(.20, .52, w)); s = mix(min(s, .70), s, smoothstep(.012, .10, L + max(0., w - .60) * .4)); /* wet earth in a bad light is grey, blood never is */ s = mix(s, .40, smoothstep(0., .14, g)); s = mix(s, .64, smoothstep(0., .2, b)); vec3 h = mix(vec3(L), c, s); h = mix(h, h * vec3(1.10, .97, .86), smoothstep(0., .18, g)); h = mix(h, h * vec3(1.05, .985, .945), smoothstep(.02, .30, b));
   h *= mix(vec3(.80, .94, 1.16), vec3(1.035, 1., .945), smoothstep(.0, .34, L)); return max(mix(c, h, k), 0.); }
 vec3 look(vec2 uv){
   vec3 c = textureLod(uColor, uv, 0.).rgb;

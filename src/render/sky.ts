@@ -1,7 +1,7 @@
 // Sky, clouds and everything they light. The sky is integrated once into a panorama, a strip per frame,
 // then filtered into the reflection atlas and the ambient light. Bronze reflects the same clouds you can see.
 import * as THREE from 'three';
-import { G, GLSL_ENV, GLSL_PANO, material } from './globals.ts';
+import { G, GB, GLSL_ENV, GLSL_PANO, material } from './globals.ts';
 import { blit, FS_VERT, rt } from './fullscreen.ts';
 import { DEG, lerp, Rng, sat } from '../core/math.ts';
 
@@ -35,8 +35,8 @@ export const HOURS: Record<string, Hour> = {
   noon: H({ name: 'White noon', az: 205, el: 53, haze: 1.5, fill: 0.72, cover: 0.42, cloud: 1.2, cirrus: 0.5, exposure: 0.50, fog: 0.0010, fogFall: 0.02, fogTint: [1.03, 1.0, 0.95], glow: 0.3, shafts: 0.35, dust: 0.9, lift: [0.004, 0.004, 0.006], gamma: [1.02, 1.0, 0.98], gain: [1.05, 1.0, 0.92], sat: 0.94, contrast: 1.26, dapple: 0.62, rays: 0.2, gale: 0.8, chaff: 0.9 }),
   gold: H({ name: 'The golden hour', az: 262, el: 9.5, haze: 0.8, cover: 0.57, cloud: 1.45, cirrus: 1, exposure: 0.80, fog: 0.0013, fogFall: 0.028, fogTint: [1.10, 0.99, 0.86], glow: 0.55, shafts: 0.75, dust: 0.6, lift: [0.004, 0.002, 0.007], gamma: [1.02, 1, 0.97], gain: [1.09, 0.99, 0.88], sat: 1.06, contrast: 1.17, dapple: 0.62, rays: 1, chaff: 1 }),
   dusk: H({ name: 'Wine-dark dusk', az: 276, el: 2.2, haze: 1.8, cover: 0.6, cloud: 1.5, cirrus: 1.2, exposure: 1.3, fog: 0.0019, fogFall: 0.028, fogTint: [1.08, 0.93, 1.0], glow: 1, shafts: 1.1, dust: 0.6, lift: [0.004, 0.002, 0.016], gamma: [0.98, 0.98, 1.04], gain: [1.05, 0.96, 1.03], sat: 1.04, contrast: 1.13, dapple: 0.3, rays: 1, chaff: 0.5 }),
-  night: H({ name: 'Ambrosial night', az: 150, el: 38, night: 1, fill: 1.9, rim: 7, soft: 2, haze: 1, cover: 0.48, cloud: 1.2, cirrus: 0.3, sun: 0.05, exposure: 2.6, fog: 0.0016, fogFall: 0.035, fogTint: [0.9, 0.95, 1.1], glow: 0.2, shafts: 0.5, dust: 0.3, lift: [0.0, 0.002, 0.008], gamma: [0.97, 0.99, 1.05], gain: [0.96, 0.98, 1.06], sat: 0.7, contrast: 1.14, dapple: 0.6, rays: 0, gale: 0.7, chaff: 0.15 }),
-  storm: H({ name: 'Zeus of the dark clouds', gloom: 0.85, fill: 0.6, rim: 0.5, soft: 7, az: 235, el: 38, haze: 1.8, cover: 0.985, cloud: 2.1, cirrus: 0, sun: 0.15, exposure: 1.30, fog: 0.0036, fogFall: 0.014, fogTint: [0.94, 0.98, 1.03], glow: 0.35, shafts: 0.9, dust: 0.15, gamma: [0.98, 1, 1.02], gain: [0.98, 1, 1.02], sat: 0.84, contrast: 1.17, dapple: 0, rays: 0, rain: 1, bolts: 1, gale: 2.3, chaff: 0 }),
+  night: H({ name: 'Ambrosial night', az: 150, el: 38, night: 1, fill: 1.9, rim: 7, soft: 2, haze: 1, cover: 0.48, cloud: 1.2, cirrus: 0.3, sun: 0.05, exposure: 2.3, fog: 0.0016, fogFall: 0.035, fogTint: [0.9, 0.95, 1.1], glow: 0.2, shafts: 0.5, dust: 0.3, lift: [0.0, 0.002, 0.008], gamma: [0.97, 0.99, 1.05], gain: [0.96, 0.98, 1.06], sat: 0.8, contrast: 1.18, dapple: 0.6, rays: 0, gale: 0.7, chaff: 0.15 }),
+  storm: H({ name: 'Zeus of the dark clouds', gloom: 0.85, fill: 0.6, rim: 0.5, soft: 7, az: 235, el: 38, haze: 1.8, cover: 0.985, cloud: 2.1, cirrus: 0, sun: 0.15, exposure: 1.30, fog: 0.0036, fogFall: 0.014, fogTint: [0.94, 0.98, 1.03], glow: 0.35, shafts: 0.9, dust: 0.15, gamma: [0.98, 1, 1.02], gain: [0.93, 1, 1.09], sat: 0.70, contrast: 1.14, dapple: 0, rays: 0, rain: 1, bolts: 1, gale: 2.3, chaff: 0 }),
 };
 
 export function sunVector(az: number, el: number, out = new THREE.Vector3()) {
@@ -207,7 +207,7 @@ float bolt(vec2 a, float sd){
 void main(){
   vec3 d = normalize(vD); vec2 uv = panoUV(vec3(d.x, max(d.y, 0.), d.z));
   vec2 tx = 1.5 / vec2(textureSize(uPanoA, 0)); vec4 s = vec4(0); // a small disc hides the dither of the cloud march
-  float ph = ign(gl_FragCoord.xy) * TAU;
+  float ph = ign(gl_FragCoord.xy + LIVELY * floor(mod(uTime * 60., 64.)) * 5.588238) * TAU;
   for(int i = 0; i < 7; i++){ float a = ph + float(i) * 2.39996; vec2 q = uv + vec2(cos(a), sin(a)) * sqrt((float(i) + .5) / 7.) * tx; s += mix(textureLod(uPanoA, q, 0.), textureLod(uPanoB, q, 0.), uMix) / 7.; }
   float mu = dot(d, uSunDir);
   float r = acos(min(mu, 1.)); 
@@ -267,7 +267,7 @@ export class Sky {
       void main(){ float a = (vUv.x - .5) * TAU, e = vUv.y * PI * .5; vec3 d = vec3(sin(a) * cos(e), sin(e), cos(a) * cos(e)); o = vec4(min(textureLod(uPano, panoUV(d), 4.).rgb, vec3(60.)), 1.); }`,
     });
     this.domeMat = material({
-      name: 'sky', vertex: DOME_VERT, fragment: DOME_FRAG, side: THREE.BackSide, depthWrite: false,
+      name: 'sky', defines: { LIVELY: GB.on ? '1.' : '0.' }, vertex: DOME_VERT, fragment: DOME_FRAG, side: THREE.BackSide, depthWrite: false,
       uniforms: { ...(G as unknown as Record<string, THREE.IUniform>), uPanoA: { value: null }, uPanoB: { value: null }, uMix: { value: 1 }, uDisc: { value: 60 }, uNightSky: { value: 0 }, uFlash: { value: 0 }, uRays: { value: 0 }, uBow: { value: 0 }, uBolt: { value: new THREE.Vector4(0, 0, 0, 1) }, uSunHigh: { value: this.sunHigh } },
     });
     const geo = new THREE.IcosahedronGeometry(1, 3);
@@ -316,7 +316,7 @@ export class Sky {
     G.uSunDir.value.copy(this.sun);
     this.sunlight(h, 0, G.uSunCol.value);
     const overcast = 1 - 0.78 * sat((h.cover - 0.6) / 0.35);
-    G.uSunCol.value.multiplyScalar(overcast);
+    G.uSunCol.value.multiplyScalar(overcast); { const c = G.uSunCol.value, l = c.x * 0.3 + c.y * 0.55 + c.z * 0.15, g = Math.min(1, h.gloom) * 0.9; c.set(c.x + (l * 0.95 - c.x) * g, c.y + (l - c.y) * g, c.z + (l * 1.08 - c.z) * g); } // light that has come through a mile of cloud has lost its colour
     this.sunlight(h, 2200, this.sunHigh);
     const u = this.panoMat.uniforms;
     u.uHaze.value = h.haze; u.uNight.value = h.night; u.uGloom.value = h.gloom; u.uCover.value = h.cover; u.uDense.value = h.cloud; u.uCirrus.value = h.cirrus;

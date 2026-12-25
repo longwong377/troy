@@ -213,13 +213,13 @@ void main(){
   float id = fract(aA.w * 97.), pick = fract(aA.w * 13.7) * max(1., uK.x + uK.y + uK.z); vT = pick < uK.x ? 0. : pick < uK.x + uK.y ? 1. : pick < uK.x + uK.y + uK.z ? 2. : 3.; vC = vec4(0); vUv = position.xy; if(vT > 2.5){ gl_Position = vec4(9, 9, 9, 1); return; }
   float far = step(.45, id); vec3 B = mix(vec3(9, 5, 9), vec3(30, 11, 30), far); float up = vT < .5 ? .10 * sin(aA.w * 50.) : vT < 1.5 ? -.38 : .55 + .5 * id, sp = vT < .5 ? 1.5 : vT < 1.5 ? .9 : 1.3;
   vec3 p = aA.xyz * B + vec3(uBlow.x * sp, up * uTime, uBlow.y * sp) * (.8 + .4 * id) + vec3(sin(uTime * .9 + aA.x * 30.), .5 * sin(uTime * 1.3 + aA.y * 40.), cos(uTime * .7 + aA.z * 35.)) * .28; p = mod(p - uCam, B) - B * .5; vec3 e = abs(p) / (B * .5); float rim = smoothstep(1., .75, max(e.x, max(e.y, e.z))); p += uCam; float d = length(p - uCam);
-  float size = (vT < .5 ? .0030 + .0055 * id * id : vT < 1.5 ? .0050 + .0085 * id : .0035 + .0045 * id) * (1. + d * .03), spin = uTime * (1.5 + 3. * id) + aA.w * 90.; float px = d * .0011; float thin = min(1., size / px); size = max(size, px);
+  float size = (vT < .5 ? .0030 + .0055 * id * id : vT < 1.5 ? .0070 + .0120 * id : .0035 + .0045 * id) * (1. + d * .03), spin = uTime * (1.5 + 3. * id) + aA.w * 90.; float px = d * .0011; float thin = min(1., size / px); size = max(size, px);
   vec3 R = vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x), U = vec3(viewMatrix[0].y, viewMatrix[1].y, viewMatrix[2].y); float c = cos(spin), s = sin(spin); vec2 q = position.xy; if(vT < 1.5) q.x *= .35 + .65 * abs(sin(spin * 1.7)); q = mat2(c, s, -s, c) * q; vec3 P = p + (R * q.x + U * q.y) * size;
   float mu = max(dot((p - uCam) / max(d, .01), uSunDir), 0.); vec3 L = irradiance(vec3(0, 1, 0)) * .32 + uSunCol * shadowAt(p, vec3(0, 1, 0)) * (vT < .5 ? .22 + 1.5 * pow(mu, 5.) : .16); vec3 alb = vT < .5 ? vec3(.62, .52, .36) : mix(vec3(.05), vec3(.38, .37, .36), id); vC = vT > 1.5 ? vec4(vec3(5., 1.15, .16) * (.5 + .5 * sin(uTime * (6. + 9. * id) + id * 40.)), 1.) : vec4(alb * L, vT < .5 ? .62 : .9); vC.a *= rim * thin * smoothstep(.35, 1.1, d); gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.);
 }`, fragment: `in vec2 vUv; in vec4 vC; flat in float vT; out vec4 o; void main(){ float r = length(vUv); float a = vT > .5 && vT < 1.5 ? smoothstep(1., .8, r + .35 * sin(atan(vUv.y, vUv.x) * 5.)) : smoothstep(1., .35, r); if(a * vC.a < .01) discard; o = vec4(vC.rgb, a * vC.a); }` });
     m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; this.mesh = add(scene, g, m, 4); this.mesh.visible = false;
   }
-  set(chaff: number, ash: number, ember: number) { this.k.value.set(chaff * 0.55, ash, ember * 0.5); this.mesh.visible = chaff + ash + ember > 0.02; }
+  set(chaff: number, ash: number, ember: number) { this.k.value.set(chaff * 0.6, ash, ember * 0.45); this.mesh.visible = chaff + ash + ember > 0.02; }
 }
 
 /** Something large on fire a long way off. */
