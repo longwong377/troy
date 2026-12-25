@@ -1,7 +1,7 @@
 // The character shader. One vertex program poses skin, armour, cloth and hair; one fragment program knows what
 // each of them is made of, and what has been done to it: blood, dust, cuts, dents.
 import * as THREE from 'three';
-import { GLSL_LIGHT, lit, material, type Uniforms } from '../render/globals.ts';
+import { GB, GLSL_LIGHT, lit, material, type Uniforms } from '../render/globals.ts';
 import { type BodyGPU, LOOK_W, MAX_WOUNDS, FN, FO, FS, TW } from './bodygpu.ts';
 
 /** Materials a gear vertex can be made of. */
@@ -24,7 +24,13 @@ vec4 pose(int i, int r){ return texelFetch(uPose, ivec2(i, r), 0); }
 ivec2 vt(int id){ return ivec2(id & ${TW - 1}, id >> 8); }
 vec4 body(int layer, int id){ return texelFetch(uBody, ivec3(vt(id), layer), 0); }
 vec3 unpackN(float w){ float a = floor(w / 4096.); return octDecode(vec2(a, w - a * 4096.) / 2047.5 - 1.); }
-mat4x3 skinM; 
+mat4x3 skinM;
+#ifdef MV
+uniform highp sampler2D uPoseWas; out vec3 vMv; mat4x3 skinW; vec4 poseW(int i, int r){ return texelFetch(uPoseWas, ivec2(i, r), 0); }
+#define MOVED(p) vMv = skinW * vec4(p, 1.) - skinM * vec4(p, 1.); if(dot(vMv, vMv) > 2.2) vMv = vec3(0.); /* he was put somewhere else; he did not fly there */
+#else
+#define MOVED(p)
+#endif
 void bones(uvec4 ix, vec4 w){
   vec4 a = vec4(0), b = vec4(0), c = vec4(0); int ra = int(aI.x + .5);
   for(int k = 0; k < 4; k++){ if(w[k] <= 0.) continue; int t = int(ix[k]) * 3; a += w[k] * pose(t, ra); b += w[k] * pose(t + 1, ra); c += w[k] * pose(t + 2, ra); }
@@ -34,6 +40,10 @@ void bones(uvec4 ix, vec4 w){
     a = mix(a, a2, aI.z); b = mix(b, b2, aI.z); c = mix(c, c2, aI.z); }
   #endif
   skinM = mat4x3(a.x, b.x, c.x, a.y, b.y, c.y, a.z, b.z, c.z, a.w, b.w, c.w);
+  #ifdef MV
+  a = b = c = vec4(0); for(int k = 0; k < 4; k++){ if(w[k] <= 0.) continue; int t = int(ix[k]) * 3; a += w[k] * poseW(t, ra); b += w[k] * poseW(t + 1, ra); c += w[k] * poseW(t + 2, ra); }
+  skinW = mat4x3(a.x, b.x, c.x, a.y, b.y, c.y, a.z, b.z, c.z, a.w, b.w, c.w);
+  #endif
 }
 vec3 toWorld(vec3 p, float s){
   #ifdef BANK
@@ -78,7 +88,7 @@ void main(){
   bones(skinIndex, skinWeight);
   vec3 w = toWorld(skinM * vec4(p, 1.), l0.z);
   vP = w; vN = dirWorld(mat3(skinM) * n); vPa = paintA; vPb = paintB; vUv = uv * 4.; vI = ivec4(int(aI.w + .5), kind, bd, pr);
-  project(w);
+  MOVED(p) project(w);
 }`;
 
 /** Gear follows the man wearing it: `gid.x` is the skin vertex under it. */
@@ -118,16 +128,23 @@ void main(){
   }
   vec3 w = toWorld(q, l0.z);
   vP = w; vN = dirWorld(n); vPa = gp; vPb = vec4(0); vUv = uv; vI = ivec4(int(aI.w + .5), int(gid.z), bd, pr);
-  project(w);
+  MOVED(p) project(w);
 }`;
 
 /** Things on the ground or in the air: one rigid transform per instance. */
 const VERT_LOOSE = /* glsl */ `
 in vec3 position, normal; in vec2 uv; in uvec4 gid; in vec4 gp; in vec4 aP, aQ; in float aLk; // position+scale, rotation, look row
+#ifdef MV
+in vec3 aV; out vec3 vMv; uniform float uStep;
+#endif
 uniform mat4 projectionMatrix, viewMatrix; uniform vec3 uPivot; 
 flat out ivec4 vI; out vec3 vP, vN, vB; out vec4 vPa, vPb; out vec2 vUv;
 vec3 rot(vec4 q, vec3 v){ return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
-void main(){ vec3 p = position - uPivot; vB = position; vec3 w = rot(aQ, p) * aP.w + aP.xyz; if(int(gid.z) == ${MAT.emblem} && gp.z > .001){ float s = gp.z, t = uTime * 2.6 + aP.x * .7 + aP.z; vec2 a = vec2(uWind.x, uWind.y); w.xz += a * s * uWind.w * (.20 + .10 * sin(t - p.y * 3.) + .07 * sin(t * 1.9 + p.x * 6. - p.y * 5.)); w.y += s * s * .06; } vP = w; vN = rot(aQ, normal); vPa = gp; vPb = vec4(0); vUv = uv; vI = ivec4(int(aLk + .5), int(gid.z), 0, -1); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
+void main(){ vec3 p = position - uPivot; vB = position; vec3 w = rot(aQ, p) * aP.w + aP.xyz; if(int(gid.z) == ${MAT.emblem} && gp.z > .001){ float s = gp.z, t = uTime * 2.6 + aP.x * .7 + aP.z; vec2 a = vec2(uWind.x, uWind.y); w.xz += a * s * uWind.w * (.20 + .10 * sin(t - p.y * 3.) + .07 * sin(t * 1.9 + p.x * 6. - p.y * 5.)); w.y += s * s * .06; } vP = w; vN = rot(aQ, normal); vPa = gp; vPb = vec4(0); vUv = uv; vI = ivec4(int(aLk + .5), int(gid.z), 0, -1); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
+#ifdef MV
+  vMv = -aV * uStep;
+#endif
+}`;
 
 export const FRAG_CHAR = /* glsl */ `
 flat in ivec4 vI; in vec3 vP, vN, vB; in vec4 vPa, vPb; in vec2 vUv; layout(location = 0) out vec4 o;
@@ -387,7 +404,7 @@ void main(){
   vec4 ex = pose(84, pr); p += body(int(uL.w), id).xyz * ex.z + body(int(uL.w) + 1, id).xyz * ex.w + body(int(uL.w) + 2, id).xyz * pose(85, pr).w;
   float len = mix(uHairK.x * paintA.y, l2.a * .030 * paintA.z, step(paintA.y, paintA.z));
   vB = p; vShell = aShell; p += n * len * aShell; p.y -= len * aShell * aShell * uHairK.z;
-  bones(skinIndex, skinWeight); vec3 w = toWorld(skinM * vec4(p, 1.), l0.z); vP = w; vN = dirWorld(mat3(skinM) * n); vPa = paintA; vPb = vec4(len); vUv = vec2(0); vI = ivec4(int(aI.w + .5), 0, bd, pr); project(w);
+  bones(skinIndex, skinWeight); vec3 w = toWorld(skinM * vec4(p, 1.), l0.z); vP = w; vN = dirWorld(mat3(skinM) * n); vPa = paintA; vPb = vec4(len); vUv = vec2(0); vI = ivec4(int(aI.w + .5), 0, bd, pr); MOVED(p) project(w);
 }`;
 const FRAG_HAIR = /* glsl */ `
 flat in ivec4 vI; in vec3 vP, vN, vB; in vec4 vPa, vPb; in vec2 vUv; in float vShell; layout(location = 0) out vec4 o; uniform highp sampler2D uLook; uniform vec4 uHairK; uniform float uMaskOut;
@@ -417,9 +434,9 @@ export type Part = 'body' | 'gear' | 'hair' | 'loose';
 export class CharMaterials {
   readonly u: Uniforms;
   private cache = new Map<string, THREE.RawShaderMaterial>();
-  constructor(b: BodyGPU, pose: THREE.Texture, bank: THREE.Texture | null, look: THREE.Texture, emblem: THREE.Texture) {
+  constructor(b: BodyGPU, pose: THREE.Texture, was: THREE.Texture, bank: THREE.Texture | null, look: THREE.Texture, emblem: THREE.Texture) {
     this.u = {
-      uBody: { value: b.tex }, uFit: { value: b.field }, uFitN: { value: new THREE.Vector3(FN[0], FN[1], FN[2] * b.asset.bodies.length) }, uPose: { value: pose }, uLook: { value: look }, uJoints: b.uJoints, uEmblem: { value: emblem }, uDust: { value: new THREE.Vector3(0.36, 0.28, 0.18) },
+      uBody: { value: b.tex }, uFit: { value: b.field }, uFitN: { value: new THREE.Vector3(FN[0], FN[1], FN[2] * b.asset.bodies.length) }, uPose: { value: pose }, uPoseWas: { value: was }, uLook: { value: look }, uJoints: b.uJoints, uEmblem: { value: emblem }, uDust: { value: new THREE.Vector3(0.36, 0.28, 0.18) },
       uL: { value: new THREE.Vector4(b.L.body, b.L.delta, b.L.face, b.L.expr) }, uGripL: { value: b.L.grip }, uMaskOut: { value: 1 }, uHeat: { value: 0 },
     };
     this.bank = { uPose: { value: bank } };
@@ -433,6 +450,7 @@ export class CharMaterials {
     const defines: Record<string, number> = {};
     if (part === 'gear' || part === 'loose') defines.GEAR = 1;
     if (o.bank) { defines.BANK = 1; defines.SHADOW_CHEAP = 1; }
+    if (GB.on && !o.bank && !o.shadow ) defines.MV = 1;
     const uniforms = { ...lit(this.u), ...(o.bank ? this.bank : {}), uPivot: { value: o.pivot ?? new THREE.Vector3() }, uHairK: { value: o.hair ?? new THREE.Vector4() } };
     const vertex = part === 'loose' ? VERT_LOOSE : VERT_HEAD + (part === 'body' ? VERT_BODY : part === 'gear' ? VERT_GEAR : VERT_HAIR);
     m = material({ name: `char-${key}`, vertex, fragment: o.shadow ? FRAG_SHADOW : part === 'hair' ? FRAG_HAIR : FRAG_CHAR.replace('uniform float uMaskOut, uHeat;', 'uniform float uMaskOut, uHeat; uniform vec3 uDust;'), uniforms, defines, side: o.shadow || o.double || part !== 'body' ? THREE.DoubleSide : THREE.FrontSide });

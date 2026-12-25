@@ -1,16 +1,16 @@
 // Owns the WebGL renderer, the scenes and the order of a frame.
 import * as THREE from 'three';
-import { G } from './globals.ts';
+import { G, GB } from './globals.ts';
 import { Post } from './post.ts';
 import { Shadows } from './shadows.ts';
 import { type Hour, HOURS, Sky } from './sky.ts';
 
-export interface Quality { tier: 0 | 1 | 2 | 3; scale: number; samples: number; shadow: number; ao: boolean; vol: boolean; crowd: number; grass: number }
+export interface Quality { tier: 0 | 1 | 2 | 3; scale: number; samples: number; shadow: number; ao: boolean; /** slices of sky looked along at each point */ slices: number; /** things seen in water and wet ground */ ssr: boolean; vol: boolean; crowd: number; grass: number }
 export const QUALITY: Record<string, Quality> = {
-  low: { tier: 0, scale: 0.7, samples: 0, shadow: 2048, ao: false, vol: false, crowd: 300, grass: 0.25 },
-  medium: { tier: 1, scale: 0.85, samples: 2, shadow: 3072, ao: true, vol: false, crowd: 650, grass: 0.72 },
-  high: { tier: 2, scale: 1, samples: 4, shadow: 4096, ao: true, vol: true, crowd: 1200, grass: 1 },
-  ultra: { tier: 3, scale: 1.25, samples: 4, shadow: 6144, ao: true, vol: true, crowd: 2400, grass: 1.6 },
+  low: { tier: 0, scale: 0.7, samples: 0, shadow: 2048, ao: false, slices: 1, ssr: false, vol: false, crowd: 300, grass: 0.25 },
+  medium: { tier: 1, scale: 0.85, samples: 2, shadow: 3072, ao: true, slices: 1, ssr: false, vol: false, crowd: 650, grass: 0.72 },
+  high: { tier: 2, scale: 1, samples: 4, shadow: 4096, ao: true, slices: 2, ssr: true, vol: true, crowd: 1200, grass: 1 },
+  ultra: { tier: 3, scale: 1.25, samples: 4, shadow: 6144, ao: true, slices: 3, ssr: true, vol: true, crowd: 2400, grass: 1.6 },
 };
 
 export class View {
@@ -24,11 +24,11 @@ export class View {
   frame = 0;
   q: Quality;
   dynScale = 1;
-  private dir = new THREE.Vector3();
+  private lastT = 0; private dir = new THREE.Vector3();
   private cssW = 1; private cssH = 1;
 
   constructor(canvas: HTMLCanvasElement, q: Quality) {
-    this.q = q;
+    this.q = q; GB.on = q.tier > 0;
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     this.gl.autoClear = false;
     this.gl.outputColorSpace = THREE.LinearSRGBColorSpace; // the final pass writes sRGB itself
@@ -38,7 +38,7 @@ export class View {
     this.sky = new Sky(this.gl, q.tier);
     this.shadows = new Shadows(q.shadow, q.tier === 0 ? 3 : 4); if (q.tier === 0) this.shadows.beat = [[1, 0], [2, 0], [6, 1], [12, 5]];
     this.post = new Post(this.gl);
-    this.post.opt.samples = q.samples; this.post.opt.ao = q.ao; this.post.opt.vol = q.vol;
+    this.post.opt.samples = q.samples; this.post.opt.ao = q.ao; this.post.opt.vol = q.vol; this.post.opt.ssr = q.ssr; this.post.opt.slices = q.slices; if (q.tier === 0) this.post.s.blur = 0;
     this.scene.add(this.sky.dome);
   }
 
@@ -57,7 +57,7 @@ export class View {
   render(dt: number, skyDt = dt) {
     const { gl, cam, post } = this;
     gl.info.reset();
-    this.frame++;
+    this.frame++; G.uStep.value = Math.max(0, Math.min(0.1, G.uTime.value - this.lastT)); this.lastT = G.uTime.value; this.post.took = skyDt || 1 / 60;
     cam.updateMatrixWorld();
     G.uCam.value.setFromMatrixPosition(cam.matrixWorld);
     cam.getWorldDirection(this.dir);

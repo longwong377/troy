@@ -1,6 +1,6 @@
 // Everything between the lit HDR image and the screen.
 import * as THREE from 'three';
-import { G, GLSL_LIGHT, lit, material } from './globals.ts';
+import { G, GB, GLSL_GBUF, GLSL_LIGHT, lit, material } from './globals.ts';
 import { blit, FS_VERT, rt } from './fullscreen.ts';
 import type { Hour } from './sky.ts';
 
@@ -10,33 +10,94 @@ float linZ(float d){ return uNF.x * uNF.y / (uNF.y - d * (uNF.y - uNF.x)); }
 vec3 viewPos(vec2 uv){ float d = textureLod(uDepth, uv, 0.).r; vec4 p = uInvProj * vec4(vec3(uv, d) * 2. - 1., 1.); return p.xyz / p.w; }
 `;
 
+/** How a pixel has moved since the last frame, in screen widths: the eye's own moving, told from the depth, and what the thing there did besides. */
+const MOTION = /* glsl */ `
+uniform sampler2D uG; uniform mat4 uCurVP, uPrevVP; uniform float uGOn;
+${GLSL_GBUF}
+vec2 motion(vec2 uv){ vec3 vp = viewPos(uv); vec4 w = uInvView * vec4(vp, 1.), a = uCurVP * w, b = uPrevVP * w; vec2 own = uGOn > 0. ? unpackMV(textureLod(uG, uv, 0.)) : vec2(0.); if(b.w <= .05) return own; return (length(vp) < 1.15 && uGOn < .5 ? vec2(0.) : (a.xy / a.w - b.xy / b.w) * .5) + own; }
+`;
+
+// Two things that depth alone can tell. How much sky a point can see: the horizon is searched out along slices through the eye's ray and
+// what lies open between is integrated exactly (Jimenez et al., "Practical realtime strategies for accurate indirect occlusion"). And the last hand's breadth
+// of a shadow, where a foot meets the ground, which is finer than any shadow map: a short walk toward the sun.
 const AO = /* glsl */ `
-in vec2 vUv; out vec4 o; uniform vec2 uPx; uniform float uRad, uProjK;
+in vec2 vUv; out vec4 o; uniform vec2 uPx; uniform float uRad, uProjK, uTurn; uniform mat4 uProj, uView;
 ${DEPTH}
+${GLSL_LIGHT}
+float ac(float x){ return acos(clamp(x, -1., 1.)); }
+float sunHere(vec3 P){ for(int c = 0; c < 4; c++){ vec4 inf = uShadowInfo[c]; if(inf.w <= 0.) continue; vec3 off = P - inf.xyz; off -= uSunDir * dot(off, uSunDir); if(length(off) > inf.w * .96) continue; vec4 h = uShadowM[c] * vec4(P + uSunDir * inf.w * uShadowPx * 8., 1.); return texture(uShadow, vec3(h.xy, h.z)); } return 1.; }
 void main(){
   float d0 = textureLod(uDepth, vUv, 0.).r;
-  if(d0 >= 1.){ o = vec4(1., 1e4, 0., 1.); return; }
+  if(d0 >= 1.){ o = vec4(1., 1e4, 1., 1.); return; }
   vec3 P = viewPos(vUv);
   vec3 r = viewPos(vUv + vec2(uPx.x, 0)) - P, l = P - viewPos(vUv - vec2(uPx.x, 0)), t = viewPos(vUv + vec2(0, uPx.y)) - P, b = P - viewPos(vUv - vec2(0, uPx.y));
-  vec3 N = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(t.z) < abs(b.z) ? t : b));
-  float nigh = 1. - smoothstep(2., 9., -P.z); /* close to, a man's own nose and neck must not count as a cave */ float R = uRad * mix(1., .38, nigh) * (1. + sat(-P.z / 30.) * 2.5), rp = min(uProjK * R / -P.z, .22);
-  float bias = .010 + -P.z * uPx.y * .9; // multisampled depth is only known to about a pixel
-  float a = 0., ph = ign(gl_FragCoord.xy) * TAU;
-  const int K = 11;
-  for(int i = 0; i < K; i++){
-    float f = (float(i) + .6) / float(K), an = ph + float(i) * 2.39996; vec2 q = vUv + vec2(cos(an), sin(an)) * f * rp * vec2(uPx.y > 0. ? uPx.x / uPx.y : 1., 1.);
-    vec3 v = viewPos(q) - P; float vv = dot(v, v), vn = dot(v, N);
-    float w = max(0., R * R - vv); a += w * w * w * max(0., vn - bias) / (vv + .004);
+  vec3 N = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(t.z) < abs(b.z) ? t : b)), V = normalize(-P); float z = -P.z;
+  float nigh = 1. - smoothstep(2., 9., z); /* close to, a man's own nose and neck must not count as a cave */ float R = uRad * mix(1., .50, nigh) * (1. + sat(z / 30.) * 2.5), rp = min(uProjK * R / z, .22);
+  float n1 = fract(ign(gl_FragCoord.xy) + uTurn * .61803), n2 = fract(ign(gl_FragCoord.yx + 47.) + uTurn * .75488), a = 0.; vec3 Q = P * .9985 + N * (.004 + z * uPx.y * .5); // multisampled depth is only known to about a pixel
+  for(int s = 0; s < SLICES; s++){
+    float ph = (float(s) + n1) * PI / float(SLICES); vec2 w = vec2(cos(ph), sin(ph)), uvw = w * vec2(uPx.x / uPx.y, 1.) * rp; vec3 D = vec3(w, 0.), oD = D - V * dot(D, V), ax = normalize(cross(oD, V)), pN = N - ax * dot(N, ax);
+    float ln = max(length(pN), 1e-4), cn = sat(dot(pN, V) / ln), n = sign(dot(oD, pN)) * ac(cn), l0 = cos(n + PI * .5), l1 = cos(n - PI * .5), h0 = l0, h1 = l1;
+    for(int i = 0; i < 4; i++){ float f = (float(i) + n2) / 4.; f = f * f + .02; vec3 A = viewPos(vUv + uvw * f) - Q, B = viewPos(vUv - uvw * f) - Q; float da = length(A), db = length(B); h0 = max(h0, mix(l0, dot(A, V) / da, sat(1.6 - 1.6 * da / R))); h1 = max(h1, mix(l1, dot(B, V) / db, sat(1.6 - 1.6 * db / R))); }
+    float a0 = -ac(h1), a1 = ac(h0); a0 = n + clamp(a0 - n, -PI * .5, PI * .5); a1 = n + clamp(a1 - n, -PI * .5, PI * .5);
+    a += ln * .25 * (2. * cn + 2. * (a0 + a1) * sin(n) - cos(2. * a0 - n) - cos(2. * a1 - n));
   }
-  a = max(0., 1. - a * 4.6 / (pow(R, 6.)) * R / float(K) * 1.35);
-  a = mix(a, .42 + .58 * a, .35 + .65 * nigh); a = mix(a, 1., smoothstep(60., 140., -P.z));
-  o = vec4(a, -P.z, 0., 1.);
+  a = sat(a / float(SLICES)); a = mix(a, .36 + .64 * a, .75 * nigh); a = mix(a, 1., smoothstep(70., 160., z));
+  // how much of the light here is the sun's, and whether something small stands in its way
+  vec3 wp = (uInvView * vec4(P, 1.)).xyz, wn = normalize(mat3(uInvView) * N); float nl = dot(wn, uSunDir), sky = max(dot(irradiance(wn), vec3(.3, .6, .1)), 1e-4), sun = dot(uSunCol, vec3(.3, .6, .1)) * sat(nl) / PI; if(sun > sky * .02) sun *= sunHere(wp); float part = sun / (sun + sky), cs = 1.;
+  if(part > .04 && z < 170.){
+    vec3 L = normalize((uView * vec4(uSunDir, 0.)).xyz); float len = clamp(z * .034, .10, 2.2), th = len * .30 + .03, bias = .008 + z * uPx.y * 1.3; vec4 A = uProj * vec4(P + N * bias * .6, 1.), B = uProj * vec4(P + N * bias * .6 + L * len, 1.);
+    if(B.w > .05) for(int i = 0; i < 9; i++){ float f = (float(i) + .25 + n2 * .9) / 9.; vec4 q = mix(A, B, f); vec2 uv = q.xy / q.w * .5 + .5; if(uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) break; float dz = q.w - linZ(textureLod(uDepth, uv, 0.).r); if(dz > bias && dz < th + bias){ cs = f * f * .85; break; } }
+    cs = mix(cs, 1., smoothstep(110., 170., z));
+  }
+  o = vec4(a, z, cs, part);
 }`;
 const BLUR_AO = /* glsl */ `
 in vec2 vUv; out vec4 o; uniform sampler2D uT; uniform vec2 uDir;
-void main(){ vec2 c = textureLod(uT, vUv, 0.).rg; float s = c.r, w = 1.;
-  for(int i = -3; i <= 3; i++){ if(i == 0) continue; vec2 t = textureLod(uT, vUv + uDir * float(i), 0.).rg; float k = exp(-float(i*i) * .12) * max(0., 1. - abs(t.g - c.g) * 6. / (c.g * .12 + .5)); s += t.r * k; w += k; }
-  o = vec4(s / w, c.g, 0., 1.); }`;
+void main(){ vec4 c = textureLod(uT, vUv, 0.); vec3 s = c.rba; float w = 1., wc = 1.;
+  for(int i = -3; i <= 3; i++){ if(i == 0) continue; vec4 t = textureLod(uT, vUv + uDir * float(i), 0.); float k = exp(-float(i*i) * .12) * max(0., 1. - abs(t.g - c.g) * 6. / (c.g * .12 + .5)), kc = k * exp(-float(i*i) * .35); s.xz += t.ra * k; w += k; s.y += t.b * kc; wc += kc; }
+  o = vec4(s.x / w, c.g, s.y / wc, s.z / w); }`;
+
+// What stands on a wet road, a polished floor or the sea is seen in it. The sky was already there; where a ray through the picture finds something nearer, that takes the sky's place.
+const SSR = /* glsl */ `
+in vec2 vUv; out vec4 o; uniform sampler2D uColor, uG; uniform vec2 uPx; uniform mat4 uProj, uView; uniform float uTurn;
+${DEPTH}
+${GLSL_LIGHT}
+void main(){
+  o = vec4(0.); vec4 g = textureLod(uG, vUv, 0.); float k = g.a * g.a * smoothstep(.56, .34, g.b); if(k < .012 || textureLod(uDepth, vUv, 0.).r >= 1.) return;
+  vec3 P = viewPos(vUv); vec3 r = viewPos(vUv + vec2(uPx.x, 0)) - P, l = P - viewPos(vUv - vec2(uPx.x, 0)), t = viewPos(vUv + vec2(0, uPx.y)) - P, b = P - viewPos(vUv - vec2(0, uPx.y));
+  vec3 n0 = cross(r, t), n1_ = cross(l, b), nn = cross(abs(r.z) < abs(l.z) ? r : l, abs(t.z) < abs(b.z) ? t : b); float even = dot(n0, n1_) / (length(n0) * length(n1_) + 1e-12); if(!(even > .80) || dot(nn, nn) < 1e-14) return; /* depth alone says nothing sure of a thing that turns away within a pixel: that keeps the sky it has */
+  vec3 N = normalize(mat3(uInvView) * nn), wp = (uInvView * vec4(P, 1.)).xyz, V = normalize(uCam - wp); float z = -P.z, n1 = fract(ign(gl_FragCoord.xy) + uTurn * .61803), n2 = fract(ign(gl_FragCoord.yx + 47.) + uTurn * .75488);
+  if(N.y > .8){ float f = 5.5 / (1. + z * .05); vec2 q = wp.xz * f + vec2(uTime * .7, 0.); N.xz += (vec2(vnoise(q), vnoise(q + 31.7)) - .5) * g.b * .32; } /* no water lies quite flat */ N.xz += (vec2(n1, n2) - .5) * g.b * g.b * .5; N = normalize(N);
+  vec3 R = reflect(-V, N); if(dot(R, N) < .01) return; vec3 rv = mat3(uView) * R, S = P + mat3(uView) * N * (.01 + z * .004); float far = 6. + z * 1.6; if(rv.z > 0.) far = min(far, (-S.z - .15) / rv.z); if(far < .2) return;
+  vec4 A = uProj * vec4(S, 1.), B = uProj * vec4(S + rv * far, 1.); float ka = 1. / A.w, kb = 1. / B.w; vec2 ua = A.xy * ka * .5 + .5, ub = B.xy * kb * .5 + .5, du = ub - ua; float px = length(du / uPx); if(px < 2.) return;
+  { vec2 e = max(vec2(0.), max(ub - 1., -ub)) / max(abs(du), 1e-4); float cut = 1. - max(e.x, e.y); ub = ua + du * cut; kb = mix(ka, kb, cut); du = ub - ua; } /* no walking about outside the picture */
+  const int K = 22; float was = 0., hit = -1., last = A.w;
+  for(int i = 0; i < K; i++){ float f = (float(i) + .35 + n1 * .65) / float(K); f = f * mix(f, 1., .35); float w = 1. / mix(ka, kb, f), sz = linZ(textureLod(uDepth, ua + du * f, 0.).r), dz = w - sz; if(dz > 0. && dz < abs(w - last) * 1.6 + .06 + w * .02){ hit = f; break; } was = f; last = w; }
+  if(hit < 0.) return; float lo = was, hi = hit; for(int i = 0; i < 5; i++){ float f = (lo + hi) * .5; if(1. / mix(ka, kb, f) > linZ(textureLod(uDepth, ua + du * f, 0.).r)) hi = f; else lo = f; }
+  vec2 uv = ua + du * hi; if(textureLod(uDepth, uv, 0.).r >= 1.) return; vec2 e = min(uv, 1. - uv); float sure = smoothstep(0., .07, min(e.x, e.y)) * smoothstep(1., .8, hi) * smoothstep(.9, .5, dot(R, V));
+  vec3 sk = envSpec(R, g.b) * dayIn(skyAt(wp, N)), c = textureLod(uColor, uv, 0.).rgb; { float m = max(c.r, max(c.g, c.b)), top = 1.2 + 2.5 * max(sk.r, max(sk.g, sk.b)); if(!(m < 1e4)) return; c *= min(1., top / max(m, 1e-3)); } sure *= smoothstep(.80, .95, even); vec3 own = textureLod(uColor, vUv, 0.).rgb; float metal = smoothstep(.30, .50, k) * smoothstep(.25, .5, dot(N, V)); vec3 tint = mix(vec3(1.), own / max(max(own.r, max(own.g, own.b)), 1e-3), metal * .8);
+  o = vec4(max((c - sk) * k * tint, -own * .8) * (1. - fogAmount(wp)) * sure, 1.);
+}`;
+
+// Things that move while the shutter is open leave a streak. The longest streak near each patch of the picture is found first, small; only there is anything gathered. (McGuire et al., "A reconstruction filter for plausible motion blur".)
+const TILE = /* glsl */ `
+in vec2 vUv; out vec4 o; uniform vec2 uTilePx; uniform float uShut, uMost; uniform vec2 uAsp;
+${DEPTH}${MOTION}
+void main(){ vec2 m = vec2(0.); float l = 0.; for(int j = 0; j < 4; j++) for(int i = 0; i < 4; i++){ vec2 v = motion(vUv + (vec2(i, j) - 1.5) * .25 * uTilePx) * uShut; float k = length(v * uAsp); if(k > l){ l = k; m = v; } } if(l > uMost) m *= uMost / l; o = vec4(m, 0., 1.); }`;
+const NEAR_TILE = /* glsl */ `
+in vec2 vUv; out vec4 o; uniform sampler2D uT; uniform vec2 uTilePx, uAsp;
+void main(){ vec2 m = vec2(0.); float l = -1.; for(int j = -1; j <= 1; j++) for(int i = -1; i <= 1; i++){ vec2 v = textureLod(uT, vUv + vec2(i, j) * uTilePx, 0.).xy; float k = length(v * uAsp); if(k > l){ l = k; m = v; } } o = vec4(m, 0., 1.); }`;
+const STREAK = /* glsl */ `
+in vec2 vUv; out vec4 o; uniform sampler2D uT, uTile; uniform vec2 uTilePx, uAsp; uniform float uShut, uMost, uPxH;
+${DEPTH}${MOTION}
+float cone(float d, float v){ return sat(1. - d / max(v, 1e-5)); } float cyl(float d, float v){ return 1. - smoothstep(.95 * v, 1.05 * v + 1e-5, d); }
+void main(){
+  vec4 c0 = textureLod(uT, vUv, 0.); float j = ign(gl_FragCoord.xy) - .5; vec2 n = textureLod(uTile, vUv + (vec2(j, ign(gl_FragCoord.yx + 13.) - .5)) * uTilePx * .5, 0.).xy; float ln = length(n * uAsp); if(ln < uPxH * .75){ o = c0; return; }
+  vec2 v0 = motion(vUv) * uShut; float l0 = min(length(v0 * uAsp), uMost), z0 = linZ(textureLod(uDepth, vUv, 0.).r), w = uPxH / max(l0, uPxH * .5) + .35; vec3 s = c0.rgb / (1. + max(c0.r, max(c0.g, c0.b)) * .15) * w;
+  const int K = 11; for(int i = 0; i < K; i++){ if(i == K / 2) continue; float t = mix(-1., 1., (float(i) + j + 1.) / float(K + 1)); vec2 q = vUv + n * t; if(q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1.) continue; float d = abs(t) * ln, z = linZ(textureLod(uDepth, q, 0.).r), lv = min(length(motion(q) * uShut * uAsp), uMost), soft = .06 * min(z, z0) + .02;
+    float f = sat(1. - (z - z0) / soft), b = sat(1. - (z0 - z) / soft), a = f * cone(d, lv) + b * cone(d, l0) + cyl(d, lv) * cyl(d, l0) * 2.; vec3 c = textureLod(uT, q, 0.).rgb; s += c / (1. + max(c.r, max(c.g, c.b)) * .15) * a; w += a; }
+  s /= w; s /= max(1. - max(s.r, max(s.g, s.b)) * .15, .02); o = vec4(s, c0.a);
+}`;
 
 const VOL = /* glsl */ `
 in vec2 vUv; out vec4 o; uniform float uShaft, uDust; uniform float uFrame;
@@ -66,7 +127,7 @@ void main(){
 }`;
 
 const COMPOSITE = /* glsl */ `
-in vec2 vUv; out vec4 o; uniform sampler2D uColor, uAO, uVol, uFx; uniform vec2 uHalf; uniform float uAOk, uVolOn, uFxOn;
+in vec2 vUv; out vec4 o; uniform sampler2D uColor, uAO, uVol, uFx, uSsr; uniform vec2 uHalf; uniform float uAOk, uVolOn, uFxOn, uSsrOn;
 ${DEPTH}
 vec4 upsample(sampler2D t, vec2 uv, float z){ // depth aware: compare against the four half resolution neighbours
   vec2 p = uv / uHalf - .5, f = fract(p), b = (floor(p) + .5) * uHalf; vec4 s = vec4(0); float w = 0.;
@@ -74,10 +135,13 @@ vec4 upsample(sampler2D t, vec2 uv, float z){ // depth aware: compare against th
   return s / w; }
 void main(){
   vec4 c = textureLod(uColor, vUv, 0.); float z = linZ(textureLod(uDepth, vUv, 0.).r);
-  if(uAOk > 0. && z < uNF.y * .9){ float a = mix(1., upsample(uAO, vUv, z).r, uAOk); float lum = dot(c.rgb, vec3(.3, .6, .1)); a = mix(a, 1., sat(lum * .06)); c.rgb *= mix(vec3(a), sqrt(vec3(a)), vec3(.35, .18, .1)); }
+  if(uAOk > 0. && z < uNF.y * .9){ // what is shut off from the sky loses the sky's light, and what is shut off from the sun the sun's; each only its own
+    vec4 q = upsample(uAO, vUv, z); float a = mix(1., q.r, uAOk), cs = mix(1., q.b, uAOk); vec3 alb = vec3(.40, .31, .22), m = max(vec3(a), ((a * (2.0404 * alb - .3324) + (-4.7951 * alb + .6417)) * a + (2.7552 * alb + .6903)) * a); /* light gets into a corner by way of its walls */
+    float lum = dot(c.rgb, vec3(.3, .6, .1)), hot = sat(lum * .035); vec3 dim = m * (1. - q.a) + mix(vec3(1.), m, .55) * cs * q.a; c.rgb *= mix(dim, vec3(1.), hot); }
+  if(uSsrOn > 0.) c.rgb = max(c.rgb + upsample(uSsr, vUv, z).rgb, 0.);
   if(uVolOn > 0.){ vec4 v = vec4(0); float vw = 0., zc = min(z, 95.); /* few steps, each pixel starting elsewhere: neighbours make up the rest */ for(int j = -1; j <= 1; j++) for(int i = -1; i <= 1; i++){ vec2 q = vUv + vec2(i, j) * uHalf * 1.55; float zz = min(linZ(textureLod(uDepth, q, 0.).r), 95.), k = (i == 0 && j == 0 ? 1.2 : i == 0 || j == 0 ? 1. : .8) / (.04 + abs(zz - zc) / zc); v += textureLod(uVol, q, 0.) * k; vw += k; } v /= vw; c.rgb = c.rgb * v.a + v.rgb; }
   if(uFxOn > 0.){ vec4 f = upsample(uFx, vUv, z); c.rgb = c.rgb * f.a + f.rgb; }
-  o = vec4(min(c.rgb, vec3(400.)), c.a);
+  o = vec4(min(max(c.rgb, vec3(0.)), vec3(400.)), c.a);
 }`;
 
 const DOWN = /* glsl */ `
@@ -120,7 +184,7 @@ vec3 look(vec2 uv){
   { float m = max(c.r, max(c.g, c.b)), h = max(m - .62, 0.); c *= m > .62 ? (.62 + h / (1. + h * .30)) / m : 1.; } // skies and white walls keep their modelling
   c = curve(max(c, 0.));
   c = pow(max(c * uGain + uLift * (1. - c), 0.), 1. / uGamma);
-  c = mix(vec3(.18), c, uContrast); c = max(c, 0.);
+  c = max(c, 0.); c = mix(.18 * pow(c / .18, vec3(uContrast)), mix(vec3(.18), c, uContrast), step(.18, c)); /* below the middle it deepens and never cuts off: there's always something to see in a shadow */
   c = max(mix(vec3(lumi(c)), c, uSat * (1. - uDesat)), 0.);
   return c * uTint;
 }
@@ -164,8 +228,8 @@ void main(){
 
 // Each frame looks through the pixel at a slightly different point; what earlier frames saw there is carried along, as long as the neighbours agree with it.
 const TAA = /* glsl */ `
-in vec2 vUv; out vec4 o; uniform sampler2D uT, uHist; uniform mat4 uCurVP, uPrevVP; uniform vec2 uPx; uniform float uReset;
-${DEPTH}
+in vec2 vUv; out vec4 o; uniform sampler2D uT, uHist; uniform vec2 uPx; uniform float uReset;
+${DEPTH}${MOTION}
 vec3 enc(vec3 c){ c = max(c, 0.); c /= 1. + max(c.r, max(c.g, c.b)); return vec3(dot(c, vec3(.25, .5, .25)), dot(c, vec3(.5, 0., -.5)), dot(c, vec3(-.25, .5, -.25))); }
 vec3 dec(vec3 y){ vec3 c = vec3(y.x + y.y - y.z, y.x + y.z, y.x - y.y - y.z); c = clamp(c, 0., .9995); return c / (1. - max(c.r, max(c.g, c.b))); }
 vec3 hist(vec2 uv){ // five taps of a Catmull-Rom kernel: what is carried along does not go soft
@@ -176,8 +240,7 @@ void main(){
   vec3 cur = enc(raw.rgb), m1 = vec3(0), m2 = vec3(0); float dn = 1.; vec2 at = vUv;
   for(int j = -1; j <= 1; j++) for(int i = -1; i <= 1; i++){ vec2 q = vUv + vec2(i, j) * uPx; vec3 s = enc(textureLod(uT, q, 0.).rgb); m1 += s; m2 += s * s; float d = textureLod(uDepth, q, 0.).r; if(d < dn){ dn = d; at = q; } }
   m1 /= 9.; vec3 sd = sqrt(max(m2 / 9. - m1 * m1, 0.));
-  vec3 vp = viewPos(at); vec4 w = uInvView * vec4(vp, 1.), a = uCurVP * w, b = uPrevVP * w; vec2 mv = length(vp) < 1.15 ? vec2(0) : (a.xy / a.w - b.xy / b.w) * .5, h = vUv - mv; /* one's own hands travel with the eye */
-  if(b.w <= 0. || h.x < 0. || h.y < 0. || h.x > 1. || h.y > 1.){ o = raw; return; }
+  vec2 mv = motion(at), h = vUv - mv; if(h.x < 0. || h.y < 0. || h.x > 1. || h.y > 1.){ o = raw; return; }
   vec3 old = hist(h), lo = m1 - sd * 1.35, hi = m1 + sd * 1.35, mid = (lo + hi) * .5, ex = (hi - lo) * .5 + 1e-4, v = old - mid, r = abs(v / ex); float k = max(r.x, max(r.y, r.z)); if(k > 1.) old = mid + v / k;
   float move = length(mv / uPx), al = mix(.07, .16, smoothstep(0., 12., move)); al = mix(al, .34, smoothstep(1.2, 5., k)); /* something else is here now */
   o = vec4(dec(mix(old, cur, al)), raw.a);
@@ -208,23 +271,24 @@ void main(){
   o = vec4(c, 1.);
 }`;
 
+const NEAREST = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter } as const;
 export interface PostState {
   exposure: number; bloom: number; vignette: number; grain: number; ca: number; hurt: number; vase: number; vaseX: number; vaseY: number;
-  fade: number; fadeColor: THREE.Vector3; desat: number; dim: number; tint: THREE.Vector3; focus: number; aperture: number; ao: number; shafts: number; dust: number; sharpen: number;
+  fade: number; fadeColor: THREE.Vector3; desat: number; dim: number; tint: THREE.Vector3; focus: number; aperture: number; ao: number; /** 0..1: how long the shutter stays open */ blur: number; shafts: number; dust: number; sharpen: number;
 }
 
 export class Post {
   /** the eye opening in a dark room */ iris = 1; /** 0..1 how shut in the eye is: motes show in the light from a window */ inside = 0;
-  s: PostState = { exposure: 1, bloom: 0.055, vignette: 0.32, grain: 0.014, ca: 0, hurt: 0, vase: 0, vaseX: 0.5, vaseY: 0.5, fade: 0, fadeColor: new THREE.Vector3(), desat: 0, dim: 0, tint: new THREE.Vector3(1, 1, 1), focus: 5, aperture: 0, ao: 0.85, shafts: 0.5, dust: 0.3, sharpen: 0.5 };
+  s: PostState = { exposure: 1, bloom: 0.055, vignette: 0.32, grain: 0.014, ca: 0, hurt: 0, vase: 0, vaseX: 0.5, vaseY: 0.5, fade: 0, fadeColor: new THREE.Vector3(), desat: 0, dim: 0, tint: new THREE.Vector3(1, 1, 1), focus: 5, aperture: 0, ao: 1, blur: 0.5, shafts: 0.5, dust: 0.3, sharpen: 0.5 };
   main!: THREE.WebGLRenderTarget;
   fx!: THREE.WebGLRenderTarget;
   private comp!: THREE.WebGLRenderTarget; private ao!: THREE.WebGLRenderTarget; private ao2!: THREE.WebGLRenderTarget; private vol!: THREE.WebGLRenderTarget; private vol2!: THREE.WebGLRenderTarget;
   private past: THREE.WebGLRenderTarget[] = []; private flip = 0; private fresh = true; private readonly VP = new THREE.Matrix4(); private readonly was = new THREE.Matrix4(); private readonly eye = new THREE.Vector3(1e9, 0, 0); private readonly plain = new THREE.Matrix4(); private jit = false;
-  private dof!: THREE.WebGLRenderTarget; private ldr!: THREE.WebGLRenderTarget; private down: THREE.WebGLRenderTarget[] = []; private up: THREE.WebGLRenderTarget[] = [];
+  private ssr!: THREE.WebGLRenderTarget; private tile!: THREE.WebGLRenderTarget; private tile2!: THREE.WebGLRenderTarget; private mb!: THREE.WebGLRenderTarget; private dof!: THREE.WebGLRenderTarget; private ldr!: THREE.WebGLRenderTarget; private down: THREE.WebGLRenderTarget[] = []; private up: THREE.WebGLRenderTarget[] = [];
   private m: Record<string, THREE.RawShaderMaterial>;
-  readonly depthU: Record<string, THREE.IUniform>;
+  private moveU: Record<string, THREE.IUniform>; private viewU: Record<string, THREE.IUniform>; readonly depthU: Record<string, THREE.IUniform>;
   w = 0; h = 0;
-  opt = { ao: true, vol: true, samples: 4, fxaa: true, bloom: true, taa: true };
+  opt = { ao: true, vol: true, samples: 4, fxaa: true, bloom: true, taa: true, ssr: true, slices: 2 }; /** how long the last frame took, seconds */ took = 1 / 60;
   private r: THREE.WebGLRenderer;
   hasFx = false;
 
@@ -233,33 +297,34 @@ export class Post {
     const c = { uTime: G.uTime, uCam: G.uCam, uWind: G.uWind };
     const D = (this.depthU = { uDepth: { value: null }, uInvProj: { value: new THREE.Matrix4() }, uInvView: { value: new THREE.Matrix4() }, uNF: { value: new THREE.Vector2(0.2, 5000) } });
     const mk = (fragment: string, u: Record<string, THREE.IUniform>) => material({ vertex: FS_VERT, fragment, uniforms: u, depthTest: false, depthWrite: false });
-    const V = (x = 0, y = 0) => ({ value: new THREE.Vector2(x, y) }), T = () => ({ value: null as THREE.Texture | null }), N = (x = 0) => ({ value: x });
+    const V = (x = 0, y = 0) => ({ value: new THREE.Vector2(x, y) }), T = () => ({ value: null as THREE.Texture | null }), N = (x = 0) => ({ value: x }), M4 = () => ({ value: new THREE.Matrix4() }); const J = (this.moveU = { uG: T(), uCurVP: M4(), uPrevVP: M4(), uGOn: N(0) }), X = (this.viewU = { uProj: M4(), uView: M4(), uTurn: N(0) }), S = { uShut: N(0), uMost: N(0.02), uTilePx: V(), uAsp: V() };
     this.m = {
-      ao: mk(AO, { ...c, ...D, uPx: V(), uRad: N(0.55), uProjK: N(1) }),
+      ao: mk(AO, lit({ ...D, ...X, uPx: V(), uRad: N(0.55), uProjK: N(1) })),
+      ssr: mk(SSR, lit({ ...D, ...X, uColor: T(), uG: J.uG, uPx: V() })), tile: mk(TILE, { ...c, ...D, ...J, ...S }), near: mk(NEAR_TILE, { ...c, ...S, uT: T() }), streak: mk(STREAK, { ...c, ...D, ...J, ...S, uT: T(), uTile: T(), uPxH: N(0) }),
       aoBlur: mk(BLUR_AO, { ...c, uT: T(), uDir: V() }),
       vol: mk(VOL, lit({ ...D, uShaft: N(0), uDust: N(0), uFrame: N(0) })),
-      comp: mk(COMPOSITE, { ...c, ...D, uColor: T(), uAO: T(), uVol: T(), uFx: T(), uHalf: V(), uAOk: N(0), uVolOn: N(0), uFxOn: N(0) }),
+      comp: mk(COMPOSITE, { ...c, ...D, uColor: T(), uAO: T(), uVol: T(), uFx: T(), uHalf: V(), uAOk: N(0), uVolOn: N(0), uFxOn: N(0), uSsr: T(), uSsrOn: N(0) }),
       down: mk(DOWN, { ...c, uT: T(), uPx: V(), uFirst: N(0) }),
       up: mk(UP, { ...c, uT: T(), uBase: T(), uPx: V(), uK: N(0.5) }),
       dof: mk(DOF, { ...c, ...D, uT: T(), uPx: V(), uFocus: N(5), uAperture: N(0) }),
       final: mk(FINAL, { ...c, ...D, uColor: T(), uBloom: T(), uDofT: T(), uExposure: N(1), uBloomK: N(0), uDofOn: N(0), uVig: N(0), uGrain: N(0), uCA: N(0), uSat: N(1), uContrast: N(1), uHurt: N(0), uVase: N(0), uVaseSeed: N(3), uFade: N(0), uDesat: N(0), uDim: N(0),
         uLift: { value: new THREE.Vector3() }, uGamma: { value: new THREE.Vector3(1, 1, 1) }, uGain: { value: new THREE.Vector3(1, 1, 1) }, uFadeCol: { value: this.s.fadeColor }, uTint: { value: this.s.tint }, uRes: V(), uVaseInk: { value: new THREE.Vector4(0.5, 0.5, 0, 0) } }),
-      taa: mk(TAA, { ...c, ...D, uT: T(), uHist: T(), uCurVP: { value: new THREE.Matrix4() }, uPrevVP: { value: new THREE.Matrix4() }, uPx: V(), uReset: N(1) }),
+      taa: mk(TAA, { ...c, ...D, uT: T(), uHist: T(), ...J, uPx: V(), uReset: N(1) }),
       fxaa: mk(FXAA, { ...c, uT: T(), uPx: V(), uSharp: N(0.4), uAA: N(1) }),
-    };
+    }; this.m.ao.defines = { SLICES: 2 };
   }
 
   resize(w: number, h: number) {
     w = Math.max(16, w | 0); h = Math.max(16, h | 0);
     if (w === this.w && h === this.h && this.main?.samples === this.opt.samples) return;
     this.w = w; this.h = h;
-    for (const t of [this.main, this.fx, this.comp, this.ao, this.ao2, this.vol, this.vol2, this.dof, this.ldr, ...this.past, ...this.down, ...this.up]) { t?.depthTexture?.dispose(); t?.dispose(); }
+    for (const t of [this.main, this.fx, this.comp, this.ao, this.ao2, this.vol, this.vol2, this.ssr, this.tile, this.tile2, this.mb, this.dof, this.ldr, ...this.past, ...this.down, ...this.up]) { t?.depthTexture?.dispose(); t?.dispose(); }
     const depth = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
     depth.minFilter = depth.magFilter = THREE.NearestFilter;
-    this.main = rt(w, h, { samples: this.opt.samples, depthBuffer: true, depthTexture: depth });
+    this.main = rt(w, h, { samples: this.opt.samples, depthBuffer: true, depthTexture: depth, count: GB.on ? 2 : 1 }); if (GB.on) { const g = this.main.textures[1]; g.type = THREE.UnsignedByteType; g.minFilter = g.magFilter = THREE.NearestFilter; }
     const hw = Math.ceil(w / 2), hh = Math.ceil(h / 2);
     this.fx = rt(hw, hh); this.comp = rt(w, h); this.ao = rt(hw, hh); this.ao2 = rt(hw, hh);
-    this.vol = rt(hw / 1.5, hh / 1.5); this.vol2 = rt(hw / 1.5, hh / 1.5); this.dof = rt(hw, hh);
+    this.vol = rt(hw / 1.5, hh / 1.5); this.vol2 = rt(hw / 1.5, hh / 1.5); this.dof = rt(hw, hh); this.ssr = rt(this.opt.ssr ? hw : 1, this.opt.ssr ? hh : 1); this.tile = rt(w / 16, h / 16, NEAREST); this.tile2 = rt(w / 16, h / 16, NEAREST); this.mb = rt(w, h);
     this.ldr = rt(w, h, { type: THREE.UnsignedByteType });
     this.past = [rt(w, h), rt(w, h)]; this.fresh = true; this.down = []; this.up = [];
     let a = hw, b = hh;
@@ -283,20 +348,22 @@ export class Post {
   /** Before the picture is drawn: move the eye by part of a pixel. */
   shake(cam: THREE.PerspectiveCamera, frame: number) {
     this.plain.copy(cam.projectionMatrix); this.jit = this.opt.taa; const hal = (i: number, b: number) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r - 0.5; };
-    this.VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); if (!this.jit) { this.fresh = true; return; }
+    this.VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); G.uPrevVP.value.copy(this.fresh ? this.VP : this.was); if (!this.jit) return;
     const i = (frame % 8) + 1; cam.projectionMatrix.elements[8] += (hal(i, 2) * 2) / this.w; cam.projectionMatrix.elements[9] += (hal(i, 3) * 2) / this.h; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
   }
   /** main (and optionally fx) must be drawn. Ends on the screen, or on `out`. */
   render(cam: THREE.PerspectiveCamera, frame: number, out: THREE.WebGLRenderTarget | null = null) {
     const { r, m, s, w, h } = this, hw = this.ao.width, hh = this.ao.height;
-    this.bindDepth(cam);
+    this.bindDepth(cam); const mu = this.moveU, vu = this.viewU, x = cam.matrixWorld.elements, cut = this.fresh || Math.hypot(x[12] - this.eye.x, x[13] - this.eye.y, x[14] - this.eye.z) > 3; this.eye.set(x[12], x[13], x[14]); if (cut) this.was.copy(this.VP); this.fresh = false;
+    mu.uG.value = this.main.textures[1] ?? null; mu.uGOn.value = GB.on ? 1 : 0; mu.uCurVP.value.copy(this.VP); mu.uPrevVP.value.copy(this.was); vu.uProj.value.copy(cam.projectionMatrix); vu.uView.value.copy(cam.matrixWorldInverse); vu.uTurn.value = this.jit ? frame % 64 : 0;
     if (this.opt.ao && s.ao > 0) {
       m.ao.uniforms.uPx.value.set(1 / hw, 1 / hh);
       m.ao.uniforms.uProjK.value = cam.projectionMatrix.elements[5] * 0.5;
-      blit(r, m.ao, this.ao);
+      if (m.ao.defines!.SLICES !== this.opt.slices) { m.ao.defines!.SLICES = this.opt.slices; m.ao.needsUpdate = true; } blit(r, m.ao, this.ao);
       m.aoBlur.uniforms.uT.value = this.ao.texture; m.aoBlur.uniforms.uDir.value.set(1 / hw, 0); blit(r, m.aoBlur, this.ao2);
       m.aoBlur.uniforms.uT.value = this.ao2.texture; m.aoBlur.uniforms.uDir.value.set(0, 1 / hh); blit(r, m.aoBlur, this.ao);
     }
+    const mirror = this.opt.ssr && GB.on && s.vase < 1; if (mirror) { m.ssr.uniforms.uColor.value = this.main.texture; m.ssr.uniforms.uPx.value.set(1 / hw, 1 / hh); blit(r, m.ssr, this.ssr); }
     if (this.opt.vol) {
       m.vol.uniforms.uShaft.value = s.shafts * (1 + 1.6 * this.inside); m.vol.uniforms.uDust.value = s.dust * (1 + 2.4 * this.inside); m.vol.uniforms.uFrame.value = frame % 64;
       blit(r, m.vol, this.vol);
@@ -306,12 +373,17 @@ export class Post {
     }
     const c = m.comp.uniforms;
     c.uColor.value = this.main.texture; c.uAO.value = this.ao.texture; c.uVol.value = this.vol.texture; c.uFx.value = this.fx.texture; c.uHalf.value.set(1 / hw, 1 / hh);
-    c.uAOk.value = this.opt.ao ? s.ao : 0; c.uVolOn.value = this.opt.vol ? 1 : 0; c.uFxOn.value = this.hasFx ? 1 : 0;
+    c.uAOk.value = this.opt.ao ? s.ao : 0; c.uVolOn.value = this.opt.vol ? 1 : 0; c.uFxOn.value = this.hasFx ? 1 : 0; c.uSsr.value = this.ssr.texture; c.uSsrOn.value = mirror ? 1 : 0;
     blit(r, m.comp, this.comp); let shot = this.comp;
     if (this.jit) {
-      const t = m.taa.uniforms, x = cam.matrixWorld.elements, cut = Math.hypot(x[12] - this.eye.x, x[13] - this.eye.y, x[14] - this.eye.z) > 3; this.eye.set(x[12], x[13], x[14]); this.flip ^= 1; const to = this.past[this.flip];
-      t.uT.value = this.comp.texture; t.uHist.value = this.past[this.flip ^ 1].texture; t.uCurVP.value.copy(this.VP); t.uPrevVP.value.copy(this.was); t.uPx.value.set(1 / w, 1 / h); t.uReset.value = this.fresh || cut ? 1 : 0; this.fresh = false; this.was.copy(this.VP); blit(r, m.taa, to); shot = to;
+      const t = m.taa.uniforms; this.flip ^= 1; const to = this.past[this.flip];
+      t.uT.value = this.comp.texture; t.uHist.value = this.past[this.flip ^ 1].texture; t.uPx.value.set(1 / w, 1 / h); t.uReset.value = cut ? 1 : 0; blit(r, m.taa, to); shot = to;
     }
+    if (s.blur > 0.01 && !cut && s.vase <= 0) { // at sixty frames a second the shutter is open half of each at most; when frames are slower it stays open no longer
+      const k = m.streak.uniforms, asp = w / h; k.uShut.value = s.blur * Math.min(1, 1 / 60 / Math.max(this.took, 1e-3)) * 0.5; k.uMost.value = 0.022; k.uTilePx.value.set(1 / this.tile.width, 1 / this.tile.height); k.uAsp.value.set(asp, 1); k.uPxH.value = 1 / h;
+      blit(r, m.tile, this.tile); m.near.uniforms.uT.value = this.tile.texture; blit(r, m.near, this.tile2); k.uT.value = shot.texture; k.uTile.value = this.tile2.texture; blit(r, m.streak, this.mb); shot = this.mb;
+    }
+    this.was.copy(this.VP);
     if (this.opt.bloom) {
       let src: THREE.WebGLRenderTarget = shot;
       this.down.forEach((d, i) => { m.down.uniforms.uT.value = src.texture; m.down.uniforms.uPx.value.set(1 / src.width, 1 / src.height); m.down.uniforms.uFirst.value = i === 0 ? 1 : 0; blit(r, m.down, d); src = d; });
@@ -323,7 +395,7 @@ export class Post {
     f.uExposure.value = s.exposure * this.iris; f.uBloomK.value = this.opt.bloom ? s.bloom : 0; f.uVig.value = s.vignette; f.uGrain.value = s.grain; f.uCA.value = s.ca; f.uHurt.value = s.hurt;
     f.uVase.value = s.vase; f.uVaseInk.value.set(s.vaseX, s.vaseY, 0, 0); f.uFade.value = s.fade; f.uDesat.value = s.desat; f.uDim.value = s.dim; f.uRes.value.set(w, h);
     blit(r, m.final, this.ldr);
-    const x = m.fxaa.uniforms; x.uT.value = this.ldr.texture; x.uPx.value.set(1 / w, 1 / h); x.uSharp.value = s.sharpen; x.uAA.value = this.opt.fxaa ? 1 : 0;
+    const fx = m.fxaa.uniforms; fx.uT.value = this.ldr.texture; fx.uPx.value.set(1 / w, 1 / h); fx.uSharp.value = s.sharpen; fx.uAA.value = this.opt.fxaa ? 1 : 0;
     blit(r, m.fxaa, out);
     if (this.jit) { cam.projectionMatrix.copy(this.plain); cam.projectionMatrixInverse.copy(this.plain).invert(); this.jit = false; }
   }

@@ -39,11 +39,11 @@ void main(){
 
 /** Water seen from above: what comes back from it and what comes up through it. */
 const WATER = /* glsl */ `
-uniform sampler2D uRip, uFoam;
+uniform sampler2D uRip, uFoam; vec2 gWater = vec2(1., 0.);
 /** mirror of the sky in a surface of slope variance v, with the sun's path in it */
 vec3 mirror(vec3 N, vec3 V, float v, float sh, out float F){
   float nv = max(dot(N, V), .015), sg = sqrt(v); F = .02 + .98 * pow(1. - nv, 5. * exp(-2.69 * sg)) / (1. + 22.7 * pow(sg, 1.5)); vec3 R = reflect(-V, N); R.y = abs(R.y) + 2.1 * sg * (1. - sat(R.y)); R = normalize(R);
-  vec3 c = envSpec(R, sat(sqrt(sg * 1.5))) * F; vec3 H = normalize(V + uSunDir); float nh = sat(dot(N, H)), a = sqrt(max(2. * v, 6e-5)), D = D_GGX(nh, a), nl = max(dot(N, uSunDir), 0.), glint = D * V_Smith(nv, nl, a) * nl * (.02 + .98 * pow(1. - sat(dot(V, H)), 5.)); c += uSunCol * sh * glint * 7. / (glint + 7.) /* a road of light, not a hole in the picture */; return c; }
+  gWater = vec2(sat(sqrt(sg * 1.5)), F); vec3 c = envSpec(R, sat(sqrt(sg * 1.5))) * F; vec3 H = normalize(V + uSunDir); float nh = sat(dot(N, H)), a = sqrt(max(2. * v, 6e-5)), D = D_GGX(nh, a), nl = max(dot(N, uSunDir), 0.), glint = D * V_Smith(nv, nl, a) * nl * (.02 + .98 * pow(1. - sat(dot(V, H)), 5.)); c += uSunCol * sh * glint * 7. / (glint + 7.) /* a road of light, not a hole in the picture */; return c; }
 /** light that has gone down through d metres of water, touched something of colour bed, and come back */
 vec3 through(vec3 bed, vec3 body, vec3 ext_, float d, float nv, vec3 E){ float up = d / sqrt(1. - .56 * (1. - nv * nv)), dn = d * 1.25; vec3 T = exp(-ext_ * (up + dn)); return (bed * T + body * (1. - T)) * E; }
 vec4 rip(vec2 p, vec2 v, float scale, float k){ vec4 t = texture(uRip, (p - v * uTime) / scale); return vec4(t.xy * k, max(t.z - dot(t.xy, t.xy), 0.) * k * k, t.w); }
@@ -79,7 +79,7 @@ void main(){
   if(shore){ float ago = max(cb.w, 0.), rag = (n2.b - .5) * .5 + (f4.z - .5) * .6, br = sat(cb.y + rag * cb.y * (1.4 - cb.y)), front = smoothstep(-.085, -.012, cb.w + rag * .045) * step(cb.w, 0.); amt = max(amt, br * (cb.w < 0. ? front : exp(-ago * mix(4.4, 1.7, n2.g)) * (.94 + .22 * rag)) * smoothstep(1., -3., s)); amt = max(amt, smoothstep(.62, .97, cb.z) * smoothstep(.55, 1., br * 1.7) * .7);
     amt = max(amt, .26 * exp(-ago * 2.) * smoothstep(-34., -8., s) * smoothstep(3., -3., s) * (.5 + n2.r)); if(s > -10.){ float e = sw.x - s - .9 * n2.a - .5 * f4.z; if(e < 0. && s > 0.) discard; float line = smoothstep(.34 + .5 * n2.r, .02, e); amt = max(amt, smoothstep(-10., -4., s) * max(.92 * line, (.50 * exp(-max(e, 0.) * .55) + .12) * (.55 + .9 * n2.g))); } }
   float fm = smoothstep(1. - amt, 1. - amt + .26, lace + .02) * step(.01, amt); float thick = sat((lace + amt - .92) * 1.25) * mix(1., .30 + .95 * f4.y, fine); fm *= mix(.90, .52 + .48 * sat(thick * 1.6), fine); if(fm > .003){ vec2 lo = normalize(uSunDir.xz + 1e-4); float rise = fo.x - textureLod(uFoam, p / 3.7 + sl * .06 + vec2(.02, .01) * uTime + lo * .012, log2(max(px * 138., 1.))).x; /* bubbles stand up and catch a low sun */ Surf sf = newSurf(P, normalize(N + vec3(lo.x, 0., lo.y) * (.42 + 2.2 * rise)), V); sf.albedo = mix(vec3(.330, .350, .335), vec3(.60, .605, .575), thick) * (.80 + .30 * f4.x); sf.rough = .8; sf.ao = .55 + .45 * lace; col = mix(col, shade(sf, sh), sat(fm)); }
-  o = vec4(applyFog(haze(col, P, dist), P), 0.);
+  o = vec4(applyFog(haze(col, P, dist), P), 0.); gGloss = gWater * vec2(1., 1. - sat(fm));
 }`;
 
 const RVERT = GLSL_LAND + /* glsl */ `in vec3 position; in vec4 flow; uniform mat4 projectionMatrix, viewMatrix; out vec3 vP; out vec4 vF; out float vB; // flow: across, along, direction of the current
@@ -98,7 +98,7 @@ void main(){
   vec3 R = reflect(-V, N); float ac = dot(R.xz, X), reach = (15.5 - sign(ac) * vF.x) / max(abs(ac), .02); m = mix(m, mix(vec3(.105, .088, .052), vec3(.060, .066, .030), n.g) * E * F, smoothstep(2.7, .9, max(R.y, 0.) * reach + (n.b - .5) * 1.6) * .85); col = col * (1. - F) + m; // the banks stand in the mirror
   vec2 w0 = vec2(vF.x + .5 * (n.g - .5), vF.y - uTime * speed); vec4 fo = texture(uFoam, w0 * vec2(1., .34) / 2.3), f2 = texture(uFoam, (w0 - vec2(0., uTime * .3)) * vec2(1., .5) / .93 + .4), wh = texture(uNoi, vec2(vF.x, vF.y * .45 - uTime * .12) / 8.7); float edge = smoothstep(.14, .02, d), amt = fd * fd * (.10 + .62 * smoothstep(.45, .95, wh.r * .65 + wh.b * .35)) * smoothstep(.02, .12, d) + edge * .16 + smoothstep(.92, 1., n.b) * .10, lace = fo.x * .5 + f2.x * .5, fm = smoothstep(1. - amt, 1. - amt + .30, lace + .02) * (.5 + .5 * f2.y);
   if(fm > .003){ Surf sf = newSurf(P, N, V); sf.albedo = vec3(.56, .55, .48); sf.rough = .8; sf.ao = .55 + .45 * lace; col = mix(col, shade(sf, sh), sat(fm) * .85); }
-  o = vec4(applyFog(haze(col, P, dist), P), 0.);
+  o = vec4(applyFog(haze(col, P, dist), P), 0.); gGloss = gWater * vec2(1., 1. - sat(fm));
 }`;
 
 export class Sea {

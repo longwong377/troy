@@ -38,8 +38,12 @@ export const G = {
   uMarkRect: v4(0, 0, 1, 0),
   /** ground two hosts have been walking on: middle and axis, then half along, half across, how badly */ uField: v4(0, 0, 1, 0), uFieldS: v4(1, 1, 0, 0),
   uWet: { value: 0 },
+  /** seconds the world went on since the last picture */ uStep: { value: 0 },
+  /** how last frame looked at the world, unshaken */ uPrevVP: { value: new THREE.Matrix4() },
   /** how much of the sky is seen from each cell round the eye */ uSky: { value: null as THREE.Texture | null }, uSkyC: v4(), uSkyK: v4(1, 1, 0, 0),
 };
+/** Beside its light, every opaque thing writes down how it moves, how rough it is and how strongly it mirrors: see gbuffer() below. Decided once, before the first material is made. */
+export const GB = { on: false };
 export type Uniforms = Record<string, THREE.IUniform>;
 
 export const GLSL_COMMON = /* glsl */ `
@@ -120,6 +124,7 @@ uniform int uPLn; uniform vec4 uBlaze;
 uniform sampler2D uGlow;
 uniform vec4 uGlowRect; uniform highp sampler3D uSky; uniform vec4 uSkyC, uSkyK;
 
+vec2 gGloss = vec2(1., 0.); /* roughness, and how much of the light from the mirror direction is given back */
 struct Surf { vec3 P, N, V, albedo; float rough, metal, ao, sss, sheen, f0; vec3 emissive; };
 Surf newSurf(vec3 P, vec3 N, vec3 V){ Surf s; s.P=P; s.N=N; s.V=V; s.albedo=vec3(.5); s.rough=.8; s.metal=0.; s.ao=1.; s.sss=0.; s.sheen=0.; s.f0=.04; s.emissive=vec3(0); return s; }
 
@@ -198,6 +203,9 @@ vec3 applyFog(vec3 col, vec3 P){
 vec3 shade(Surf s, float shadow){
   float nv = max(dot(s.N, s.V), 1e-3);
   float a = max(s.rough * s.rough, .0025);
+  #ifndef IN_VERTEX
+  { vec3 nx = dFdx(s.N), ny = dFdy(s.N); a = sqrt(min(1., a * a + min(.35 * (dot(nx, nx) + dot(ny, ny)), .10))); } /* where the surface turns within a pixel, its glint is spread over that pixel: metal doesn't crackle in the distance */
+  #endif
   vec3 f0 = mix(vec3(s.f0), s.albedo, s.metal), diff = s.albedo * (1. - s.metal);
   vec3 L = uSunDir, H = normalize(L + s.V);
   float nlr = dot(s.N, L), nl = sat(nlr), nh = sat(dot(s.N, H)), vh = sat(dot(s.V, H));
@@ -217,6 +225,7 @@ vec3 shade(Surf s, float shadow){
   vec3 multi = 1. + f0 * (1. / max(ab.x + ab.y, .05) - 1.); // give rough metal its lost energy back
   float out_ = skyAt(s.P, s.N); vec3 day = dayIn(out_), all_ = max(uSH[0], vec3(0)); /* light in a room has been round it more than once: it comes from every side, the floor's included */ vec3 amb = mix(mix(irradiance(s.N), all_ * (.86 - .14 * s.N.y), .8), irradiance(s.N), out_); col += (amb * day + vec3(.85, .95, 1.15) * uSkyK.z * (1. - day)) * diff * mix(sqrt(s.ao), s.ao, out_);
   col += day * envSpec(R, s.rough) * (f0 * ab.x + ab.y) * multi * spao * mix(1., mix(.26, .52, shadow), smoothstep(.15, -.55, R.y));
+  gGloss = vec2(s.rough, dot((f0 * ab.x + ab.y) * multi, vec3(.3333)) * spao);
   // Fires
   for(int i = 0; i < uPLn; i++){
     vec3 d = uPL[i].xyz - s.P; float l2 = dot(d, d), rr = uPL[i].w;
@@ -261,6 +270,20 @@ vec3 bump(vec3 N, vec3 P, float h, float k){
 #endif
 `;
 
+/** What the second target holds. Motion is what a thing does by itself, over and above what the eye's own moving explains: signed square roots, so that eight bits resolve a tenth of a pixel. */
+export const GLSL_GBUF = /* glsl */ `
+#define MV_MAX .25
+vec4 packG(vec2 mv, vec2 gloss){ vec2 m = sign(mv) * sqrt(min(abs(mv) / MV_MAX, 1.)); return vec4((m * 127. + 128.) / 255., gloss.x, sqrt(sat(gloss.y))); }
+vec2 unpackMV(vec4 g){ vec2 m = (g.xy * 255. - 128.) / 127.; m *= step(.006, abs(m)); return sign(m) * m * m * MV_MAX; }
+`;
+function gbuffer(f: string, transparent: boolean): string {
+  if (!/void main\s*\(\s*\)/.test(f)) return f; f = f.replace(/(layout\s*\([^)]*\)\s*)?out vec4 o\s*;/, 'layout(location = 0) out vec4 o;').replace(/void main\s*\(\s*\)/, 'void lit_()');
+  const g = transparent ? 'vec4(0.)' : `packG(${'moved_()'}, ${f.includes('gGloss') ? 'gGloss' : 'vec2(1., 0.)'})`;
+  const sound = transparent ? '' : ' o.rgb = min(max(o.rgb, vec3(0.)), vec3(400.));'; /* at the rim of a triangle a slope can be told from points off its edge, and one wild value there would be a black or a blazing square once it has been blurred */
+  if (!GB.on) return `${f}\nvoid main(){ lit_();${sound} }`;
+  return `${f}\n${GLSL_GBUF}\nlayout(location = 1) out vec4 oG;\n#ifdef MV\nin vec3 vMv; uniform mat4 uPrevVP;\nvec2 moved_(){ vec4 a = uPrevVP * vec4(vP, 1.), b = uPrevVP * vec4(vP + vMv, 1.); return a.w > .05 && b.w > .05 ? (a.xy / a.w - b.xy / b.w) * .5 : vec2(0.); }\n#else\nvec2 moved_(){ return vec2(0.); }\n#endif\nvoid main(){ lit_();${sound} oG = ${g}; }`;
+}
+
 /** Sampler types three.js should treat specially, plus every shared uniform. */
 export function lit(extra: Uniforms = {}): Uniforms { return { ...(G as unknown as Uniforms), ...extra }; }
 
@@ -272,7 +295,7 @@ export function material(o: {
   const m = new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3,
     vertexShader: GLSL_COMMON + o.vertex,
-    fragmentShader: GLSL_COMMON + o.fragment,
+    fragmentShader: GLSL_COMMON + (o.depthTest !== false && !o.name?.includes('shadow') ? gbuffer(o.fragment, !!o.transparent) : o.fragment),
     uniforms: o.uniforms ?? lit(),
     defines: (o.defines ?? {}) as Record<string, unknown>,
     side: o.side ?? THREE.FrontSide,

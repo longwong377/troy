@@ -59,7 +59,7 @@ void main(){
   if((fl & ${FLAG.cloth | FLAG.foliage}) != 0){ // light through cloth and leaves
     float back = sat(-dot(N0, uSunDir)); s.emissive += s.albedo * s.albedo * 1.6 * uSunCol * back * shadowAt(vP, -N0) / PI; }
   float wet = max(uWet * sat(N0.y * .6 + .4), smoothstep(.9, .15, vP.y) * step(vP.x, -300.)); if((fl & ${FLAG.wet}) != 0) wet = 1.;
-  s.albedo *= mix(1., .55, wet); s.rough = mix(s.rough, .25, wet * .7);
+  s.albedo *= mix(1., .55, wet); s.rough = mix(s.rough, .20, wet * mix(.70, .92, smoothstep(.7, .95, N0.y)));
   if((fl & ${FLAG.glow}) != 0) s.emissive += vT.rgb * vT.rgb * 26. * (.75 + .25 * sin(uTime * 11. + vP.x * 9.) * sin(uTime * 7.3 + vP.z * 5.));
   o = vec4(applyFog(shade(s, shadowAt(vP, N0)), vP), 0.);
 }`;

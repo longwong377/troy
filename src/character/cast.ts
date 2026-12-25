@@ -2,6 +2,7 @@
 // so equipping a helmet or losing an arm is only a matter of which lists a man is in.
 import * as THREE from 'three';
 import { BodyGPU, LOOK_W, MAX_WOUNDS, POSE_W } from './bodygpu.ts';
+import { GB } from '../render/globals.ts';
 import { CharMaterials, type Part } from './charmat.ts';
 import { ALL_SEGS } from './skeleton.ts';
 import { Shadows } from '../render/shadows.ts';
@@ -27,6 +28,7 @@ export class Cast {
   readonly mats: CharMaterials;
   readonly pose = new Float32Array(POSE_W * 4 * LIVE_ROWS);
   readonly look = new Float32Array(LOOK_W * 4 * LOOK_ROWS);
+  /** the pose of a frame ago: how each limb moves is the difference */ readonly was = new Float32Array(POSE_W * 4 * LIVE_ROWS); private wasTex: THREE.DataTexture; private touched = new Set<number>(); private fresh = new Set<number>();
   readonly poseTex: THREE.DataTexture; readonly lookTex: THREE.DataTexture;
   private freeRow: number[] = []; private freeLook: number[] = [];
   private batches = new Map<string, Batch>();
@@ -36,19 +38,20 @@ export class Cast {
   constructor(gpu: BodyGPU, scene: THREE.Scene, shadows: Shadows, emblem: THREE.Texture, bank: THREE.Texture | null = null) {
     this.gpu = gpu; this.scene = scene; this.shadows = shadows;
     const t = (d: Float32Array, w: number, h: number) => { const x = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.FloatType); x.minFilter = x.magFilter = THREE.NearestFilter; x.generateMipmaps = false; x.needsUpdate = true; return x; };
-    this.poseTex = t(this.pose, POSE_W, LIVE_ROWS); this.lookTex = t(this.look, LOOK_W, LOOK_ROWS);
-    this.mats = new CharMaterials(gpu, this.poseTex, bank, this.lookTex, emblem);
+    this.poseTex = t(this.pose, POSE_W, LIVE_ROWS); this.lookTex = t(this.look, LOOK_W, LOOK_ROWS); this.wasTex = t(this.was, POSE_W, LIVE_ROWS);
+    this.mats = new CharMaterials(gpu, this.poseTex, this.wasTex, bank, this.lookTex, emblem);
     for (let i = LIVE_ROWS - 1; i >= 0; i--) this.freeRow.push(i);
     for (let i = LOOK_ROWS - 1; i >= 0; i--) this.freeLook.push(i);
     for (let l = 0; l < 4; l++) this.bodyGeo.push(gpu.geometry(l));
   }
 
-  allocRow() { const r = this.freeRow.pop(); return r === undefined ? -1 : r; }
+  allocRow() { const r = this.freeRow.pop(); if (r === undefined) return -1; this.fresh.add(r); return r; }
   releaseRow(r: number) { if (r >= 0) this.freeRow.push(r); }
   get rowsFree() { return this.freeRow.length; }
   allocLook() { const r = this.freeLook.pop(); return r === undefined ? -1 : r; }
   releaseLook(r: number) { if (r >= 0) this.freeLook.push(r); }
-  touchPose(row: number) { this.poseTex.addUpdateRange(row * POSE_W * 4, POSE_W * 4); this.poseDirty = true; }
+  touchPose(row: number) { this.poseTex.addUpdateRange(row * POSE_W * 4, POSE_W * 4); this.poseDirty = true; this.touched.add(row); }
+  private remember(rows: Set<number>) { if (!rows.size) return; if (!GB.on) { rows.clear(); return; } const w = POSE_W * 4; for (const r of rows) { this.was.set(this.pose.subarray(r * w, r * w + w), r * w); this.wasTex.addUpdateRange(r * w, w); } this.wasTex.needsUpdate = true; rows.clear(); }
   touchLook(row: number) { this.lookTex.addUpdateRange(row * LOOK_W * 4, LOOK_W * 4); this.lookDirty = true; }
   private poseDirty = false; private lookDirty = false;
 
@@ -70,7 +73,7 @@ export class Cast {
     this.batches.set(key, b);
     return b;
   }
-  private push(b: Batch, a: ArrayLike<number>, c?: ArrayLike<number>, d?: number) {
+  private push(b: Batch, a: ArrayLike<number>, c?: ArrayLike<number>, d?: number, v?: ArrayLike<number> | null) {
     if (b.n >= b.cap) {
       b.cap *= 2;
       b.at = b.at.map((x, i) => { const n = new THREE.InstancedBufferAttribute(new Float32Array(b.cap * x.itemSize), x.itemSize); (n.array as Float32Array).set(x.array as Float32Array); n.setUsage(THREE.DynamicDrawUsage); const name = Object.keys(b.geo.attributes).find((k) => b.geo.attributes[k] === x)!; b.geo.setAttribute(name, n); void i; return n; });
@@ -78,7 +81,7 @@ export class Cast {
     }
     (b.at[0].array as Float32Array).set(a as Float32Array, b.n * 4);
     if (c) (b.at[1].array as Float32Array).set(c as Float32Array, b.n * 4);
-    if (d !== undefined) (b.at[2].array as Float32Array)[b.n] = d;
+    if (d !== undefined) { (b.at[2].array as Float32Array)[b.n] = d; if (b.at[3]) { const m = b.at[3].array as Float32Array, o = b.n * 3; m[o] = v ? v[0] : 0; m[o + 1] = v ? v[1] : 0; m[o + 2] = v ? v[2] : 0; } }
     b.n++;
   }
 
@@ -90,7 +93,7 @@ export class Cast {
   warm(gear: GearGeo, suit: THREE.BufferGeometry, hair: THREE.BufferGeometry, k: THREE.Vector4[]) {
     this.begin(); const z = [0, 0, 0, 0]; this.drawBody(0, 0, 1); this.drawGear(gear, 0, 0, 2); this.drawLoose(gear, 2, z, z, 0); k.forEach((q, i) => this.drawHair(`warm${i}`, hair, q, 0, 0)); this.drawBank('warm', this.bodyGeo[3], 'body', z, z); this.drawBank('warmg', suit, 'gear', z, z); this.drawBank('warms', this.bodyGeo[3], 'body', z, z, [0]); this.drawBank('warmsg', suit, 'gear', z, z, [0]); this.begin(); for (const b of this.batches.values()) { b.geo.instanceCount = 0; }
   }
-  begin() { for (const b of this.batches.values()) b.n = 0; }
+  begin() { this.remember(this.touched); for (const b of this.batches.values()) b.n = 0; }
   private ai = new Float32Array(4);
 
   /** One posed person: body, then every piece of gear. The sun sees a coarser man than the eye does, and only in the cascades he can matter to. */
@@ -108,9 +111,9 @@ export class Cast {
     this.push(this.batch(`h:${key}`, () => ({ geo, part: 'hair', hair: k })), a);
   }
   /** Loose things: helmets rolling away, spears in the ground, dropped shields. p = xyz + scale */
-  drawLoose(g: GearGeo, lod: number, p: ArrayLike<number>, q: ArrayLike<number>, look: number) {
+  drawLoose(g: GearGeo, lod: number, p: ArrayLike<number>, q: ArrayLike<number>, look: number, /** metres a second */ v: ArrayLike<number> | null = null) {
     const l = Math.min(lod, g.lods.length - 1);
-    this.push(this.batch(`l:${g.name}:${l}`, () => ({ geo: g.lods[l], part: 'loose', pivot: g.pivot, double: true, shadow: 2, attrs: [['aP', 4], ['aQ', 4], ['aLk', 1]] })), p, q, look);
+    this.push(this.batch(`l:${g.name}:${l}`, () => ({ geo: g.lods[l], part: 'loose', pivot: g.pivot, double: true, shadow: 2, attrs: GB.on ? [['aP', 4], ['aQ', 4], ['aLk', 1], ['aV', 3]] : [['aP', 4], ['aQ', 4], ['aLk', 1]] })), p, q, look, v);
   }
   /** Crowd members, posed from the bank of baked clips. */
   drawBank(key: string, geo: THREE.BufferGeometry, part: Part, i: ArrayLike<number>, x: ArrayLike<number>, only?: number[]) {
@@ -122,7 +125,7 @@ export class Cast {
       b.geo.instanceCount = b.n; b.mesh.visible = b.n > 0; if (b.shadow) b.shadow.visible = b.n > 0;
       if (b.n) for (const a of b.at) { a.clearUpdateRanges(); a.addUpdateRange(0, b.n * a.itemSize); a.needsUpdate = true; }
     }
-    if (this.poseDirty) { this.poseTex.needsUpdate = true; this.poseDirty = false; }
+    this.remember(this.fresh); if (this.poseDirty) { this.poseTex.needsUpdate = true; this.poseDirty = false; }
     if (this.lookDirty) { this.lookTex.needsUpdate = true; this.lookDirty = false; }
   }
 }

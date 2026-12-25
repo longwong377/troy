@@ -25,7 +25,7 @@ export class Litter {
   /** Closest thing worth having. */
   nearest(x: number, y: number, z: number, r: number, ok: (i: Item) => boolean): Item | null { let b: Item | null = null, bd = r; for (const i of this.items) { const d = Math.hypot(i.p[0] - x, (i.p[1] - y) * 0.6, i.p[2] - z); if (d < bd && i.claimed <= 0 && ok(i)) { bd = d; b = i; } } return b; }
   draw(cx: number, cy: number, cz: number, far: number) {
-    const cast = this.S.cast; for (const i of this.items) { const d = Math.hypot(i.p[0] - cx, i.p[1] - cy, i.p[2] - cz); if (d > far) continue; const l = d < 9 ? 0 : d < 26 ? 1 : 2; cast.drawLoose(i.gear, l, [i.p[0], i.p[1], i.p[2], i.scale], i.q, i.look); for (const s of i.load) { qRot(v, 0, i.q, 0, s.p[0], s.p[1], s.p[2]); mul(q1, i.q, s.q); cast.drawLoose(s.gear, l, [i.p[0] + v[0], i.p[1] + v[1], i.p[2] + v[2], 1], q1, s.look); } }
+    const cast = this.S.cast; for (const i of this.items) { const d = Math.hypot(i.p[0] - cx, i.p[1] - cy, i.p[2] - cz); if (d > far) continue; const l = d < 9 ? 0 : d < 26 ? 1 : 2; cast.drawLoose(i.gear, l, [i.p[0], i.p[1], i.p[2], i.scale], i.q, i.look, i.prop && !i.prop.asleep ? this.S.phys.V.subarray(i.prop.b * 3, i.prop.b * 3 + 3) : null); for (const s of i.load) { qRot(v, 0, i.q, 0, s.p[0], s.p[1], s.p[2]); mul(q1, i.q, s.q); cast.drawLoose(s.gear, l, [i.p[0] + v[0], i.p[1] + v[1], i.p[2] + v[2], 1], q1, s.look); } }
   }
 }
 function mul(o: Float32Array, a: Float32Array, b: Float32Array) { const [x, y, z, w] = a, [X, Y, Z, Q] = b; o[0] = w * X + x * Q + y * Z - z * Y; o[1] = w * Y - x * Z + y * Q + z * X; o[2] = w * Z + x * Y - y * X + z * Q; o[3] = w * Q - x * X - y * Y - z * Z; }

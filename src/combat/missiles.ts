@@ -7,6 +7,7 @@ import { WEAPONS } from './arms.ts';
 import { type Fighter, ST } from './fighter.ts';
 import type { War } from './war.ts';
 
+const FLY = [0, 0, 0];
 export interface Flight { name: string; gear: GearGeo; x: number; y: number; z: number; vx: number; vy: number; vz: number; readonly q: Float32Array; by: Fighter | null; side: number; m: number; /** how well it pierces */ k: number; blunt: boolean; /** from its middle to the point */ tip: number; look: number; t: number; /** has struck something and is only tumbling now */ spent: boolean; /** a man it has already gone through */ through?: Fighter; wx: number; wy: number; wz: number; heard: boolean; scale: number; /** decoration from the massed archers: harmless to the few near men unless it hits them */ mass: boolean }
 export interface Stick { gear: GearGeo; name: string; p: Float32Array; q: Float32Array; look: number; t: number; scale: number }
 const G = 9.81, UP = [0, 1, 0], p1 = new Float32Array(3), q1 = new Float32Array(4), q2 = new Float32Array(4);
@@ -68,7 +69,7 @@ export class Missiles {
   gather(x: number, y: number, z: number, r: number, max: number): number { let n = 0; for (let i = this.stuck.length - 1; i >= 0 && n < max; i--) { const p = this.stuck[i].p; if (Math.hypot(p[0] - x, (p[1] - y) * 0.5, p[2] - z) < r) { this.stuck.splice(i, 1); n++; } } return n; }
   clear() { this.air.length = this.stuck.length = 0; }
   draw(cx: number, cy: number, cz: number, far: number) {
-    const cast = this.W.S.cast, at = [0, 0, 0, 1]; for (const s of this.air) { const d = Math.hypot(s.x - cx, s.y - cy, s.z - cz); if (d > far * 2.2) continue; at[0] = s.x; at[1] = s.y; at[2] = s.z; at[3] = s.scale * (d > 40 ? 1 + (d - 40) * 0.012 : 1); cast.drawLoose(s.gear, d < 8 ? 0 : d < 24 ? 1 : 2, at, s.q, s.look); }
+    const cast = this.W.S.cast, at = [0, 0, 0, 1]; for (const s of this.air) { const d = Math.hypot(s.x - cx, s.y - cy, s.z - cz); if (d > far * 2.2) continue; at[0] = s.x; at[1] = s.y; at[2] = s.z; at[3] = s.scale * (d > 40 ? 1 + (d - 40) * 0.012 : 1); FLY[0] = s.vx; FLY[1] = s.vy; FLY[2] = s.vz; cast.drawLoose(s.gear, d < 8 ? 0 : d < 24 ? 1 : 2, at, s.q, s.look, FLY); }
     for (const s of this.stuck) { const d = Math.hypot(s.p[0] - cx, s.p[1] - cy, s.p[2] - cz); if (d > far) continue; at[0] = s.p[0]; at[1] = s.p[1]; at[2] = s.p[2]; at[3] = s.scale; cast.drawLoose(s.gear, d < 6 ? 0 : d < 20 ? 1 : 2, at, s.q, s.look); }
     // the arrow on the string
     for (const m of this.W.men) if (m.s === ST.aim && m.a.wdef.guard === 'bow' && m.draw > 0.02) { const n = m.a.anim, P = n.wP, h = 17 * 3; const dx = n.wp[0] - P[h], dy = n.wp[1] - P[h + 1], dz = n.wp[2] - P[h + 2], l = Math.hypot(dx, dy, dz) || 1; if (Math.hypot(m.x - cx, m.z - cz) > 40) continue; qFromTo(q1, 0, 0, 1, 0, dx, dy, dz); cast.drawLoose(this.W.S.ward.get('arrow'), 1, [P[h] + (dx / l) * 0.46, P[h + 1] + (dy / l) * 0.46 + 0.02, P[h + 2] + (dz / l) * 0.46, 1], q1, this.lookOf(m.side)); }
