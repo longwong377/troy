@@ -42,7 +42,10 @@ export class Hud {
   /** The name of a place, a day, a chapter. */
   title(big: string, small = '', secs = 4.5) { this.card.replaceChildren(); const h = el('div', 'big', '', this.card); h.append(inscribe(big, { fill: 'currentColor', write: 1.1, label: big }) as unknown as Node); if (small) el('p', '', small, this.card); this.card.classList.add('on'); this.cardT = secs; }
   /** Something of his own, not of the poem's. */
-  honour(name: string, line: string) { const e = el('div', 'honour', '', this.root.parentElement ?? this.root); e.setAttribute('role', 'status'); el('b', '', name, e); el('span', '', line, e); const w = this.honours.push(e); e.style.top = `${22 + (w - 1) * 74}px`; void e.offsetWidth; e.classList.add('on'); setTimeout(() => { e.classList.remove('on'); setTimeout(() => { e.remove(); this.honours = this.honours.filter((q) => q !== e); }, 700); }, 5200); } private honours: HTMLElement[] = [];
+  honour(name: string, line: string) { this.owed.push([name, line]); if (this.owed.length > 6) this.owed.shift(); } private owed: [string, string][] = []; private owedT = 0;
+  /** Nobody reads a card with a spear coming at him: they wait until there is a moment, and come one at a time. */
+  heed(busy: boolean, dt: number) { this.owedT -= dt; if (busy || this.owedT > 0 || !this.owed.length) return; this.owedT = 2.4; this.card1(...this.owed.shift()!); }
+  private card1(name: string, line: string) { const e = el('div', 'honour', '', this.root.parentElement ?? this.root); e.setAttribute('role', 'status'); el('b', '', name, e); el('span', '', line, e); const w = this.honours.push(e); e.style.top = `${22 + (w - 1) * 74}px`; void e.offsetWidth; e.classList.add('on'); setTimeout(() => { e.classList.remove('on'); setTimeout(() => { e.remove(); this.honours = this.honours.filter((q) => q !== e); }, 700); }, 5200); } private honours: HTMLElement[] = [];
   /** What there was to hear. */
   heard(text: string) { this.ears ??= el('div', 'ears', '', this.root); while (this.ears.children.length > 2) this.ears.firstElementChild!.remove(); const e = el('span', '', text, this.ears); setTimeout(() => e.remove(), 2600); } private ears: HTMLElement | null = null;
   hint(text: string, secs = 6) { this.hintEl.textContent = text; this.hintEl.classList.add('on'); this.hintT = secs; }

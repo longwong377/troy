@@ -59,7 +59,7 @@ const _c: Contact = { t: 0, nx: 0, ny: 1, nz: 0 }, a3 = new Float64Array(3), b3 
 export class Ragdoll {
   readonly rig: Rig; readonly scale: number; /** body index per segment */ readonly b = new Int32Array(11).fill(-1); readonly shapes: RigShapes;
   /** the segments it really has: a lost arm is a doll of its own, and what it lacks points at the nearest thing it kept */ own: number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; /** only a limb */ part = false; /** joint still whole, per segment (to its parent) */ readonly whole = new Uint8Array(11).fill(1); readonly rP = new Float64Array(33); readonly rC = new Float64Array(33);
-  /** pose the muscles still try to hold */ readonly hold = new Float64Array(33); tone = 0; toneFade = 2.2; lift = 0; /** 0..1 per segment: how much of the tone it gets */ readonly grip = new Float32Array(11).fill(1);
+  /** pose the muscles still try to hold */ readonly hold = new Float64Array(33); tone = 0; toneFade = 2.2; lift = 0; /** seconds his legs go on giving way under him before he is only weight, and how far through that he is */ stay = 0; stayT = 0; /** the foot he goes down over: 8 left, 10 right, 0 neither */ foot = 0; /** 0..1 per segment: how much of the tone it gets */ readonly grip = new Float32Array(11).fill(1);
   asleep = false; still = 0; age = 0; dead = false; /** set by the owner */ tag = 0; readonly wG = new Float32Array(NB * 4); readonly wP = new Float32Array(NB * 3); readonly rot = new Float32Array(NB * 4);
   /** local rotations the simulation does not carry: collar, hands, feet */ readonly loose = new Float32Array(NB * 4); private relax = 0; cx = 0; cy = 0; cz = 0; /** someone is holding this point: body segment and world position */ drag: { seg: number; x: number; y: number; z: number; k: number } | null = null; pinned: { seg: number; lx: number; ly: number; lz: number; x: number; y: number; z: number; k: number } | null = null;
   constructor(rig: Rig, scale: number, shapes: RigShapes) { this.rig = rig; this.scale = scale; this.shapes = shapes; }
@@ -85,6 +85,12 @@ export class Phys {
   private body(s: Shape, x: number, y: number, z: number, q: ArrayLike<number>, qi: number, scale: number): number {
     const b = this.free.pop(); if (b === undefined) return -1; const X = this.X, k = scale; X[b * 3] = x; X[b * 3 + 1] = y; X[b * 3 + 2] = z; for (let i = 0; i < 4; i++) this.Q[b * 4 + i] = q[qi + i]; for (let i = 0; i < 3; i++) this.V[b * 3 + i] = this.W[b * 3 + i] = 0;
     this.im[b] = 1 / (s.m * k * k * k); this.ip[b] = s.ip / k ** 5; this.ia[b] = s.ia / k ** 5; this.ax[b * 3] = s.ax; this.ax[b * 3 + 1] = s.ay; this.ax[b * 3 + 2] = s.az; this.sc[b] = k; this.gs[b] = 1; this.shape[b] = s; return b;
+  }
+  /** Nobody drops as a stone does. The knees go, and what is left in them lets him down: slowly at first, then not at all. The foot with his weight on it stays where it is. */
+  private fail(d: Ragdoll, dt: number) {
+    d.stayT += dt; const t = d.stayT / d.stay, V = this.V, W = this.W; if (t >= 1) { d.stay = 0; return; } const most = 0.75 + 3.4 * t * t;
+    for (const s of [0, 1, 2]) { const i = d.b[s] * 3 + 1; if (V[i] < -most) V[i] = -most; else if (V[i] > 0.5) V[i] = 0.5; } const calm = Math.max(0, 1 - 7 * (1 - t) * dt); for (const s of [0, 1]) for (let k = 0; k < 3; k++) W[d.b[s] * 3 + k] *= calm;
+    for (const s of [8, 10]) { const i = d.b[s] * 3; if (V[i + 1] > 0.35) V[i + 1] = 0.35; const k = Math.max(0, 1 - (s === d.foot ? 26 : 9) * (1 - t) * dt); V[i] *= k; V[i + 2] *= k; } for (const s of [7, 9]) { const i = d.b[s] * 3 + 1; if (V[i] > 0.5) V[i] = 0.5; }
   }
   private drop(b: number) { if (b < 0) return; this.shape[b] = null; this.extra.delete(b); this.free.push(b); }
   get room() { return this.free.length; }
@@ -177,6 +183,7 @@ export class Phys {
       for (const p of this.props) if (!p.asleep && p.shape.bounce > 0) this.bounce(p);
     }
     for (const r of this.ropes) this.stepRope(r, dt);
+    for (const d of dolls) if (d.stay > 0) this.fail(d, dt);
     for (const d of dolls) { d.age += dt; d.tone = Math.max(0, d.tone - (d.tone * d.toneFade + 0.12) * dt); d.lift = Math.max(0, d.lift - dt * 1.4); let m = 0; for (let s = 0; s < 11; s++) { const i = d.b[s] * 3; m = Math.max(m, V[i] * V[i] + V[i + 1] * V[i + 1] + V[i + 2] * V[i + 2] + 0.04 * (W[i] * W[i] + W[i + 1] * W[i + 1] + W[i + 2] * W[i + 2])); } d.still = m < 0.020 && !d.drag && !d.pinned ? d.still + dt : m < 0.08 && !d.drag && d.age > 5 ? d.still + dt * 0.5 : 0; this.sync(d); if (d.still > 0.45) { d.asleep = true; for (let s = 0; s < 11; s++) { const i = d.b[s] * 3; for (let k = 0; k < 3; k++) V[i + k] = W[i + k] = 0; } }}
     for (const p of this.props) if (!p.asleep) { p.age += dt; const i = p.b * 3, m = V[i] * V[i] + V[i + 1] * V[i + 1] + V[i + 2] * V[i + 2] + 0.02 * (W[i] * W[i] + W[i + 1] * W[i + 1] + W[i + 2] * W[i + 2]); p.still = m < 0.02 ? p.still + dt : 0; this.syncProp(p); if (p.still > 0.4 || p.age > 12) p.asleep = true; }
   }

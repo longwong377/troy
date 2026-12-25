@@ -2,6 +2,7 @@
 // so changing the hour of the day changes bronze, skin, sand and sea together.
 import * as THREE from 'three';
 
+const NIGH = 10;
 export const MAX_LIGHTS = 12;
 
 const v3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) });
@@ -29,6 +30,7 @@ export const G = {
   uPL: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4()) },
   uPLc: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4()) },
   uPLn: { value: 0 },
+  /** the nearest people, for the shadows firelight makes of them: x, feet, z, height */ uNigh: { value: Array.from({ length: NIGH }, () => new THREE.Vector4()) }, uNighN: { value: 0 },
   /** a whole town alight: where the middle of it is, and how strongly it burns */ uBlaze: { value: new THREE.Vector4(0, 0, 0, 0) },
   /** low resolution top-down map of light from fires: rgb irradiance */
   uGlow: { value: null as THREE.Texture | null },
@@ -120,7 +122,7 @@ uniform vec4 uShadowInfo[4];
 uniform float uShadowPx, uShadowSoft, uWet; uniform vec2 uFill;
 uniform vec4 uFog;
 uniform vec4 uPL[${MAX_LIGHTS}], uPLc[${MAX_LIGHTS}];
-uniform int uPLn; uniform vec4 uBlaze;
+uniform int uPLn; uniform vec4 uBlaze; uniform vec4 uNigh[${NIGH}]; uniform int uNighN;
 uniform sampler2D uGlow;
 uniform vec4 uGlowRect; uniform highp sampler3D uSky; uniform vec4 uSkyC, uSkyK;
 
@@ -199,6 +201,19 @@ vec3 applyFog(vec3 col, vec3 P){
   return mix(col, fogColor(rd), fogAmount(P));
 }
 
+/** How much of a flame gets past the people standing about. A man is a post, narrow at the foot, and his shadow softens with distance from him. */
+float past(vec3 P, vec3 L, float len){
+  float r = 1.;
+  for(int i = 0; i < uNighN; i++){
+    vec4 m = uNigh[i]; vec2 q = m.xz - P.xz; float own = dot(q, q), h0 = P.y - m.y; if(own < .20 && h0 > .07) continue; /* he does not stand in his own light; that is what the shape of him is for */
+    float ll = dot(L.xz, L.xz); if(ll < 1e-5) continue; float t = clamp(dot(q, L.xz) / ll, 0., len); vec3 c = P + L * t; float h = c.y - m.y; if(h > m.w + .15 || h < -.1) continue;
+    float wide = mix(.13, .23, smoothstep(.0, .55, h / m.w)) * mix(1., .5, smoothstep(.80, .88, h / m.w)), soft = .035 + .07 * t; r *= 1. - .92 * smoothstep(wide + soft, wide - soft, length(c.xz - m.xz)) * smoothstep(m.w + .1, m.w - .05, h) * smoothstep(len, len * .8, t);
+  }
+  return r;
+}
+/** and the dimness round anybody's feet, under a roof, where light has come from everywhere */
+float feet(vec3 P, vec3 N){ float r = 1.; for(int i = 0; i < uNighN; i++){ vec4 m = uNigh[i]; vec2 q = m.xz - P.xz; float d = dot(q, q), h = P.y - m.y; if(d > 1.2 || h > .5 || h < -.2) continue; r *= 1. - (.62 * exp(-d * 22.) + .24 * exp(-d * 4.)) * sat(N.y) * (1. - smoothstep(.05, .12, h)); } return r; }
+
 /** direct in rgb; ambient returned separately so occlusion can be applied where it belongs */
 vec3 shade(Surf s, float shadow){
   float nv = max(dot(s.N, s.V), 1e-3);
@@ -223,7 +238,7 @@ vec3 shade(Surf s, float shadow){
   R = mix(R, s.N, a * .6);
   vec2 ab = envBRDF(nv, s.rough);
   vec3 multi = 1. + f0 * (1. / max(ab.x + ab.y, .05) - 1.); // give rough metal its lost energy back
-  float out_ = skyAt(s.P, s.N); vec3 day = dayIn(out_), all_ = max(uSH[0], vec3(0)); /* light in a room has been round it more than once: it comes from every side, the floor's included */ vec3 amb = mix(mix(irradiance(s.N), all_ * (.86 - .14 * s.N.y), .8), irradiance(s.N), out_); col += (amb * day + vec3(.85, .95, 1.15) * uSkyK.z * (1. - day)) * diff * mix(sqrt(s.ao), s.ao, out_);
+  float out_ = skyAt(s.P, s.N); vec3 day = dayIn(out_), all_ = max(uSH[0], vec3(0)); /* light in a room has been round it more than once: it comes from every side, the floor's included */ vec3 amb = mix(mix(irradiance(s.N), all_ * (.86 - .14 * s.N.y), .8), irradiance(s.N), out_); if(s.sss > 0.) amb *= mix(vec3(1.), vec3(.98, .80, .69), s.sss * mix(1., .75, out_)); /* what comes back out of skin has been through blood, in shade as in sun */ float at_ = uNighN > 0 && out_ < .97 ? mix(feet(s.P, s.N), 1., out_) : 1.; col += (amb * day + vec3(.85, .95, 1.15) * uSkyK.z * (1. - day)) * diff * mix(sqrt(s.ao), s.ao, out_) * at_;
   col += day * envSpec(R, s.rough) * (f0 * ab.x + ab.y) * multi * spao * mix(1., mix(.26, .52, shadow), smoothstep(.15, -.55, R.y));
   gGloss = vec2(s.rough, dot((f0 * ab.x + ab.y) * multi, vec3(.3333)) * spao);
   // Fires
@@ -231,8 +246,9 @@ vec3 shade(Surf s, float shadow){
     vec3 d = uPL[i].xyz - s.P; float l2 = dot(d, d), rr = uPL[i].w;
     if(l2 > rr * rr) continue;
     float l = sqrt(l2), w = sat(1. - l2 / (rr * rr)); vec3 lc = uPLc[i].rgb * (w * w / (l2 + .35)); lc *= 5. / (5. + lc.r); // a hand's breadth from a torch is bright, not white
+    if(uNighN > 0 && lc.r > .02) lc *= past(s.P, d / l, l);
     vec3 l3 = d / l, h3 = normalize(l3 + s.V); float nl3 = sat(dot(s.N, l3) * (1. - .3 * s.sss) + .3 * s.sss);
-    col += lc * nl3 * (diff / PI + F_Schlick(f0, sat(dot(s.V, h3))) * min(D_GGX(sat(dot(s.N, h3)), max(a, .02)) * V_Smith(nv, nl3, a), 20.));
+    col += lc * nl3 * (diff * mix(vec3(1.), vec3(1.06, .88, .80), s.sss) / PI + F_Schlick(f0, sat(dot(s.V, h3))) * min(D_GGX(sat(dot(s.N, h3)), max(a, .02)) * V_Smith(nv, nl3, a), 20.));
   }
   if(uBlaze.w > 0.){
     vec3 d = uBlaze.xyz - s.P; float far = length(d.xz), out1 = smoothstep(90., 190., far), k = uBlaze.w * exp(-max(far - 150., 0.) / 75.) * (.86 + .14 * sin(uTime * 5.3 + s.P.x * .03) * sin(uTime * 3.1 + s.P.z * .04));
@@ -261,8 +277,11 @@ mat3 cotangent(vec3 N, vec3 p, vec2 uv){
   return mat3(T * inv, B * inv, N);
 }
 /** bend a normal by a height field, using screen space derivatives */
-vec3 bump(vec3 N, vec3 P, float h, float k){
-  vec3 dpx = dFdx(P), dpy = dFdy(P); float hx = dFdx(h), hy = dFdy(h);
+vec3 slope(vec3 N, vec3 P, vec2 d, float k);
+vec3 bump(vec3 N, vec3 P, float h, float k){ return slope(N, P, vec2(dFdx(h), dFdy(h)), k); }
+/** the same, told how much higher the next pixel over and the next one down are */
+vec3 slope(vec3 N, vec3 P, vec2 d, float k){
+  vec3 dpx = dFdx(P), dpy = dFdy(P); float hx = d.x, hy = d.y;
   vec3 r1 = cross(dpy, N), r2 = cross(N, dpx); float det = dot(dpx, r1);
   vec3 g = sign(det) * (hx * r1 + hy * r2) * k;
   return normalize(abs(det) * N - g + N * 1e-9);

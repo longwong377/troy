@@ -146,16 +146,26 @@ void main(){ vec3 p = position - uPivot; vB = position; vec3 w = rot(aQ, p) * aP
 #endif
 }`;
 
+const GLSL_STRANDS = /* glsl */ `
+/** Light on hair: a clear glint off the outside of the strand, whatever colour it is, and a broader one, further down, that has been through it. */
+vec3 strands(vec3 T, vec3 N, vec3 V, vec3 c, float jit, float sh, vec3 P){
+  vec3 t1 = normalize(T + N * (.10 + jit)), t2 = normalize(T - N * (.14 - jit)), H = normalize(uSunDir + V), HU = normalize(vec3(0., 1., 0.) + V * .8); float a = dot(t1, H), b = dot(t2, H), d = dot(t1, HU), face = smoothstep(-.25, .35, dot(N, uSunDir));
+  vec3 thru = sqrt(max(c, vec3(.0))) * .5 + c; vec3 r = uSunCol * sh * face * (pow(max(1. - a * a, 0.), 60.) * vec3(.016) + pow(max(1. - b * b, 0.), 12.) * thru * .020);
+  return r + dayIn(skyAt(P, vec3(0))) * max(irradiance(normalize(vec3(0., 1., 0.) + N * .5)), vec3(0)) * (pow(max(1. - d * d, 0.), 22.) * .014 * smoothstep(-.2, .7, N.y)) * (.5 + thru);
+}
+`;
+
 export const FRAG_CHAR = /* glsl */ `
 flat in ivec4 vI; in vec3 vP, vN, vB; in vec4 vPa, vPb; in vec2 vUv; layout(location = 0) out vec4 o;
 uniform highp sampler2D uLook, uPose; uniform vec4 uJoints[24]; uniform sampler2D uEmblem; uniform float uMaskOut, uHeat;
-${GLSL_LIGHT}
+${GLSL_LIGHT}${GLSL_STRANDS}
 vec4 lk(int i){ return texelFetch(uLook, ivec2(i, vI.x), 0); }
 float footprint(vec3 p){ return max(length(dFdx(p)), length(dFdy(p))); }
 float key8(vec2 p){ p.x = fract(p.x) * 8.; p.y *= 8.; int x = int(p.x), y = int(floor(p.y)); if(y < 0 || y > 7) return 0.; if(y == 0 || y == 7) return 1.; if(x == 0) return 1.; if(y == 6 && x < 6) return 1.; if(x == 5 && y > 2) return 1.; if(y == 3 && x > 2 && x < 6) return 1.; if(x == 3 && y > 2 && y < 5) return 1.; return 0.; }
 vec2 cell(vec2 p){ vec2 i = floor(p), f = fract(p); float d1 = 9., d2 = 9.; for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ vec2 g = vec2(x, y), r = g + hash22(i + g) - f; float d = dot(r, r); if(d < d1){ d2 = d1; d1 = d; } else d2 = min(d2, d); } return sqrt(vec2(d1, d2)); }
 
-bool softly = false;
+bool softly = false; vec4 gStrand = vec4(0.);
+
 void eyeBall(inout Surf s, vec4 l5){
   vec4 e = uJoints[18 + vI.z]; vec3 c = vec3(vB.x > 0. ? e.x : -e.x, e.yz), d = normalize(vB - c);
   vec4 g = vI.w >= 0 ? texelFetch(uPose, ivec2(85, vI.w), 0) : vec4(0);
@@ -174,6 +184,19 @@ void gore(inout Surf s, float r, vec2 q){ // a cross section: bone, marrow, musc
   s.albedo = c; s.rough = mix(.22, .5, b); s.f0 = .045; s.sss = .5; s.N = bump(s.N, vP, (n * .6 + f * .4) * .02, 1.);
 }
 #ifdef GEAR
+/** How cloth hangs at a place: its height, in metres. */
+float folds(vec2 uv, vec3 b, float se, float stand, bool stiff, out float fold, out float tone){
+  fold = fbm(vec2(uv.x * 26., uv.y * 1.5 + se * 9.)); tone = 1.; if(b.y < 1.03){ float pl = 1. - abs(2. * vnoise(vec2(uv.x * 34. + .7 * vnoise(vec2(uv.x * 9., uv.y * 2.2 + se * 5.)), uv.y * .75 + se * 7.)) - 1.); fold = mix(fold, pl * pl * .5 + fold * .5 + .08, .8); } /* cloth hanging from a belt falls in long pleats */
+  if(stiff) return 0.; float drape = 0., yb = b.y;
+  if(yb > 1. && yb < 1.6){ /* over the chest it hangs in shallow swags from the pins; toward the belt it is all gathers */
+    float lw = smoothstep(1.34, 1.10, yb), a = uv.x * 4., gt = 1. - abs(2. * fbm(vec2(a * 6. + .9 * vnoise(vec2(a * 3., yb * 7.)), yb * 3.6 + se * 9.)) - 1.), sw = 1. - abs(2. * fbm(vec2(a * 1.3 + 4., (yb - .055 * cos(a * 3.)) * 9. + se * 5.)) - 1.);
+    float in_ = smoothstep(1.0, 1.07, yb) * smoothstep(1.6, 1.5, yb); drape = in_ * (smoothstep(.05, .95, gt) * .0095 * lw + smoothstep(.0, 1., sw) * .0105 * (1. - .75 * lw)); tone *= mix(1., .74 + .33 * (gt * lw + sw * (1. - lw)), .8 * in_);
+    /* cloth pinned at two shoulders hangs between them in chains, each deeper than the last, no two of a width, a little to one side */
+    float lean = (hash12(vec2(se * 13., 2.)) - .5) * .05, cx = b.x - lean + .018 * (vnoise(vec2(yb * 9., se * 7.)) - .5), qq = 1. - pow(abs(cx) / .165, 2.), sag = (1.485 - yb) / max(qq, .16), bk = step(0., b.z), ph = sag * 15. + 1.1 * vnoise(vec2(sag * 11., se * 9. + bk * 3.)) + .5 * vnoise(vec2(cx * 14., sag * 6.)), id_ = floor(ph), fr = fract(ph), am = .35 + .65 * hash12(vec2(id_, se * 17. + bk * 5.));
+    float where_ = smoothstep(.10, .45, qq) * smoothstep(.10, .17, sag) * smoothstep(.62, .34, sag) * smoothstep(.2, .17, abs(b.x)), ch = (fr < .62 ? smoothstep(0., .62, fr) : smoothstep(1., .62, fr)) * am * where_;
+    drape += ch * .0125; tone *= 1. - .20 * (am - ch) * where_; }
+  return (fold - .5) * .021 * smoothstep(.0, .04, stand) + drape;
+}
 void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout float hard){
   int m = vI.y; vec2 uv = vUv; float wear = vPa.y, n1 = fbm3(vB * 14. + l5.w * 31.), n2 = vnoise3(vB * 70. + l5.w * 17.); float near = smoothstep(.0022, .0006, fp);
   vec3 A = l3.rgb, Bc = l4.rgb; float dye = vPa.w;
@@ -186,18 +209,14 @@ void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout 
       if(y > .021 && y < .051){ vec2 q = vec2(uv.x / .030, (y - .021) / .030); float p = 0.; if(pat == 1) p = key8(q); else if(pat == 2) p = step(length(fract(q) - .5), .30) * step(.12, length(fract(q) - .5)); else if(pat == 3) p = step(abs(fract(q.x) - .5) * 2., 1. - abs(q.y - .5) * 2.); else p = step(.5, fract(q.x * .5 + sin(q.y * TAU) * .12)); c = mix(c, b2, p); }
       if(pat >= 3 && y > .10){ vec2 q = vec2(uv.x, y) / .09, f = fract(q) - .5; float r = length(f), a = atan(f.y, f.x); if(r < .13 + .05 * cos(a * 6.)) c = mix(c, b2, .85); }
     }
-    float fold = fbm(vec2(uv.x * 26., uv.y * 1.5 + l5.w * 9.)), pl = 1. - abs(2. * vnoise(vec2(uv.x * 34. + .7 * vnoise(vec2(uv.x * 9., uv.y * 2.2 + l5.w * 5.)), uv.y * .75 + l5.w * 7.)) - 1.); if(vB.y < 1.03) fold = mix(fold, pl * pl * .5 + fold * .5 + .08, .8); /* cloth hanging from a belt falls in long pleats */ { float g = dot(c, vec3(.30, .55, .15)), sat_ = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)); c = mix(vec3(g), c, 1. - .14 - .30 * smoothstep(.08, .36, sat_)); c = mix(c, vec3(g) * vec3(1.16, 1.04, .84) + .02, (.10 + .22 * smoothstep(.45, .75, n1)) * smoothstep(-.2, .9, vN.y)); } // madder and woad, and years of sun
+    float fold, tone, lie = folds(uv, vB, l5.w, vPa.z, m == ${MAT.lino}, fold, tone); { float g = dot(c, vec3(.30, .55, .15)), sat_ = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)); c = mix(vec3(g), c, 1. - .14 - .30 * smoothstep(.08, .36, sat_)); c = mix(c, vec3(g) * vec3(1.16, 1.04, .84) + .02, (.10 + .22 * smoothstep(.45, .75, n1)) * smoothstep(-.2, .9, vN.y)); } // madder and woad, and years of sun
     s.albedo = c * (.87 + .20 * n1) * (.82 + .25 * we) * (.93 + .13 * n2); s.albedo = mix(s.albedo, s.albedo * .55, wear * smoothstep(.35, .7, n1));
     s.rough = .92; s.sheen = 1.; s.f0 = .03;
     if(m == ${MAT.lino}){ float q = abs(fract(uv.x / .042) - .5) + abs(fract(uv.y / .042) - .5); float st = smoothstep(.06, .02, abs(q - .5)); s.N = bump(s.N, vP, -st * .0011 + we * .0003, 1.); s.albedo *= 1. - .35 * st; s.rough = .8; }
-    else { float drape = 0., yb = vB.y; if(yb > 1. && yb < 1.6){ /* over the chest it hangs in shallow swags from the pins; toward the belt it is all gathers */
-        float lw = smoothstep(1.34, 1.10, yb), a = uv.x * 4., gt = 1. - abs(2. * fbm(vec2(a * 6. + .9 * vnoise(vec2(a * 3., yb * 7.)), yb * 3.6 + l5.w * 9.)) - 1.), sw = 1. - abs(2. * fbm(vec2(a * 1.3 + 4., (yb - .055 * cos(a * 3.)) * 9. + l5.w * 5.)) - 1.);
-        float in_ = smoothstep(1.0, 1.07, yb) * smoothstep(1.6, 1.5, yb); drape = in_ * (smoothstep(.05, .95, gt) * .0095 * lw + smoothstep(.0, 1., sw) * .0105 * (1. - .75 * lw)); s.albedo *= mix(1., .74 + .33 * (gt * lw + sw * (1. - lw)), .8 * in_);
-        /* cloth pinned at two shoulders hangs between them in chains, each deeper than the last, no two of a width, a little to one side */
-        float lean = (hash12(vec2(l5.w * 13., 2.)) - .5) * .05, cx = vB.x - lean + .018 * (vnoise(vec2(yb * 9., l5.w * 7.)) - .5), qq = 1. - pow(cx / .165, 2.), sag = (1.485 - yb) / max(qq, .16), ph = sag * 15. + 1.1 * vnoise(vec2(sag * 11., l5.w * 9. + step(0., vB.z) * 3.)) + .5 * vnoise(vec2(cx * 14., sag * 6.)), id_ = floor(ph), fr = fract(ph), am = .35 + .65 * hash12(vec2(id_, l5.w * 17. + step(0., vB.z) * 5.));
-        float ch = (fr < .62 ? smoothstep(0., .62, fr) : smoothstep(1., .62, fr)) * am * smoothstep(.10, .45, qq) * smoothstep(.10, .17, sag) * smoothstep(.62, .34, sag) * step(abs(vB.x), .2);
-        drape += ch * .0125; s.albedo *= 1. - .20 * (1. - ch) * smoothstep(.10, .17, sag) * smoothstep(.62, .34, sag) * smoothstep(.10, .45, qq) * am; }
-      s.albedo *= mix(1., .66 + .62 * fold, .7 * smoothstep(.0, .05, vPa.z)); s.N = bump(s.N, vP, (fold - .5) * .021 * smoothstep(.0, .04, vPa.z) + drape + we * .00025, 1.); }
+    else { s.albedo *= tone * mix(1., .66 + .62 * fold, .7 * smoothstep(.0, .05, vPa.z)); vec2 sl;
+      /* the lie of the cloth is worked out afresh a pixel over and a pixel down: told from the pixel next door it comes in steps */
+      if(fp < .006){ float f_, t_; sl = vec2(folds(uv + dFdx(uv), vB + dFdx(vB), l5.w, vPa.z, false, f_, t_), folds(uv + dFdy(uv), vB + dFdy(vB), l5.w, vPa.z, false, f_, t_)) - lie; } else sl = vec2(dFdx(lie), dFdy(lie));
+      s.N = slope(s.N, vP, sl + vec2(dFdx(we), dFdy(we)) * .00025, 1.); }
     if(l5.y > 0.) s.albedo *= 1.;
   } else if(m == ${MAT.leather} || m == ${MAT.hide}){
     vec2 c = cell(uv * 260.); float g = smoothstep(.05, .35, c.y - c.x) * smoothstep(.0009, .0003, fp), fold = 1. - abs(2. * vnoise(uv * vec2(17., 26.) + 1.6 * vec2(vnoise(uv * 9.), vnoise(uv * 9. + 5.))) - 1.), crease = pow(fold, 7.), scuff = smoothstep(.56, .74, fbm(uv * 21. + 4.)); vec3 c0 = m == ${MAT.hide} ? vec3(.40, .26, .15) : vec3(.155, .075, .036); c0 = mix(c0, Bc * vec3(.50, .42, .36), dye * .85);
@@ -219,7 +238,7 @@ void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout 
   else if(m == ${MAT.crest} || m == ${MAT.locks} || m == ${MAT.fur} || m == ${MAT.feather}){
     softly = true; if(m == ${MAT.locks}) s.N = normalize(normalize(vN) + .35 * s.V); /* either side of a strand is lit as the head is lit */ vec3 c = m == ${MAT.locks} ? mix(vec3(dot(lk(2).rgb, vec3(.3, .55, .15))), lk(2).rgb, .74) : m == ${MAT.fur} ? mix(vec3(.17, .095, .045), Bc, dye) : mix(A, Bc, step(.5, dye)); float st = vnoise(vec2(uv.x * 900., uv.y * 9.)), s2 = vnoise(vec2(uv.x * 260. + 9. * vnoise(uv * vec2(40., 12.)), uv.y * 5. + 4.));
     bool lk_ = m == ${MAT.locks}; float pale = lk_ ? sat(dot(c, vec3(.3, .55, .15)) * 2.6) : 0.; if(lk_) c += vec3(.011, .009, .008) * (1. - pale); /* the blackest hair is brown where the sun comes through it */ s.albedo = c * mix(lk_ ? .62 + .40 * st * s2 + .22 * s2 : .46 + .62 * st * s2 + .30 * s2, .96 + .22 * st * s2 + .20 * s2, pale); s.rough = lk_ ? .60 : .5; s.f0 = lk_ ? .005 : .045; s.ao *= lk_ ? .72 + .28 * st : .55 + .45 * st; s.sheen = .8; s.N = bump(s.N, vP, lk_ ? st * .0005 + s2 * .0005 : st * .0008 + s2 * .0011, 1.);
-    if(m == ${MAT.locks}){ float e = 1. - abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), s.V)), fly = mix(vnoise(vec2(uv.x * 1500., uv.y * 11. + 3.)), vnoise(vec2(uv.x * 380., uv.y * 11. + 3.)), sat(fwidth(uv.x) * 1500. - .5)); /* coarser hairs from farther off, or they'd shimmer */ if(fly < smoothstep(.35, 1., e) * .62 + smoothstep(.25, .42, vPa.z) * .55 - .04) discard; if(wear > .02 && fly * .6 + st * .4 < wear * wear * .62 + smoothstep(.30, .42, vPa.z) * .35) discard; s.ao *= 1. - .25 * wear; } /* it frays at the edges and the tips */
+    if(m == ${MAT.locks}){ vec3 T = dFdx(vP) * dFdy(uv.x) - dFdy(vP) * dFdx(uv.x); gStrand = vec4(T * inversesqrt(max(dot(T, T), 1e-20)), .5 + st * .5); } if(m == ${MAT.locks}){ float e = 1. - abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), s.V)), fly = mix(vnoise(vec2(uv.x * 1500., uv.y * 11. + 3.)), vnoise(vec2(uv.x * 380., uv.y * 11. + 3.)), sat(fwidth(uv.x) * 1500. - .5)); /* coarser hairs from farther off, or they'd shimmer */ if(fly < smoothstep(.35, 1., e) * .62 + smoothstep(.25, .42, vPa.z) * .55 - .04) discard; if(wear > .02 && fly * .6 + st * .4 < wear * wear * .62 + smoothstep(.30, .42, vPa.z) * .35) discard; s.ao *= 1. - .25 * wear; } /* it frays at the edges and the tips */
     // hair shines in a band across the strand
     vec3 T = normalize(cross(s.N, normalize(cross(dFdx(vP) * dFdy(uv.y) - dFdy(vP) * dFdx(uv.y), s.N) + 1e-6)) + 1e-6); vec3 H = normalize(uSunDir + s.V); float th = dot(T, H); s.emissive += uSunCol * c * pow(sqrt(max(0., 1. - th * th)), 60.) * .10 * sat(dot(s.N, uSunDir) + .3);
   } else if(m == ${MAT.cord}){ float t = sin((uv.x + uv.y * 1.2) * 900.) * .5 + .5; s.albedo = mix(vec3(.30, .21, .12), Bc, dye) * (.55 + .5 * t) * (.7 + .5 * n1); s.rough = .9; s.N = bump(s.N, vP, t * .0010 * near, 1.); }
@@ -389,6 +408,7 @@ void main(){
   if(uHeat > 0.) s.emissive += vec3(4., .6, .05) * uHeat * smoothstep(.1, .5, vPa.y);
   float sh = shadowAt(softly ? vP + uSunDir * .045 : vP, normalize(vN)); /* hair does not lie in the shadow of its own strands */
   vec3 col = shade(s, sh) + kindly(s);
+  if(gStrand.w > 0.) col += strands(gStrand.xyz, normalize(vN), V, s.albedo, (gStrand.w - .75) * .5, sh, vP) * s.ao * (1. - wet);
   if(living){ float back = pow(sat(dot(-V, uSunDir)), 3.) * pow(1. - sat(dot(s.N, V)), 5.); col += uSunCol * sh * back * s.albedo * vec3(1.25, .8, .6) * .22; }
   col = applyFog(col, vP);
   o = vec4(col, uMaskOut);
@@ -408,7 +428,7 @@ void main(){
 }`;
 const FRAG_HAIR = /* glsl */ `
 flat in ivec4 vI; in vec3 vP, vN, vB; in vec4 vPa, vPb; in vec2 vUv; in float vShell; layout(location = 0) out vec4 o; uniform highp sampler2D uLook; uniform vec4 uHairK; uniform float uMaskOut;
-${GLSL_LIGHT}
+${GLSL_LIGHT}${GLSL_STRANDS}
 vec2 cell3(vec3 p){ vec3 i = floor(p), f = fract(p); float d1 = 9., id = 0.; for(int z = -1; z <= 1; z++) for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ vec3 g = vec3(x, y, z), h = vec3(hash13(i + g), hash13(i + g + 17.), hash13(i + g + 31.)); vec3 r = g + h - f; float d = dot(r, r); if(d < d1){ d1 = d; id = h.x; } } return vec2(sqrt(d1), id); }
 void main(){
   float fray = (vnoise3(vB * vec3(260., 90., 260.)) - .5) * .34 + (vnoise3(vB * 90. + texelFetch(uLook, ivec2(5, vI.x), 0).w * 57.) - .5) * .18, fw_ = step(3.5, float(vI.z)), m = max(smoothstep(.26, .80, vPa.y + mix(fray, (vnoise3(vB * vec3(1300., 240., 1300.)) - .5) * .50 - .06, fw_)), smoothstep(.04, .95, vPa.z + fray * 1.15)); /* it thins out over the cheek; it doesn't stop at a line */ vec4 l2 = texelFetch(uLook, ivec2(2, vI.x), 0); if(vPa.z >= vPa.y && l2.a < .02) discard;
@@ -422,8 +442,8 @@ void main(){
   if(c.x > r) discard;
   vec3 N = normalize(vN), V = normalize(uCam - vP); Surf s = newSurf(vP, normalize(N + (vec3(hash13(floor(q * KH)), c.y, hash13(floor(q * KH) + 5.)) - .5) * (scalp ? .14 : mix(.40, .16, pale))), V);
   vec3 hc = mix(vec3(dot(l2.rgb, vec3(.3, .55, .15))), l2.rgb, .74); if(scalp) hc *= mix(.52, .74, vShell) * (.55 + .9 * comb); c.y = scalp ? .6 : c.y;
-  s.albedo = hc * mix(.62 + .62 * c.y, .92 + .10 * c.y, pale) * (.72 + .5 * vnoise3(vB * vec3(150., 40., 150.))) * mix(mix(.45, .72, pale), 1.25, vShell); s.rough = .52; s.f0 = .045; s.ao = mix(.30, 1., vShell); s.sheen = mix(.6, .15, pale);
-  vec3 T = normalize(N + vec3(0, -.6, 0)), H = normalize(uSunDir + V); float th = dot(T, H); float sh = shadowAt(vP, N); s.emissive = uSunCol * sh * (l2.rgb + .02) * pow(sqrt(max(0., 1. - th * th)), 40.) * mix(scalp ? .012 : .10, scalp ? .012 : .03, pale) * vShell; if(scalp){ s.f0 = .004; s.rough = .66; s.sheen *= .4 * sat(dot(l2.rgb, vec3(.33)) * 5.); }
+  s.albedo = hc * mix(.62 + .62 * c.y, .92 + .10 * c.y, pale) * (.72 + .5 * vnoise3(vB * vec3(150., 40., 150.))) * mix(mix(.45, .72, pale), 1.25, vShell); s.rough = .52; s.f0 = .045; s.ao = mix(mix(.30, .72, pale), 1., vShell); s.sheen = mix(.6, .15, pale);
+  vec3 T = normalize(N + vec3(0, -.6, 0)), H = normalize(uSunDir + V); float th = dot(T, H); float sh = shadowAt(vP, N); s.emissive = strands(scalp ? normalize(cross(N, cross(normalize(vec3(.10, .85, -.52)), N)) + 1e-4) : T, N, V, s.albedo, ((scalp ? comb : c.y) - .5) * .28, sh, vP) * (scalp ? .55 : .8) * vShell; if(scalp){ s.f0 = .004; s.rough = .66; s.sheen *= .4 * sat(dot(l2.rgb, vec3(.33)) * 5.); }
   float bl = texelFetch(uLook, ivec2(5, vI.x), 0).x; if(bl > 0.){ float k = smoothstep(.80 - bl * .5, .86 - bl * .5, fbm3(vB * 24.)); s.albedo = mix(s.albedo, vec3(.09, .005, .004), k); s.rough = mix(s.rough, .3, k); }
   o = vec4(applyFog(shade(s, sh) + kindly(s), vP), uMaskOut);
 }`;

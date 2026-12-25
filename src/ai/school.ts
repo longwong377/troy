@@ -29,7 +29,7 @@ const PEOPLES: Record<string, readonly Phrase[]> = {
 };
 const HEROES: Record<string, School> = {
   // nothing wasted: a step to the side, and the point where you were not looking. Hurt, he comes through the air.
-  achilles: { keep: 0.92, line: read(`4 : t W t l\n4 : S t dl r\n4 : S r l t\n2 : l t_ S\n3 ward: K o\n3 answer: S t l\n3 answer: l d r\n4 far: L r l\n2 : r? t dl`), late: read(`4 : r l r t d\n3 : S l S r t\n4 far: L t_ l\n3 ward: K d r\n3 answer: S r l t\n2 : dl? r_ d`) },
+  achilles: { keep: 0.93, line: read(`4 : t W o\n3 : B t_ l\n3 : W\n2 : S t dl\n4 ward: B d~ t\n2 ward: K l r\n5 answer: t o\n4 answer: B r l\n3 answer: t dl r\n2 far: L t`), late: read(`4 : B r l t d*\n3 : t W t_ o\n2 far: L t l\n3 ward: K o t\n5 answer: t dr l\n3 answer: S r l t\n2 : dr* l r`) },
   // the shield first and always; he lets you come, and answers. At the last he stops waiting.
   hector: { keep: 0.9, line: read(`3 : t W o\n3 : B t_ o\n3 : W\n4 ward: B d~\n5 answer: t o\n4 answer: B r l\n2 : o t_ J`), late: read(`4 : B r l d*\n3 : o o t_ B\n3 ward: K o t\n4 answer: t dr l\n2 far: L t\n2 : dr* l r`) },
   // a wall that walks

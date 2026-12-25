@@ -21,6 +21,8 @@ export const PLACES: Record<string, Place> = {
   river: { id: 'river', name: 'In the river', line: 'Slow feet. Keep them under you.', where: 'the shallows of Scamander', x: -88, z: 0, yaw: E, crowd: 30 },
 };
 export interface Bout { you: Pick; foe: Pick; place: string; hour: Hour; ladder: boolean; seed: number; crowd?: number; onOver?: (s: Single) => void; title?: string; sub?: string; rec?: object }
+/** The heroes a man meets, roughly in the order they are hard to beat. */
+const LADDER_A = ['patroclus', 'agamemnon', 'diomedes', 'menelaus', 'odysseus', 'ajax', 'achilles'] as const, LADDER_T = ['aeneas', 'sarpedon', 'penthesilea', 'memnon', 'hector'] as const;
 export class Single implements Mode {
   forfeit?: { text: string; go: () => void }; readonly id: string = 'single'; readonly g: Game; readonly o: Bout; readonly place: Place; readonly rng: Rng; foe!: Fighter; you!: Fighter; down = 0; result: 'won' | 'lost' | null = null; ring: Ring | null = null; private t = 0; private endT = 0; private nextT = -1; private closed = false; quiet = 4.6; /** no goals of its own on the screen */ plain = false; onOver: ((s: Single) => void) | null = null; private said = false;
   constructor(g: Game, o: Bout) { this.g = g; this.o = o; this.place = PLACES[o.place] ?? PLACES.between; this.rng = new Rng(o.seed); }
@@ -33,8 +35,7 @@ export class Single implements Mode {
   private call(p: Pick) {
     const g = this.g, A = g.army, side = 1 - this.o.you.side, [x, z] = A.at(side ? 6.4 : -6.4, 0), hard = this.down * 0.07; this.foe = g.man(p.id, side, x, z, A.facing(side), { alt: p.alt, arms: p.arms, person: p.person, rank: 1.6 + this.down * 0.35 }); this.foe.tr.skill = clamp(this.foe.tr.skill + hard, 0, 1); this.ring = A.challenge(this.you, this.foe, 6.4); this.ring.onEnd = (l) => this.settled(l); this.said = false; this.foe.brain!.aware = true;
   }
-  /** Each better than the last. */
-  private nextFoe(): Pick { const side = 1 - this.o.you.side, l = side ? TRO : ACH, men = Object.values(TROOPS).filter((t) => t.play && (t.side === 'trojan' ? 1 : 0) === side && !['cretan', 'lycian'].includes(t.id)); const hero = this.down >= 2 && (this.down % 3 === 2 || this.down > 7); return { id: hero ? l.filter((h) => h !== 'paris')[Math.floor(this.down / 3) % (l.length - (side ? 1 : 0))] : this.rng.pick(men).id, side, alt: false }; }
+  private nextFoe(): Pick { const side = 1 - this.o.you.side, l = side ? LADDER_T : LADDER_A, men = Object.values(TROOPS).filter((t) => t.play && (t.side === 'trojan' ? 1 : 0) === side && !['cretan', 'lycian'].includes(t.id)); const hero = this.down >= 2 && (this.down % 3 === 2 || this.down > 7); return { id: hero ? l[Math.min(l.length - 1, Math.floor(this.down / 3))] : this.rng.pick(men).id, side, alt: false }; }
   update(dt: number) {
     const g = this.g, A = g.army, p = this.you; this.t += dt; for (const b of A.bands) if (this.result === null && b.state !== 'ring') b.state = 'ring'; A.halt = true;
     if (!this.said && this.t > 1.6 && this.foe.alive && this.nextT < 0) { this.said = true; const h = this.foe.hero as HeroId | undefined, c = challenge(this.foe.side ? 'trojan' : 'achaean', this.rng); g.hud.say(this.foe.who.name, h ? this.rng.pick(HEROES[h].challenge) : c.say, 5); g.snd?.cry('order', this.foe.voice, { x: this.foe.x, y: this.foe.y + 1.6, z: this.foe.z, force: 0.8 }); }
