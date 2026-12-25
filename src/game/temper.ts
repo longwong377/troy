@@ -6,7 +6,7 @@ import { HOURS, mixHour, type Hour as Air } from '../render/sky.ts';
 import type { Hour } from './deeds.ts';
 import type { Game } from './game.ts';
 
-export const MOODS = ['fair', 'towers', 'shower', 'tempest', 'after', 'mist', 'dust', 'brass', 'ash'] as const;
+export const MOODS = ['fair', 'towers', 'shower', 'tempest', 'after', 'mist', 'dust', 'brass', 'ash', 'eclipse'] as const;
 export type Mood = (typeof MOODS)[number];
 type V3 = [number, number, number];
 const tint = (a: V3, b: V3): V3 => [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
@@ -25,6 +25,8 @@ export function moodOf(b: Air, m: Mood): Air {
     case 'mist': return { ...b, mist: 1.9, fog: 0.011, fogFall: 0.055, fogTint: tint(b.fogTint, [1.12, 1.08, 1.02]), haze: b.haze * 2.2, cover: Math.max(b.cover, 0.6), cirrus: 0, sun: b.sun * 0.8, soft: Math.max(b.soft, 3.5), exposure: b.exposure * 1.04, sat: b.sat * 0.84, shafts: 1.5, dust: 0.5, dapple: 0, rays: b.rays * 0.4, gale: 0.3, chaff: 0 };
     case 'dust': return { ...b, mist: 0, fog: 0.0050, fogFall: 0.040, fogTint: tint(b.fogTint, [1.22, 0.92, 0.66]), haze: b.haze * 2.4, cirrus: 0.2, sun: b.sun * 0.92, dust: 1.5, shafts: b.shafts * 1.5, dapple: 0.3, gale: 2.1, chaff: 1.6, sat: b.sat * 0.98, gain: tint(b.gain, [1.05, 0.985, 0.92]), soft: b.soft * 1.4 };
     case 'brass': return { ...b, mist: b.mist * 0.3, cover: 0.16, cirrus: 0.15, haze: b.haze * 1.9, exposure: b.exposure * 1.12, fog: b.fog * 1.7, fogTint: tint(b.fogTint, [1.10, 1.01, 0.84]), gain: tint(b.gain, [1.04, 1.01, 0.90]), sat: b.sat * 0.86, contrast: b.contrast * 1.08, dapple: 0, rays: 0, gale: 0.3, dust: b.dust * 1.2, chaff: 0.35 };
+    // the moon in front of the sun: a night with a sunset all the way round it
+    case 'eclipse': return { ...b, night: 0.72 * day + n, sun: b.sun * 0.05, cover: 0.12, cirrus: 0, gloom: 0.2, exposure: b.exposure * 0.95, haze: b.haze * 0.8, fogTint: tint(b.fogTint, [0.62, 0.70, 1.0]), gain: tint(b.gain, [0.86, 0.95, 1.14]), sat: b.sat * 0.6, soft: 5, shafts: 0, dust: 0.1, dapple: 0, rays: 0, gale: 0.25, chaff: 0 };
     case 'ash': return { ...b, cover: n > 0.5 ? 0.62 : 0.86, cloud: 1.6, cirrus: 0, gloom: 0.38 * day, haze: b.haze * 2.6, fog: 0.0050, fogFall: 0.018, fogTint: tint(b.fogTint, [1.36, 0.80, 0.52]), gain: tint(b.gain, [1.08, 0.96, 0.86]), sun: b.sun * (n > 0.5 ? 1 : 0.8), exposure: b.exposure * (n > 0.5 ? 1.55 : 1.30), ash: 1.6, ember: 0.9, chaff: 0, dapple: 0.4, gale: 1.3, sat: b.sat, contrast: b.contrast * 1.04 };
   }
 }
@@ -86,6 +88,8 @@ export class Temper {
   private passing: { h: Hour; set: boolean } | null = null; onHour: ((h: Hour) => void) | null = null;
   /** It is that hour now, as far as lamps and people are concerned. */
   private strike() { const q = this.passing; if (!q) return; this.passing = null; const g = this.g; g.strike(q.h); this.onHour?.(q.h); }
+  /** Turn to this, and stay there. */
+  hold(m: Mood, secs = 30) { this.plan.length = 0; this.turn(m, secs, false); this.plan.length = 0; }
   /** Turn to another mood over so many seconds. */
   turn(m: Mood, secs = 42, say = true) {
     if (m === this.mood) return; this.strike(); const under = this.air.cover > 0.93; /* while nobody can see the sun it may go where it likes: a storm that began at noon breaks on a low gold light */ if (this.base === 'storm') this.base = 'gold'; else if (under && m === 'after' && this.base === 'noon') this.base = 'gold';

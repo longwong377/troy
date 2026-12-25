@@ -13,21 +13,21 @@ export interface Errand { id: string; /** for a page that offers it */ name: str
 
 // ---------------------------------------------------------------- ways of laying things out
 /** Field coordinates: s metres from the middle toward side's own rear, l across. */
-const at = (b: Battle, side: number, s: number, l: number): [number, number] => b.g.army.at(s * (side ? 1 : -1), l);
+export const at = (b: Battle, side: number, s: number, l: number): [number, number] => b.g.army.at(s * (side ? 1 : -1), l);
 /** Beside the line, on open ground, where there is room. */
-const flank = (b: Battle, out = 9): number => { const g = b.g, w = b.ground.width / 2 + out, s = b.rng.sign(); const free = (l: number) => { let n = 0; for (const q of [-24, -8, 8, 24]) { const [x, z] = g.army.at(q, l); if (g.world.sol.push(x, z, 2.2, g.world.y(x, z) + 0.3, g.world.y(x, z) + 1.6)) n++; } return n; }; return free(w * s) <= free(-w * s) ? w * s : -w * s; };
-const clear = (g: Game, x: number, z: number, r: Rng, R = 1): [number, number] => { for (let i = 0; i < 24; i++) { const d = i * 0.35, a = i * 2.4, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d, y = g.world.y(X, Z); if (!g.world.sol.push(X, Z, R, y + 0.3, y + 1.6)) return [X, Z]; } void r; return [x, z]; };
+export const flank = (b: Battle, out = 9): number => { const g = b.g, w = b.ground.width / 2 + out, s = b.rng.sign(); const free = (l: number) => { let n = 0; for (const q of [-24, -8, 8, 24]) { const [x, z] = g.army.at(q, l); if (g.world.sol.push(x, z, 2.2, g.world.y(x, z) + 0.3, g.world.y(x, z) + 1.6)) n++; } return n; }; return free(w * s) <= free(-w * s) ? w * s : -w * s; };
+export const clear = (g: Game, x: number, z: number, r: Rng, R = 1): [number, number] => { for (let i = 0; i < 24; i++) { const d = i * 0.35, a = i * 2.4, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d, y = g.world.y(X, Z); if (!g.world.sol.push(X, Z, R, y + 0.3, y + 1.6)) return [X, Z]; } void r; return [x, z]; };
 const lay = (b: Battle, name: string, f: (k: Builder) => void) => b.g.world.build(name, b.o.seed, f, true);
-const put = (k: Builder, g: Game, x: number, z: number, yaw: number, f: () => void) => k.at(x, g.world.y(x, z), z, yaw, f);
-const num = (n: number) => ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'][n] ?? String(n);
+export const put = (k: Builder, g: Game, x: number, z: number, yaw: number, f: () => void) => k.at(x, g.world.y(x, z), z, yaw, f);
+export const num = (n: number) => ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'][n] ?? String(n);
 const troopOf = (b: Battle, side: number) => { const l = (side ? b.o.t : b.o.a).filter((q) => q.troop !== 'cretan' && q.troop !== 'lycian'); return b.rng.pick(l).troop; };
 /** Men sent round the side for something. They run straight at it, and fight whoever stands in the way. */
-function send(b: Battle, side: number, n: number, from: [number, number], to: () => [number, number] | null, o: { arms?: string; troop?: string; rank?: number } = {}): Fighter[] {
+export function send(b: Battle, side: number, n: number, from: [number, number], to: () => [number, number] | null, o: { arms?: string; troop?: string; rank?: number } = {}): Fighter[] {
   const g = b.g, out: Fighter[] = [], T = to() ?? from, yaw = Math.atan2(T[0] - from[0], T[1] - from[1]); for (let i = 0; i < n; i++) { let f: Fighter; try { f = g.man(o.troop ?? troopOf(b, side), side, from[0] + ((i % 3) - 1) * 1.6 * Math.cos(yaw), from[1] - ((i % 3) - 1) * 1.6 * Math.sin(yaw) + Math.floor(i / 3) * 1.5, yaw, { arms: o.arms, rank: o.rank }); } catch { break; } const B = f.brain!; B.duty = 'march'; B.leash = 1e9; B.goal = { x: T[0], z: T[1], r: 1.4, run: true }; out.push(f); } return out;
 }
 /** Keeps errand men pointed at what they came for. */
-const aim = (l: Fighter[], to: (f: Fighter) => [number, number] | null) => { for (const f of l) { const B = f.brain; if (!f.alive || !B || B.duty === 'flee') continue; const T = to(f); if (!T) { B.duty = 'fight'; continue; } if (B.duty === 'march' && B.goal) { B.goal.x = T[0]; B.goal.z = T[1]; } } };
-const alive = (l: Fighter[]) => l.filter((f) => f.alive && !f.gone);
+export const aim = (l: Fighter[], to: (f: Fighter) => [number, number] | null) => { for (const f of l) { const B = f.brain; if (!f.alive || !B || B.duty === 'flee') continue; const T = to(f); if (!T) { B.duty = 'fight'; continue; } if (B.duty === 'march' && B.goal) { B.goal.x = T[0]; B.goal.z = T[1]; } } };
+export const alive = (l: Fighter[]) => l.filter((f) => f.alive && !f.gone);
 /** Men and women with something in their hands that isn't a spear. */
 function hands(b: Battle, side: number, spots: [number, number][], what: { act: string; w?: string; woman?: boolean; g?: string }): Fighter[] {
   const g = b.g, out: Fighter[] = []; for (const [x0, z0] of spots) { const [x, z] = clear(g, x0, z0, b.rng, 0.5), w = anyone(0, b.rng); if (what.woman) { w.b = 4; w.g = `${b.rng.pick(['peplos', 'peplos', 'robe'])} ${b.rng.pick(['girdle', 'sash'])} ${b.rng.pick(['hairWoman', 'hairKnot', 'hairFall'])} sandals`; w.beard = 0; } else if (what.g) w.g = what.g; w.act = what.act as never; if (what.w) w.w = what.w; const f = bystander(g, w, side, x, z, b.rng.next() * 6.28, b.rng); if (f) { f.floor = 0; f.hpMax = f.hp = 55; out.push(f); } } return out;
