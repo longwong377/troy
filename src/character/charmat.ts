@@ -246,7 +246,7 @@ void gearSurf(inout Surf s, vec4 l3, vec4 l4, vec4 l5, vec4 l6, float fp, inout 
     vec2 d = cell(vUv * 52.); float dent = smoothstep(.0, .62, d.x); s.N = bump(s.N, vP, (dent * .00085 * (m == ${MAT.gold} ? .4 : 1.) + n1 * .0022) * (1. - .93 * ground) + scr * .00006 * near, 1.);
     if(m == ${MAT.scale}){ vec2 q = vUv / vec2(.021, .019); float r = floor(q.y); q.x += .5 * mod(r, 2.); vec2 f = vec2(fract(q.x) - .5, fract(q.y)); float ed = length(vec2(f.x, max(0., .55 - f.y) * .9)); float lip = smoothstep(.5, .42, ed); s.ao *= mix(.45, 1., lip) * mix(.55, 1., smoothstep(1.05, .55, f.y)); s.N = bump(s.N, vP, (1. - f.y) * .0045 * lip - f.x * f.x * .005, 1.); s.albedo = mix(ta * .4, s.albedo * (.8 + .4 * hash12(floor(q))), lip); }
   } else if(m == ${MAT.wood}){
-    float g = vnoise(vec2(uv.x * 260., uv.y * 7. + n1 * 2.)), h = vnoise(vec2(uv.x * 60., uv.y * 2.)); vec3 c = mix(vec3(.23, .125, .058), vec3(.42, .27, .135), h * .7 + g * .3); c = mix(c, Bc, step(.5, dye) * .9);
+    float g = mix(vnoise(vec2(uv.x * 260., uv.y * 7. + n1 * 2.)), .5, smoothstep(.12, .45, fp * 260.)), h = vnoise(vec2(uv.x * 60., uv.y * 2.)); vec3 c = mix(vec3(.23, .125, .058), vec3(.42, .27, .135), h * .7 + g * .3); c = mix(c, Bc, step(.5, dye) * .9);
     s.albedo = c * (.72 + .4 * g) * mix(1., .55, sat(1. - vPa.x)); s.rough = .58 - .18 * wear; s.N = bump(s.N, vP, g * .0005 * near, 1.);
   } else if(m == ${MAT.ivory}){ s.albedo = mix(vec3(.62, .52, .36), vec3(.27, .17, .085), sat((1. - vPa.x) * 1.3 + (n1 - .5) * .6)); s.rough = .34; s.sss = .5; s.N = bump(s.N, vP, vnoise(vec2(uv.x * 300., uv.y * 12.)) * .0003 * near, 1.); }
   else if(m == ${MAT.crest} || m == ${MAT.locks} || m == ${MAT.fur} || m == ${MAT.feather}){
