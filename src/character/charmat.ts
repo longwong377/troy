@@ -103,7 +103,7 @@ void main(){
   if(seg < 32 && (mask >> seg & 1) == 0){ gl_Position = GONE; return; }
   vec3 p = position;
   if(bd > 0 && gid.x < 60000u){ if((fl & 49) != 0){ vec3 u = clamp((p - vec3(${FO.map((v) => v.toFixed(3)).join(',')})) / ${FS}, vec3(0.), vec3(${FN.map((v) => `${v - 1}.`).join(',')})) + .5; u.z += float(bd) * ${FN[2]}.; p += texture(uFit, u / vec3(uFitN)).xyz; } else p += body(int(uL.y) + bd, int(gid.x)).xyz; }
-  int hz = int(L(5).z + .5); if((fl & 16) == 16 && (hz >> 20 & 1) == 1 && seg < 2) p -= normal * (.0065 + .0175 * smoothstep(1.32, 1.14, p.y) + .034 * smoothstep(1.028, 1.055, p.y) * smoothstep(1.27, 1.17, p.y)); // the tunic is pressed flat under armour
+  int hz = int(L(5).z + .5); if((fl & 16) == 16 && (hz >> 20 & 1) == 1 && seg < 2) p -= mix(normal, vec3(normalize(p.xz + vec2(1e-4, .012)), 0.).xzy, smoothstep(1.27, 1.17, p.y)) /* straight in, low down: along the normals of a gathered cloth half of it went out, and stuck through the bronze like thorns */ * (.0065 + .0175 * smoothstep(1.32, 1.14, p.y) + .034 * smoothstep(1.028, 1.055, p.y) * smoothstep(1.27, 1.17, p.y)); // the tunic is pressed flat under armour
   if((fl & 32) == 32 && (hz & 1) == 1){ vec2 c = p.xz; float l = length(c); p.xz -= c / max(l, 1e-3) * min(.030, l * .2) * smoothstep(1.06, .98, p.y); } // and hangs close under the strips
   vB = p;
   bones(skinIndex, skinWeight);
@@ -204,7 +204,7 @@ void gore(inout Surf s, float r, vec2 q){ // a cross section: bone, marrow, musc
 #ifdef GEAR
 /** How cloth hangs at a place: its height, in metres. */
 float folds(vec2 uv, vec3 b, float se, float stand, bool stiff, out float fold, out float tone){
-  fold = fbm(vec2(uv.x * 26., uv.y * 1.5 + se * 9.)); tone = 1.; if(b.y < 1.03){ float pl = 1. - abs(2. * vnoise(vec2(uv.x * 34. + .7 * vnoise(vec2(uv.x * 9., uv.y * 2.2 + se * 5.)), uv.y * .75 + se * 7.)) - 1.); fold = mix(fold, pl * pl * .5 + fold * .5 + .08, .8); } /* cloth hanging from a belt falls in long pleats */
+  fold = fbm(vec2(uv.x * 26., uv.y * 1.5 + se * 9.)); tone = 1.; float loose = b.y < 1.03 ? 1. : smoothstep(.0, .05, stand); if(loose > .0){ float pl = 1. - abs(2. * vnoise(vec2(uv.x * 34. + .7 * vnoise(vec2(uv.x * 9., uv.y * 2.2 + se * 5.)), uv.y * .75 + se * 7.)) - 1.); fold = mix(fold, pl * pl * .5 + fold * .5 + .08, .8 * loose); } /* cloth hanging from a belt falls in long pleats */
   if(stiff) return 0.; float drape = 0., yb = b.y;
   if(yb > 1. && yb < 1.6){ /* over the chest it hangs in shallow swags from the pins; toward the belt it is all gathers */
     float lw = smoothstep(1.34, 1.10, yb), a = uv.x * 4., gt = 1. - abs(2. * fbm(vec2(a * 6. + .9 * vnoise(vec2(a * 3., yb * 7.)), yb * 3.6 + se * 9.)) - 1.), sw = 1. - abs(2. * fbm(vec2(a * 1.3 + 4., (yb - .055 * cos(a * 3.)) * 9. + se * 5.)) - 1.);

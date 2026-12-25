@@ -19,8 +19,8 @@ svg.glyphs { height: 1em; width: auto; overflow: visible; display: block; }
 .hud .ink { left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .hud .cup { left: 22px; bottom: 20px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(196, 104, 58, .35), 0 4px 18px rgba(8, 4, 2, .55); }
 .hud .tide { left: 50%; top: 12px; transform: translateX(-50%); }
-.hud .you { position: absolute; left: 182px; bottom: 62px; display: grid; max-width: 260px; line-height: 1.25; } .hud .you span { color: var(--dim); font-size: 15px; }
-.hud .kit { position: absolute; left: 182px; bottom: 30px; display: flex; gap: 3px 16px; flex-wrap: wrap; font-size: 15px; color: var(--dim); }
+.hud .man { position: absolute; left: 182px; bottom: 30px; display: grid; gap: 6px; } .hud .you { display: grid; max-width: 260px; line-height: 1.25; } .hud .you span { color: var(--dim); font-size: 15px; }
+.hud .kit { display: flex; gap: 3px 16px; flex-wrap: wrap; font-size: 15px; color: var(--dim); }
 .hud.bare :is(.cup, .tide, .you, .kit, .foe) { display: none; }
 .goals { position: absolute; left: 24px; top: 20px; max-width: min(330px, 40vw); display: grid; gap: 10px; padding: 0; } .goals::before { content: ''; position: absolute; inset: -40px -90px -46px -60px; background: radial-gradient(ellipse at 0 0, rgba(12, 7, 4, .62), rgba(12, 7, 4, .3) 45%, transparent 72%); z-index: -1; } .goals:empty::before { display: none; }
 .goal { padding-left: 14px; border-left: 3px solid var(--clay); display: grid; line-height: 1.3; } .goal span { font-size: 15px; color: var(--dim); } .goal.done { border-color: var(--gold); color: var(--dim); font-size: 15px; text-decoration: line-through; text-decoration-color: var(--gold); text-decoration-thickness: 1px; } .goal.done :is(span, .bar) { display: none; } .goal.lost { border-color: var(--madder); color: var(--dim); text-decoration: line-through; }
@@ -40,9 +40,9 @@ kbd { font: 700 15px/1 'Neo', Georgia, serif; min-width: 28px; padding: 6px 8px;
 .veil { position: absolute; inset: 0; background: #0b0705; opacity: 0; transition: opacity .6s; } .veil.on { opacity: 1; }
 .elegy { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; gap: 14px; opacity: 0; transition: opacity 1.2s; } .elegy.on { opacity: 1; } .elegy p { margin: 0; max-width: 34em; font-size: 23px; font-style: italic; text-wrap: balance; } .elegy small { font-size: 17px; color: var(--dim); }
 
-@media (max-width: 1120px) { .hud .kit { flex-direction: column; bottom: 22px; } .hud .you { bottom: 72px; } }
+@media (max-width: 1120px) { .hud .kit { flex-direction: column; } .hud .man { bottom: 22px; } }
 @media (max-width: 760px), (max-height: 520px) {
-  .hud .cup { left: 8px; top: 8px; bottom: auto; transform: scale(.68); transform-origin: 0 0; } .hud .you { left: 116px; top: 14px; bottom: auto; font-size: 15px; } .hud .kit { left: 116px; top: 58px; bottom: auto; font-size: 14px; } .hud .tide { top: auto; bottom: 4px; transform: translateX(-50%) scale(.7); } .goals { top: 116px; left: 12px; font-size: 15px; max-width: 46vw; } .foe { top: 12px; left: auto; right: 12px; transform: none; min-width: 130px; } .verse { font-size: 17px; top: 24%; } .verse.big { font-size: 19px; } .said { font-size: 16px; bottom: 40px; width: 88vw; } .hint { bottom: 60%; }
+  .hud .cup { left: 8px; top: 8px; bottom: auto; transform: scale(.68); transform-origin: 0 0; } .hud .man { left: 116px; top: 14px; bottom: auto; gap: 2px; } .hud .you { font-size: 15px; } .hud .kit { font-size: 14px; } .hud .tide { top: auto; bottom: 4px; transform: translateX(-50%) scale(.7); } .goals { top: 116px; left: 12px; font-size: 15px; max-width: 46vw; } .foe { top: 12px; left: auto; right: 12px; transform: none; min-width: 130px; } .verse { font-size: 17px; top: 24%; } .verse.big { font-size: 19px; } .said { font-size: 16px; bottom: 40px; width: 88vw; } .hint { bottom: 60%; }
 }
 /* thumbs */
 .touch { position: fixed; inset: 0; pointer-events: auto; touch-action: none; }
@@ -60,19 +60,19 @@ kbd { font: 700 15px/1 'Neo', Georgia, serif; min-width: 28px; padding: 6px 8px;
 .orders .sel { background: #b8572b; color: #fff6e4; }
 
 /* a scene */
-.hud.film > :is(canvas, .you, .kit, .goals, .foe, .mark, .ask, .hint) { visibility: hidden; }
+.hud.film > :is(canvas, .man, .goals, .foe, .mark, .ask, .hint) { visibility: hidden; }
 .hud.film::before, .hud.film::after { content: ''; position: absolute; left: 0; right: 0; height: 10.5%; background: #060403; animation: shut .5s ease-out; } .hud.film::before { top: 0; } .hud.film::after { bottom: 0; content: var(--skip, ''); display: grid; align-items: center; justify-items: end; padding: 0 22px; box-sizing: border-box; font-size: 14px; color: rgba(234, 220, 194, .6); text-shadow: none; }
 @keyframes shut { from { height: 0; } }
 .hud.film .said { bottom: 13%; font-size: 22px; width: min(820px, 90vw); z-index: 1; } .hud.film .verse { top: auto; bottom: 13%; }
 /* the size of the writing, chosen by the player and by the size of the window */
 .hud > :not(.mark), .page > *, .elegy { zoom: var(--ui, 1); } .hud > :is(.cup, .tide) { zoom: var(--pic, 1); }
 /* large writing: the name stands over the medallion, and what is said has the foot of the picture to itself */
-.large .hud .you { left: calc(24px * var(--pic) / var(--ui)); bottom: calc(172px * var(--pic) / var(--ui) + 24px); } .large .hud .kit { left: calc(24px * var(--pic) / var(--ui)); bottom: calc(172px * var(--pic) / var(--ui)); } .large .hud.peace .you { bottom: 24px; }
+.large .hud .man { left: calc(24px * var(--pic) / var(--ui)); bottom: calc(172px * var(--pic) / var(--ui)); } .large .hud.peace .man { bottom: 24px; }
 .large .hud .said { left: calc(190px * var(--pic) / var(--ui)); right: 16px; width: auto; max-width: 700px; margin: 0 auto; transform: none; bottom: 14px; line-height: 1.3; background: rgba(10, 6, 4, .5); padding: 6px 12px; border-radius: 3px; } .large .goals { max-width: calc((50vw - 220px * var(--pic)) / var(--ui)); }
 /* nothing else is written while the name of a place is */
 .hud.carded :is(.mark, .verse, .hint, .ask) { opacity: 0 !important; }
 /* at peace nobody counts his breath */
-.hud.peace :is(.cup, .tide, .foe, .kit) { display: none; } .hud.peace .you { left: 24px; bottom: 24px; }
+.hud.peace :is(.cup, .tide, .foe, .kit) { display: none; } .hud.peace .man { left: 24px; bottom: 24px; }
 /* words on a dark ground, for whoever wants them so */
 .plate .said.on, .plate .verse.on, .plate .hint.on { background: rgba(10, 6, 4, .82); padding: 8px 18px; border-radius: 3px; text-shadow: none; }
 /* colours that stay apart for eyes that mix red and green */

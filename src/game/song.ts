@@ -43,7 +43,7 @@ export class Telling extends Teller {
   get side() { return this.ep.side === 'trojan' ? 1 : 0; }
 
   // ---- stages
-  private bind<T extends Mode>(m: T): T { const g = this.g; this.mode = m; g.ticks.push(this.tick); this.sky(this.at, true); if (this.k) g.kleos = this.k; else this.k = g.kleos; m.prompt = () => this.prompt(); m.use = () => this.useNow(); const music = m.music?.bind(m); m.music = () => this.mood ?? music?.() ?? ['eve', 0.3]; if (!(m instanceof Battle)) m.heir = () => null; m.over = () => this.done(false); this.war?.dress(g.hand.f); return m; }
+  private bind<T extends Mode>(m: T): T { const g = this.g; this.mode = m; g.ticks.push(this.tick); this.sky(this.at, true); if (this.k) g.kleos = this.k; else this.k = g.kleos; m.prompt = () => this.prompt(); m.use = () => this.useNow(); const music = m.music?.bind(m); m.music = () => this.mood ?? music?.() ?? ['eve', 0.3]; if (!(m instanceof Battle)) m.heir = () => null; m.over = () => this.done(false); if (this.war) { this.war.dress(g.hand.f); if (g.kleos) { g.kleos.rec.mode = 'long_war'; g.kleos.rec.day = this.war.day; } } return m; }
   private rec() { return { mode: this.war ? 'long_war' as const : 'song' as const, where: this.ep.where, battle: this.ep.battle, day: this.war?.day ?? this.ep.n }; }
   /** Two hosts and a ground. */
   battle(ground: string | Ground, o: Partial<Setup> & { size?: number; only?: string[]; foes?: string[]; alt?: boolean } = {}): Battle {

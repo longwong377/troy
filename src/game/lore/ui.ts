@@ -111,6 +111,7 @@ Throw your spear only if you could be happy without it.
 A captain holds his line together, so begin with him.
 If the line breaks, run to somebody, and not away from somebody.
 A man on his knees has finished fighting; what happens next is about you.
+How a man ends is up to your feet: press in on him, or across him, or draw back from him, as you do it.
 Everything lying on that field was somebody's, and most of it still cuts.
 There's no shame in being saved; only remember his name.
 Walk through the camp of an evening, since they won't all be there tomorrow.
