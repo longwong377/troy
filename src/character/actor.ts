@@ -100,16 +100,16 @@ export class Actor {
   /** Something stays in him: weapon geometry with its world place. */
   pierce(g: GearGeo, bone: number, p: ArrayLike<number>, q: Float32Array, len: number, look: number, name = '') { const G = this.bonesG, P = this.bonesP, s: Stuck = { gear: g, name, bone, p: new Float32Array(3), q: new Float32Array(4), look, len }; qRotInv(s.p, 0, G, bone * 4, p[0] - P[bone * 3], p[1] - P[bone * 3 + 1], p[2] - P[bone * 3 + 2]); const c = [-G[bone * 4], -G[bone * 4 + 1], -G[bone * 4 + 2], G[bone * 4 + 3]]; qMul(s.q, 0, c, 0, q, 0); this.stuck.push(s); if (this.doll) this.weigh(s); return s; }
 
-  private bleedT = 0;
+  private bleedT = 0; /** how much of the blood has come through the cloth so far */ private wetK = -1;
   /** Wounds open and run for a while after the blow. */
-  age(dt: number) { this.bleedT += dt; if (this.bleedT < 0.08) return; let ch = false; for (const w of this.look.wounds) { const k = Math.floor(w[7]), a = w[7] - k; if (k < 2 && a < 0.95) { w[7] = k + Math.min(0.95, a + this.bleedT * 0.22); ch = true; } } this.bleedT = 0; if (ch) this.lookDirty = true; }
+  age(dt: number) { this.bleedT += dt; if (this.bleedT < 0.08) return; let ch = false; for (const w of this.look.wounds) { const k = Math.floor(w[7]), a = w[7] - k; if (k < 2 && a < 0.95) { w[7] = k + Math.min(0.95, a + this.bleedT * 0.22); ch = true; } } if (this.wetK >= 0) { const to = Math.min(0.72, this.look.blood), d = to - this.wetK; if (Math.abs(d) > 0.004) { this.wetK = d < 0 ? to : this.wetK + Math.min(d, d * 0.12 + this.bleedT * 0.16); ch = true; } } this.bleedT = 0; if (ch) this.lookDirty = true; }
 
   private posed = -1;
   /** Bring the skeleton of a fallen man up to date with his body. */
   sync() { const d = this.doll, ph = this.S.phys; if (!d || this.posed === ph.tick) return; this.posed = ph.tick; ph.pose(d, this.pieces[0].mask, d.wG, d.wP, d.rot); }
   draw(lod: number, face = lod) {
     if (this.hidden || !this.ok) return; const { cast, ward } = this.S, d = this.doll; this.lod = lod;
-    if (this.lookDirty) { this.lookDirty = false; for (const p of this.pieces) { const v = this.look.vis; this.look.vis = p.mask; writeLook(cast, p.look, this.look); this.look.vis = v; } }
+    if (this.lookDirty) { this.lookDirty = false; if (this.wetK < 0) this.wetK = Math.min(0.72, this.look.blood); for (const p of this.pieces) { const v = this.look.vis, q = this.look.blood; this.look.vis = p.mask; this.look.blood = this.wetK; writeLook(cast, p.look, this.look); this.look.vis = v; this.look.blood = q; } }
     for (let i = 0; i < this.pieces.length; i++) {
       const p = this.pieces[i], o = p.row * POSE_W * 4, e = p.doll;
       if (e) { if (!e.asleep || !p.frozen) { this.S.phys.pose(e, p.mask, tG, tP, rot); skin(this.rig, rot, tG, tP, cast.pose, o, this.c.scale); this.anim.writeExtras(cast.pose, o, true); cast.touchPose(p.row); } p.frozen = e.asleep; } else
