@@ -57,7 +57,9 @@ One seamless world is shared by all modes.
 Code style: TypeScript with `erasableSyntaxOnly` (no enums, no parameter properties, no namespaces), explicit `.ts`
 import extensions, `import type` for types, dense but readable; comments only where they say something the code does not.
 
+Bodies and faces are sculpted by our own code, in `tools/human`.
+
 ## Credits
 
-Bodies and faces: sculpted by our own code (`tools/human`). Motion: "The data used in this project was obtained from mocap.cs.cmu.edu. The database
+Motion: "The data used in this project was obtained from mocap.cs.cmu.edu. The database
 was created with funding from NSF EIA-0196217."; dm_control (Apache-2.0) for the motion description.
