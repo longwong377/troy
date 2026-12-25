@@ -28,7 +28,7 @@ export class Builder {
   lod = 0; ao = 1;
   /** 0..1, how freely vertices laid from now on move in the wind (with FLAG.cloth or FLAG.foliage) */
   sway = 0;
-  private bufs = new Map<string, Buf>(); private fx = 0; private fy = 0; private fz = 0; private fc = 1; private fs = 0; private yaw = 0; private layer = 0; private flags = 0; private tint: RGB = [1, 1, 1]; private cur: Buf | null = null;
+  private bufs = new Map<string, Buf>(); private fx = 0; private fy = 0; private fz = 0; private fc = 1; private fs = 0; private yaw = 0; private fk = 1; private layer = 0; private flags = 0; private tint: RGB = [1, 1, 1]; private cur: Buf | null = null;
   constructor(solids: Solids, rng: Rng) { this.solids = solids; this.rng = rng; }
   /** Bare terrain height at a world position. */
   ground(x: number, z: number) { return this.solids.terrain(x, z); }
@@ -38,7 +38,9 @@ export class Builder {
     const s = [this.fx, this.fy, this.fz, this.fc, this.fs, this.yaw] as const, w = this.world([x, y, z]); this.fx = w[0]; this.fy = w[1]; this.fz = w[2]; this.yaw += yaw; this.fc = Math.cos(this.yaw); this.fs = Math.sin(this.yaw); this.cur = null; f();
     [this.fx, this.fy, this.fz, this.fc, this.fs, this.yaw] = s; this.cur = null; return this;
   }
-  world(p: P3): [number, number, number] { return [this.fx + p[0] * this.fc + p[2] * this.fs, this.fy + p[1], this.fz - p[0] * this.fs + p[2] * this.fc]; }
+  /** Everything laid by `f` is k times as large about the present origin (faces only, not solids). */
+  scaled(k: number, f: () => void): this { const o = this.fk; this.fk = o * k; f(); this.fk = o; return this; }
+  world(p: P3): [number, number, number] { const x = p[0] * this.fk, z = p[2] * this.fk; return [this.fx + x * this.fc + z * this.fs, this.fy + p[1] * this.fk, this.fz - x * this.fs + z * this.fc]; }
   dir(d: P3): [number, number, number] { return [d[0] * this.fc + d[2] * this.fs, d[1], -d[0] * this.fs + d[2] * this.fc]; }
   heading(yaw = 0) { return this.yaw + yaw; }
   /** Surface used by everything laid after this. Tint 1 is neutral, up to 2. */
