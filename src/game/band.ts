@@ -3,6 +3,7 @@ import { clamp, Rng } from '../core/math.ts';
 import { type Fighter, ST } from '../combat/fighter.ts';
 import type { Battle } from './battle.ts';
 import type { Hour, Person } from './deeds.ts';
+import type { Game } from './game.ts';
 import { labour } from './greatdays.ts';
 import { BAND, habitOf, HABITS, type Scene, SCENES } from './lore/band.ts';
 import { fullName, makePerson, NamePool } from './lore/names.ts';
@@ -17,6 +18,10 @@ const KIND: Record<string, [string[], string]> = { first: [['ithacan', 'levyA', 
 const TR: Record<string, Partial<Fighter['tr']>> = { first: { tough: 0.85, speed: 1.05 }, stays: { nerve: 1, tough: 1.15 }, talks: { nerve: 0.8 }, left: { tough: 1.3, poise: 1.5, speed: 0.95 }, linen: { skill: 0.32, tough: 0.95 }, angry: { power: 1.3, nerve: 1, tough: 1.2, wind: 1.3 }, old: { skill: 0.82, speed: 0.92, wind: 0.8, nerve: 1 }, boy: { skill: 0.3, power: 0.88, tough: 0.85, speed: 1.06 } };
 
 const enlist = (w: { side: number; day: number }, b: Band, habit: string, r: Rng, pool: NamePool): Mate => { const [t, arms] = KIND[habit], troop = r.pick(t.slice(w.side * 2, w.side * 2 + 2)), T = TROOPS[troop], arm = arms || r.pick(T.arms_), who = makePerson(r, T.side, T.people, { weapon: WORD[arm.split('+')[0]] ?? 'spear', daughter: false, pool }); void b; return { who, troop, arms: arm, habit, seed: r.int(1, 1e6), kit: null, hp: 1, limb: [1, 1, 1, 1, 1, 1], days: 0, kills: 0, trust: 3, since: w.day }; };
+/** The man himself, as he always looks. */
+export function bodyOf(g: Game, q: Mate, side: number, x: number, z: number, yaw: number, arms?: string): Fighter | null { const M = muster(TROOPS[q.troop], new Rng(q.seed), 1.5, arms ?? q.arms); try { return g.man(q.troop, side, x, z, yaw, { person: q.who, arms: arms ?? q.arms, kit: M.kit, voice: M.voice, traits: M.traits }); } catch { return null; } }
+/** Somebody from the other side, who has sat down. */
+export function enlistAs(w: WarState, who: Person, r: Rng) { const b = w.band; if (!b || b.men.length >= 8) return; const have = new Set(b.men.map((q) => q.habit)), m = enlist(w, b, r.pick(HABITS.filter((h) => !have.has(h.id)).map((h) => h.id)), r, new NamePool()); if (b.men.some((q) => q.who.name === who.name)) return; m.who = { ...who }; m.trust = 4; b.men.push(m); if (b.go.length < MOST) b.go.push(m.who.name); }
 const poolOf = (b: Band) => new NamePool().add(...b.men.map((q) => q.who.name), ...b.lost.map((q) => q.who.name));
 /** The first evening. Out of twelve sorts of people there are eight, so that the next war's fire has others at it. */
 export function gather(w: { side: number; day: number; seed: number; you?: Person | null }): Band { const r = new Rng(w.seed * 77 + 5), b: Band = { men: [], lost: [], go: [], seen: [] }, pool = new NamePool(); if (w.you) pool.add(w.you.name); for (const h of r.shuffle(HABITS.map((q) => q.id)).slice(0, 8)) b.men.push(enlist(w, b, h, r, pool)); b.go = b.men.slice(0, MOST).map((q) => q.who.name); return b; }
@@ -68,6 +73,8 @@ export class Company {
     this.lift = labour(b, { text: () => `Get ${this.near()?.q.who.name ?? 'him'} on his feet`, secs: 1.7, act: 'bind', ok: () => !!this.near(), done: () => { const o = this.near(); if (o) this.raise(o, true); } });
     { const p = g.hand.f, h = own[0]; if (h === 'first') p.missiles += 3; if (h === 'linen') p.linen += 2; } if (own[0] === 'thief' || this.has('thief', true)) { g.hand.f.linen++; g.hand.f.missiles = Math.max(g.hand.f.missiles, 2); } if (this.has('old', true)) for (const o of this.out) if (o.f.brain) o.f.brain.skillUp = 0.06; g.ticks.push((dt) => this.tick(dt));
   }
+  /** Those of them who are dead, and where they were left. */
+  graves() { return this.out.filter((o) => !o.f.alive).map((o) => ({ who: o.q.who.name, x: o.f.x, z: o.f.z })); }
   has(h: string, more = false) { return this.out.some((o) => o.q.habit === h && o.f.alive && o.down < 0 && !o.carried && (!more || grown(o.q))); }
   private near(): Out | null { const p = this.b.g.hand.f; let best: Out | null = null, bd = 2.3; for (const o of this.out) if (o.down >= 0 && o.f.alive && !o.f.gone) { const d = o.f.dist(p); if (d < bd) { bd = d; best = o; } } return best; }
   private say(o: Out, line: string) { this.b.g.hud.say(o.q.who.name, line); }
