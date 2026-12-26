@@ -6,14 +6,14 @@ import type { Game } from './game.ts';
 
 const SAY = {
   bump: [
-    ['Mind your feet! These are new. Well, they were new.', 'That was my foot. It’s all right, the gods gave me a spare.', 'Slow down. The war will still be on.', 'You run like a man whose wife has found the jar.', 'I’ve been hit by better, and they said sorry.', 'If it’s the Trojans, say so. If it isn’t, walk.', 'I’ve had chariots go round me with more grace.', 'Are you late for something? You’ll be sorry when you get there.', 'That was my bad side. They’re both my bad side.'],
-    ['Look where you’re going! Is the wall down?', 'Oh! You’ve elbows like a loom.', 'Run that way at the Greeks, not at me.', 'My eggs! No. No, they’re whole. Be off with you.', 'You’ll go through somebody’s door like that, one day.', 'There’s room, soldier. There’s room for both of us.', 'My mother is behind me. Run into her, and see.', 'Gently! Somebody has to live here.', 'Is it news? No? Then walk.'],
+    ['Watch where you’re going!', 'Slow down.', 'Are we under attack? Then walk.', 'Hey! Look out!', 'Careful. I’m still hurt.', 'What’s wrong? Is it the Trojans?', 'Get off me!'],
+    ['Watch where you’re going!', 'What is it? Have they broken in?', 'Please, slow down.', 'Careful! You nearly knocked me over.', 'Save it for the Greeks.', 'You frightened me. I thought that they were inside.', 'Go round me, soldier.'],
   ],
-  spill: [['That was water. I carried it from the river. From the river!', 'Well, it’s the ground’s now. You can explain it to the cook.'], ['That was the oil. That was the whole of the oil.', 'Leave it, leave it. The birds will be pleased with you.']],
-  arm: [['Put it away. Nobody’s at you.', 'You’ll have somebody’s eye out, and then where’ll we be? Where we are.', 'Save it for the field. It’s that way. You can’t miss it.'], ['Not in the street, please. There are children.', 'We know that you have one. We’ve all seen one.', 'He’s been out there too long. Come away from him.']],
-  cry: [['All right! We’re up!', 'Who is that? Is it that one again?', 'Some people have been asleep since noon and would like to finish.'], ['Is it them? Are they over the wall?', 'Not a good thing to shout in here, that.', 'You’ve set the dog off. Listen. That’s him till morning.']],
-  warn: [['You. Yes. I’ve been asked to have a word, and that was it.', 'That’s enough. Walk, or be walked.'], ['Soldier. This isn’t the plain. Not yet.', 'That’s enough, now. I know your captain.']],
-  out: ['You are walked to the ships, and sat down, and given water. Nobody is unkind about it.', 'Two of the watch see you to the gate. One of them holds it open. “Tomorrow,” says the other.'],
+  spill: [['I carried that all the way from the river!', 'That was for the wounded!'], ['That was all the oil we had left!', 'Look what you’ve done! That was our food!']],
+  arm: [['Put that away!', 'What are you doing? I’m on your side!', 'Save it for the Trojans.'], ['Put it away! There are children here!', 'Please, don’t hurt us!', 'What’s wrong with you? Put it down!']],
+  cry: [['What is it? Are they attacking?', 'Quiet! There are wounded men asleep here.', 'Stop shouting!'], ['Are they over the wall?', 'Don’t shout like that in here. You’ll start a panic.', 'What’s happened?']],
+  warn: [['That’s enough. Stop it, or you’re leaving.', 'You. Calm down. I won’t tell you again.'], ['That’s enough, soldier. These people have been through enough.', 'Stop it now, or I’ll have you taken out of here.']],
+  out: ['The guards take you back to your ship. You’ve caused enough trouble for one night.', 'The city watch takes you to the gate and sends you home for the night.'],
 };
 /** Keeps count of what people have had to put up with. */
 export class Manners {
@@ -22,7 +22,7 @@ export class Manners {
   private people() { const o: Fighter[] = []; for (const q of this.F.list) if (q.f && q.f.alive && !q.f.gone) o.push(q.f); for (const q of this.F.goers) if (!q.f.gone) o.push(q.f); return o; }
   private say(f: Fighter, l: readonly string[], force = 0.5) { const g = this.g; g.snd?.cry(force > 0.6 ? 'effort' : 'breath', f.voice, { x: f.x, y: f.y + 1.6, z: f.z, force }); if (this.quiet > 0) return; this.quiet = 3.5; g.hud.say(f.who.name || (f.who.daughter ? 'A woman' : 'A man'), l[Math.floor(rnd.next() * l.length)]); }
   private offend(n: number, by: Fighter) {
-    this.cross += n; const s = this.F.side; if (this.cross > 2.5 && !this.warned) { this.warned = 1; this.quiet = 0; this.say(by, SAY.warn[s]); this.g.hud.hint('People are losing patience with you.', 4); } else if (this.cross > 5) { this.cross = 0; this.warned = 0; this.g.hud.verse(SAY.out[s], true); this.onOut?.(); }
+    this.cross += n; const s = this.F.side; if (this.cross > 2.5 && !this.warned) { this.warned = 1; this.quiet = 0; this.say(by, SAY.warn[s]); this.g.hud.hint('You’re causing trouble. The guards will throw you out if you go on.', 4); } else if (this.cross > 5) { this.cross = 0; this.warned = 0; this.g.hud.verse(SAY.out[s], true); this.onOut?.(); }
   }
   update(dt: number, free: boolean) {
     const g = this.g, p = g.hand.f, s = this.F.side, I = g.input; this.t += dt; this.quiet -= dt; this.cross = Math.max(0, this.cross - dt * 0.028); if (this.cross < 1) this.warned = 0; const all = this.people(), v = Math.hypot(p.vx, p.vz);
@@ -40,7 +40,7 @@ export class Manners {
 /** What to put up before a game: how hard the other tries, and what is won or lost by it. */
 export interface Stake { say: string; note: string; /** added to his skill */ hard: number; win: 'fame+1' | 'whetted' | 'favour' | null; lose: 'morale-1' | null }
 export const STAKES: Stake[] = [
-  { say: 'For the pleasure of it', note: 'Nothing won, and nothing lost but skin.', hard: 0, win: null, lose: null },
-  { say: 'My whetstone against yours', note: 'He tries harder. The winner’s blade is keen for the next fight.', hard: 0.14, win: 'whetted', lose: 'morale-1' },
-  { say: 'My name against yours', note: 'He tries as hard as he can, and everybody hears how it went.', hard: 0.3, win: 'fame+1', lose: 'morale-1' },
+  { say: 'Just for fun', note: 'Nothing to win and nothing to lose.', hard: 0, win: null, lose: null },
+  { say: 'Play for a whetstone', note: 'He tries harder. If you win, your blade is sharper in the next battle.', hard: 0.14, win: 'whetted', lose: 'morale-1' },
+  { say: 'Play for honour', note: 'He tries his hardest. If you win, you become better known. If you lose, you go into the next battle with low spirits.', hard: 0.3, win: 'fame+1', lose: 'morale-1' },
 ];
