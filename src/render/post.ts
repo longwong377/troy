@@ -1,7 +1,7 @@
 // Everything between the lit HDR image and the screen.
 import * as THREE from 'three';
 import { G, GB, GLSL_GBUF, GLSL_LIGHT, lit, material } from './globals.ts';
-import { blit, FS_VERT, rt } from './fullscreen.ts';
+import { blit, FS_VERT, rt, primed } from './fullscreen.ts';
 import type { Hour } from './sky.ts';
 
 const DEPTH = /* glsl */ `
@@ -350,6 +350,8 @@ export class Post {
     }; this.m.ao.defines = { SLICES: 2 }; this.m.vol.defines = { STEPS: 14 };
   }
 
+  /** Each of its own programs, to be made ready one after another. */
+  prime(): (() => Promise<unknown>)[] { this.m.ao.defines!.SLICES = this.opt.slices; this.m.vol.defines!.STEPS = this.opt.steps; const o = this.opt, no = new Set([o.ao ? '' : 'ao', o.ao ? '' : 'aoBlur', o.ssr && GB.on ? '' : 'ssr', o.vol || GB.on ? '' : 'vol', o.taa ? '' : 'taa']); return Object.entries(this.m).filter(([k]) => !no.has(k)).map(([k, m]) => () => primed(this.r, m, k === 'final' || k === 'fxaa' ? this.ldr : this.comp)); }
   resize(w: number, h: number) {
     w = Math.max(16, w | 0); h = Math.max(16, h | 0);
     if (w === this.w && h === this.h && this.main?.samples === this.opt.samples) return;

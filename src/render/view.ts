@@ -50,7 +50,7 @@ export class View {
   resize(w: number, h: number, dpr: number) {
     this.cssW = w; this.cssH = h;
     this.gl.setPixelRatio(1);
-    const s = Math.min(dpr, 2) * this.q.scale;
+    /* a big screen isn't a reason to paint four times as much: so many million dots at the most */ const d0 = Math.min(dpr, 2), most = [1.3e6, 2.4e6, 3.8e6, 8.4e6][this.q.tier], s = Math.min(d0 * this.q.scale, Math.sqrt(most / Math.max(1, w * h)));
     this.gl.setSize(Math.round(w * Math.min(dpr, 2)), Math.round(h * Math.min(dpr, 2)), false);
     this.post.resize(w * s * this.dynScale, h * s * this.dynScale);
     this.cam.aspect = w / h; this.cam.updateProjectionMatrix();

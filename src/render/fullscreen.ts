@@ -20,6 +20,9 @@ export function blit(r: THREE.WebGLRenderer, mat: THREE.Material, target: THREE.
   r.render(scene, cam);
 }
 
+/** The program for one of these, made ready without being drawn. */
+export function primed(r: THREE.WebGLRenderer, mat: THREE.Material, target: THREE.WebGLRenderTarget | null) { mesh.material = mat; r.setRenderTarget(target); return r.compileAsync(scene, cam); }
+
 export function rt(w: number, h: number, o: THREE.RenderTargetOptions & { half?: boolean } = {}) {
   return new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), {
     type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
