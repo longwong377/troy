@@ -1,7 +1,7 @@
 // Things people do when they are not killing: how each is sat, stood, held and gestured. Metres for a man of 1.78 m; +x to his left, +z ahead.
 import { clamp, smooth } from '../core/math.ts';
 
-const N = 45;
+const N = 47;
 /** Hips, trunk, head, feet and hands, as plain numbers so that one way of being can melt into another. */
 export class Stance {
   readonly v = new Float32Array(N);
@@ -10,6 +10,8 @@ export class Stance {
   hips(h: number, z = 0, pitch = 0) { const v = this.v; v[0] = h; v[1] = z; v[2] = pitch; v[8] = 1; return this; }
   trunk(bend: number, twist = 0, side = 0) { const v = this.v; v[3] = bend; v[4] = twist; v[5] = side; return this; }
   head(nod: number, turn = 0) { this.v[6] = nod; this.v[7] = turn; return this; }
+  /** how far a shaft has slid down through the fist, and how far round to the front the shield is held */
+  carry(slide: number, front = 0) { this.v[45] = slide; this.v[46] = front; return this; }
   /** 0 left, 1 right; px.. = where the knee points */
   foot(s: 0 | 1, x: number, y: number, z: number, pitch: number, yaw: number, px: number, py: number, pz: number) { this.v.set([x, y, z, pitch, yaw, px, py, pz], 11 + s * 8); this.v[8] = 1; return this; }
   /** fist at x,y,z; whatever it holds points along a; the knuckles look along b */
@@ -26,13 +28,34 @@ const knees = (s: Stance) => { s.hips(0.505, -0.02, 0.02); s.foot(0, 0.12, 0.10,
 const kneel = (s: Stance) => { s.hips(0.545, 0, 0.04); s.foot(0, 0.14, 0.074, 0.34, 0, 0.1, 0.18, 0.4, 1); s.foot(1, -0.12, 0.13, -0.40, 1.15, -0.05, -0.12, -0.9, 0.8); };
 const seat = (s: Stance, h = 0.45) => { s.hips(h + 0.09, -0.06, -0.05); s.foot(0, 0.17, 0.074, 0.40, 0, 0.22, 0.25, 0.7, 1); s.foot(1, -0.16, 0.074, 0.46, 0, -0.2, -0.25, 0.7, 1); };
 
+/** Nobody stands to attention in the tenth year. What the armed hand does while the rest of him waits: each man has his own way of it, and keeps to it. */
+export const PORT = {
+  spear(s: Stance, r: number, b = 0) { const q = (Math.abs(r) * 5.17 + 0.11) % 1;
+    if (q < 0.30) s.carry(0).hand(1, -0.30, 1.13 + b, 0.17, 0.04, 1, 0.10, -0.15, -0.1, 1); /* upright beside him */
+    else if (q < 0.52) { s.carry(0.30, 0.25).hand(1, -0.23, 1.43 + b, 0.27, 0.05, 1, -0.10, -0.1, 0.1, 1); s.v[3] += 0.07; s.v[5] -= 0.05; s.v[6] += 0.06; } /* hanging on it */
+    else if (q < 0.72) s.carry(0.08).hand(1, -0.235, 1.10 + b, 0.27, -0.06, 0.80, -0.62, 0.1, 0.62, 0.8); /* sloped over the shoulder */
+    else if (q < 0.88) s.carry(0.06).hand(1, -0.44, 1.19 + b, 0.20, -0.10, 1, 0.06, -0.3, 0.05, 1); /* out at arm's length */
+    else s.carry(-0.18, 0.55).hand(1, -0.27, 0.93 + b, 0.16, 0.10, 1, 0.24, -0.1, -0.24, 1); /* low on the shaft, the point leaning toward them */ },
+  sword(s: Stance, r: number, b = 0) { const q = (Math.abs(r) * 5.17 + 0.11) % 1;
+    if (q < 0.42) s.carry(0).hand(1, -0.29, 0.84, 0.14 + b, 0.10, -0.42, 0.90, -0.2, 0.9, 0.42); /* point down before him */
+    else if (q < 0.72) s.carry(0, 0.2).hand(1, -0.245, 1.12, 0.26 + b, -0.05, 0.80, -0.60, 0, 0.60, 0.80); /* flat on his shoulder */
+    else if (q < 0.88) s.carry(0).hand(1, -0.32, 0.80, 0.03 + b, -0.10, -0.90, 0.30, -0.2, 0.3, 0.92); /* let hang */
+    else s.carry(0, 0.6).hand(1, -0.20, 1.02, 0.30 + b, 0.30, 0.62, 0.72, 0, -0.72, 0.62); /* half ready */ },
+};
+/** what a man with empty hands does with them, and one who is holding a spear can't */
+const HANDS = new Set(['talk', 'listen', 'lean', 'warm', 'look', 'point']);
+/** The same, for somebody armed: whatever he is about, the weapon stays in his hand and the shield on his arm, and neither goes through the other. */
+export function bearing(s: Stance, act: string, r: number, haft: boolean, bow: boolean, shield: boolean) {
+  if (bow && act === 'stand') s.v[9] = s.v[10] = 0; if (!HANDS.has(act)) return; if (bow) { s.v[9] = 0; return; } if (shield) s.v[9] = 0; if (haft) PORT.spear(s, act === 'lean' ? 0.3 : r); else PORT.sword(s, r);
+}
+
 /** t seconds since it began; r a number that differs from one person to the next */
 export const ACTS: Record<string, (t: number, s: Stance, r: number) => void> = {
   stand: (t, s, r) => { { const g = glance(t, r), l = glance(t - 0.18, r, 3.4, 0.9); s.trunk(0.02 + 0.03 * glance(t, r + 3, 6.1, 1.4), 0.16 * l, 0.03 * S(t * 0.3 + r)); s.head(0.03 + 0.10 * glance(t, r + 1, 4.3), 0.55 * g); } const q = (r * 7.31) % 1; if (q < 0.26) s.both(0.055, 0.93 + 0.004 * S(t * 1.4), 0.262, -0.6, -0.72, 0.1, 0, 0.15, -1); else if (q < 0.44) s.both(0.06, 0.95, -0.262, -0.6, -0.7, 0, 0, 0, -1); else if (q < 0.62) folded(s); else if (q < 0.86) { const a = 0.012 * S(t * 0.9 + r * 5); s.both(0.262, 0.83, 0.06 + a, -0.18, -0.12, 1, -0.1, -1, 0.05); } },
   /** a soldier waiting: his weapon at rest, his weight on one leg, his eyes on the other side */
-  post: (t, s, r) => { const w = 0.03 * S(t * 0.31 + r * 5); s.trunk(0.03, 0.14 * glance(t - 0.18, r, 4.2, 0.9), w); s.head(0.01 + 0.07 * glance(t, r + 1, 5.3), 0.42 * glance(t, r, 4.2)); s.hips(0.955, 0, 0.02); s.hand(1, -0.30, 1.13 + 0.004 * S(t * 1.5), 0.17, 0.04, 1, 0.10, -0.15, -0.1, 1); },
+  post: (t, s, r) => { const w = 0.03 * S(t * 0.31 + r * 5); s.trunk(0.03, 0.14 * glance(t - 0.18, r, 4.2, 0.9), w); s.head(0.01 + 0.07 * glance(t, r + 1, 5.3), 0.42 * glance(t, r, 4.2)); s.hips(0.955, 0, 0.02); PORT.spear(s, r, 0.004 * S(t * 1.5)); },
   /** the same with a sword: point down and forward, arm hanging */
-  low: (t, s, r) => { ACTS.post(t, s, r); s.hand(1, -0.29, 0.84, 0.14 + 0.01 * S(t * 0.8 + r), 0.10, -0.42, 0.90, -0.2, 0.9, 0.42); },
+  low: (t, s, r) => { ACTS.post(t, s, r); PORT.sword(s, r, 0.01 * S(t * 0.8 + r)); },
   talk: (t, s, r) => { open(s, t + r * 20); s.trunk(0.04 + 0.03 * S(t * 0.9), 0.08 * S(t * 0.6 + r)); s.head(0.05 * S(t * 2.1) + 0.05 * glance(t, r, 1.7, 0.3), 0.14 * glance(t, r + 2, 2.9, 0.35)); },
   listen: (t, s, r) => { folded(s); s.trunk(-0.02, 0.04 * S(t * 0.5 + r)); s.head(0.07 * Math.max(0, S(t * 1.6 + r * 5)) * (glance(t, r, 2.7) > 0 ? 1 : 0.2), 0.16 * glance(t, r + 2, 4.7)); },
   sit: (t, s, r) => { seat(s); s.trunk(0.24 + 0.03 * S(t * 0.7 + r), 0.06 * S(t * 0.33 + r)); s.head(0.05 + 0.08 * glance(t, r + 1, 5.1), 0.42 * glance(t, r, 3.9)); s.both(0.17, 0.665, 0.33, 1, 0, 0.2, 0.1, 1, 0.25); },
