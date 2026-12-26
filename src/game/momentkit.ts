@@ -26,7 +26,7 @@ export const foesBy = (b: Battle, side: number, x: number, z: number, r: number)
 export const hand = (b: Battle, text: string, ok: () => boolean, use: () => void) => { b.offers.push({ text: () => text, ok: () => !b.result && b.g.hand.f.alive && ok(), use }); };
 export const aside = (b: Battle): Task => ({ ...b.breakThem(), aside: true });
 /** Everybody stands and looks. */
-export const hush = (b: Battle, on: boolean) => { const g = b.g, A = g.army; A.halt = on; g.W.truce = on; for (const L of A.lanes) if (on) { L.phase = 'lull'; L.t = 0; L.T = 1e5; A.onPhase?.(L, 'lull'); } else { L.t = 0; L.T = 1.2; } };
+export const hush = (b: Battle, on: boolean): void => { const g = b.g, A = g.army; if (b.o.alone) { g.W.truce = on; return; } A.halt = on; g.W.truce = on; for (const L of A.lanes) if (on) { L.phase = 'lull'; L.t = 0; L.T = 1e5; A.onPhase?.(L, 'lull'); } else { L.t = 0; L.T = 1.2; } };
 export const small = (n: number) => (s: Setup) => { for (const k of ['a', 't'] as const) { const l = s[k].filter((q) => !q.reserve && !/^(cretan|lycian)$/.test(q.troop)).slice(0, 1); s[k] = l.map((q) => ({ ...q, n, lane: 0 })); } s.you.lane = 0; s.rear = [-1, -1]; s.challenges = 0; s.captains = [0, 0]; s.heroes = [[], []]; };
 export const quiet = (s: Setup) => { s.challenges = 0; s.heroes = [[], []]; };
 export const F3 = (x: number, z: number, b: Battle, up: number, label: string): Mk => [x, b.g.world.y(x, z) + up, z, label];
