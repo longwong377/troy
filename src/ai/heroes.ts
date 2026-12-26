@@ -14,7 +14,7 @@ export interface Stance {
 }
 /** How much of him there is when it's only the two of you and nobody is in a hurry, against what there is of him in a crowd: a duel is meant to be long enough to learn something in. The bar over his head is this long; it isn't a trick of any one blow. */
 export const GRIT: Record<string, number> = { achilles: 4.1, hector: 4.1, ajax: 2.6, odysseus: 12, diomedes: 7.2, menelaus: 4.1, agamemnon: 3.9, patroclus: 7.2, paris: 11, aeneas: 5.8, sarpedon: 4.4, penthesilea: 5.4, memnon: 5.2 };
-/** and of whoever has stood up to him, for the same reason */ const MARROW: Record<string, number> = { achilles: 3.4, hector: 3.3, ajax: 3.6, odysseus: 2.1, diomedes: 3.7, menelaus: 2.8, agamemnon: 2.6, patroclus: 3.3, paris: 3.2, aeneas: 3, sarpedon: 3.9, penthesilea: 3.8, memnon: 3.5 };
+/** and of whoever has stood up to him, for the same reason */ const MARROW: Record<string, number> = { achilles: 3.8, hector: 3.3, ajax: 3.9, odysseus: 2.1, diomedes: 3.7, menelaus: 2.8, agamemnon: 2.6, patroclus: 3.3, paris: 3.2, aeneas: 3, sarpedon: 3.9, penthesilea: 3.8, memnon: 3.5 };
 export const marrow = (f: Fighter) => (f.hero ? MARROW[f.hero] ?? 1 : 1);
 export const gritOf = (f: Fighter) => (f.player ? (f.target?.ring ? marrow(f.target) : 1) : f.ring && f.hero ? (GRIT[f.hero] ?? 1) * WANE[f.phase] : 1);
 /** by then you know him, and he's open more often: there's more of the last of him, so that it takes as long */ const WANE = [0.8, 1.15, 1.35];
