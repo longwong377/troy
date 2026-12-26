@@ -5,6 +5,7 @@ import { G } from '../render/globals.ts';
 import type { Fire } from '../render/particles.ts';
 import type { Builder } from '../world/builder.ts';
 import * as Q from '../world/props.ts';
+import { cars } from './cars.ts';
 import type { Battle, Setup, Task } from './battle.ts';
 import { GROUNDS } from './battle.ts';
 import { aim, alive, at, clear, type Errand, flank, num, put, send } from './errands.ts';
@@ -159,4 +160,5 @@ export const GREAT: Record<string, Great> = Object.fromEntries(([
   { id: 'truce', name: 'One Day', line: 'Nobody lifts a hand until the light goes.', on: [], ground: { ...GROUNDS.plain, id: 'truce', name: 'Between the hosts', gap: 74, line: 'One cart, and both of you need it.' }, tasks: truce, tune: (s) => { s.challenges = 0; s.heroes = [[], []]; s.open = 'sit'; } },
   { id: 'dark', name: 'The Day It Went Out', line: 'The birds are going to bed.', on: [], tasks: dark, tune: (s) => { s.challenges = 0; } },
   { id: 'tower', name: 'Something on Wheels', line: 'It was a ship last week.', on: [], ground: GATE, tasks: tower, tune: (s) => { s.challenges = 0; } },
+  { id: 'cars', name: 'The Day of the Cars', line: 'Two horses, two wheels, and a case of javelins.', on: [], ground: { ...GROUNDS.plain, id: 'cars', name: 'The flat ground', x: 40, z: 50, lanes: 1, width: 30, gap: 84, deep: 60, line: 'You can see for a long way, and nothing’s in the way.' }, tasks: cars, tune: (s) => { few(26)(s); s.captains = [1, 1]; s.heroes = [[], []]; s.challenges = 0; } },
 ] as Great[]).map((e) => [e.id, e]));

@@ -1,0 +1,20 @@
+// The words that go with two horses and a floor made of straps.
+type Look = { paint?: [number, number, number]; device?: string; coat?: 'bay' | 'black' | 'grey' | 'dun'; gilt?: boolean };
+interface Side { todo: string; yours: Look; looks: Look[]; spilt: string; another: string; one: string[]; done: string }
+export const CARS: { achaean: Side; trojan: Side } = {
+  achaean: { todo: 'Put their cars out of it', yours: { paint: [1.3, 0.5, 0.35], device: 'boar', coat: 'bay' }, looks: [{ paint: [0.55, 0.75, 1.1], device: 'horse', coat: 'grey' }, { paint: [1.3, 1.1, 0.6], device: 'sun', coat: 'black' }, { paint: [0.8, 0.5, 0.9], device: 'horse', coat: 'dun' }],
+    spilt: 'You’re on the ground, and so is the car. Nestor is shouting something about the inside horse.', another: 'There’s a man bringing up another one. He’d like it back.', one: ['That’s one. The horses have gone home without it.', 'Another. A wheel comes past you by itself, quite slowly, and lies down.', 'You didn’t even hear that one go.'], done: 'There’s nothing left on wheels but you. The dust takes a long time to come down, and everyone is the same colour.' },
+  trojan: { todo: 'Put their cars out of it', yours: { paint: [0.6, 0.75, 1.1], device: 'horse', coat: 'grey' }, looks: [{ paint: [1.3, 0.5, 0.35], device: 'boar', coat: 'bay' }, { paint: [1.2, 1, 0.7], device: 'lion', coat: 'black' }, { paint: [0.7, 0.9, 0.6], device: 'boar', coat: 'dun' }],
+    spilt: 'You’re on the ground, and so is the car. The horses are looking at you. They were bred for better than this.', another: 'Somebody’s bringing you another. It’s his brother’s; he says to mind the paint.', one: ['That’s one. They were good horses. They’ve gone to stand with ours.', 'Another. The driver’s sitting on the grass, still holding the reins.', 'You didn’t even hear that one go.'], done: 'There’s nothing left on wheels but you. From the wall they’re calling your name, or the horses’ names. The horses’, probably.' },
+};
+interface Man { name: string; say: string; look: Look; bold: number }
+export const RACE = {
+  name: 'The Turning Post', line: 'Twice round. Leave it on your left.', text: 'Four cars, two posts, and a place in the middle where only one can get through. Twice round, against the best drivers they have.', first: 'Now there’s a time to beat. It’s yours, so you’ve only yourself to blame.', spilt: 'The horses finished. That doesn’t count.',
+  todo: 'Come home first',
+  passed: ['That was my road!', 'Hold your horses in! Hold them! It’s narrow here!', 'Go on, then. The post’s still there.', 'You’ll be over at the turn. I’ll wave.'],
+  men: [[
+    { name: 'Antilochus', say: 'My father says to use one’s head. I thought I’d use the ditch.', look: { paint: [0.9, 1, 0.6], coat: 'bay' }, bold: 1.0 }, { name: 'Eumelus', say: 'They were Apollo’s, these mares. He doesn’t ask for them back.', look: { paint: [1.2, 1.1, 0.9], coat: 'grey', gilt: true }, bold: 1.07 }, { name: 'Meriones', say: 'I only came because they were one short.', look: { paint: [0.7, 0.7, 0.8], coat: 'dun' }, bold: 0.9 }, { name: 'Menelaus', say: 'I’d the right of way. You all saw it. I’d the right of way!', look: { paint: [1.3, 0.6, 0.4], coat: 'black' }, bold: 0.97 }, { name: 'Diomedes', say: 'These used to belong to Aeneas. Tell him that they’re well.', look: { paint: [1.2, 0.5, 0.35], coat: 'grey' }, bold: 1.05 },
+  ], [
+    { name: 'Cebriones', say: 'I drive for my brother. He doesn’t sit still either.', look: { paint: [0.6, 0.75, 1.1], coat: 'grey' }, bold: 1.05 }, { name: 'Archeptolemus', say: 'It’s all in the wrists, and in not looking.', look: { paint: [1.2, 1, 0.6], coat: 'bay' }, bold: 0.97 }, { name: 'Pandarus', say: 'I left mine at home, so as not to have them hurt. I’ve borrowed these.', look: { paint: [0.9, 0.6, 1], coat: 'dun' }, bold: 0.9 }, { name: 'Rhesus’ man', say: 'Whiter than snow, they were. These are his other ones.', look: { paint: [1.3, 1.2, 1], coat: 'grey', gilt: true }, bold: 1.07 }, { name: 'Asius', say: 'I don’t get down for ditches.', look: { paint: [1.3, 0.55, 0.4], coat: 'black' }, bold: 1.0 },
+  ]] as Man[][],
+};

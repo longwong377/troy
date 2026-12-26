@@ -1,0 +1,9 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Gait, type Rein, steer } from '../src/game/chariot.ts';
+
+const run = (g: Gait, secs: number, r: Rein | (() => Rein), grip = 1, wall?: (x: number, z: number) => [number, number] | null) => { for (let t = 0; t < secs; t += 1 / 60) g.step(1 / 60, typeof r === 'function' ? r() : r, grip, wall); return g; };
+test('it gets away, tops out, and goes faster for the whip only as long as they have the wind', () => { const a = run(new Gait(0, 0, 0), 6, { turn: 0, go: 1, whip: false }); assert.ok(a.v > 9 && a.v < 10, `${a.v}`); assert.ok(a.z > 35 && Math.abs(a.x) < 1e-6); const b = run(new Gait(0, 0, 0), 5, { turn: 0, go: 1, whip: true }); assert.ok(b.v > 12); run(b, 10, { turn: 0, go: 1, whip: true }); assert.ok(b.wind < 12, `${b.wind}`); });
+test('taken slowly it goes round a post; taken at a gallop it goes over', () => { const a = run(new Gait(0, 0, 0), 8, { turn: 1, go: 0.62, whip: false }); assert.equal(a.wreck, ''); assert.ok(a.v < 7); const b = run(new Gait(0, 0, 0), 4, { turn: 0, go: 1, whip: true }); run(b, 4, { turn: 1, go: 1, whip: true }); assert.equal(b.wreck, 'over'); });
+test('horses stop at a wall if they can, and don’t if they can’t', () => { const wall = (x: number, z: number): [number, number] | null => (z > 30 ? [x, 30] : null), a = run(new Gait(0, 0, 0), 12, { turn: 0, go: 0.6, whip: false }, 1, wall); assert.equal(a.wreck, ''); assert.ok(a.z < 31); assert.equal(run(new Gait(0, 0, 0), 8, { turn: 0, go: 1, whip: true }, 1, wall).wreck, 'wall'); });
+test('somebody who isn’t you can get to where he’s going, without going over', () => { for (const [x, z] of [[60, 0], [-40, -40], [0, -70], [20, 80]]) { const g = new Gait(0, 0, 0); let near = 99; run(g, 25, () => { near = Math.min(near, Math.hypot(x - g.x, z - g.z)); return steer(g, x, z, () => true); }); assert.equal(g.wreck, '', `${x},${z}`); assert.ok(near < 6, `${x},${z}: ${near}`); } });
