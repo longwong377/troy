@@ -33,7 +33,7 @@ function hire(part: Part): Promise<Made | null> {
   });
 }
 
-export interface Mover { /** `by` is how far it has come since last time */ place(x: number, y: number, z: number, yaw: number, by?: number): void; gone(): void }
+export interface Mover { /** `by` is how far it has come since last time */ place(x: number, y: number, z: number, yaw: number, by?: number, pitch?: number, roll?: number): void; /** seen or not */ show(on: boolean): void; gone(): void }
 export class World {
   readonly view: View; readonly sol: Solids; readonly land: Terrain; readonly sea: Sea; readonly flora: Flora; readonly stage: Stage; readonly sky: Skylight; readonly marks: Mark[] = []; readonly lights: Light[] = []; readonly gates = new Map<GateId, Gate>(); private fires: { f: Fire; l: Light }[] = []; hour: Hour = 'morning'; storm = 0; /** extra stages that come and go: the Horse, siege ladders, wreckage */ private extras = new Map<string, { st: Stage; solids: Solid[]; marks: Mark[]; lights: Light[] }>(); private amb: Partial<Ambience> = {};
   private constructor(view: View, sol: Solids) { this.view = view; this.sol = sol; this.land = new Terrain(view, sol); this.sea = new Sea(view); this.flora = new Flora(view, this.land, sol, view.q.grass); this.stage = new Stage(view); this.sky = new Skylight(sol); }
@@ -66,9 +66,9 @@ export class World {
     const solid = this.sol.box(g.x, g.z, g.yaw, g.w / 2, 0.3, y - 0.5, y + size.h, { surf: SURF.wood, soft: true }); const G: Gate = { id, open: 0, want: 0, leaves, solid, speed: 0.22 }; this.gates.set(id, G); this.turn(G);
   }
   /** Something large that goes about: built once, then put wherever it has got to. */
-  mover(seed: number, f: (b: Builder) => void, o: { hx: number; hz: number; h: number }): Mover {
+  mover(seed: number, f: (b: Builder) => void, o: { hx: number; hz: number; h: number; /** nothing to walk into */ ghost?: boolean }): Mover {
     const M = worldMaterials(), n0 = this.sol.list.length, b = new Builder(this.sol, new Rng(seed)); f(b); for (const s of this.sol.list.slice(n0)) this.sol.remove(s); const V = this.view, m: THREE.Object3D[] = []; for (const q of b.build()) { const a = new THREE.Mesh(q.geo, M.main), d = new THREE.Mesh(q.geo, M.cast); if (q.lod) Shadows.only(d, 0, 1); a.frustumCulled = d.frustumCulled = false; V.scene.add(a); V.shadows.casters.add(d); m.push(a, d); }
-    let S: Solid | null = null, at = 1e9, cast = 1e9; return { place: (x, y, z, yaw, by = 1) => { for (const q of m) { q.position.set(x, y, z); q.rotation.y = yaw; q.updateMatrix(); q.updateMatrixWorld(true); } at += by; cast += by; if (at > 0.12) { at = 0; if (S) this.sol.remove(S); S = this.sol.box(x, z, yaw, o.hx, o.hz, y - 0.3, y + o.h, { surf: SURF.wood, soft: true }); } if (cast > 0.25) { cast = 0; V.shadows.invalidate(); } }, gone: () => { if (S) this.sol.remove(S); S = null; for (const q of m) { q.removeFromParent(); if (q instanceof THREE.Mesh) q.geometry.dispose(); } V.shadows.invalidate(); } };
+    let S: Solid | null = null, at = 1e9, cast = 1e9; return { show: (on) => { for (const q of m) q.visible = on; }, place: (x, y, z, yaw, by = 1, pitch = 0, roll = 0) => { for (const q of m) { q.position.set(x, y, z); q.rotation.set(pitch, yaw, roll, 'YXZ'); q.updateMatrix(); q.updateMatrixWorld(true); } at += by; cast += by; if (at > 0.12 && !o.ghost) { at = 0; if (S) this.sol.remove(S); S = this.sol.box(x, z, yaw, o.hx, o.hz, y - 0.3, y + o.h, { surf: SURF.wood, soft: true }); } if (cast > 0.25) { cast = 0; V.shadows.invalidate(); } }, gone: () => { if (S) this.sol.remove(S); S = null; for (const q of m) { q.removeFromParent(); if (q instanceof THREE.Mesh) q.geometry.dispose(); } V.shadows.invalidate(); } };
   }
   private turn(g: Gate) { const a = smooth(g.open) * 1.62; for (const l of g.leaves) { const yaw = l.yaw + a * l.s; for (const m of l.m) { m.rotation.y = yaw; m.updateMatrix(); m.updateMatrixWorld(true); } } }
   /** Open or close. True while it is still moving. */
