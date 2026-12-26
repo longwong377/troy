@@ -99,16 +99,16 @@ Drop it, and run. I'll look the other way. / People have been looking the other 
 /** A challenge that a man of that side could make. */
 export const challenge = (from: Side, rng: Rng): Challenge => rng.pick(CHALLENGES.filter((c) => !c.from || c.from === from));
 
-/** What each of them says when half his blood is on the ground and he stops being careful. */
+/** What each of them says as he stands back and changes how he fights: the first time, and the second. */
 export const TURNS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(`
 achilles | Good. Somebody has been practising. | I was told about this day. I don't think you're it.
-patroclus | He'd have had you by now. I'm slower. | Not in his armour. I won't fall in his armour.
-ajax | That's my blood. I'll want that back. | Now I'm awake.
+patroclus | He'd have had you by now. Look at me, then. I'm only Patroclus. | Not in his armour. I won't fall in his armour.
+ajax | That's my blood. I'll want that back. | Now I'm awake. Somebody mind my shield.
 odysseus | You're better than I'd heard. That's a pity. | I have a wife, and a dog. Excuse me.
 diomedes | Is that it? I've cut a god worse than that. | More. Come on. More.
 menelaus | Ten years I've waited for one of you to stand still. | I'm not clever. I just don't stop.
 agamemnon | You'd raise your hand to me? To me? | Every man on that beach is watching this.
-hector | My son is watching, somewhere up there. | Then we'll both be late home.
+hector | My son is watching, somewhere up there. | He never liked this helmet. There. Now we'll both be late home.
 paris | Not the face. | All right. All right! You've made your point.
 aeneas | I've an old man to carry. I can't lie down here. | Something always gets me up again. I've stopped asking what.
 sarpedon | They'll plant my name with vines on it. Not yet. | My men are looking. So, then.
