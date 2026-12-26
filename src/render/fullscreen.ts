@@ -23,6 +23,14 @@ export function blit(r: THREE.WebGLRenderer, mat: THREE.Material, target: THREE.
 /** The program for one of these, made ready without being drawn. */
 export function primed(r: THREE.WebGLRenderer, mat: THREE.Material, target: THREE.WebGLRenderTarget | null) { mesh.material = mat; r.setRenderTarget(target); return r.compileAsync(scene, cam); }
 
+/** A handful of them compiled side by side while the page goes on; nothing may be drawn with one before it is done, or everything stops and waits. */
+export async function readied(r: THREE.WebGLRenderer, all: THREE.Material[]) {
+  const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); const todo = [...all], c = new THREE.Camera(), was = r.getRenderTarget();
+  await Promise.all(Array.from({ length: SIDE_BY_SIDE }, async () => { for (let m = todo.shift(); m; m = todo.shift()) { const s = new THREE.Scene(); s.add(new THREE.Mesh(tri, m)); r.setRenderTarget(null); await r.compileAsync(s, c); } })); r.setRenderTarget(was); tri.dispose();
+}
+/** How many at a time: two of the processor's hands are left for everybody else. */
+export const SIDE_BY_SIDE = Math.max(2, Math.min(6, ((globalThis.navigator?.hardwareConcurrency ?? 4) | 0) - 2));
+
 export function rt(w: number, h: number, o: THREE.RenderTargetOptions & { half?: boolean } = {}) {
   return new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), {
     type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,

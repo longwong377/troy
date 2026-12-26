@@ -6,7 +6,7 @@ import { blit, FS_VERT } from '../render/fullscreen.ts';
 import { G, material } from '../render/globals.ts';
 import { bakeTextures } from '../world/bakery.ts';
 import { Builder } from '../world/builder.ts';
-import { Flora, paintSprays } from '../world/flora.ts';
+import { Flora, leaves, paintSprays } from '../world/flora.ts';
 import { LAYERS, type Layer } from '../world/layout.ts';
 import { Sea } from '../world/sea.ts';
 import { Solids } from '../world/solids.ts';
@@ -24,8 +24,8 @@ function swatches(lab: Lab, p: URLSearchParams) {
 }
 
 /** The sheets of leaves that foliage is cut from: ?m=sprays, then lab.sheet(first, across, down). */
-function sprays(lab: Lab) {
-  const gl = lab.view.gl, u = { uTime: G.uTime, uCam: G.uCam, uWind: G.uWind, ...paintSprays(gl, 512), uBox: { value: [0, 4, 2] } }, m = material({ vertex: FS_VERT, fragment: 'in vec2 vUv; layout(location=0) out vec4 o; uniform sampler2DArray uFol; uniform float uBox[3]; void main(){ vec2 g = vUv * vec2(uBox[1], uBox[2]); g.y = uBox[2] - g.y; vec2 i = floor(g), f = fract(g); f.y = 1. - f.y; vec4 c = texture(uFol, vec3(f, uBox[0] + i.x + i.y * uBox[1])); o = vec4(sqrt(mix(vec3(.36, .42, .50), c.rgb * c.rgb * 2.2, c.a)), 1.); }', uniforms: u, depthTest: false, depthWrite: false });
+async function sprays(lab: Lab) {
+  const gl = lab.view.gl, u = { uTime: G.uTime, uCam: G.uCam, uWind: G.uWind, ...(await paintSprays(gl, 512)), uBox: { value: [0, 4, 2] } }, m = material({ vertex: FS_VERT, fragment: 'in vec2 vUv; layout(location=0) out vec4 o; uniform sampler2DArray uFol; uniform float uBox[3]; void main(){ vec2 g = vUv * vec2(uBox[1], uBox[2]); g.y = uBox[2] - g.y; vec2 i = floor(g), f = fract(g); f.y = 1. - f.y; vec4 c = texture(uFol, vec3(f, uBox[0] + i.x + i.y * uBox[1])); o = vec4(sqrt(mix(vec3(.36, .42, .50), c.rgb * c.rgb * 2.2, c.a)), 1.); }', uniforms: u, depthTest: false, depthWrite: false });
   Object.assign(lab, { sheet: (a: number, x: number, y: number) => { u.uBox.value = [a, x, y]; blit(gl, m, null); } });
 }
 
@@ -40,7 +40,7 @@ export default async function (lab: Lab, p: URLSearchParams) {
   const view = lab.view, gl = view.gl, px = new Uint8Array(4), sync = () => gl.getContext().readPixels(0, 0, 1, 1, 6408, 5121, px); let t = performance.now(); const lap = (n: string) => { sync(); const u = performance.now(); console.log(`${n} ${(u - t).toFixed(0)} ms`); t = u; };
   if (p.get('bake') !== '0') await bakeTextures(gl, +(p.get('bake') || 512)); lap('bake'); if (p.get('m') === 'swatch') return swatches(lab, p); if (p.get('m') === 'sprays') return sprays(lab);
   G.uWind.value.set(1, 0.15, 0.4, p.get('hour') === 'storm' ? 2.4 : 1); if (p.get('hour') === 'storm') G.uWet.value = 0.8; // the sea takes a minute to rise with the wind, so tell it first
-  const solids = new Solids(() => 0), land = new Terrain(view, solids); lap('land'); const sea = p.get('sea') === '0' ? null : new Sea(view); lap('sea'); const flora = p.get('flora') === '0' ? null : new Flora(view, land, solids, view.q.grass); lap('flora');
+  const solids = new Solids(() => 0), land = new Terrain(view, solids); lap('land'); const sea = p.get('sea') === '0' ? null : new Sea(view); lap('sea'); const flora = p.get('flora') === '0' ? null : new Flora(view, land, solids, view.q.grass, await leaves(view)); lap('flora');
   const at = (x: number, z: number) => Math.max(land.y(x, z), 0); lab.tick.push((dt) => { land.update(view.focus); sea?.update(dt, view.focus); flora?.update(view.focus); });
   const go = (n: string) => { const [x, y, z, a, b, c, f] = VIEWS[n]; lab.look(x, at(x, z) + y, z, a, at(a, c) + b, c, f); }, count = () => { const i = gl.info.render; return `calls ${i.calls} tris ${i.triangles} land ${land.patches.tris} cast ${land.castTris} sea ${sea?.patches.tris} flora ${flora?.tris}`; };
   /** stand d metres from the n-th tree of a kind */

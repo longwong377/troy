@@ -43,6 +43,7 @@ import { fullName, type HeroId, HEROES, heroPerson, makePerson } from './lore/na
 import { TURNS } from './lore/barks.ts';
 import { TELLS } from './lore/tells.ts';
 import { deathLine, lineFor, obituary } from './lore/poem.ts';
+import { SIDE_BY_SIDE } from '../render/fullscreen.ts';
 import { Hud } from '../ui/hud.ts';
 import { tint } from '../ui/figures.ts';
 
@@ -92,16 +93,16 @@ export class Game {
     const v = this.view, gl = v.gl, wd = this.S.ward; try { this.cast.warm(wd.get('belt'), wd.light('belt', 1), wd.shells('beard', 1), [this.S.K, this.S.KU, this.S.KB]); } catch (e) { console.warn('nobody to warm up', e); }
     const jobs: { o: THREE.Mesh; s: THREE.Scene; t: THREE.WebGLRenderTarget }[] = [], had = new Set<string>();
     for (const [s, t] of [[v.shadows.casters, v.shadows.target], [v.scene, v.post.main], [v.fx, v.post.fx], [v.blaze, v.post.comp]] as const) s.traverse((o) => { const m = o as THREE.Mesh, l = m.material; if (!l || !(m.isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine)) return; const key = `${s.id} ${(Array.isArray(l) ? l : [l]).map((q) => q.uuid).join()} ${(m as THREE.InstancedMesh).isInstancedMesh ? 1 : 0} ${(m as THREE.SkinnedMesh).isSkinnedMesh ? 1 : 0}`; if (had.has(key)) return; had.add(key); jobs.push({ o: m, s, t }); });
-    gl.initRenderTarget(v.shadows.target); const cam = v.cam.clone(); cam.layers.set(30); const lone = v.post.prime(), n = jobs.length + lone.length, T0 = performance.now(), wait = (p: Promise<unknown>) => Promise.race([p, new Promise((r) => setTimeout(r, 20000))]); let done = 0; const was = gl.getRenderTarget();
-    const one = async (f: () => Promise<unknown>) => { try { await wait(f()); } catch (e) { console.warn('no early shader', e); } gl.setRenderTarget(was); on(++done / n); };
-    for (const q of lone) { await one(q); if (performance.now() - T0 > 90000) return; }
-    for (const { o, s, t } of jobs) {
-      await one(() => { gl.setRenderTarget(t); return gl.compileAsync(o, v.cam, s); }); if (performance.now() - T0 > 90000) break;
+    gl.initRenderTarget(v.shadows.target); const cam = v.cam.clone(); cam.layers.set(30); const lone = v.post.prime(), n = jobs.length + lone.length, was = gl.getRenderTarget(), par = !!gl.getContext().getExtension('KHR_parallel_shader_compile'); let done = 0;
+    /* asked for a few at a time and waited for however long it takes: drawing with one that isn't done stops the browser until it is, and on Windows that can be ten seconds for each */
+    const todo: (() => Promise<void>)[] = [...lone.map((f) => async () => { await f(); }), ...jobs.map(({ o, s, t }) => async () => {
+      gl.setRenderTarget(t); const p = gl.compileAsync(o, v.cam, s); gl.setRenderTarget(was); await p;
       const shown: THREE.Object3D[] = []; for (let q: THREE.Object3D | null = o; q; q = q.parent) if (!q.visible) { q.visible = true; shown.push(q); } const mask = o.layers.mask, cull = o.frustumCulled, g = o.geometry as THREE.InstancedBufferGeometry, many = g?.isInstancedBufferGeometry ? g.instanceCount : -1, I = o as THREE.InstancedMesh, c = I.isInstancedMesh ? I.count : -1;
-      try { o.layers.set(30); o.frustumCulled = false; if (many >= 0) g.instanceCount = 1; if (c >= 0) I.count = 1; t.viewport.set(0, 0, 8, 8); t.scissor.set(0, 0, 8, 8); t.scissorTest = true; gl.setRenderTarget(t); gl.render(s, cam); } catch (e) { console.warn('not drawn early', e); }
-      finally { t.viewport.set(0, 0, t.width, t.height); t.scissor.set(0, 0, t.width, t.height); t.scissorTest = false; o.layers.mask = mask; o.frustumCulled = cull; if (many >= 0) g.instanceCount = many; if (c >= 0) I.count = c; for (const q of shown) q.visible = false; gl.setRenderTarget(was); }
+      const from = g.drawRange.start, count = g.drawRange.count; try { g.setDrawRange(from, 3); /* one triangle is enough */ o.layers.set(30); o.frustumCulled = false; if (many >= 0) g.instanceCount = 1; if (c >= 0) I.count = 1; t.viewport.set(0, 0, 8, 8); t.scissor.set(0, 0, 8, 8); t.scissorTest = true; gl.setRenderTarget(t); gl.render(s, cam); } catch (e) { console.warn('not drawn early', e); }
+      finally { t.viewport.set(0, 0, t.width, t.height); t.scissor.set(0, 0, t.width, t.height); t.scissorTest = false; g.setDrawRange(from, count); o.layers.mask = mask; o.frustumCulled = cull; if (many >= 0) g.instanceCount = many; if (c >= 0) I.count = c; for (const q of shown) q.visible = false; gl.setRenderTarget(was); }
       await this.settled();
-    }
+    })];
+    await Promise.all(Array.from({ length: par ? SIDE_BY_SIDE : 1 }, async () => { for (let f = todo.shift(); f; f = todo.shift()) { try { await f(); } catch (e) { console.warn('no early shader', e); } on(++done / n); await tick(); } })); gl.setRenderTarget(was);
     v.shadows.invalidate();
   }
   /** Where two hosts have stood and shoved, no grass is left. */

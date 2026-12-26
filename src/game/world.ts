@@ -11,7 +11,7 @@ import type { Effects } from '../combat/effects.ts';
 import type { Fire, Plume } from '../render/particles.ts';
 import { bakeTextures } from '../world/bakery.ts';
 import { Builder, type Chunk, dress, type Light, type Mark } from '../world/builder.ts';
-import { Flora } from '../world/flora.ts';
+import { Flora, leaves, type Leaves } from '../world/flora.ts';
 import { CITADEL, citadelR, cityR, FORDS, GATES, RIVER_Y, riverDist, roadDist, SHORE_X } from '../world/layout.ts';
 import { Sea } from '../world/sea.ts';
 import { type Ground as Strewn, strew } from '../world/strewn.ts';
@@ -36,11 +36,11 @@ function hire(part: Part): Promise<Made | null> {
 export interface Mover { /** `by` is how far it has come since last time */ place(x: number, y: number, z: number, yaw: number, by?: number, pitch?: number, roll?: number): void; /** seen or not */ show(on: boolean): void; gone(): void }
 export class World {
   readonly view: View; readonly sol: Solids; readonly land: Terrain; readonly sea: Sea; readonly flora: Flora; readonly stage: Stage; readonly sky: Skylight; readonly marks: Mark[] = []; readonly lights: Light[] = []; readonly gates = new Map<GateId, Gate>(); private fires: { f: Fire; l: Light }[] = []; hour: Hour = 'morning'; storm = 0; /** extra stages that come and go: the Horse, siege ladders, wreckage */ private extras = new Map<string, { st: Stage; solids: Solid[]; marks: Mark[]; lights: Light[] }>(); private amb: Partial<Ambience> = {};
-  private constructor(view: View, sol: Solids) { this.view = view; this.sol = sol; this.land = new Terrain(view, sol); this.sea = new Sea(view); this.flora = new Flora(view, this.land, sol, view.q.grass); this.stage = new Stage(view); this.sky = new Skylight(sol); }
+  private constructor(view: View, sol: Solids, fol: Leaves) { this.view = view; this.sol = sol; this.land = new Terrain(view, sol); this.sea = new Sea(view); this.flora = new Flora(view, this.land, sol, view.q.grass, fol); this.stage = new Stage(view); this.sky = new Skylight(sol); }
 
   static async raise(view: View, sol: Solids, step: Step, parts = 'camp,plain,troy'): Promise<World> {
     lean = view.q.tier === 0 ? 2.2 : 1; const hired = Object.fromEntries((['camp', 'plain', 'troy'] as const).filter((p) => parts.includes(p)).map((p) => [p, hire(p)])) as Record<Part, Promise<Made | null>>;
-    await step('Loading textures', 0.02); await bakeTextures(view.gl, view.q.tier === 0 ? 256 : 512); await step('Building the plain', 0.12); const w = new World(view, sol);
+    await step('Loading textures', 0.02); await bakeTextures(view.gl, view.q.tier === 0 ? 256 : 512); await step('Building the plain', 0.12); const w = new World(view, sol, await leaves(view));
     if (parts.includes('camp')) { await step('Building the Greek camp', 0.30); const { buildCamp, CAMP_LANES, CAMP_YARDS } = await import('../world/camp.ts'); w.land.pave(CAMP_LANES.map((l) => ({ ...l, kind: 'track' }))); const m = await hired.camp; if (m) { CAMP_YARDS.length = 0; CAMP_YARDS.push(...(m.yards as typeof CAMP_YARDS)); w.raiseUp('camp', m, true); } else w.build('camp', SEEDS.camp, buildCamp, true); w.land.pave(CAMP_YARDS); }
     if (parts.includes('plain')) { await step('Building the battlefield', 0.48); const m = await hired.plain; if (m) w.raiseUp('plain', m); else w.build('plain', SEEDS.plain, (await import('../world/plain.ts')).buildPlain); await w.aged(true); }
     if (parts.includes('troy')) { await step('Building the city of Troy', 0.56); const { buildTroy, layGateLeaf } = await import('../world/troy.ts'); const m = await hired.troy; if (m) w.raiseUp('troy', m); else w.build('troy', SEEDS.troy, buildTroy); for (const id of Object.keys(GATES) as GateId[]) w.hang(id, layGateLeaf); } return w;

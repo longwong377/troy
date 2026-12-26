@@ -2,7 +2,7 @@
 // Each layer is a height field in metres with colour, roughness and age; normals and hollows are read off the height.
 // Wood: planks and ship's strakes run along u, sawn or hewn timber, bark and thatch have their grain along v.
 import * as THREE from 'three';
-import { blit, FS_VERT } from '../render/fullscreen.ts';
+import { blit, FS_VERT, readied } from '../render/fullscreen.ts';
 import { G, material } from '../render/globals.ts';
 import { LAYERS, type Layer } from './layout.ts';
 import { TEX } from './stone.ts';
@@ -374,12 +374,12 @@ export async function bakeTextures(gl: THREE.WebGLRenderer, size = 512, onProgre
   const flat = { depthTest: false, depthWrite: false }, paint = names.map((k) => material({ vertex: FS_VERT, fragment: PAINT_FRAG(PAINT[k]), uniforms: base, ...flat, name: `bake-${k}` }));
   const pack = material({ vertex: FS_VERT, fragment: PACK_FRAG, uniforms: { ...base, uA: { value: raw.textures[0] }, uB: { value: raw.textures[1] }, uTexel: { value: 1 }, uLo: { value: 0 }, uHi: { value: 1 }, uAo: { value: 1 }, uMode: { value: 0 }, uCut: { value: 0 } }, ...flat, name: 'bake-pack' });
   // let the driver compile them side by side while the page goes on
-  const yard = new THREE.Scene(), tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); for (const m of [...paint, pack]) yard.add(new THREE.Mesh(tri, m)); await gl.compileAsync(yard, new THREE.Camera());
+  await readied(gl, [...paint, pack]);
   for (let i = 0; i < names.length; i++) {
     const k = names[i], p = PAINT[k], u = pack.uniforms, L = LAYERS[k][0], last = i === names.length - 1; blit(gl, paint[i], raw);
     u.uTexel.value = LAYERS[k][1] / size; u.uLo.value = p.lo; u.uHi.value = p.hi; u.uAo.value = p.ao ?? 1; u.uCut.value = k === 'leaves' || k === 'net' ? 1 : 0;
     for (const m of [0, 1]) { u.uMode.value = m; out[m].texture.generateMipmaps = i === 0 || last; blit(gl, pack, out[m], L); }
     paint[i].dispose(); onProgress?.((i + 1) / names.length); if (i % 2) { gl.setRenderTarget(null); await breathe(); }
   }
-  gl.setRenderTarget(null); pack.dispose(); raw.dispose(); tri.dispose(); TEX.uAlb.value = out[0].texture; TEX.uNrm.value = out[1].texture;
+  gl.setRenderTarget(null); pack.dispose(); raw.dispose(); TEX.uAlb.value = out[0].texture; TEX.uNrm.value = out[1].texture;
 }

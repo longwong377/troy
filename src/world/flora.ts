@@ -2,7 +2,7 @@
 // Needs a Terrain to exist first: blades find their own height and place on the graphics card.
 import * as THREE from 'three';
 import { Rng, sat, smooth, TAU } from '../core/math.ts';
-import { blit, FS_VERT } from '../render/fullscreen.ts';
+import { blit, FS_VERT, readied } from '../render/fullscreen.ts';
 import { G, GLSL_LIGHT, lit, material, type Uniforms } from '../render/globals.ts';
 import { Shadows } from '../render/shadows.ts';
 import type { View } from '../render/view.ts';
@@ -70,11 +70,11 @@ const PAINT_SPRAY: string[] = [
 const SPRAY_FRAG = (body: string) => LEAF + TWIGS + /* glsl */ `in vec2 vUv; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 void main(){ vec2 p = vUv - vec2(.5, 0.); A = vec3(.1); ${body}
   vec2 e = min(vUv, 1. - vUv); T *= smoothstep(0., .004, min(e.x, 1. - vUv.y)); o0 = vec4(sqrt(clamp(A, .002, 1.)), T); o1 = vec4(clamp(Nt, -1., 1.) * .5 + .5, Th, clamp(O, 0., 1.)); }`;
-export function paintSprays(gl: THREE.WebGLRenderer, size: number): { uFol: { value: THREE.Texture }; uFolN: { value: THREE.Texture } } {
+export async function paintSprays(gl: THREE.WebGLRenderer, size: number): Promise<{ uFol: { value: THREE.Texture }; uFolN: { value: THREE.Texture } }> {
   const o: THREE.RenderTargetOptions = { depthBuffer: false, stencilBuffer: false, magFilter: THREE.LinearFilter, colorSpace: THREE.NoColorSpace, type: THREE.UnsignedByteType, format: THREE.RGBAFormat }, raw = new THREE.WebGLRenderTarget(size, size, { ...o, count: 2, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   const out = [0, 1].map(() => new THREE.WebGLArrayRenderTarget(size, size, NSPRAY, { ...o, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4 })), base = { uTime: G.uTime, uCam: G.uCam, uWind: G.uWind }, flat = { depthTest: false, depthWrite: false };
   const copy = material({ vertex: FS_VERT, fragment: 'in vec2 vUv; layout(location=0) out vec4 o; uniform sampler2D uSrc; void main(){ o = texelFetch(uSrc, ivec2(gl_FragCoord.xy), 0); }', uniforms: { ...base, uSrc: { value: null } }, ...flat });
-  PAINT_SPRAY.forEach((s, i) => { const m = material({ vertex: FS_VERT, fragment: SPRAY_FRAG(s), uniforms: base, ...flat, name: `spray-${i}` }); blit(gl, m, raw); m.dispose(); for (const k of [0, 1]) { copy.uniforms.uSrc.value = raw.textures[k]; out[k].texture.generateMipmaps = i === 0 || i === NSPRAY - 1; blit(gl, copy, out[k], i); } }); gl.setRenderTarget(null); copy.dispose(); raw.dispose(); return { uFol: { value: out[0].texture }, uFolN: { value: out[1].texture } };
+  const all = PAINT_SPRAY.map((s, i) => material({ vertex: FS_VERT, fragment: SPRAY_FRAG(s), uniforms: base, ...flat, name: `spray-${i}` })); await readied(gl, all); all.forEach((m, i) => { blit(gl, m, raw); m.dispose(); for (const k of [0, 1]) { copy.uniforms.uSrc.value = raw.textures[k]; out[k].texture.generateMipmaps = i === 0 || i === NSPRAY - 1; blit(gl, copy, out[k], i); } }); gl.setRenderTarget(null); copy.dispose(); raw.dispose(); return { uFol: { value: out[0].texture }, uFolN: { value: out[1].texture } };
 }
 
 // ------------------------------------------------------------------------------------------
@@ -325,10 +325,12 @@ function reedClump(cards: number, wide: number): THREE.BufferGeometry { const r 
 
 const NF = 256, FC = 0.25; // trodden grass: cells of 25 cm that wrap every 64 m
 
+export type Leaves = Awaited<ReturnType<typeof paintSprays>>;
+export const leaves = (v: View) => paintSprays(v.gl, v.q.tier === 0 ? 256 : 512);
 export class Flora {
   readonly trees: Tree[]; private view: View; private ground: Lay & { surf?(x: number, z: number): number }; private groves: Grove[] = []; private rings: THREE.Mesh[] = []; private uFoot = { value: 0 }; private uFlatC = { value: new THREE.Vector2() }; private flat = new Uint8Array(NF * NF); private flatTex: THREE.DataTexture; private dirty = false; private at = new THREE.Vector3(1e9, 0, 0); private sun = new THREE.Vector3(); private ci = 1e9; private cj = 1e9; private heal = 0; private P = new Float32Array(24);
-  constructor(view: View, ground: { y(x: number, z: number): number; surf?(x: number, z: number): number }, solids: Solids, quality: number) {
-    this.view = view; this.ground = ground; const gl = view.gl, fol = paintSprays(gl, view.q.tier === 0 ? 256 : 512), msaa = view.post.opt.samples > 0, defs: Record<string, number> = msaa ? { MSAA: 1 } : {}, far = 0.7 + 0.3 * Math.min(1.4, quality);
+  constructor(view: View, ground: { y(x: number, z: number): number; surf?(x: number, z: number): number }, solids: Solids, quality: number, fol: Leaves) {
+    this.view = view; this.ground = ground; const gl = view.gl, msaa = view.post.opt.samples > 0, defs: Record<string, number> = msaa ? { MSAA: 1 } : {}, far = 0.7 + 0.3 * Math.min(1.4, quality);
     this.flatTex = new THREE.DataTexture(this.flat, NF, NF, THREE.RedFormat, THREE.UnsignedByteType); this.flatTex.wrapS = this.flatTex.wrapT = THREE.RepeatWrapping; this.flatTex.minFilter = this.flatTex.magFilter = THREE.LinearFilter; this.flatTex.needsUpdate = true;
     // The frame's alpha channel says "figure, not ground" to the vase painter: leaves use alpha for their edges only and must leave none behind.
     const leafy = (m: THREE.RawShaderMaterial) => { m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = m.blendDstAlpha = THREE.ZeroFactor; return m; };
