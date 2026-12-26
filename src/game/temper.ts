@@ -42,14 +42,14 @@ const DAYS: Record<Hour, readonly (readonly Mood[])[]> = {
   storm: [['fair', 'after'], ['fair', 'shower', 'after']],
 };
 const SAYS: Partial<Record<Mood, readonly string[]>> = {
-  towers: ['Zeus has begun to pile up cloud over Ida.', 'Something with a flat black foot is standing up behind the mountain.', 'Light and shade go over the plain in turns, like oars.'],
-  shower: ['The first drops hit the dust like thrown gravel.', 'Rain. The old men on the wall hold out their hands to it.', 'It begins to rain on both sides equally.'],
-  tempest: ['Zeus has made up his mind.', 'The sky comes down as far as the helmets.', 'It gets dark in the middle of the day, and everyone knows whose doing that is.'],
-  after: ['The rain has gone out to sea. Everything that is bronze shines.', 'Iris has put her foot down on the plain.', 'The sun looks in under the cloud to see who is left.'],
-  mist: ['Poseidon breathes on the shore. The ships go first, then the road.', 'The sea has come ashore as fog.'],
-  dust: ['Ares walks. You can tell by the dust.', 'The wind has got up, and the plain has got up with it.', 'The sun turns the colour of a shield.'],
-  brass: ['Apollo is looking straight at you.', 'There is no shade between here and the sea.'],
-  ash: ['It is snowing. No: it is ash.', 'Something that was a house comes down out of the sky, in flakes.'],
+  towers: ['Dark clouds are gathering over Mount Ida.', 'A storm is building behind the mountains.', 'The clouds are getting thicker.'],
+  shower: ['It’s starting to rain.', 'Rain. The ground is turning to mud.', 'It’s raining over the whole plain.'],
+  tempest: ['The storm has reached you.', 'Thunder. The sky is almost black.', 'The rain is so heavy that it’s hard to see.'],
+  after: ['The rain has stopped.', 'The storm is moving out to sea.', 'The sun is coming out again.'],
+  mist: ['Fog is rolling in from the sea. You can’t see far.', 'Thick fog is covering the plain. Stay close to your men.'],
+  dust: ['The wind is blowing dust across the plain.', 'The wind is getting stronger.', 'The dust is so thick that the sun has turned red.'],
+  brass: ['The heat is terrible. There’s no wind at all.', 'There’s no shade anywhere on the plain.'],
+  ash: ['Ash is falling from the sky.', 'Smoke and ash are blowing across from the fires.'],
 };
 
 /** The sky each story is told under, and where in it the sky changes its mind. A number is how many seconds that takes. */
