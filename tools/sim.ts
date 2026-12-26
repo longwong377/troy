@@ -1,5 +1,6 @@
 // Fights without a screen: bots against bots, to watch for broken numbers, broken balance and slow frames.
 // node tools/sim.ts duel xiphos+aspis dory+aspis 40   |   node tools/sim.ts battle 20 20 60
+import './seed.ts';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { parseBody, parseMotion } from '../src/core/assets.ts';

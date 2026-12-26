@@ -19,6 +19,9 @@ export const INVOCATIONS = L(`
 [hero single !walk] Goddess, sing of the battle-rage of {NF}, and what {he} did {P}, with both of the armies there watching.
 [walk] The war had gone quiet that day, and the spears were laid by. Goddess, sing of the peace that there was under Troy, and how short it was.
 [walk] Muse, sing of one day of rest in the war, when the men put their shields down, and walked without armour, and nobody died there.
+[walk] Not only the killing was theirs. Goddess, sing of a day in the war when the bronze was hung up on its pegs, and the living had leave to be living.
+[walk] The heralds had called for a truce, and the kings had agreed to it. Sing, Muse, of the day that came after, and those who were glad of it.
+[walk] Nine years they had fought, and that day they were tired. Sing, goddess, how quiet it was between Troy and the ships.
 [nokill !walk !hero single dead] Goddess, remember those too who won nothing. {NF} came from {HT} to the war, and was killed in the battle.
 [lost single !walk !duelmode] The victors have singers enough. Sing, Muse, for the beaten: for {NF}, who fought with the men who were broken that day.
 [won !walk !duelmode] Sing of the day when the {FOE}s were driven back, beaten, {P}, and of those who had bled for the ground, and had won it.
@@ -58,6 +61,8 @@ export const RINGS: readonly Ring[] = [
   R('bread', `[!walk !duelmode] They ate before battle, some bread and cold meat, with their shields at their feet there, and few of them spoke, and some of them could not swallow.`, `The bread they had put by for {NAME} was there still after the battle. They looked at it. One of them took it, and gave it to one of the wounded.`, `{S} ate that night with the blood on {his} arms not washed off yet, and tore at the bread like a {man} who had thought {he} would not eat again.`),
   R('smoke', `The smoke of the cooking went up from the camp and the roofs of the city, two smokes on one wind; and the plain lay between them.`, `Smoke went up black from the pyres by the camp and the pyres by the city, two smokes on one wind; and {NAME} was burned there that evening.`, `At evening both of the smokes rose again from the camp and the city; and {S} had lived through that day, and sat down to {his} meat with the others.`),
   R('shields', `[walk] There was no fighting that day. The shields had been stacked by the doorways, and men went without helmets on, and felt the wind in their hair.`, `The shields were still stacked by the doorways. The one that was {Hhs} was taken away in the evening, and given to somebody else.`, `At evening they took up the shields from the doorways, and looked at the straps, for the fighting would start again soon. {S} took {his} own with the others.`),
+  R('wash', `[walk] The washing troughs stood by the springs there, and for the first time since the ships came the women had carried the clothes down, and beat them on stone.`, `The clothes were still spread on the bushes. The women had gone back without them when word came about {NAME}.`, `The women took in the dry clothes before nightfall, and went back in haste through the gate, and behind them the bar was put up.`),
+  R('graves', `[walk] That morning both armies had gathered their dead, and they wept as they washed them with water, and lifted them on to the wagons, and burned them.`, `The mound was still warm from the fire, and they opened it up at the side, and they laid {NAME} in with the others.`, `At evening the mound was still smoking, and men went by it in silence, and each of them knew of a name that was in there.`),
 ];
 
 export const WHO = L(`
@@ -232,6 +237,9 @@ A man had a lyre, and he sang of the heroes of Thebes, and the others left off w
 An old man was heaping new earth on the mound of his son by the shore, and he poured out some oil and some honey.
 Smoke was still rising in thin threads from the end of the beach, where they burned those who died of their wounds.
 [walk] Two strong men were wrestling there, stripped, with the oil on their shoulders, and all of their company shouted.
+[walk] A man had been singing of Heracles, how he sacked Troy in his day; and the old men who heard it were nodding, and wept as they listened.
+[walk] A mother had come to the truce-line, and asked for her son from the heralds, and stood with her hands on the cart while they turned back the cloaks.
+[walk] The horses were out on the clover, and rolled there, and nobody whipped them, and boys brought them water in helmets.
 `),
   city: L(`
 The smith had his fire going hot, and he beat out the dents in the helmets, and hung them in rows by the door there.
@@ -284,6 +292,8 @@ I was {NAME}, {HPs} {son}. If you go to {HT}, tell them where I am buried.
 [kills3 single !walk] {NF}, of {HT}, who killed {Nm}, and came back.
 [walk] {NF}, of {HT}, was here on a day without war.
 [walk] {NF}. On this day nobody was killed.
+[walk] Here {NF} put down {his} shield, and had one day of rest from the war.
+[walk] {NAME}, of {HT}, had peace for one day, between battles.
 [walk] {NAME}, {HPs} {son}, saw one day of peace under Troy.
 `),
 } as const;
@@ -304,6 +314,9 @@ export const COUPLETS = L(`
 [multi dead] {Lcap} fighters lay in the place they had held, and their blood ran together; / and {NAME} was the last, and lay over the others.
 [walk] So the day passed without killing, and night came down over the armies. / At sunrise the heralds would call, and the men would take up their shields.
 [walk] That was one day among all of the days of the war with no blood in it. / Men thought of it after, when they were back in the battle.
+[walk] Nobody died on that day, and the crows went hungry to roost. / The fires were banked, and the watchmen went up to their places.
+[walk] They slept that night in their cloaks, with their armour beside them. / The truce was to last until dawn, and the dawn was not far off.
+[walk] The dust lay still on the plain, and no foot had disturbed it. / By noon the next day there was blood on it, up to the ankle.
 [spared !walk] {SPARED} went back to {SPAREDT} alive, and has told of it often: / how {NAME} stood over, with death in {his} hand, and held back.
 [saved !walk] {SAVED} is living, and speaks by the fire in the evening of {NAME}, / who ran through the spears to a friend who was down, and stood over.
 [nokill dead] {NAME} killed none of the {FOE}s, and no bronze was stripped by {his} hand there; / but {he} stood in the line when they came, and {he} did not give way.
