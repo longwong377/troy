@@ -13,6 +13,7 @@ Set up once: `mkdir -p /tmp/kleos/av && cp -r tools/check/* /tmp/kleos/ && bash 
 `freeze.sh` copies the tree to `/tmp/kleos/live` and serves it on port 5182; run it again after each change. There is no graphics card, so pictures take 20 to 50 seconds each. Run two or three browsers at a time at most, and wrap them in `timeout 117`.
 - `great.mjs '[["pen",0,"argive","night"]]' 62 g` : a bot plays one of the great days
 - `pp.mjs OUT low|medium|high JOBS.json` : own pictures (`av/x` style prefix; jobs have n, hour, cam, fov, steps, pic, pre). Walk doors are `ships` and `gate`
+- `keepopen.mjs medium` once in the background, then `shoot.mjs OUT x JOBS.json` : the same pictures without the minute of loading each time. Restart it after `freeze.sh`
 - `r5/eps2.mjs "episode beat"` (env `REAL=60000`) : a bot plays the Song; `peek.mjs episode beatIndex secs` says where it is stuck; `tell.mjs` photographs a beat
 - `wage.mjs`, `train.mjs`, `exits.mjs`, `pg.mjs` : the Long War, the Masters, leaving each mode, menu pages
 - `m/stack.py OUT.png COLS files…` : contact sheet. `ed.py` : safe text replacement for the long lines
