@@ -75,7 +75,7 @@ export const FLIGHT = L(`
 [bow] {V} had stooped for a strap that was loose, and stood up again into the arrow. {S} had been aiming at somebody taller.
 [bow] Reed for the shaft, and a goose for the feathers, and bronze for the thinking. {S} loosed it; and {VF}, struck {AT}, was the end of that story.
 [bow] “Who shot me?” said {V}. It was reasonable. Nobody told {vm}. {S}, who was reaching behind for another one, hadn’t looked up.^
-[bow] They say that you don’t hear the one that is yours. {VF} had just said it, to cheer up a boy, and was hit {AT}.
+[bow] They say that you don’t hear the one that is yours. {VF} had just said it, to cheer up a friend, and was hit {AT}.
 [bow] {S} stood with the bow like a {man} at a window, and picked out {VF}, for no reason, for being in front of the sky.
 [bow] The arrow went {IN}, and {V} took hold of the end and broke it off, neatly, and threw it away, and then lay down beside it.
 [thrown] {S} threw. It had four men’s good wishes behind it, and flew a bit left, and {VF} was a bit to the left.
@@ -112,7 +112,7 @@ export const WEIGHT = L(`
 [hands] {S} had lost everything that you can hold, and had only the holding. {V} of {VT} was held till {ve} stopped.
 [hands] It was close work. {S} got {his} thumbs where the voice is, and {V} looked up at {him}, nearer than wives look, and longer.
 [hands] They went down together and rolled, and the one that got up was {H}. {VF} lay with {vs} head turned to see something over {vs} shoulder.
-[hands !v_woman !woman] No bronze in it. {S} and {V} fought like two boys in a yard, with the breath sobbing out of them, until one was a boy and the other was nothing.~
+[hands !v_woman !woman] No bronze in it. {S} and {V} fought like two drunks in a yard, with the breath sobbing out of them, until one was a man and the other was nothing.~
 [hands] {S} had learned how to do it on calves, with a knee in the back and a hand on the muzzle. {VF} was heavier; that was the difference.
 [hands] {Hs} hands, that had never done anything quickly, did this. And then for a while they would not come open, and {V} did not mind.
 [hands] You can feel someone’s life with your hands, like a bird in a cloth. {S} could feel {Vs}, and held on to it till it was still.

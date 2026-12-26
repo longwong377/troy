@@ -20,8 +20,8 @@ sand | A rower | It isn't warm!
 tide | An older man | Shields together. No. Like that. Like shutting a door.
 dune | A Trojan | Go home! What do you want here?
 body | A rower | He weighs nothing. Is that right, that he should weigh nothing?`,
-[C('horn', 'dune', `Behind the dune sits a boy with a horn in his lap. It was he who blew it. He is perhaps fifteen. He holds it out to you, as though that was what you had come for.`,
-`horn_spared | Take the horn, and let him run | He runs like a hare, this way and that, all the way to the wall. By night everyone in the city knows what you look like. Tired, he tells them, mostly.
+[C('horn', 'dune', `Behind the dune sits an old man with a horn in his lap. It was he who blew it. He's got no teeth, and one shoe. He holds it out to you, as though that was what you had come for.`,
+`horn_spared | Take the horn, and let him run | He runs like an old hare, this way and that, all the way to the wall. By night everyone in the city knows what you look like. Tired, he tells them, mostly.
 horn_killed | Strike | He had been going to say something. It is a good horn. You carry it about for nine years. You'll blow it once, today, and badly.`)],
 { won: `By noon there are ropes ashore, and fires, and someone has hung up a wet shirt. The first ditch that is dug is for Protesilaus. His helmet is on the mound, looking inland. You sit down on the sand of Asia and empty out your sandals. "How long do you give it?" says the man beside you. You look at the walls, a long way off and very small, with the sun on them. "We'll be home for the vintage," you say.`,
 lost: `The sea lays you down, and comes back, and moves you a little further up. Behind you the ships are backing their oars. The singer stops, and wipes the strings with his sleeve. "There were a thousand ships," he says. "There was always someone else. Go back to where he laughs."` }),
@@ -116,7 +116,7 @@ haul | A man in the water | My foot's caught. It's all right. Go on. It's all ri
 rope | An old soldier | One at a time. We're not cattle. One at a time.
 face | Achilles | You're the first today who hasn't asked me for anything.
 bank | A man on the bank | It's standing up. Look at it. The river's standing up!`,
-[C('hand', 'rope', `There is one of theirs in the water as well, a Myrmidon, very young, with his armour pulling him down. He has one hand out. It isn't particular whose hand it finds.`,
+[C('hand', 'rope', `There is one of theirs in the water as well, a Myrmidon, a big one, with his armour pulling him down. He has one hand out. It isn't particular whose hand it finds.`,
 `pulled_enemy | Pull him out | He lies on the stones, and brings up half the river. He looks at your shield, and at you. "Which way is it?" he says. You point. At the turn of the bank he puts up a hand.
 let_sink | You have only the one rope | You look somewhere else; there's plenty to look at. When you look back there is only the water, being busy. One less, you tell yourself, that evening; and again, about midnight.`)],
 { won: `There has never been a flood like it. It came down with whole trees in it, and reared up; and he fought it. You saw that from the bank with your own eyes: a man up to his neck, striking a river in the face. It nearly had him. Then the wind went round. Forty-one of you walk in at the gate; and the women count, and then they count again, as though they might have done it wrong.`,
@@ -217,13 +217,13 @@ lost: `Somebody coughed. That's all it takes, after ten years. You can hear them
 E(18, 'sack_in', 'What Was Behind the Wall', 'achaean', 'argive', 'night', 'battle', 'the streets of Troy', 'the sack',
 `So this is what it looks like. You had thought that it would be bigger. You'd thought that it would be gold. It is a street. It has washing hung across it, and a step with a clay horse on, and a cat going along a wall as if this were any night. Then the roofs go up at the end of it, and you can see everything. The men who came in with you have begun to run. You've ten years of this in your arms, and they know what to do. "Burn it!" somebody's shouting, quite hoarse; and after a time you notice whose voice that is.`,
 `street | Take the lower street | They're fighting in their shirts, with pots, with roof-tiles.
-bell | Stop the alarm bell | Somebody is still ringing it. It's a boy.
+bell | Stop the alarm bell | Somebody is still ringing it. It's the old sacristan.
 palace | Break into the palace | Fifty doors, all alike; and somebody is holding one of them shut with his back.
 friends | Find your own men | They have gone in ahead of you. You can hear that they have.
 altar | Come to the altar | There's an old man there. He has put his armour on. It is much too big for him now.
 smoke | Get out under the smoke | The roof is coming down. Leave the cup.`,
 `street | A woman on a roof | There's nobody here! There is nobody here but us!
-bell | The boy | I can't. I'm not to stop until he says.
+bell | The old man | I can't. I'm not to stop until he says.
 palace | An Achaean | Where's the gold? They said that there was gold.
 friends | Your friend | Don't look at me like that. Give me a hand.
 altar | Priam | You will be somebody's son. I expect that he's proud of you.
@@ -262,7 +262,7 @@ export const episodeOf = (id: string): Episode | undefined => EPISODES.find((e) 
 
 /** What became of it, for each mark that a choice can leave. */
 export const AFTERMATH: Readonly<Record<string, string>> = Object.fromEntries(rows(`
-told | A quiet voice in the dark got everything that it wanted. It belonged to Odysseus. He says that the boy with the wolfskin was the only man at Troy who never lied to him, and that he's sorry.
+told | A quiet voice in the dark got everything that it wanted. It belonged to Odysseus. He says that the man in the wolfskin was the only man at Troy who never lied to him, and that he's sorry.
 lied | There's a saying in Ithaca, for when somebody has been too clever: "He asked a wolf the way." Odysseus started it himself. He was rather proud of it.
 silent | They remember the youngest of the five sisters. She had a very long life, and always told her own children the same thing: that it's no shame if your teeth chatter.
 shouted | Nestor is a hundred now, or says so. He's still telling them. Nobody has called him an old fool for thirty years, and one can see him, now and then, listening for it.
@@ -271,7 +271,7 @@ waved | The mare had a foal, late in life. Nestor called it after his son. "It i
 water | The cup is in Sparta. She keeps it at the back. When Menelaus asked her whose it had been she told him, "Somebody who was thirsty."
 sat | There are always swallows at that gate. They build in the arch. When the wall came down they went on coming, for years, and flew about, at about that height.
 sorry | Oenone could have cured Paris, up on the hill, and she wouldn't. He sent to tell her that he quite understood. It was that that she couldn't forgive.
-took | Odysseus gave the armour to the boy, to Neoptolemus, before the end. "I'd only won it," he said.
+took | Odysseus gave the armour to Neoptolemus before the end. "I'd only won it," he said.
 walked | Odysseus met Ajax once more, he says, in a place that he doesn't care to talk about, and held out his hand again. He says that Ajax walked past it. "He was quite right," he says.
 spoke | They've cut it over the harbour, at Salamis, in letters as long as your arm: HE HELD THE SHIPS. It was all that he could think of to say, and nobody's ever thought of anything better.
 given | There's a shoal off that beach where the nets always tear. The fishermen say that it's a sword, standing on its point. They throw it a fish, when they've got one over.

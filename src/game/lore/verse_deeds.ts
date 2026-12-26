@@ -46,7 +46,7 @@ It is not much to sing of, a blow that was not struck. I sing of it. {VF} went b
 “You can tell them that {NAME} did it,” said {S}, “or else tell them nobody did,” and let go of {vs} hair; and {VF} stood up.|
 {S} held it there, just at the skin, and you could have said three or four names in the time. Then {he} took it away, and {V} of {VT} was breathing.|
 {He} had killed, {he} would kill, and between the two, there, with the {W} at the throat of {VF}, {he} did not. It was like a warm day in the winter.|
-[!v_woman !v_hero] {V} was a boy, with a few hairs grown on his lip that he must have been proud of. {S} sent him back with the flat of it.|
+[!v_woman !v_hero] {V} was new, with a beard that somebody had cut for him that morning. {S} sent him back with the flat of it.|
 `),
   saved: L(`
 {VF} was down, with a man standing over {vm}, blade going up. It did not come down. {S} had got there before it.

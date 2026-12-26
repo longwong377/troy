@@ -10,7 +10,7 @@ import { owed, played } from '../src/game/evenings.ts';
 const war = (o: object = {}) => ({ side: 1, id: 'trojan', day: 5, seed: 3, s: { heartA: 6, heartT: 6 }, ...o }) as any, man = (hero: string, o: object = {}) => ({ hero, side: (ACH as string[]).includes(hero) ? 0 : 1, alive: false, ...o }) as any;
 test('whoever you kill is dead, and whoever others bring down may only be hurt', () => {
   const w = war(); const l = toll(w, new Rng(1), [man('ajax', { lastBy: { player: true } }), man('paris', { alive: true })]); assert.ok(dead(w, 'ajax') && !dead(w, 'paris')); assert.ok(l.length === 2); assert.ok(!left(w, ACH).includes('ajax' as any)); assert.ok(w.s.heartA < 6);
-  let hurt = 0, gone = 0; for (let i = 1; i < 60; i++) { const v = war(); toll(v, new Rng(i), [man('hector')]); if (dead(v, 'hector')) gone++; else { hurt++; assert.ok(!left(v, TRO).includes('hector' as any)); v.day += 8; assert.ok(left(v, TRO).includes('hector' as any)); } } assert.ok(hurt > 10 && gone > 10, `${hurt} ${gone}`);
+  let hurt = 0, gone = 0; for (let i = 1; i < 60; i++) { const v = war(); toll(v, new Rng(i), [man('sarpedon')]); if (dead(v, 'sarpedon')) gone++; else { hurt++; assert.ok(!left(v, TRO).includes('sarpedon' as any)); v.day += 8; assert.ok(left(v, TRO).includes('sarpedon' as any)); } } assert.ok(hurt > 10 && gone > 10, `${hurt} ${gone}`); { const v = war(); toll(v, new Rng(3), [man('hector')]); assert.ok(!dead(v, 'hector'), 'his own day is still to come'); }
 });
 test('there are words for each of them, and somebody to speak instead', () => {
   for (const h of [...ACH, ...TRO]) { assert.equal(DEATHS[h]?.length, 2, h); for (const t of DEATHS[h]!) assert.ok(!/['"]/.test(t), t); } for (const s of ['achaean', 'trojan'] as const) assert.ok(INSTEAD[s].length >= 4);

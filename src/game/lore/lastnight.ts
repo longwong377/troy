@@ -96,7 +96,7 @@ broken | Break it over your knee | It takes three goes. It's good ash. By the th
 laid: `They're both still there, you've been told: yours and his. The grass has come up through them. The sheep walk round. Neither of you could think of a reason to be the one who picked his up.`,
 kept: `Six people are alive because you had it, and you know all of their names. Two of them asked you to their weddings. You kept it by the door, for years, wherever you lived. In the end you used it for beans.`,
 broken: `You have half of it. A man with a scar has the other: he asked you for it, by signs, that evening. He was going to use it for an axe, he told you, or perhaps for a flute. You never found out which.`,
-lost: `It was a mistake. Everybody has said so. It was a boy, with a sling, who'd been told to watch you, and whose hand had got tired. They carried you in between them, some of theirs and some of yours; and after that nobody on that field could have lifted anything.` }),
+lost: `It was a mistake. Everybody has said so. It was a man, with a sling, who'd been told to watch you, and whose hand had got tired. They carried you in between them, some of theirs and some of yours; and after that nobody on that field could have lifted anything.` }),
 E(18, 'last_oars', 'The Last Morning', 'achaean', 'argive', 'dawn', 'battle', 'the ditch', 'the launching of the ships',
 `Nobody gave the order. You heard one keel go, and then another, a sound like a big animal clearing its throat; and when you came out of your hut half the beach was moving. Someone's put his shoulder to yours already. You go and put your own next to it. Up on the wall, a long way off, they have begun to notice.`,
 `shoulder | Get her down the sand | She hasn't been in the water for ten years.
@@ -107,7 +107,7 @@ water | Wade out to her | They're holding her, but they can't hold her long.`,
 rear | A captain | Nobody's chasing anybody. We're leaving. Tell them!
 left | A voice, behind you | Wait. Wait for me. Is somebody there?
 water | An Achaean | Come on! Come on, you fool, she's dragging!`,
-[C('him', 'left', `He's in the bottom of the ditch with his leg under a cart. He isn't one of yours. He's about sixteen; he must have come over with the first of them. He's stopped calling out, now that he sees which side you are. Down on the beach they've started to beat the side of the ship with an oar.`,
+[C('him', 'left', `He's in the bottom of the ditch with his leg under a cart. He isn't one of yours. He's about your own age; he must have come over with the first of them. He's stopped calling out, now that he sees which side you are. Down on the beach they've started to beat the side of the ship with an oar.`,
 `lifted | Lift the cart | You get your back under it. He comes out on his elbows, and then lies there, looking up at you, and says something. It's one of the few words that you know. It's what they say when you hand them bread. You run; and it's further than it was.
 stepped | Leave him | He'll be found. There are people coming over the plain who know his name. You say this to yourself all the way down to the sea, and then, now and then, for thirty years.
 drink | Give him your water | It's all you have time for. He drinks it, with both hands, watching you over the top. When you look back from the beach there's somebody bending over him, and he's holding up the flask, and pointing.`)],

@@ -20,7 +20,7 @@ sat_down | bad_foot | ship | Philoctetes | He held them for a day, you say. All 
 teucer | bad_foot | ship | Philoctetes | So he sent for his brother. That's sense. I shouted for mine for a year or two, when the wind was right.
 lied_home | horse | still | A man in the dark | Old Bad-foot's outside with the others. He won't come in with us. He says he's been in the dark with Odysseus before.
 told_him | horse | still | A man in the dark | Is it true he told him to his face that he'd got fat? Move over. It's true.
-half_true | horse | still | A man in the dark | Is that Achilles' boy at the back? Why does he keep wiping his hands?
+half_true | horse | still | A man in the dark | Is that Achilles' son at the back? Why does he keep wiping his hands?
 stayed | horse | mouth |  | Somebody's hand comes out of the dark, and finds your shoulder, and stays there. It's the boy's, Achilles' son's. He's done it before for somebody, you'd say.
 took_bow | horse | mouth |  | Achilles' son is at the back, by himself. There's room for another man on each side of him, and nobody has taken it.
 fed | horse | street | Odysseus | If you see a guard up there with a plain sort of face, who offers you cheese: you're to let him alone. That's an order.
@@ -30,7 +30,7 @@ rang | sack_out | arms |  | People are coming out of their doors already dressed
 carved | sack_out | arms | A woman | I'm going up for the goddess. Don't be silly. She weighs nothing, she's only wood.
 kept | sack_out | arms | A neighbour | It's all right. It's all right, we've got the goddess! Haven't we?
 horn_spared | fire | ditch | The man beside you | It was me who blew the horn, the day they came. One of them had me by the neck, and he let me run. I've never understood it.
-horn_killed | games | spear | A boy | What's that horn you've got? Can you play it? Go on. Play it.
+horn_killed | games | spear | A child, behind the rope | What's that horn you've got? Can you play it? Go on. Play it.
 gave_sword | games | wrestle | Ajax | That's a good sword he gave me. I don't like to wear it, now. I don't like to leave it at home, either.
 kept_sword | gate | stand | Hector | I fought the big one until it was dark, and we went home to supper. I would have liked it to be like that.
 husband_drag | borrowed_armour | ditch | An Achaean | Do it the way Menelaus did! Get hold of the hat, and pull!

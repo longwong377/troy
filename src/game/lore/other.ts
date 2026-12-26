@@ -3,22 +3,22 @@ import { C, E, type Episode } from './episode.ts';
 
 const mine = (e: Episode): Episode => ({ ...e, roman: 'The other side of it' });
 export const OTHERS: readonly Episode[] = [
-E(1, 'other_landing', 'The Boy With the Horn', 'trojan', 'trojan', 'dawn', 'battle', 'the beach', 'the landing',
-`They gave you the horn because you were no use for anything else. You're fifteen, and your father's helmet comes down over your eyes. "Sit on the dune," they said. "If you see a ship, blow." You've sat there for eleven nights and you have seen a dolphin. Now it's getting light, and the sea has gone a funny colour. It's gone brown. You stand up to see it better. It isn't the sea.`,
+E(1, 'other_landing', 'The Old Man With the Horn', 'trojan', 'trojan', 'dawn', 'battle', 'the beach', 'the landing',
+`They gave you the horn because you were no use for anything else. You're sixty-one, and somebody has lent you a helmet, and it comes down over your eyes. "Sit on the dune," they said. "If you see a ship, blow." You've sat there for eleven nights and you have seen a dolphin. Now it's getting light, and the sea has gone a funny colour. It's gone brown. You stand up to see it better. It isn't the sea.`,
 `look | Go up and look | You have never seen a thousand of anything.
-blow | Blow the horn | You have practised. Your mother has asked you to do it further from the house.
+blow | Blow the horn | You have practised. Your daughter has asked you to do it further from the house.
 one | Throw what you've brought | There's one of them in front, all by himself. He's laughing. Nobody told you that they would laugh.
 over | Get out from under him | He has come over the top of the dune with the sun in his face, and you're what he has found there.
 home | Run home | Everyone will ask you. You're the only one who has seen all of it.`,
 `look | You | One. Two. Three. Four, five...
 blow | A shepherd, below | All right! All right! I heard you!
-one | Your sergeant | Wait till they're in to the waist. Wait. Wait!
-over | The man | It's only a boy.
+one | Your captain | Wait till they're in to the waist. Wait. Wait!
+over | The man | It's only an old man.
 home | A woman on the wall | Whose is he? Open it, he's one of ours!`,
 [C('counted', 'home', `They've all come down to the gate. There's an old man holding you up by the arm, and you see that he's the king. "How many?" he says. He's quite kind about it.`,
 `told_many | "All of them" | Nobody says anything. Then someone begins to pull the shutters to, and then everyone does, all along the street. It takes nine years to get them open again.
-told_tired | "They're only men. They looked tired" | He laughs! He puts his hand on your head; it's quite heavy, with the rings. "Then we'll wait until they've rested," he says. People told that story for years. It's not a bad one, for the first day.`)],
-{ won: `They let you keep the horn. You blow it every morning after that, from the wall, so that they'll know over there that you're still here. You get rather good. Sometimes, in the fourth year, or the sixth, one of them blows back.`,
+told_tired | "They're only men. They looked tired" | He laughs! He puts his hand on your shoulder; it's quite heavy, with the rings. He's no younger than you are. "Then we'll wait until they've rested," he says. People told that story for years. It's not a bad one, for the first day.`)],
+{ won: `They let you keep the horn. You blow it every morning after that, from the wall, so that they'll know over there that you're still here. You get rather good. Sometimes, in the fourth year, or the sixth, one of them blows back. You're seventy when it's over.`,
 lost: `The singer stops. "No, he got home," he says. "I had it from him. He'd one ear that was no good, and he couldn't abide fish." He goes back to where the horn is.` }),
 
 E(2, 'other_dark', 'The Wall', 'achaean', 'ajax', 'dusk', 'duel', 'the open ground between the armies', 'the champions’ duel',
@@ -33,8 +33,8 @@ keep | An Achaean | Stand, Ajax! Just stand!
 rock | Your brother | Not that one! That's somebody's boundary!
 bare | Hector | Well? You're not going to wait for me, surely?
 dark | A herald, a long way off | It's getting late, my dears!`,
-[C('fair', 'bare', `He's looking at what's left on his arm: two straps and a piece of wood. There's a boy running out from their side with another. You could be there before the boy.`,
-`let_him | Wait for the boy | You lean on your spear. You can hear them on both sides, not saying anything. The boy's so frightened that he gives it to Hector upside down. "Thank you," says Hector, over the top of it; and you don't know which of you he means.
+[C('fair', 'bare', `He's looking at what's left on his arm: two straps and a piece of wood. There's a man running out from their side with another. You could be there before the man.`,
+`let_him | Wait for the man | You lean on your spear. You can hear them on both sides, not saying anything. The man's so frightened that he gives it to Hector upside down. "Thank you," says Hector, over the top of it; and you don't know which of you he means.
 pressed_him | Go in | There's a sort of groan, from both sides. He's quick, even like that. Someone behind him has thrown a stone at you, and then there are several. You've done nothing wrong. You go over it afterwards, at night, and you never have.`),
 C('belt', 'dark', `He's giving you his sword. It has silver nails in it. Everyone is waiting to see what you have got. You've only got what you're wearing.`,
 `gave_belt | Give him the belt | It's purple; your mother made it. It goes round him with some to spare. He'll be pulled along by it, one day, behind somebody's horses. You will do a thing with the sword that I shan't tell you now. But that evening they were only presents.
