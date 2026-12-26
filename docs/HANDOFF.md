@@ -17,6 +17,8 @@ Set up once: `mkdir -p /tmp/kleos/av && cp -r tools/check/* /tmp/kleos/ && bash 
 - `r5/eps2.mjs "episode beat"` (env `REAL=60000`) : a bot plays the Song; `peek.mjs episode beatIndex secs` says where it is stuck; `tell.mjs` photographs a beat
 - `wage.mjs`, `train.mjs`, `exits.mjs`, `pg.mjs` : the Long War, the Masters, leaving each mode, menu pages
 - `m/stack.py OUT.png COLS files…` : contact sheet. `ed.py` : safe text replacement for the long lines
+- `bench.mjs arms n=16` and `bench.mjs hands n=10` : no browser, two processes, a minute: every arm against every other, and hands of several qualities at each difficulty (`natures=good,fox,parrot`: `fox` lies now and then, `parrot` has one trick)
+- `trials.mjs all n=2` : no browser: the Masters' trials, taken by hands that have read what is asked
 - Tests: `node --test` on `tests/*.test.ts` in halves, and `war.sh` for the war tests
 
 ## Half done: six great days in the Long War (`src/game/greatdays.ts`)
@@ -38,7 +40,7 @@ Only the type check and the lore and saga tests (21 pass) have been run on this 
 3. Content: a middle act for `last_sack`; three choices that truly split the Song; `Get another shield` in Until Dark; the Landing's last beat by hand.
 4. Release faults: hide `window.game` in production; the pause text in `lore/ui.ts` that explains killing beaten men while walking; plain subtitles under poetic menu lines; repackage the desktop build.
 5. Art, worst first: cropped hair still looks carved, lock tips and hero hair cuts, townspeople's clothes breaking up (`gear/armour.ts` chiton offset, carry pose only with a load), army height and pose variety, raised spears behind, camp ground and puddles, palace fresco resolution, idle spears through shields, scale armour squeezed at the spine, pyramid pebbles, the man on the palace hearth, burial mounds like cement, storm highlights, blood, thin flames.
-6. Combat: feints that open heroes, a visible cue for blows that can't be parried at full flow, weapon balance and difficulty bench, no shield-side camera in finishers, crowd fade near the lens in ring duels. Masters' trials the bot failed: ajax_2, odysseus_1, odysseus_2, agamemnon_2, menelaus_3, penthesilea_1, sarpedon_2.
+6. Combat: no shield-side camera in finishers, crowd fade near the lens in ring duels. Look at two new things in a browser, since they were made without one: a man leaning after a blow that never came (`Brain.leans`), and the bronze catching fire at five on the beat (`m.full` in `effects.ts`). How lies work: a blow called off, or sent the other way, once a skilled man has gone to meet it (`Brain.shown`); he remembers (`wise`), it fades, honest blows help it fade. Of the Masters, the third trials of Achilles, Hector, Sarpedon and Penthesilea are meant to be hard.
 7. Then a new panel of four adversarial reviewers: combat, content, art, whole experience. The bar is 9/10 on every aspect.
 
 Last scores: combat 6.5, content 4 (before the later additions), art 6.8 (faces and hair 5.5), experience 5, about 7.5 once the stops were fixed.

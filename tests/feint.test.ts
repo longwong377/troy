@@ -4,8 +4,9 @@ import { test } from 'node:test';
 import { bench, man } from '../tools/sim.ts';
 import { rnd } from '../src/core/math.ts';
 import { type Fighter, ST } from '../src/combat/fighter.ts';
-import { DIFFS, type War } from '../src/combat/war.ts';
+import { DIFFS } from '../src/combat/war.ts';
 
+(globalThis as Record<string, unknown>).window = new EventTarget(); (globalThis as Record<string, unknown>).document = new EventTarget();
 const { W } = bench();
 /** The player, with no mind of his own, and one man in front of him who only minds his guard. */
 const pair = (seed: number, o: { skill?: number; hero?: string } = {}) => {
@@ -34,4 +35,13 @@ test('a lie told before anybody has moved draws nothing', () => {
 test('nobody turns a blow from the top of the rhythm, and the bronze says so first', () => {
   const run = (flow: number, mine: boolean) => { let turned = 0, stopped = 0, sang = 0; for (let k = 0; k < 10; k++) { const { p, t, step } = pair(70 + k * 7, { skill: 0.9 }), a = mine ? p : t, d = mine ? t : p; t.brain = null; step(10); let heard = false; W.h.sings = (f) => { if (f === a) { heard = true; assert.ok(a.s === ST.wind || a.s === ST.free, 'before the blow, not with it'); } }; W.h.blocked = (by, _, perfect) => { if (by !== d) return; if (perfect) turned++; else stopped++; }; a.flow = flow; a.i.guard = d.i.guard = true; a.i.yaw = Math.atan2(d.x - a.x, d.z - a.z); d.i.yaw = Math.atan2(a.x - d.x, a.z - d.z); a.i.atk = 'slash'; a.i.dx = 0.9; a.i.dy = -0.3; a.i.hold = false; d.pressed = 0; step(60, () => { d.i.wx = 1; d.i.block = a.s === ST.strike; return a.s === ST.recover || a.s === ST.reel; }); if (heard) sang++; } return { turned, stopped, sang }; };
   for (const mine of [true, false]) { const low = run(0, mine), top = run(6, mine); assert.ok(low.turned >= 6, `off the rhythm ${JSON.stringify(low)}`); assert.equal(low.sang, 0); assert.equal(top.turned, 0, 'turned the one that cannot be'); assert.ok(top.stopped >= 6, `but a shield still stops it ${JSON.stringify(top)}`); assert.equal(top.sang, 10); }
+});
+
+test('the old man in the lesson can be lied to, either way, every time, and not by an honest blow', async () => {
+  const { Lesson } = await import('../src/game/lesson.ts'), him = (Lesson.prototype as unknown as { him: (this: unknown, dt: number) => void }).him;
+  for (const how of ['keep', 'turn', 'honest'] as const) for (let k = 0; k < 4; k++) { const P = pair(20 + k * 9, { skill: 0.5 }), { p, t, step } = P, S = { pal: t, g: { hand: { f: p }, W }, coax: true, went: -1, goes: [1, 0], swing: 'none', shut: false, spot: null, after: null }; t.brain!.will = (dt) => him.call(S, dt); let bit = false; W.h.bit = () => { bit = true; }; step(30); cut(p, 1, how !== 'honest'); if (how === 'honest') { step(50); assert.ok(!bit, 'he fell for the truth'); continue; } step(23); assert.ok(t.ward, `${how}: his shield is up for it`); if (how === 'keep') { p.i.block = true; p.i.hold = false; step(3); p.i.block = false; } else { p.i.turn = 'slash'; p.i.dx = -1; p.i.dy = 0; p.i.hold = false; step(4); } assert.ok(bit && t.fooled > 0, `${how}: and he's still over there`); }
+});
+
+test('a man who has lost his feet goes down to a kick from somebody with nothing in his hands', () => {
+  for (const arms of ['fist', 'xiphos+aspis']) { const { p, t, step } = pair(5); p.a.arm(arms.split('+')[0]); if (arms === 'fist') p.a.carry(null); p.weigh(); t.brain = null; step(20); t.bal = t.balMax; t.reel(0.9); p.i.kick = true; let down = false; step(40, () => (down ||= t.s === ST.down)); assert.equal(down, arms === 'fist', arms); }
 });
