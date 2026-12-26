@@ -6,3 +6,4 @@ dist/
 tools/.cache/
 __pycache__/
 release/
+.claude/worktrees/
