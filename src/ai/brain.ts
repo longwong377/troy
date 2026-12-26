@@ -236,7 +236,7 @@ export class Brain {
   // ---- losing heart, keeping watch, standing in the ring
   /** has run as far as there is to run */ spent = false; private hx = 0; private hz = 0; private hem = 0;
   /** Nowhere left to run to. He puts it all down, and looks at your feet. */
-  private giveUp(W: War) { const f = this.f; f.yielded = true; this.aware = false; this.met = 0; this.idle('beg'); f.ward = false; if (f.a.weapon) f.a.dropWeapon([0, 0.8, 0]); if (f.a.shield) f.a.dropShield([0, 0.4, 0]); f.spare = null; f.weigh(); f.hp = Math.min(f.hp, f.hpMax * 0.4); W.snd?.cry('fear', f.voice, { x: f.x, y: f.y + 1, z: f.z, force: 0.8 }); W.h.yielded?.(f); }
+  private giveUp(W: War) { const f = this.f; if (!W.quarter) { /* it's no good asking, today */ this.spent = false; this.brave = 9; return; } f.yielded = true; this.aware = false; this.met = 0; this.idle('beg'); f.ward = false; if (f.a.weapon) f.a.dropWeapon([0, 0.8, 0]); if (f.a.shield) f.a.dropShield([0, 0.4, 0]); f.spare = null; f.weigh(); f.hp = Math.min(f.hp, f.hpMax * 0.4); W.snd?.cry('fear', f.voice, { x: f.x, y: f.y + 1, z: f.z, force: 0.8 }); W.h.yielded?.(f); }
   private met = 0;
   private beg(dt: number, W: War) {
     const f = this.f, i = f.i, p = W.player; i.guard = false; f.target = null; if (this.met < 9) { const d = p ? f.dist(p) : 99; if (p) i.yaw = Math.atan2(p.x - f.x, p.z - f.z); if (f.s === ST.free) this.idle('beg'); if (d < 3.4) this.met = Math.max(this.met, 1); if (this.met && d < 40) { this.met = d > 6 ? this.met + dt : 1; if (this.met > 2.2) { this.met = 9; if (p) W.h.letGo?.(f); } } return; }
