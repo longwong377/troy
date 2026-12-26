@@ -26,4 +26,4 @@ S = in the Song, with the poem's ending. O = also from the other side. M = a day
 - The men you kill have brothers and fathers, and the ones you spare have memories (`owed.ts`): they turn up on the field days later, by name.
 - Custom battles with rules (`field.ts`: one blow, no quarter, last man, waves, a grudge, odds, who's there by name).
 - Fire goes from house to house by itself, downwind first, and roofs come down (`wildfire.ts`: the town raid, and the street on the last night). A roof that's smoking can be wetted.
-- Not there yet: Hector and Paris' evening as play, the beacon and the hall on the voyage as play, an engineer's siege, co-op and versus (after release).
+- Not there yet: the beacon and the hall on the voyage as play, an engineer's siege, co-op and versus (after release).

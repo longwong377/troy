@@ -21,7 +21,7 @@ export function work(w: WarState, text: string): void {
 }
 export function answer(w: WarState, i: number): string { const m = motiveOf(w.matter)!; work(w, m.ways[i].do); w.matter = undefined; return m.ways[i].then; }
 /** You went along, and this is how it was: all of it, or some of it, or what comes of it when it doesn't work. */
-export function went(w: WarState, id: string, i: number, r: { k: 0 | 1 | 2; line: string } | null): string { const m = motiveOf(id)!; w.matter = undefined; if (!r) { w.hp = clamp(w.hp - 0.35, 0.2, 1); work(w, m.does); return WENT.lost; } if (r.k === 2) { work(w, m.does); return r.line; } work(w, m.ways[i].do); if (r.k === 0) { w.glory += 60; w.s[w.side ? 'heartT' : 'heartA'] = cl(w.s[w.side ? 'heartT' : 'heartA'] + 0.3); } return r.line; }
+export function went(w: WarState, id: string, i: number, r: { k: 0 | 1 | 2; line: string; do?: string } | null): string { const m = motiveOf(id)!; w.matter = undefined; if (!r) { w.hp = clamp(w.hp - 0.35, 0.2, 1); work(w, m.does); return WENT.lost; } if (r.do) { work(w, r.do); return r.line; } if (r.k === 2) { work(w, m.does); return r.line; } work(w, m.ways[i].do); if (r.k === 0) { w.glory += 60; w.s[w.side ? 'heartT' : 'heartA'] = cl(w.s[w.side ? 'heartT' : 'heartA'] + 0.3); } return r.line; }
 /** Nobody came. */
 export function unasked(w: WarState): string[] { const m = motiveOf(w.matter); w.matter = undefined; if (!m) return []; work(w, m.does); return [m.alone[w.side]]; }
 /** And on the other side they do whatever they do; we only hear of it. */

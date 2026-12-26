@@ -12,7 +12,7 @@ import type { WarState } from './longwar.ts';
 import { MATTER } from './lore/matters.ts';
 
 export interface Matter { title: string; open: string; where: (w: WarState) => string; hour: Episode['hour']; objectives: Episode['objectives']; beats: (w: WarState, out: Out) => Beat[] }
-/** how it went: 0 as well as it could, 1 somehow, 2 badly */ export interface Out { k: 0 | 1 | 2; line: string }
+/** how it went: 0 as well as it could, 1 somehow, 2 badly */ export interface Out { k: 0 | 1 | 2; line: string; /** what it does to the war, if that isn't what the answer would have done */ do?: string }
 const STALL = { x: 598, z: 112, yaw: 1.02 }, PI = Math.PI;
 const yard = (x: number, z: number): [number, number] => { const c = Math.cos(STALL.yaw), s = Math.sin(STALL.yaw); return [STALL.x + x * c + z * s, STALL.z - x * s + z * c]; };
 
@@ -56,8 +56,30 @@ const steps = (_w: WarState, out: Out): Beat[] => [['stand', function* (t: Telli
   } }); W.sport = false; W.onYield = was; g.hand.peace = true; for (const f of mob) if (f.alive && !f.gone) t.still(f, 'stand'); out.k = shoved >= 4 ? 2 : shoved ? 1 : 0; out.line = T.ends[out.k]; void downs; g.hud.verse(T.after[out.k], true); yield* t.wait(5);
 }, (t: Telling) => { const g = t.g; g.world.gate('scaean', false, true); const [x, z] = free(g, 424, 2, t.rng, 6); t.bare({ x, z, yaw: -PI / 2, peace: true, hour: 'gold', arms: '-+-' }); strip(t); t.mood = ['eve', 0.7]; }]];
 
+/** Down through the town with Paris, whom nobody can bear to look at; and one man who's been waiting on the way. */
+const walkDown = (_w: WarState, out: Out): Beat[] => {
+  let P_: Fighter, K: Fighter | null = null; const goal: [number, number] = [322, 1];
+  return [['down', function* (t: Telling): Script {
+    const g = t.g, W = g.W, T = MATTER.dressing, p = t.p, P = P_; yield* t.wait(1); t.say('Paris', T.start); let stop = false, met = false, done = '', nerve = 7, stops = 0, next = 0, turn = 0, off: (() => void) | null = null, told = 0, jeer = 9; const drop = () => { off?.(); off = null; };
+    P.brain!.will = () => { P.i.guard = false; if (stop || met) return; const d = P.dist(p); if (d > 2) P.brain!.steer(W, p.x - Math.sin(p.yaw) * 1.2, p.z - Math.cos(p.yaw) * 1.2, d > 7 ? 0.8 : 0.42); };
+    const ask = () => { drop(); const S = T.stops[Math.min(stops, 3) - 1], i = turn++ % 3; off = t.offer(S.say[i], P.x, P.z, 3, () => { drop(); if (i === S.ok) { t.say('Paris', S.yes); stop = false; nerve = 11; told++; } else { t.say('Paris', S.no); next = 3.5; nerve = 0; } }); };
+    yield* t.obj('down', { mark: () => (met && K?.alive && !done ? [K.x, K.y + 2.2, K.z, 'A man with a bread knife'] : stop ? [P.x, P.y + 2.2, P.z, 'Paris'] : [goal[0], g.world.y(...goal) + 1.8, goal[1], 'The gate']), part: () => clamp(1 - (P.x - goal[0]) / 100, 0, 1), note: () => (met && !done ? `${g.input.name('attack')}: put him on the ground. Or don’t` : stop ? 'He’s stopped. Find the right thing to say' : 'He’s behind you, so far'), run: function* () {
+      while (!done) { const dt = yield; P.hp = Math.min(P.hp, P.hpMax * 0.45); if (!met) { jeer -= dt; if (jeer <= 0) { jeer = 13; t.say(t.rng.pick(['A woman', 'A man at a window', 'Somebody’s grandmother']), t.rng.pick(T.jeers)); } }
+        if (!met && !stop && Math.hypot(p.vx, p.vz) > 0.8) { nerve -= dt; if (nerve <= 0 && stops < 3 && P.x > 352) { stop = true; stops++; t.say('Paris', T.stops[stops - 1].ask); next = 4; turn = t.rng.int(0, 2); } }
+        if (stop) { next -= dt; if (next <= 0) { next = 2; ask(); } }
+        if (!met && !stop && P.x < 366 && stops > 0) { met = true; drop(); const a = Math.atan2(P.x - goal[0], P.z - goal[1]), [x, z] = clear(t, P.x - Math.sin(a) * 9, P.z - Math.cos(a) * 9 + 2, 0.6, 5); K = t.man('trojan', 0, x, z, Math.atan2(P.x - x, P.z - z), { arms: 'xiphos' }); const k = K; for (const n of [...k.a.worn]) if (/corinth|open|conical|kegel|phryg|crest|tail|greave|muscle|lino|scale|leather/.test(n)) k.a.shed(n, [0, 0, 0], 0.01); k.who = { ...k.who, name: 'Ilioneus’ brother' }; k.hpMax = k.hp = 60; k.tr = { ...k.tr, skill: 0.35, nerve: 1 }; k.brain!.will = () => { if (k.s !== ST.free) return; if (k.dist(P) < 2.4) { k.brain!.will = null; k.target = P; return; } k.brain!.steer(W, P.x, P.z, 0.62); }; g.hand.peace = false; t.mood = ['silence']; t.say('A man with a bread knife', T.knife, 6); g.hud.verse(T.see, true); }
+        if (K) { if (K.alive && !K.brain?.will) K.target = K.dist(p) < 1.5 && p.i.atk ? p : P; if (!P.alive || P.hp <= 1) done = 'dead'; else if (!K.alive) done = 'killed'; else if (K.s === ST.down || K.yielded || K.hp < K.hpMax * 0.35) done = 'down'; }
+      } } });
+    g.hand.peace = true; if (done === 'dead') { if (P.alive) W.smite(P, K ?? p, 3, 1, 0, 0, 200, 'stab', 'xiphos', true); if (K) { t.still(K, 'kneel'); K.a.arm(null as never); } t.say('A man with a bread knife', T.did, 7); out.k = 2; out.do = 'fall:paris T-0.2 A+0.3'; out.line = T.ends[2]; yield* t.wait(6); return; }
+    if (done === 'down' && K) { K.hp = Math.max(K.hp, 10); K.bleed = 0; K.a.arm(null as never); t.still(K, 'sit'); t.say('Paris', T.asks, 7); } else t.say('Paris', T.dead, 6); out.k = done === 'down' ? 0 : 1; if (out.k) out.do = 'T-0.2 ground-0.3'; out.line = T.ends[out.k]; yield* t.wait(7);
+  }, (t) => {
+    const g = t.g, [x, z] = free(g, 420, 1, t.rng, 6); g.world.gate('scaean', false, true); t.bare({ x, z, yaw: -PI / 2, peace: true, hour: 'dawn', arms: '-+-' }); strip(t); t.mood = ['eve', 0.7]; P_ = t.man('paris', 1, ...clear(t, x + 1.8, z + 0.8, 0.5, 4), -PI / 2); P_.floor = 0; P_.brain!.aware = false; P_.brain!.duty = 'still'; for (const [a, b] of [[398, -5], [378, 5], [352, -5]]) crowd(t, a, b, 4, b > 0 ? PI : 0); for (const m of g.W.men) if (m !== t.p && m !== P_ && m.brain && m.brain.act) { m.brain.act = t.rng.pick(['talk', 'stand', 'sit']); m.a.c.act = m.brain.act; }
+  }]];
+};
+
 /** by motive, and which of its answers it is */
 export const MATTERS: Record<string, Matter> = {
+  'dressing:0': { title: MATTER.dressing.title, open: MATTER.dressing.open, where: () => 'the road down', hour: 'dawn', objectives: [...MATTER.dressing.todo], beats: walkDown },
   'mares:0': { title: MATTER.mares.title, open: MATTER.mares.open, where: () => 'the third yard', hour: 'night', objectives: [...MATTER.mares.todo], beats: mares },
   'offer_:0': { title: MATTER.offer_.title, open: MATTER.offer_.open, where: () => 'the assembly place', hour: 'gold', objectives: [...MATTER.offer_.todo], beats: steps },
 };
