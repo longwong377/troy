@@ -43,7 +43,7 @@ export function morningPage(m: Menu, seed?: number) {
 }
 async function wake(m: Menu, q: Morning, day: string) {
   const g = m.g, run = () => m.go(`The Morning of ${q.name}`, () => {
-    const L = new Luck(g, q.fates, [q.gift]), b0 = field(g, { you: { id: q.id, side: q.side, alt: false, person: q.who, arms: q.arms }, ground: q.ground, hour: q.hour, size: 1, great: q.great, seed: q.seed % 1e6, job: q.job || undefined, title: q.name }), b = b0; L.setup(b.o, new Rng(q.seed + 5)); b.heirs = 0; b.o.rec.fates = q.fates.map((f) => fateOf(f)!.name); b.start(); L.begin(b); b.heir = () => null; b.onOver = () => void dusk(m, q, day, b.result === 'won'); return b;
+    const L = new Luck(g, q.fates, [q.gift]), b0 = field(g, { you: { id: q.id, side: q.side, alt: false, person: q.who, arms: q.arms }, ground: q.ground, hour: q.hour, size: 1, great: q.great, seed: q.seed % 1e6, job: q.job || undefined, title: q.name }), b = b0; b.level = true; L.setup(b.o, new Rng(q.seed + 5)); b.heirs = 0; b.o.rec.fates = q.fates.map((f) => fateOf(f)!.name); b.start(); L.begin(b); b.heir = () => null; b.onOver = () => void dusk(m, q, day, b.result === 'won'); return b;
   }, run, `${fullName(q.who)}. ${HOUR_NAMES[q.hour]}.`); await run();
 }
 async function dusk(m: Menu, q: Morning, day: string, won: boolean) {
