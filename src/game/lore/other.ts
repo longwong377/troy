@@ -25,12 +25,12 @@ E(2, 'other_dark', 'The Wall', 'achaean', 'ajax', 'dusk', 'duel', 'the open grou
 `You didn't put your lot in to win. You put it in because the others were looking at their feet. Then they shook the helmet, and yours jumped out, like a frog; and now you're walking, and there are a good many people looking. You aren't quick. You've never said that you were. When you were small you stood in a doorway once, and nobody could get in, and your father laughed until he had to sit down. It's the only thing that you know how to do. He's over there in the crest, waiting. He looks tired. He looks nice.`,
 `walk | Walk out to him | It's the door again. It has been the door all your life.
 keep | Don't be moved | He'll come at you like weather. Weather stops.
-stone | Pick one up, and throw it | There are some good ones lying at the edge. No one else ever wants them.
+rock | Pick one up, and throw it | There are some good ones lying at the edge. No one else ever wants them.
 bare | Decide what's fair | That was his shield.
 dark | Go on till the heralds come | He's hit you twice and you've hit him twice. One of you ought to say something.`,
 `walk | Hector | You're a big one. Good evening.
 keep | An Achaean | Stand, Ajax! Just stand!
-stone | Your brother | Not that one! That's somebody's boundary!
+rock | Your brother | Not that one! That's somebody's boundary!
 bare | Hector | Well? You're not going to wait for me, surely?
 dark | A herald, a long way off | It's getting late, my dears!`,
 [C('fair', 'bare', `He's looking at what's left on his arm: two straps and a piece of wood. There's a boy running out from their side with another. You could be there before the boy.`,

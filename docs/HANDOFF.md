@@ -33,11 +33,15 @@ Set up once: `mkdir -p /tmp/kleos/av && cp -r tools/check/* /tmp/kleos/ && bash 
 - `land.ts`: posts, graves, stakes and burnt patches stay on the ground they were left on, by ground id.
 - `knacks.ts`: twenty-four techniques, three deep, in `save.hands`; they hang on the fight's hooks and are switched off by `mode.level` (Masters, lesson, the Same Morning).
 
+- `chariot.ts`, `cars.ts`: a car with two horses (`Gait` is how it goes, without a picture, and is what the tests try; `Car` draws it, carries its two people and rides others down). `Raider` is somebody else's car, `Aboard` the player's in a battle, `carRace` the race round two posts, which is the mode The Turning Post and one of the games for the dead. The Day of the Cars is a great day.
+- `other.ts`, `lore/other.ts`: five parts of the Song told by whoever stood opposite, open once the part itself has been sung.
+- `cars.mjs race|day [side]`, `others.mjs id[:from[:choice]]` in `tools/check` play them.
+
 ## Not checked
 Shader and cost at every quality, the "It's still going on" page, resuming the last night, the lesson's leash, the duel camera, smoke plumes, the camp picture, Hector unhelmed with his own hair, the daily morning in a browser, Until Dark with errands in a browser, and how fast the techniques come in real play.
 
 ## Next, in order
-1. Content still wanted: episodes seen from the other side, chariots that can be driven, more for prisoners to do.
+1. Content still wanted: more for prisoners to do, more parts told by the other one.
 2. Art, worst first: shields hide faces; army pose and height variety; the carrier's hand not on the jar; raised spears behind; camp ground and puddles; palace fresco resolution; idle spears through shields; scale armour squeezed at the spine; pyramid pebbles; the man on the palace hearth; burial mounds like cement; storm highlights; blood; thin flames.
 3. Combat: no shield-side camera in finishers, crowd fade near the lens in ring duels. Look at two new things in a browser, since they were made without one: a man leaning after a blow that never came (`Brain.leans`), and the bronze catching fire at five on the beat (`m.full` in `effects.ts`). How lies work: a blow called off, or sent the other way, once a skilled man has gone to meet it (`Brain.shown`); he remembers (`wise`), it fades, honest blows help it fade. Of the Masters, the third trials of Achilles, Hector, Sarpedon and Penthesilea are meant to be hard.
 4. Then a new panel of four adversarial reviewers: combat, content, art, whole experience. The bar is 9/10 on every aspect.
