@@ -5,10 +5,12 @@ import { el } from '../ui/hud.ts';
 import { heading, type Menu, type Pick } from '../ui/menu.ts';
 import { choice, say } from '../ui/pages.ts';
 import { WEAPONS } from '../combat/arms.ts';
-import { Battle, GROUNDS } from './battle.ts';
+import { Battle, GROUNDS, type Setup } from './battle.ts';
 import type { Hour, Person, RunRecord } from './deeds.ts';
 import { ACH, count, host, TRO } from './field.ts';
 import { equip, type Kept, keptOf } from './longwar.ts';
+import { errandsOn } from './errands.ts';
+import { follows, turning } from './turns.ts';
 import { HEROES, type HeroId } from './lore/names.ts';
 import { HEROKIT, TROOPS } from './troops.ts';
 
@@ -30,17 +32,19 @@ const PAUSES = [
   { id: 'horse', name: 'Send a boy for more men', note: 'Whoever is guarding the baggage. Fresh, and not very good.' },
   { id: 'arms', name: 'Go over the dead for what they have', note: 'A whole shield, a full quiver or a spear to throw, and everything on you mended.' },
 ] as const;
-interface State { you: Pick; person?: Person; kit: Kept | null; hp: number; /** what is left of his shield */ board: number; limb: number[]; at: number; hour: number; size: number; great: number; seed: number; /** how much of each host is still on its feet */ left: [number, number]; gone: Set<string>; rec: Partial<RunRecord>; glory: number; pause: string; ran: string[] }
+interface State { you: Pick; person?: Person; kit: Kept | null; hp: number; /** what is left of his shield */ board: number; limb: number[]; at: number; hour: number; size: number; great: number; seed: number; /** how much of each host is still on its feet */ left: [number, number]; gone: Set<string>; rec: Partial<RunRecord>; glory: number; pause: string; ran: string[]; /** what has been asked of him already */ done: string[] }
 
 export function wholeDay(m: Menu, o: { you: Pick; ground: string; size: number; great: number; seed: number }): Battle {
-  return hourOf(m, { you: o.you, person: o.you.person, kit: null, hp: 1, board: 1, limb: [1, 1, 1, 1, 1, 1], at: (LINE as readonly string[]).includes(o.ground) ? (LINE as readonly string[]).indexOf(o.ground) : 2, hour: 0, size: o.size, great: o.great, seed: o.seed, left: [1, 1], gone: new Set(), rec: {}, glory: 0, pause: '', ran: [] });
+  return hourOf(m, { you: o.you, person: o.you.person, kit: null, hp: 1, board: 1, limb: [1, 1, 1, 1, 1, 1], at: (LINE as readonly string[]).includes(o.ground) ? (LINE as readonly string[]).indexOf(o.ground) : 2, hour: 0, size: o.size, great: o.great, seed: o.seed, left: [1, 1], gone: new Set(), rec: {}, glory: 0, pause: '', ran: [], done: [] });
 }
+/** Every other hour there is something that has to be done, and nobody has to do it twice in a day. */
+function work(d: State, r: Rng): Setup['tasks'] { if (d.hour % 2 === 0) return undefined; const l = errandsOn(LINE[d.at]).filter((e) => !e.ground && !d.done.includes(e.id)); if (!l.length) return undefined; const e = r.pick(l); d.done.push(e.id); return turning(e.tasks, follows(e.id, d.you.side, d.seed + d.hour)); }
 function hourOf(m: Menu, d: State): Battle {
   const g = m.g, r = new Rng(d.seed + d.hour * 101), G = GROUNDS[LINE[d.at]], side = d.you.side, lane = Math.floor(G.lanes / 2), wide = G.lanes === 1 ? 0.55 : G.lanes === 2 ? 0.8 : 1, all = count(g, d.size) * wide;
   // near its own wall a host finds a few more hands; a long way from home it is short of everything
   const near = (s: number) => 1 + 0.10 * (s ? d.at - 1.5 : 1.5 - d.at), men = (s: number) => Math.max(G.lanes === 1 ? 24 : 14 * G.lanes, Math.round(all * (0.35 + 0.65 * d.left[s]) * near(s))), who = (l: HeroId[]) => r.shuffle([...l]).filter((h) => h !== d.you.id && !d.gone.has(h)).slice(0, [0, 1, 3][d.great]), own = d.you.id;
   g.world.gate('scaean', false, true);
-  const b = new Battle(g, { ground: G, hour: HOURS[d.hour], seed: d.seed + d.hour, you: { id: own, side, lane, alt: d.you.alt, person: d.person }, a: host(r, 0, G.lanes, men(0), side ? '' : own, lane), t: host(r, 1, G.lanes, men(1), side ? own : '', lane), heroes: [who(ACH), who(TRO)], captains: side ? [d.size + 1, d.size] : [d.size, d.size + 1], title: NAMED[d.hour], sub: G.name, rec: { ...d.rec, mode: 'ares', battle: 'the long day', where: G.where }, rear: [1 + (d.pause === 'horse' && !side ? 1 : 0), 1 + (d.pause === 'horse' && side ? 1 : 0)], challenges: 1, mood: [0, 1].map((s) => ({ morale: (d.pause === 'line' && s === side ? 0.16 : 0) - 0.05 * d.hour * (1 - d.left[s]) })) as never });
+  const b = new Battle(g, { ground: G, hour: HOURS[d.hour], seed: d.seed + d.hour, you: { id: own, side, lane, alt: d.you.alt, person: d.person }, a: host(r, 0, G.lanes, men(0), side ? '' : own, lane), t: host(r, 1, G.lanes, men(1), side ? own : '', lane), heroes: [who(ACH), who(TRO)], captains: side ? [d.size + 1, d.size] : [d.size, d.size + 1], title: NAMED[d.hour], sub: G.name, rec: { ...d.rec, mode: 'ares', battle: 'the long day', where: G.where }, rear: [1 + (d.pause === 'horse' && !side ? 1 : 0), 1 + (d.pause === 'horse' && side ? 1 : 0)], challenges: 1, tasks: work(d, r), mood: [0, 1].map((s) => ({ morale: (d.pause === 'line' && s === side ? 0.16 : 0) - 0.05 * d.hour * (1 - d.left[s]) })) as never });
   b.start(); const p = g.hand.f; if (d.kit) { equip(g, p, { kit: d.kit, hp: d.hp, limb: d.limb }); p.shieldHp = p.shieldMax * d.board; } if (d.pause === 'water') p.linen += 2; if (d.pause === 'arms') p.missiles = Math.max(p.missiles, p.a.weapon === 'bow' ? 36 : 3); d.person = p.who; if (g.kleos) g.kleos.glory = d.glory;
   b.forfeit = { text: 'The day will go on without you, and nobody will sing about your part in it.', go: () => void m.leave() }; b.onOver = () => void turned(m, d, b); return b;
 }

@@ -19,7 +19,7 @@ const lift = (b: Battle, side: number, by: number) => { for (const q of b.g.army
 /** Somebody who has a name, if it's asked for. */
 const one: typeof bystander = (g, w, side, x, z, yaw, r, y) => { const f = bystander(g, w, side, x, z, yaw, r, y); if (f && !f.who.name) f.who = g.army.person(side, side ? 'levyT' : 'levyA'); return f; };
 /** Something that takes as long as it takes, with both hands. It stops if he moves, or is hit, or thinks better of it. */
-function labour(b: Battle, o: { text: () => string; ok: () => boolean; secs: number; act?: string; done: () => void }) {
+export function labour(b: Battle, o: { text: () => string; ok: () => boolean; secs: number; act?: string; done: () => void }) {
   let k = -1, hp = 0; const g = b.g, act = o.act ?? 'haul'; b.offers.push({ text: o.text, ok: () => k < 0 && g.hand.f.alive && o.ok(), use: () => { k = 0; hp = g.hand.f.hp; g.hand.f.a.c.act = act; g.hand.f.a.c.actT = 0; } });
   return { get at() { return k < 0 ? 0 : k / o.secs; }, step(dt: number) { if (k < 0) return; const p = g.hand.f, stop = () => { k = -1; if (p.a.c.act === act) p.a.c.act = ''; }; if (!p.alive || (k > 0.5 && Math.hypot(p.vx, p.vz) > 1.3) || p.hp < hp - 3 || g.input.hit('attack') || g.input.hit('dodge') || !o.ok()) { stop(); return; } p.a.c.act = act; k += dt; if (k >= o.secs) { stop(); o.done(); } } };
 }
