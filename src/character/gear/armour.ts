@@ -224,7 +224,8 @@ export function panoply(fit: Fit, d: number): Geo {
 /** Knee-length coat of bronze scales, eastern fashion. */
 export function scaleCoat(fit: Fit, d: number): Geo {
   const a = fit.J(B.uarmL), ax = norm(sub(fit.J(B.farmL), a));
-  const g = fit.shell({ mat: MAT.scale, relax: 14, off: 0.015, margin: 0.013, segs: [SEG.chest, SEG.hips, SEG.uarmL, SEG.uarmR], uv: torsoUV(0.7), keep: (p) => Math.min(neckHole(p, 0.105, 0.084, 0.034), Math.max(0.115 - dot(sub([Math.abs(p[0]), p[1], p[2]], a), ax), 0.222 - Math.abs(p[0])), p[1] - 1.0) });
+  const waist = (p: V3) => Math.exp(-(((p[1] - 1.045) / 0.034) ** 2)); /* the belt holds it in */
+  const g = fit.shell({ mat: MAT.scale, relax: 14, off: (p) => 0.015 - 0.009 * waist(p), margin: (p) => 0.013 - 0.009 * waist(p), segs: [SEG.chest, SEG.hips, SEG.uarmL, SEG.uarmR], uv: torsoUV(0.7), keep: (p) => Math.min(neckHole(p, 0.105, 0.084, 0.034), Math.max(0.115 - dot(sub([Math.abs(p[0]), p[1], p[2]], a), ax), 0.222 - Math.abs(p[0])), p[1] - 1.0) });
   if (d > 0.4) g.add(rims(g, 0.0045, MAT.leather, { sides: 4, smooth: 3 }));
   const s = skirt(fit, d, { top: 1.03, hem: 0.74, flare: 0.07, folds: 7, depth: 0.005, mat: MAT.scale, gap: 0.018, layer: 1 });
   if (d > 0.6) { const pl = new Plate(s), k = new Geo(), e = new Geo(); /* the lowest rows are scales that can be counted, sewn to a hide backing whose edge looks out under them */ scaleRow(k, pl, 0.8025, 54, 0.028, { R: 0.32, half: true }); scaleRow(k, pl, 0.7800, 54, 0.029, { R: 0.32, lift: 0.0026 }); pl.ride(k); e.mat = MAT.leather; e.tube(Array.from({ length: 48 }, (_, i) => round(pl, (i / 48) * 6.28319, 0.7480, 0.32).p), 0.0030, 4, { closed: true, wear: 0.4 }); pl.ride(e); s.add(k).add(e); }

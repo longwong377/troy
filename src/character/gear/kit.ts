@@ -41,7 +41,7 @@ export class Geo {
   }
   /** A garment's cloth is measured round the body, and behind the back the measure starts again: without a second set of vertices there one strip of it would hold the whole pattern, squeezed. */
   unseam(): this {
-    const again = new Map<number, number>(); for (let i = 0; i < this.t.length; i += 3) { if (this.tm[i / 3] === MAT.emblem) continue; const u = [0, 1, 2].map((k) => this.uv[this.t[i + k] * 2]); if (Math.max(...u) < 0.35 || Math.min(...u) > -0.35 || Math.max(...u) > 0.51 || Math.min(...u) < -0.51) continue;
+    const again = new Map<number, number>(); for (let i = 0; i < this.t.length; i += 3) { if (this.tm[i / 3] === MAT.emblem) continue; const u = [0, 1, 2].map((k) => this.uv[this.t[i + k] * 2]); if (Math.max(...u) - Math.min(...u) < 0.5 || Math.max(...u) < 0.15 || Math.min(...u) > -0.15 || Math.max(...u) > 0.51 || Math.min(...u) < -0.51) continue;
       for (let k = 0; k < 3; k++) { if (u[k] > 0) continue; const v = this.t[i + k]; let w = again.get(v); if (w === undefined) { w = this.count; again.set(v, w); this.p.push(...this.P(v)); this.n.push(...this.N(v)); this.uv.push(this.uv[v * 2] + AROUND, this.uv[v * 2 + 1]); this.c.push(...this.c.slice(v * 4, v * 4 + 4)); this.si.push(...this.si.slice(v * 4, v * 4 + 4)); this.sw.push(...this.sw.slice(v * 4, v * 4 + 4)); this.bind.push(this.bind[v]); } this.t[i + k] = w; } }
     return this;
   }
@@ -275,10 +275,10 @@ export class Fit {
     r = { P: a, N }; this.cache.set(k, r); return r;
   }
   /** A sheet lifted off the body: `keep` > 0 selects the region, `off` is the gap above the skin. */
-  shell(o: { keep: (p: V3, v: number) => number; off: number | ((p: V3, n: V3) => number); relax: number; boost?: [number, number, number]; uv: (p: V3) => [number, number]; mat: number; c?: (p: V3) => VOpt; segs?: number[]; margin?: number }): Geo {
+  shell(o: { keep: (p: V3, v: number) => number; off: number | ((p: V3, n: V3) => number); relax: number; boost?: [number, number, number]; uv: (p: V3) => [number, number]; mat: number; c?: (p: V3) => VOpt; segs?: number[]; margin?: number | ((p: V3) => number) }): Geo {
     const R = this.relaxed(o.relax), g = new Geo(), { n, rep, P } = this, map = new Int32Array(n).fill(-1), lo = o.boost ? this.relaxed(o.boost[0]) : null, hi = o.boost ? this.relaxed(o.boost[1]) : null;
     const q: Float32Array = new Float32Array(n * 3), lift = new Float32Array(n);
-    for (let i = 0; i < n; i++) { if (rep[i] !== i) continue; const N: V3 = [R.N[i * 3], R.N[i * 3 + 1], R.N[i * 3 + 2]]; const b: V3 = [R.P[i * 3], R.P[i * 3 + 1], R.P[i * 3 + 2]]; if (lo && hi) for (let c = 0; c < 3; c++) b[c] += (lo.P[i * 3 + c] - hi.P[i * 3 + c]) * o.boost![2]; q.set(b, i * 3); const off = typeof o.off === 'number' ? o.off : o.off(b, N); lift[i] = Math.max(off, (P[i * 3] - b[0]) * N[0] + (P[i * 3 + 1] - b[1]) * N[1] + (P[i * 3 + 2] - b[2]) * N[2] + (o.margin ?? 0.003)); }
+    for (let i = 0; i < n; i++) { if (rep[i] !== i) continue; const N: V3 = [R.N[i * 3], R.N[i * 3 + 1], R.N[i * 3 + 2]]; const b: V3 = [R.P[i * 3], R.P[i * 3 + 1], R.P[i * 3 + 2]]; if (lo && hi) for (let c = 0; c < 3; c++) b[c] += (lo.P[i * 3 + c] - hi.P[i * 3 + c]) * o.boost![2]; q.set(b, i * 3); const off = typeof o.off === 'number' ? o.off : o.off(b, N); lift[i] = Math.max(off, (P[i * 3] - b[0]) * N[0] + (P[i * 3 + 1] - b[1]) * N[1] + (P[i * 3 + 2] - b[2]) * N[2] + (typeof o.margin === 'function' ? o.margin(b) : o.margin ?? 0.003)); }
     const l2 = lift.slice(); for (let it = 0; it < 2; it++) { for (let i = 0; i < n; i++) { if (rep[i] !== i) continue; let s = lift[i], w = 1; for (let k = this.adj.start[i]; k < this.adj.start[i + 1]; k++) { s += lift[this.adj.list[k]]; w++; } l2[i] = Math.max(lift[i] * 0.98, s / w); } lift.set(l2); }
     const segs = o.segs ? new Set(o.segs) : null, id = this.gpu.ident; g.mat = o.mat;
     for (let i = 0; i < this.tris.length; i += 3) {

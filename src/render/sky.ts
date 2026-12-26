@@ -165,10 +165,11 @@ float k = smoothstep(low, low * .40, rd.y) * smoothstep(-.01, .008, rd.y) * side
 }`;
 
 const FILTER_FRAG = /* glsl */ `
-in vec2 vUv; out vec4 o; uniform sampler2D uPano; uniform vec3 uGround; uniform float uRough;
+in vec2 vUv; out vec4 o; uniform sampler2D uPano; uniform vec3 uGround; uniform float uRough, uPress;
 ${GLSL_PANO}
 vec3 L(vec3 d, float lod){
   vec3 s = textureLod(uPano, panoUV(vec3(d.x, max(d.y, .003), d.z)), lod).rgb;
+  s *= mix(1., .42, uPress * smoothstep(.30, .10, d.y)); /* the bright edge under a storm is seen through miles of rain: it must not lie on every wet stone as if it were there */
   return mix(min(s, vec3(40.)), uGround, smoothstep(.02, -.06, d.y));
 }
 float vdc(uint b){ b = (b << 16u) | (b >> 16u); b = ((b & 0x55555555u) << 1u) | ((b & 0xAAAAAAAAu) >> 1u); b = ((b & 0x33333333u) << 2u) | ((b & 0xCCCCCCCCu) >> 2u); b = ((b & 0x0F0F0F0Fu) << 4u) | ((b & 0xF0F0F0F0u) >> 4u); b = ((b & 0x00FF00FFu) << 8u) | ((b & 0xFF00FF00u) >> 8u); return float(b) * 2.3283064365386963e-10; }
@@ -265,7 +266,7 @@ export class Sky {
       uCover: { value: 0.5 }, uDense: { value: 1 }, uCirrus: { value: 0.5 }, uCloudT: { value: 0 }, uSunHigh: { value: this.sunHigh }, uSteps: { value: [22, 34, 44, 60][quality] }, uGloom: { value: 0 },
     };
     this.panoMat = material({ vertex: FS_VERT, fragment: PANO_FRAG, uniforms: u, depthTest: false, depthWrite: false });
-    this.filterMat = material({ vertex: FS_VERT, fragment: FILTER_FRAG, uniforms: { uTime: G.uTime, uCam: G.uCam, uWind: G.uWind, uPano: { value: null }, uGround: { value: new THREE.Vector3() }, uRough: { value: 0 } }, depthTest: false, depthWrite: false });
+    this.filterMat = material({ vertex: FS_VERT, fragment: FILTER_FRAG, uniforms: { uTime: G.uTime, uCam: G.uCam, uWind: G.uWind, uPano: { value: null }, uGround: { value: new THREE.Vector3() }, uRough: { value: 0 }, uPress: { value: 0 } }, depthTest: false, depthWrite: false });
     this.copyMat = material({
       vertex: FS_VERT, depthTest: false, depthWrite: false, uniforms: { uTime: G.uTime, uCam: G.uCam, uWind: G.uWind, uPano: { value: null } },
       fragment: `in vec2 vUv; out vec4 o; uniform sampler2D uPano; ${GLSL_PANO}
@@ -325,7 +326,7 @@ export class Sky {
     this.sunlight(h, 2200, this.sunHigh);
     const u = this.panoMat.uniforms;
     u.uHaze.value = h.haze; u.uNight.value = h.night; u.uGloom.value = h.gloom; u.uCover.value = h.cover; u.uDense.value = h.cloud; u.uCirrus.value = h.cirrus;
-    this.domeMat.uniforms.uNightSky.value = h.night; this.domeMat.uniforms.uRays.value = h.rays; this.domeMat.uniforms.uPress.value = h.gloom * (1 - h.night); this.domeMat.uniforms.uBow.value = h.bow; { const D = G.uDapple.value; D.x = h.dapple; D.y = 0.30 + 0.34 * h.cover; }
+    this.domeMat.uniforms.uNightSky.value = h.night; this.domeMat.uniforms.uRays.value = h.rays; this.filterMat.uniforms.uPress.value = this.domeMat.uniforms.uPress.value = h.gloom * (1 - h.night); this.domeMat.uniforms.uBow.value = h.bow; { const D = G.uDapple.value; D.x = h.dapple; D.y = 0.30 + 0.34 * h.cover; }
     G.uFog.value.set(h.fog, h.fogFall, 0, h.glow);
     G.uFogTint.value.set(...h.fogTint); G.uFill.value.set(h.fill, h.rim); G.uShadowSoft.value = h.soft;
   }
