@@ -106,13 +106,16 @@ export const MORE: Engagement[] = [];
 export const engagementOf = (id: string): Engagement | undefined => ENGAGEMENTS.find((e) => e.id === id) ?? GREAT_DAYS.find((e) => e.id === id) ?? MORE.find((e) => e.id === id);
 
 /** Where the war stands this morning. A "day" is a day on which something happened; there are some eight to a season. */
-export interface WarDay { side: Side; day: number; /** the last engagement, how it went, and how many of ours it cost */ last?: { id: string; won: boolean; dead?: number }; /** little left to eat */ hungry?: boolean; /** battles won or lost in a row: 3, -2 */ run?: number; /** a day that comes once, if this is the day for it */ great?: string; /** the names of those who can't be talked about as if they were still here */ gone?: readonly string[] }
+export interface WarDay { side: Side; day: number; /** the last engagement, how it went, and how many of ours it cost */ last?: { id: string; won: boolean; dead?: number }; /** little left to eat */ hungry?: boolean; /** battles won or lost in a row: 3, -2 */ run?: number; /** a day that comes once, if this is the day for it */ great?: string; /** which part of the war, what has come of the great days, and ordinary days that can't come any more */ act?: number; facts?: Record<string, string>; bar?: readonly string[]; /** the names of those who can't be talked about as if they were still here */ gone?: readonly string[] }
 export const SEASONS: readonly Season[] = ['spring', 'summer', 'autumn', 'winter'];
 export const seasonOf = (day: number): Season => SEASONS[Math.floor(Math.max(0, day - 1) / 8) % 4];
 type When = 'first' | 'won' | 'lost' | 'dear' | 'hungry' | 'late' | 'quiet';
-type Note = { side?: Side; text: string };
-const notes = (s: string): Note[] => s.trim().split('\n').map((l) => (l[0] === '<' ? { side: 'achaean', text: q(l.slice(1)) } : l[0] === '>' ? { side: 'trojan', text: q(l.slice(1)) } : { text: q(l) }));
-const of = (l: readonly Note[], side: Side, gone: readonly string[] = []) => { const a = l.filter((n) => !n.side || n.side === side).map((n) => n.text), b = a.filter((t) => !gone.some((n) => t.includes(n))); return b.length ? b : a; };
+type Note = { side?: Side; text: string; /** only if this is so: `act=1`, `act>1`, `rhesus`, `!rhesus`, `glaucus=friends`, `!glaucus=friends` */ if?: string[] };
+/** Does what a line is about agree with what has happened? */
+export const true_ = (l: readonly string[] | undefined, act = 3, facts: Record<string, string> = {}): boolean => (l ?? []).every((c) => { const m = /^act([=<>])(\d)$/.exec(c); if (m) return m[1] === '=' ? act === +m[2] : m[1] === '<' ? act < +m[2] : act > +m[2]; const no = c[0] === '!', [k, v] = (no ? c.slice(1) : c).split('='); return (v === undefined ? facts[k] !== undefined : (facts[k] ?? '').split(':')[0] === v) !== no; });
+const notes = (s: string): Note[] => s.trim().split('\n').map((l) => { const m = /^([<>]?)(?:\{([^}]*)\} ?)?(.*)$/.exec(l)!, n: Note = { text: q(m[3]) }; if (m[1]) n.side = m[1] === '<' ? 'achaean' : 'trojan'; if (m[2]) n.if = m[2].split(' '); return n; });
+/** What fits; and what's about something that has really happened goes first, as often as not. */
+const of = (l: readonly Note[], side: Side, gone: readonly string[] = [], act = 3, facts?: Record<string, string>, rng?: Rng) => { const a = l.filter((n) => (!n.side || n.side === side) && true_(n.if, act, facts)), b = a.filter((n) => !gone.some((g) => n.text.includes(g))), c = b.length ? b : a, now = rng ? c.filter((n) => n.if?.some((k) => k[0] !== '!' && !k.startsWith('act'))) : []; return (now.length && rng!.chance(0.55) ? now : c).map((n) => n.text); };
 /** How the day begins. < is said in the camp, > in the city. */
 export const DAY_REPORTS: Readonly<Record<When, readonly Note[]>> = {
   first: notes(`
@@ -183,16 +186,16 @@ There's a way in under the wall. They say so of every wall.
 The gods have gone to a dinner in Ethiopia, and there's only the dog minding us.
 Nine days to the end of it. That's what they said on the ninth day of the first year.
 There's a ship on her way with new sandals for everyone. She has been on her way since the second summer.
-<Achilles is packing. His man was seen greasing the ropes.
+<{act<3}Achilles is packing. His man was seen greasing the ropes.
 <The queen in Mycenae has sent word to Agamemnon that all's well, and he's to take his time.
 <Odysseus hasn't been in his bed for two nights; and there's a new beggar in Troy.
 <There's a son of Achilles coming, from Scyros. He's twenty. They say that he has his father's shoulders, and no manners yet.
 <Calchas has seen something, and won't say what. He asked for his washing early.
 <They're boiling harness in there. A man smelled it.
 <Any night after the new moon the wind's fair to Euboea. Everybody knows that; and it hasn't been said.
-<There's something being built behind the huts. It's got legs.
+<{act>2 !gift}There's something being built behind the huts. It's got legs.
 <If you put your ear to that wall, they say, you can hear someone singing to a child.
->There's a queen coming, from beyond Phrygia, with twelve women. They don't stop for anything.
+>{act>1 !penthesilea}There's a queen coming, from beyond Phrygia, with twelve women. They don't stop for anything.
 >The Achaeans have drawn lots for our houses. Mine fell to a man from Pylos. I hope that he likes steps.
 >They sit and look at the sea, all of them together, in the evenings. The wall guard says that it's hard to watch.
 >Paris is going to give her back. Paris has been going to give her back since he got here.
@@ -222,17 +225,17 @@ export interface Offer { engagement: Engagement; hour: Hour; pitch: Pitch }
 export interface Council { opening: string; offers: [Offer, Offer, Offer] }
 /** Three things that could be done today: different grounds and different stakes, none of them what was done yesterday. */
 export function council(w: WarDay, rng: Rng, avoid: readonly string[] = []): Council {
-  const season = seasonOf(w.day), bar = new Set([...avoid, w.last?.id ?? '']), all = rng.shuffle(ENGAGEMENTS.filter((e) => e.seasons.includes(season))), out: Engagement[] = [];
+  const season = seasonOf(w.day), bar = new Set([...avoid, w.last?.id ?? '']), all = rng.shuffle(ENGAGEMENTS.filter((e) => e.seasons.includes(season) && !w.bar?.includes(e.id))), out: Engagement[] = [];
   for (const strict of [2, 1, 0]) for (const e of all) if (out.length < 3 && !out.includes(e) && (strict < 1 || !bar.has(e.id)) && (strict < 2 || !out.some((o) => o.gain === e.gain || o.ground === e.ground))) out.push(e);
   if (w.hungry && !out.some((e) => e.gain === 'grain')) { const f = all.find((e) => e.gain === 'grain' && !bar.has(e.id)); if (f) out[2] = f; }
   const great = w.great && [...GREAT_DAYS, ...MORE].find((e) => e.id === w.great); if (great) out.unshift(great);
-  return { opening: rng.pick(of(COUNCILS, w.side, w.gone)), offers: out.slice(0, 3).map((e) => ({ engagement: e, hour: rng.pick(e.hours), pitch: e[w.side] })) as Council['offers'] };
+  return { opening: rng.pick(of(COUNCILS, w.side, w.gone, w.act, w.facts, rng)), offers: out.slice(0, 3).map((e) => ({ engagement: e, hour: rng.pick(e.hours), pitch: e[w.side] })) as Council['offers'] };
 }
 /** The morning, in two or three sentences: how yesterday sits with everyone, and what time of year it is. */
 export function dayReport(w: WarDay, rng: Rng): string {
-  const l = w.last, w0: When = w.day <= 1 ? 'first' : w.hungry && rng.chance(0.45) ? 'hungry' : l && (l.dead ?? 0) > 60 && rng.chance(0.6) ? 'dear' : w.day > 16 && rng.chance(0.12) ? 'late' : l && rng.chance(0.78) ? (l.won ? 'won' : 'lost') : 'quiet', a = rng.pick(of(DAY_REPORTS[w0], w.side, w.gone)); return rng.chance(0.55) && w0 !== 'first' ? `${a} ${rng.pick(of(SEASON_NOTES[seasonOf(w.day)], w.side))}` : a;
+  const l = w.last, w0: When = w.day <= 1 ? 'first' : w.hungry && rng.chance(0.45) ? 'hungry' : l && (l.dead ?? 0) > 60 && rng.chance(0.6) ? 'dear' : w.day > 16 && rng.chance(0.12) ? 'late' : l && rng.chance(0.78) ? (l.won ? 'won' : 'lost') : 'quiet', a = rng.pick(of(DAY_REPORTS[w0], w.side, w.gone, w.act, w.facts, rng)); return rng.chance(0.55) && w0 !== 'first' ? `${a} ${rng.pick(of(SEASON_NOTES[seasonOf(w.day)], w.side))}` : a;
 }
-export const rumour = (side: Side, rng: Rng, gone: readonly string[] = []): string => rng.pick(of(RUMOURS, side, gone));
+export const rumour = (side: Side, rng: Rng, gone: readonly string[] = [], act = 3, facts?: Record<string, string>): string => rng.pick(of(RUMOURS, side, gone, act, facts, rng));
 /** After it: what came of that engagement, and what it cost. `dear` when many of ours are dead. */
 export const result = (e: Engagement, side: Side, won: boolean, dear: boolean, rng: Rng): [string, string] => [e[side][won ? 'won' : 'lost'], rng.pick(COSTS[won ? (dear ? 'wonDear' : 'wonCheap') : dear ? 'lostBad' : 'lostNear'])];
 

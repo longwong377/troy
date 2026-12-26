@@ -1,6 +1,7 @@
 // What people say when you stop. Written as plain text below and read into small trees: a start, two or three things you
 // could answer, and what comes of it. ' and " are turned into the proper marks; what stands in ( ) is done, not said.
 import type { RunRecord, Side } from '../deeds.ts';
+import { true_ } from './war.ts';
 import { ROLES, type Role } from '../../world/things.ts';
 import type { Rng } from '../../core/math.ts';
 
@@ -14,9 +15,10 @@ export interface TalkState {
   kills: number; spared: number; famine?: boolean; omen?: boolean;
   /** ids of talks already had */
   seen?: ReadonlySet<string>;
+  /** how the great days came out, and which part of the war it is */ facts?: Readonly<Record<string, string>>; act?: number;
   /** names that nobody can speak of as if they were still coming in to supper */ gone?: readonly string[];
 }
-export type Flag = 'side' | 'day' | 'won_last' | 'lost_friends' | 'hero' | 'hour' | 'kills' | 'spared' | 'famine' | 'omen';
+export type Flag = 'side' | 'day' | 'won_last' | 'lost_friends' | 'hero' | 'hour' | 'kills' | 'spared' | 'famine' | 'omen' | 'fact';
 export interface Cond { flag: Flag; op: 'is' | 'not' | '<' | '>'; value?: string | number }
 /** What a talk can leave behind, and what the game may make of it. */
 export const TALK_TAGS = {
@@ -232,7 +234,7 @@ There were eleven of us out of one street. At night I used to go down it in my h
 a {morale+1}: (It takes until the fire's low: the one with the goose, the one with the twins, the one who owed everybody.) There. It is better with two. One to walk, and one to hold the lamp.
 b: That's what I am afraid of. Not spears. Ten doors, and I've got to knock. I've been thinking what I'll say since the second winter, and I've only got as far as "Good evening."
 
-== recruit | Elpenor | from Ithaca, seventeen; sleeps on top of things | asks
+== recruit | Elpenor | from Ithaca, twenty; sleeps on top of things | asks
 -- recruit_1 [day<6]
 Is it true that you don't feel it? They said you don't. I came with the spring boat. My mother packed me two cloaks, and the cook has had one. I'm in the second rank. They told me, just do what the man in front does. What does he do?
 - He falls, and you step up. >a
@@ -844,13 +846,15 @@ b: A plough. I've done a drawing. There is a curve to it here, for stones; there
 const HOUR_WORDS = { night: ['night', 'dusk'], early: ['dawn', 'morning'] } as const;
 export function readCond(s: string): Cond {
   const cmp = /^(day|kills|spared)([<>])(\d+)$/.exec(s); if (cmp) return { flag: cmp[1] as Flag, op: cmp[2] as '<' | '>', value: Number(cmp[3]) };
+  if (/^!?(act[=<>]\d|fact:.+)$/.test(s)) return { flag: 'fact', op: s[0] === '!' ? 'not' : 'is', value: s.replace(/^!/, '').replace('fact:', '') };
   const no = s[0] === '!', k = no ? s.slice(1) : s, op = no ? 'not' : 'is'; if (/^(won_last|lost_friends|famine|omen|hero)$/.test(k)) return { flag: k as Flag, op }; if (k in HOUR_WORDS) return { flag: 'hour', op, value: k };
   return k === 'achaean' || k === 'trojan' ? { flag: 'side', op, value: k } : { flag: 'hero', op, value: k };
 }
 /** Does it hold? */
 export function holds(c: Cond, s: TalkState): boolean {
-  if (c.op === '<') return Number(s[c.flag]) < Number(c.value); if (c.op === '>') return Number(s[c.flag]) > Number(c.value);
-  const v = s[c.flag], yes = c.flag === 'hour' ? (HOUR_WORDS[c.value as keyof typeof HOUR_WORDS] as readonly string[]).includes(s.hour) : c.value === undefined ? !!v : v === c.value; return yes === (c.op === 'is');
+  if (c.flag === 'fact') return true_([String(c.value)], s.act ?? 1, s.facts as Record<string, string>) === (c.op === 'is');
+  if (c.op === '<') return Number(s[c.flag as 'day']) < Number(c.value); if (c.op === '>') return Number(s[c.flag as 'day']) > Number(c.value);
+  const v = s[c.flag as Exclude<Flag, 'fact'>], yes = c.flag === 'hour' ? (HOUR_WORDS[c.value as keyof typeof HOUR_WORDS] as readonly string[]).includes(s.hour) : c.value === undefined ? !!v : v === c.value; return yes === (c.op === 'is');
 }
 const quote = (s: string) => s.replace(/'/g, '’').replace(/(^|[\s(])"/g, '$1“').replace(/"/g, '”');
 /** Speech and gesture, apart. */
@@ -881,5 +885,5 @@ export const repliesFor = (n: TalkNode, s: TalkState): Reply[] => n.replies.filt
 export const unheard = (role: Role, s: TalkState): boolean => TALKS.some((t) => t.role === role && !stale(t, s) && !s.seen?.has(t.id) && t.if.every((c) => holds(c, s)));
 export function pickTalk(role: Role, s: TalkState, rng: Rng): Talk {
   const all = TALKS.filter((t) => t.role === role), now = all.filter((t) => !stale(t, s)), mine = now.length ? now : all, fit = mine.filter((t) => t.if.every((c) => holds(c, s))), pool = fit.length ? fit : mine.filter((t) => !t.if.some((c) => c.flag === 'hero' && c.op === 'is')), fresh = pool.filter((t) => !s.seen?.has(t.id));
-  return rng.weighted((fresh.length ? fresh : pool).map((t) => [t, 1 + t.if.filter((c) => c.op !== 'not').length * 1.5] as const));
+  return rng.weighted((fresh.length ? fresh : pool).map((t) => [t, (1 + t.if.filter((c) => c.op !== 'not').length * 1.5) * (t.if.some((c) => c.flag === 'fact' && c.op === 'is') ? 4 : 1)] as const));
 }

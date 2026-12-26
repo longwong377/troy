@@ -62,7 +62,7 @@ function clean(s: string, where: string) {
   assert.equal(s.split('“').length, s.split('”').length, `${where}: quotes do not pair: ${s}`);
 }
 /** Every string anywhere inside a value. */
-const strings = (o: unknown, path = ''): [string, string][] => (typeof o === 'string' ? [[path, o]] : o && typeof o === 'object' ? Object.entries(o).flatMap(([k, v]) => strings(v, `${path}.${k}`)) : []);
+const strings = (o: unknown, path = ''): [string, string][] => (typeof o === 'string' ? [[path, o]] : o && typeof o === 'object' ? Object.entries(o).filter(([k]) => k !== 'if').flatMap(([k, v]) => strings(v, `${path}.${k}`)) : []);
 const unique = (l: readonly string[], what: string) => { const seen = new Set<string>(); for (const x of l) { assert.ok(!seen.has(x), `${what}: ${x} twice`); seen.add(x); } };
 const within = (n: number, a: number, b: number, what: string) => assert.ok(n >= a && n <= b, `${what}: ${n}, wanted ${a} to ${b}`);
 const RUNS = Array.from({ length: 400 }, (_, i) => randomRun(i + 1)), TOLD = RUNS.map((r) => tellPoem(r));
