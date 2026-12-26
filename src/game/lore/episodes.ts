@@ -2,6 +2,7 @@
 // and when it goes wrong he stops, and says how it went.
 import { C, E, type Episode, q, rows } from './episode.ts';
 import { LATER } from './later.ts';
+import { OTHERS } from './other.ts';
 
 export { C, E };
 export type { Choice, Cue, Episode, Objective, Option } from './episode.ts';
@@ -257,7 +258,7 @@ lost: `They came up both ends of the street. "Most of them didn't get out," says
 ];
 /** All eighteen, in the order they happened. */
 export const EPISODES: readonly Episode[] = [...FIRST_TWELVE, ...LATER].sort((a, b) => a.n - b.n);
-export const episodeOf = (id: string): Episode | undefined => EPISODES.find((e) => e.id === id);
+export const episodeOf = (id: string): Episode | undefined => EPISODES.find((e) => e.id === id) ?? OTHERS.find((e) => e.id === id);
 
 /** What became of it, for each mark that a choice can leave. */
 export const AFTERMATH: Readonly<Record<string, string>> = Object.fromEntries(rows(`

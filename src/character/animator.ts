@@ -203,6 +203,8 @@ export class Animator {
     G.set(q2, H * 4); if (w < 1) qNlerp(G, H * 4, q4, 0, q2, 0, w); qRot(v1, 0, G, H * 4, g[0], g[1], g[2]); for (let i = 0; i < 3; i++) this.gp[i] = P[H * 3 + i] + v1[i];
   }
 
+  /** The floor he stands on has gone from one place to another, and round by so much, and taken his feet with it. */
+  carried(x0: number, z0: number, x1: number, z1: number, turn: number) { const c = Math.cos(turn), s = Math.sin(turn), m = (x: number, z: number): [number, number] => { const a = x - x0, b = z - z0; return [x1 + a * c + b * s, z1 - a * s + b * c]; }; for (const f of this.feet) { [f.x, f.z] = m(f.x, f.z); [f.sx, f.sz] = m(f.sx, f.sz); [f.tx, f.tz] = m(f.tx, f.tz); [f.lx, f.lz] = m(f.lx, f.lz); f.yaw += turn; f.syaw += turn; f.tyaw += turn; } }
   private legs(dt: number, c: Ctl, ground: Ground, mv: number, st: number, act: Float32Array, lw: number) {
     const { rig, G, P, k } = this, cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), S = c.scale; if (!this.started) { this.started = true; for (let i = 0; i < 2; i++) { const f = this.feet[i], o = i ? -0.13 : 0.13; f.x = f.tx = c.x + o * cs * S; f.z = f.tz = c.z - o * sn * S; f.yaw = f.tyaw = c.yaw; f.t = 1; } }
     const strike = c.phase === 2 || c.phase === 1, air = (this.airW += ((c.air > 0 ? 1 : 0) - this.airW) * damp(c.air > 0 ? 16 : 22, dt)), hx = Math.cos(this.go), hs = Math.sin(this.go); let lowest = 0; const tgt: number[][] = [];
