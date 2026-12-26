@@ -33,7 +33,7 @@ void main(){
   vP = w.xyz; vUv = uv; vT = tint; vM = ivec2(mat.xy); gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const FRAG = /* glsl */ `
-in vec3 vP, vN; in vec2 vUv; in vec4 vT; flat in ivec2 vM; layout(location=0) out vec4 o;
+in vec3 vP, vN; in vec2 vUv; in vec4 vT; flat in ivec2 vM; layout(location=0) out vec4 o; uniform vec4 uClear;
 uniform sampler2DArray uAlb, uNrm; uniform float uSize[${NLAYER}];
 ${GLSL_LIGHT}
 void main(){
@@ -55,6 +55,7 @@ void main(){
     float g = vnoise3(vP * .66 + 3.) * .54 + vnoise3(vP * 2.4) * .26 + vnoise3(vP * 8.1) * .13 + vnoise3(vP * 24.) * .07, gone = smoothstep(.742, .750, g); lip = smoothstep(.022, 0., abs(g - .746)) * .8;
     if(gone > 0.){ vec2 pu = vUv * uSize[${LAYERS.plaster[0]}] * 1.3; a.rgb = mix(a.rgb, texture(uAlb, vec3(pu, ${LAYERS.plaster[0]}.)).rgb * sqrt(vec3(.80, .66, .50)), gone); q = mix(q, texture(uNrm, vec3(pu, ${LAYERS.plaster[0]}.)), gone); coat = 1. - gone; } }
   if((fl & ${FLAG.foliage}) != 0 && a.a < .42) discard;
+  if(uClear.w > 0.){ vec3 e = uClear.xyz - uCam, d = vP - uCam; float L = length(e), z = dot(d, e) / L; if(z < L - .85 && z > -.5 && vP.y > uClear.y - .75 && smoothstep(1.15, .75, length(d - e * (z / L)) / (.55 + .22 * z)) * uClear.w > ign(gl_FragCoord.xy + uSpin.y)) discard; }
   vec3 V = normalize(uCam - vP), N0 = normalize(vN); if(dot(N0, V) < 0. && (fl & ${FLAG.cloth | FLAG.foliage}) != 0) N0 = -N0;
   vec3 nt = vec3(q.xy * 2. - 1., 0.); nt.z = sqrt(max(.05, 1. - dot(nt.xy, nt.xy))); vec3 N = normalize(cotangent(N0, vP, uv) * nt);
   float dist = length(uCam - vP); Surf s = newSurf(vP, N, V);

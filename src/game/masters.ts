@@ -12,6 +12,9 @@ import type { Action } from './input.ts';
 import { BAN, type Ban, HOW, mastered, markOf, MARKS, NEED, type Need, TAUGHT, type Trial, TRIALS } from './lore/masters.ts';
 import { fateOf } from './lore/fates.ts';
 import { HEROES, type HeroId } from './lore/names.ts';
+import { TELLS } from './lore/tells.ts';
+import { HEROES as FIGHTS } from '../ai/school.ts';
+const tellsOf = (id: string) => [...new Set((FIGHTS[id] ?? []).flatMap((q) => q.line.map((p) => p.sig)).filter((q): q is string => !!q && !!TELLS[q]))];
 import { PLACES } from './single.ts';
 import { HEROKIT } from './troops.ts';
 import { earned } from './honours.ts';
@@ -90,6 +93,7 @@ export function mastersPage(m: Menu, at?: HeroId) {
 function heroPage(m: Menu, id: HeroId) {
   const M = m.g.save.masters ?? {}, p = el('div'), c = el('div', 'col', '', p), H = HEROES[id], L = TRIALS.filter((t) => t.foe === id), back = () => mastersPage(m, id), F = fateOf(TAUGHT[id].fate); heading(H.person.name, c); say('p', H.epithets[0], c, 'soft'); let first: HTMLElement | null = null;
   const l = el('div', 'list', '', c); for (const t of L) { const open = t.n === 1 || !!M[L[t.n - 2].id], k = markOf(t, M[t.id]), b = choice(l, t.title, () => void play(m, t), { note: k ? `${MARKS[k]}. ${exact(M[t.id])}` : open ? 'Not yet' : 'After the one before it', big: true }); if (!open) (b as HTMLButtonElement).disabled = true; else if (!first || !k) first = b; say('p', rules(t), l, 'soft'); }
+  const K = tellsOf(id).filter((q) => m.g.save.seen.includes('rule_tell_' + q)); if (K.length) { say('h3', 'What you’ve found out', c); for (const q of K) say('p', TELLS[q], c, 'soft'); }
   if (F) say('p', L.every((t) => M[t.id]) ? `${TAUGHT[id].line} You may begin a long war with “${F.name}”: ${F.plain}` : `Do all three, and you may begin a long war with “${F.name}”: ${F.plain}`, c, 'soft'); choice(el('div', 'row', '', c), 'Somebody else', back, { quiet: true }); m.pages.show({ el: p, theme: 'dark', back, first });
 }
 export const rules = (t: Trial) => { const low = (s: string) => s[0].toLowerCase() + s.slice(1), W = ['', 'once', 'twice', 'three times', 'four times', 'five times', 'six times']; return `${t.need.map(([k, n], i) => (i ? low : (s: string) => s)(k === 'stand' ? `Stay on your feet for ${n} seconds` : k === 'flow' ? `Strike ${n} on the beat` : NEED[k] + (n > 1 || !/^(Break|Beat|Put)/.test(NEED[k]) ? ` ${W[n] ?? `${n} times`}` : ''))).join(', and ')}. ${t.ban.map(([k, n]) => (k === 'time' ? `You have ${n} seconds.` : n ? `${{ hurt: 'You may be hit', guard: 'You may raise your guard', held: 'You may hold a blow back', miss: 'You may swing at nothing', step: 'You may dodge', kick: 'You may kick', down: 'You may fall' }[k]} ${W[n] ?? `${n} times`}.` : `${BAN[k]}.`)).join(' ')} Silver ${clock(t.silver)}, gold ${clock(t.gold)}.`.replace(/ {2,}/g, ' '); };

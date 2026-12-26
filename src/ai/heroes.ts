@@ -365,7 +365,7 @@ export const build = (read: (s: string) => readonly Phrase[]): Record<string, re
 /** What is left to him when he has to change, as a share of his blood. Among many men he changes once; alone with somebody, twice. */
 export const edge = (f: Fighter) => (f.phase > 1 ? 0 : f.ring ? EDGES[f.phase] : f.phase ? 0 : 0.5);
 /** And until he has had his moment to change, he doesn't go much below it, whatever is done to him on his back. */
-export const least = (f: Fighter) => (f.ring && f.brain && f.phase < 2 ? (edge(f) - 0.08) * f.hpMax : 0);
+export const least = (f: Fighter) => (f.ring && f.brain ? (f.phase < 2 ? (edge(f) - 0.08) * f.hpMax : f.brain.owes ? 0.07 * f.hpMax : 0) : 0);
 /** Is it between the two of them? Those who stand in a ring and shout don't count. */
 export function alone(f: Fighter, t: Fighter | null, W: War): boolean { if (W.sport || !t || !(t.player || f.brain?.duty === 'duel')) return false; let n = 0; for (const m of W.men) if (m !== f && m !== t && m.up && !m.out && m.brain && m.brain.duty !== 'ring' && m.brain.duty !== 'still' && m.dist(f) < 9) n++; return n <= (f.brain?.only === t ? 2 : 0); }
 /** He has his feet, his wits and something in front of him: whatever arrives, he goes with it. */
