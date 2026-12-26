@@ -2,6 +2,7 @@
 import { clamp } from '../core/math.ts';
 import { type Fighter, ST } from '../combat/fighter.ts';
 import type { Battle, Setup, Task } from './battle.ts';
+import { at, clear } from './errands.ts';
 import type { Person } from './deeds.ts';
 import { left } from './fallen.ts';
 import type { Great } from './greatdays.ts';
@@ -34,3 +35,15 @@ export const F3 = (x: number, z: number, b: Battle, up: number, label: string): 
 export function came(b: Battle, t: Task, id: string, done: boolean, line: string) { if (t.state !== 'on') return; b.came = id; t.state = done ? 'done' : 'lost'; b.g.hud.verse(line, true); }
 
 export const D = (id: string, name: string, line: string, tasks: (b: Battle) => Task[], o: Partial<Great> = {}): Great => ({ id, name, line, on: [], tasks, ...o });
+export const pose = (f: Fighter, act: string) => { if (f.brain) { f.brain.duty = 'still'; f.brain.act = act as never; } f.a.c.act = act as never; f.i.guard = false; };
+export const say = (b: Battle, f: Fighter | string, t: string, s = 6) => b.g.hud.say(typeof f === 'string' ? f : f.who.name, t, s);
+export const lay = (b: Battle, f: Parameters<Battle['g']['world']['build']>[2]) => { b.g.world.build('great', b.o.seed, f, true); b.cleanup.push(() => b.g.world.raze('great')); };
+/** Somebody who isn't on the field to fight, and may yet have to. */
+export const guest = (b: Battle, troop: string, side: number, name: Parameters<typeof lead>[3], x: number, z: number, yaw: number, o: Parameters<typeof lead>[7] = {}) => { const f = lead(b, troop, side, name, x, z, yaw, o); f.brain!.duty = 'still'; f.brain!.aware = false; f.i.guard = false; return f; };
+/** Those who are asleep, or on watch, and how sure the watch is of him. */
+export function watch(b: Battle, l: Fighter[], onSeen: () => void) { const sure = new Map<Fighter, number>(); let loud = false; return { get loud() { return loud; }, raise() { if (!loud) { loud = true; onSeen(); } }, step(dt: number): number { if (loud) return 1; const p = b.g.hand.f; let top = 0; for (const f of l) { if (!f.alive) continue; if (f.hp < f.hpMax * 0.98 && f.up && f.a.c.act !== 'sleep') { this.raise(); return 1; } if (f.a.c.act === 'sleep') continue; const d = f.dist(p), a = f.facing(p), low = p.i.crouch ? 0.42 : p.i.sprint ? 1.7 : 1, see = a < 0.95 && d < 13 * low && b.g.W.sees(f, p) ? (1 - d / (14 * low)) * 1.4 : d < 1.9 * low ? 1.3 : 0, k = clamp((sure.get(f) ?? 0) + (see > 0 ? see * 0.8 : -0.35) * dt, 0, 1); sure.set(f, k); top = Math.max(top, k); if (k > 0.35) f.i.yaw = Math.atan2(p.x - f.x, p.z - f.z); if (k >= 1) { this.raise(); return 1; } } return top; } }; }
+export const beat = (b: Battle, f: Fighter, a: [number, number], c: [number, number]) => { let far = false, rest = b.rng.next() * 3; f.brain!.aware = false; f.brain!.will = (dt) => { rest -= dt; f.i.guard = false; if (rest > 0) return; const g = far ? c : a; if (Math.hypot(f.x - g[0], f.z - g[1]) < 0.8) { far = !far; rest = 3; } else f.brain!.steer(b.g.W, g[0], g[1], 0.34); }; };
+export const wake = (l: Fighter[]) => { for (const f of l) if (f.alive && f.brain) { f.out = false; f.floor = 0; f.brain.leash = 1e9; loose(f); } };
+export const bring = (b: Battle, s: number, l: number, side = b.me) => { const [x, z] = clear(b.g, ...at(b, side, s, l), b.rng), p = b.g.hand.f; p.place(x, z, b.g.army.facing(side), b.g.world.y(x, z)); b.g.eye.yaw = b.g.army.facing(side); };
+/** The armies are somewhere else today. */
+export const alone_ = (s: Setup) => { small(4)(s); s.alone = true; };

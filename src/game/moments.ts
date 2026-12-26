@@ -10,6 +10,7 @@ import type { Person } from './deeds.ts';
 import { aim, alive, at, clear, flank, put, send } from './errands.ts';
 import { aside, came, cl, D, F3, foesBy, hand, heart, here, hush, lead, lift, loose, type Moment, over, P, quiet, small, walkTo } from './momentkit.ts';
 import { LATER } from './momentsb.ts';
+import { LAST } from './momentsc.ts';
 import { fall, left } from './fallen.ts';
 import type { Great } from './greatdays.ts';
 import { MOMENT_DAYS, OUTCOMES } from './lore/moments.ts';
@@ -151,7 +152,7 @@ export const MOMENTS: readonly Moment[] = [
   { id: 'twospears', act: 3, since: 2, great: D('twospears', 'The Man with Two Spears', 'With both hands, at once.', twospears, { ground: { ...GROUNDS.ford, id: 'twospears' }, tune: quiet }), ends: [['dead', 'bled'], ['bled', 'dead']], alone: [['dead', 7], ['bled', 3]], does: { bled: (w) => { heart(w, 1, 0.9); heart(w, 0, -0.5); if (left(w, ['achilles']).length) (w.laid ??= []).push({ id: 'achilles', until: w.day + 5 }); }, dead: (w) => heart(w, 0, 0.3) } },
   { id: 'agenor', act: 3, since: 4, great: D('agenor', 'One Man in the Road', 'Fourteen people, and one gate.', agenor, { ground: { ...GATE, id: 'agenor', name: 'The road before the gate', x: 232, gap: 60 }, tune: small(12) }), ends: [['few', 'many'], ['many', 'few']], alone: [['many', 6], ['few', 4]], does: { many: (w) => { heart(w, 1, 0.7); w.s.wall = cl(w.s.wall + 0.8); }, few: (w) => heart(w, 1, -1) } },
   { id: 'gates', act: 3, since: 6, when: (w) => w.id !== 'hector' && w.id !== 'achilles' && left(w, ['hector', 'achilles']).length === 2, great: D('gates', 'Hector, Outside', 'Everybody else is in.', gates, { ground: { ...GATE, x: 226, gap: 80 }, tune: (s) => { small(10)(s); s.open = 'stand'; } }), ends: [['dragged', 'achilles'], ['achilles', 'dragged']], alone: [['dragged', 5], ['given', 1], ['inside', 2], ['achilles', 1]], does: { given: (w) => { fall(w, 'hector'); heart(w, 1, -1.2); w.spared += 3; }, dragged: (w) => { fall(w, 'hector'); heart(w, 1, -1.8); w.spared = 0; }, inside: (w) => { heart(w, 1, -0.3); heart(w, 0, 0.3); }, achilles: (w) => { fall(w, 'achilles'); heart(w, 0, -2); heart(w, 1, 1.2); } } },
-  ...LATER,
+  ...LATER, ...LAST,
 ];
 const BY = new Map(MOMENTS.map((m) => [m.id, m]));
 export const momentOf = (id: string) => BY.get(id);
