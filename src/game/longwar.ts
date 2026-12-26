@@ -23,6 +23,7 @@ import { bearing, type Came, comeFrom, courted, cross, endOf, heirsOf, reckonCam
 import { ASKS, HEIRS, ORIGINS } from './lore/origins.ts';
 import { verdict } from './verdict.ts';
 import { stands, undone } from './lasthours.ts';
+import { MATTERS, type Out } from './matters.ts';
 import { enter, type Owed } from './owed.ts';
 import { alone, could, heard, momentOf, present, settleMoment, shape, today, wayOf } from './moments.ts';
 import { timberFor } from './momentkit.ts';
@@ -49,7 +50,7 @@ import { ACTS, AGAIN, BURDENS, HEARD, LEGACIES, PAID, SPLITS, TURNS } from './lo
 import { buried, deathOf, dead as isDead, fall, type Fell, instead, left, names, overWinter, toll, watch } from './fallen.ts';
 import { WINTER } from './lore/fallen.ts';
 import { MOTIVE_WORDS } from './lore/motives.ts';
-import { answer, overThere, stir, unasked } from './motives.ts';
+import { answer, went, overThere, stir, unasked } from './motives.ts';
 import { VOYAGE } from './lore/voyage.ts';
 import { choose as pickWay, homeOf, manned, nextStop, roadOf, type Sea, setOut } from './voyage.ts';
 import { actOf, crisis, haunt, type Heritage, heritage, load, mishaps, muster, pay, peace, reckon, type Rival, take, tilt, turnOver, weigh, weight } from './saga.ts';
@@ -250,6 +251,10 @@ function bound(m: Menu, w: WarState) { const T = tied(w)!; asked(m, w, w.held!.n
 function ropes(m: Menu, w: WarState, at: boolean) {
   const G = at ? graveOf(w) : null, K = m.g.kleos; DRESS.f = (x) => { if (w.you) equip(m.g, x, w); }; void outing(m, w, small(w, 'rope', 70, w.held!.name, 'dusk', w.side ? 'the Scaean Gate' : 'the beach', at ? AXE.grave : AXE.title[w.side], '', [{ id: 'rope', text: G?.great ? AXE.objs : AXE.obj, why: AXE.why }]), rope(w, G), () => { DRESS.f = null; if (K) m.g.kleos = K; if (!w.axe) w.axe = { fate: 'hurt', killed: 0, freed: 0 }; const l = afterRope(w); keep(m, w); const p = el('div'), c = el('div', 'col', '', p), back = () => evening(m, w); heading(at ? AXE.grave : AXE.title[w.side], c); const v = el('div', 'telling', '', c); for (const t of l) say('p', t, v); const b = choice(el('div', 'row', '', c), 'Go on', back); b.classList.add('go'); m.pages.show({ el: p, theme: 'dark', back, first: b }); });
 }
+/** You said that you'd go. */
+export function along(m: Menu, w: WarState, id: string, i: number) {
+  const X = MATTERS[`${id}:${i}`], K = m.g.kleos, res: Out = { k: 2, line: '' }; DRESS.f = (x) => { if (w.you) equip(m.g, x, { kit: w.kit, hp: 1, limb: [1, 1, 1, 1, 1, 1] }); }; void outing(m, w, small(w, 'with_' + id, 76, X.title, X.hour, X.where(w), X.title, X.open, X.objectives), X.beats(w, res), (t, won) => { DRESS.f = null; if (K) m.g.kleos = K; const l = went(w, id, i, won && t.p.alive ? res : null); keep(m, w); const p = el('div'), c = el('div', 'col', '', p), back = () => evening(m, w); heading(X.title, c); say('p', l, el('div', 'telling', '', c)); const b = choice(el('div', 'row', '', c), 'Go on', back); b.classList.add('go'); m.pages.show({ el: p, theme: 'dark', back, first: b }); });
+}
 function headPage(m: Menu, w: WarState, who: Person) { const A = headAsk(w, who); asked(m, w, HEAD.ask.replace('{n}', who.name), A.open, A.ways.map((x) => ({ say: x.say, note: x.plain, go: () => keepHead(w, who, x.id) }))); }
 function games(m: Menu, w: WarState) {
   const O = owed(w)!, p = el('div'), c = el('div', 'col', '', p), back = () => evening(m, w); heading(PLAYED.ask, c); say('p', PLAYED.open.replace('{n}', O.who.name), el('div', 'telling', '', c)); say('p', PLAYED.which, c, 'soft'); const f = el('div', 'list', '', c);
@@ -265,7 +270,7 @@ function fire(m: Menu, w: WarState) {
 /** The light is going. There is an hour. */
 function evening(m: Menu, w: WarState) {
   const p = el('div'), c = el('div', 'col', '', p), e = engagementOf(w.last?.id ?? ''); heading(w.last?.won ? 'Evening' : e?.title ?? 'Evening', c); if (!w.last?.won || w.phase !== 'evening' || w.crime === w.day || w.report?.[0]?.startsWith('You slept')) { const v = el('div', 'telling', '', c); for (const t of w.report ?? []) say('p', t, v); } else say('p', 'The light is going. There’s an hour before anybody will miss you.', c); const f = el('div', 'list', '', c);
-  { const M = stir(w); if (M) choice(f, M.title, () => asked(m, w, M.title, M.text, M.ways.map((x, i) => ({ say: x.say, note: x.note, go: () => answer(w, i) }))), { note: MOTIVE_WORDS.go }); }
+  { const M = stir(w); if (M) choice(f, M.title, () => asked(m, w, M.title, M.text, M.ways.map((x, i) => ({ say: x.say, note: x.note, go: () => answer(w, i), to: MATTERS[`${M.id}:${i}`] ? () => along(m, w, M.id, i) : undefined }))), { note: MOTIVE_WORDS.go }); }
   if (w.walked !== w.day) choice(f, w.side ? 'Walk up through the city' : 'Walk along the ships', () => { const K0 = m.g.kleos, run = () => m.go(w.side ? 'The city, that evening' : 'The camp, that evening', () => { const g = m.g; g.world.gate('scaean', true, true); const v = new Walk(g, m, { you: { id: w.id, side: w.side, alt: !!w.alt, person: w.you ?? undefined, arms: w.arms } as Pick, door: w.side ? (w.day % 2 ? 'gate' : 'citadel') : w.day % 2 ? 'ships' : 'assembly', hour: w.day % 3 === 2 ? 'night' : 'dusk', state: { gone: names(w), day: w.day, kills: w.kills, spared: w.spared, famine: w.s.bread < 3, seen: new Set(w.seenTalks) }, onTag: (t) => tag(w, t), onTalk: (id) => { if (!w.seenTalks.includes(id)) w.seenTalks.push(id); keep(m, w); }, onCrime: (t) => { const V = verdict(w, t); w.report = V.lines; w.crime = w.day; if (V.died) { if (w.you) w.gone.push(`${w.you.name}, on day ${w.day}`); w.you = null; w.kit = null; w.hp = 1; w.limb = [1, 1, 1, 1, 1, 1]; w.scars = []; w.gifts = w.gifts.slice(0, 1); w.own = undefined; w.id = w.side ? 'trojan' : 'argive'; w.alt = false; w.next = !!w.band?.men.length; } keep(m, w); }, onOver: () => void (async () => { g.input.enabled = false; g.input.unlock(); g.state = 'menu'; await g.fade(1, 0.6); g.hud.show(false); m.g.kleos = K0; w.walked = w.day; keep(m, w); next(m, w); void g.fade(0, 0.6); })() }); v.start(); v.home = () => v.finish(); return v; }); void run(); }, { note: 'People talk to somebody who isn’t holding anything.', big: true }); const O = owed(w), T = tied(w), K_ = m.g.kleos?.rec.deeds ?? []; if (O) choice(f, PLAYED.ask, () => games(m, w), { note: PLAYED.note.replace('{n}', O.who.name) }); if (T) choice(f, `See about ${w.held!.name}`, () => bound(m, w), { note: 'He’s by the wood-pile, with his hands tied.' }); const H_ = headOf(w, K_); if (H_) choice(f, HEAD.ask.replace('{n}', H_.name), () => headPage(m, w, H_), { note: HEAD.note }); if (w.sung !== w.day && w.last && m.g.kleos?.rec.mode === 'long_war' && sayings(w, K_).length) choice(f, 'Tell the singer about it', () => sing(m, w), { note: 'He’s going round with a lamp.' }); const Q = sceneOf(w); if (w.band?.men.length) choice(f, 'Sit with your own', () => fire(m, w), { note: Q ? 'Something’s the matter over there.' : 'Whoever’s left of them will be there.' }); choice(f, 'Sleep', () => close(m, w), { note: 'It will be the same tomorrow.' }); if (m.g.kleos && (m.g.kleos.rec.deeds.length > 3)) choice(f, 'See the day on a jar', () => void m.told(() => evening(m, w)), { note: 'And hear how it is being sung already.' }); m.pages.show({ el: p, theme: 'dark', first: f.querySelector('button') });
 }
 /** What people leave you with. */

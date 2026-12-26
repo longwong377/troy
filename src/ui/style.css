@@ -95,3 +95,6 @@ kbd { font: 700 15px/1 'Neo', Georgia, serif; min-width: 28px; padding: 6px 8px;
 @media (max-width: 860px), (max-height: 500px) { .hint { bottom: 8%; max-width: 40vw; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } }
 
 .hud.pairing .card, .hud.pairing .verse, .hud.pairing .hint { opacity: 0; transition: opacity .15s; }
+
+/* one thing at a time in the middle */ .hud.titled :is(.said, .verse, .hint), .hud.spoken .verse { opacity: 0 !important; }
+/* the two armies stand back while there's one man to look at */ .hud .tide { transition: opacity .5s; } .hud:has(.foe.on) .tide { opacity: .22; }
