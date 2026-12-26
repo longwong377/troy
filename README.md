@@ -39,7 +39,9 @@ It needs Node 22.18 or later, and a graphics card from the last eight years or s
 ## What there is
 
 - **The Song**: eighteen parts, from the landing to the night of the horse, from both sides. What you choose in one part is heard of again in a later one.
-- **The Long War**: a campaign of days, with councils, bread, walls, ships, omens and wounds that last, and seven ways to end.
+- **The Long War**: a campaign of days, with councils, bread, walls, ships, omens and wounds that last, and seven ways to end. Eight people share your fire, and four of them come along. The night before a battle you can go out and do something about it; a small job can turn into another in the middle; six days come only once in a war. In the evening there is the singer to be told, a prisoner to be seen about, and games for whoever has died. What was left on a battlefield is still there the next time.
+- **What your hands know**: twenty-four techniques that are learned by doing them, and kept from one life to the next.
+- **The Masters**: thirty-nine trials. **The Same Morning**: one field a day, the same for everybody.
 - **Single Combat**, **One Battle** on six grounds at seven hours, or **until dark**: one day in four stages, from the ships to the wall, wherever the line goes, **The Lesson**, and **An Hour of Peace** in the camp or the city.
 
 ## Where things are

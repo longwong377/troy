@@ -19,28 +19,29 @@ Set up once: `mkdir -p /tmp/kleos/av && cp -r tools/check/* /tmp/kleos/ && bash 
 - `m/stack.py OUT.png COLS files…` : contact sheet. `ed.py` : safe text replacement for the long lines
 - Tests: `node --test` on `tests/*.test.ts` in halves, and `war.sh` for the war tests
 
-## Half done: six great days in the Long War (`src/game/greatdays.ts`)
-Days that come once in a war. Words are in `GREAT_DAYS` in `lore/war.ts`; `greatOf` in `longwar.ts` decides which day; they also run through `field({job})`.
-- `thirty`: played to a win by the bot, about 70 s.
-- `truce`: played to a win both ways of holding it, and the broken-truce path was reached.
-- `tower`: win reached from both sides before the last retune (start 180, faster push, slower fire for the Trojan player). Replay it. It looks good.
-- `pen`: works, but the bot lost it; since then the freed people are tougher, the gap is wider and the reach longer. Replay both sides.
-- `dark`: plays through, and the eclipse looks good.
-- `grass`: plays through, but after the fire line was thickened a picture showed no flames where the line should be. Find out why (`g.fx.fires.list`, kind `house`, `r === 9`). Check that the scorched ground shows and is large enough.
-- Not done: a test for `greatOf` and the texts, `AGAIN` lines are not needed, README does not mention them, the days are not offered in the Field of Ares yet.
+- `turn.mjs '[["wood",0,"argive","runner"]]' secs good` : a bot plays the second half of a day
+- `night.mjs`, `games.mjs`, `ground.mjs`, `bandpages.mjs` : the night before, the games for the dead, ground that remembers, the pages of the eight. Each says at its top what it takes. A dev page doesn't redraw by itself once `g.frame` has been replaced: step it before a picture, or the picture is an old one
 
-## Not checked since the last full test run
-Only the type check and the lore and saga tests (21 pass) have been run on this work. Still to do: war tests, the other tests, shader and cost check, build, smoke test, the "It's still going on" page, resuming the last night, the lesson's leash, the duel camera, smoke plumes, the camp picture, Hector unhelmed with his own hair, the daily morning in a browser.
+## What the Long War is made of now
+- `greatdays.ts`: six days that come once in a war. They can be played from the Field of Ares too, and on the Same Morning now and then.
+- `turns.ts`: ten second halves. A small job that is done may turn into something else; losing that half doesn't lose the day.
+- `band.ts`: the eight at your fire, twelve habits, trust, four come along; a fallen one can be raised or carried; any of them can be who you are next.
+- `before.ts`: the night before, six works on two of the battlefields' needs, with an alarm. `outing()` is the way to put any small walk or contest between two pages of the war.
+- `evenings.ts`: what is said to the singer (three of one kind and it becomes what you are called), prisoners, and games for whoever of yours has died.
+- `land.ts`: posts, graves, stakes and burnt patches stay on the ground they were left on, by ground id.
+- `knacks.ts`: twenty-four techniques, three deep, in `save.hands`; they hang on the fight's hooks and are switched off by `mode.level` (Masters, lesson, the Same Morning).
+
+## Not checked
+Shader and cost at every quality, the "It's still going on" page, resuming the last night, the lesson's leash, the duel camera, smoke plumes, the camp picture, Hector unhelmed with his own hair, the daily morning in a browser, Until Dark with errands in a browser, and how fast the techniques come in real play.
 
 ## Next, in order
-1. Finish the great days as above, run every test, build.
-2. The published playable build is old and stops when a mode is left. That is fixed here, so it needs replacing.
-3. Content: a middle act for `last_sack`; three choices that truly split the Song; `Get another shield` in Until Dark; the Landing's last beat by hand.
-4. Release faults: hide `window.game` in production; the pause text in `lore/ui.ts` that explains killing beaten men while walking; plain subtitles under poetic menu lines; repackage the desktop build.
-5. Art, worst first: cropped hair still looks carved, lock tips and hero hair cuts, townspeople's clothes breaking up (`gear/armour.ts` chiton offset, carry pose only with a load), army height and pose variety, raised spears behind, camp ground and puddles, palace fresco resolution, idle spears through shields, scale armour squeezed at the spine, pyramid pebbles, the man on the palace hearth, burial mounds like cement, storm highlights, blood, thin flames.
-6. Combat: feints that open heroes, a visible cue for blows that can't be parried at full flow, weapon balance and difficulty bench, no shield-side camera in finishers, crowd fade near the lens in ring duels. Masters' trials the bot failed: ajax_2, odysseus_1, odysseus_2, agamemnon_2, menelaus_3, penthesilea_1, sarpedon_2.
-7. Then a new panel of four adversarial reviewers: combat, content, art, whole experience. The bar is 9/10 on every aspect.
+1. Merge the combat work: feints that open heroes, a cue for blows that can't be parried, `tools/check/bench.mjs`, the Masters' trials.
+2. Content still wanted: episodes seen from the other side, chariots that can be driven, more for prisoners to do.
+3. Art, worst first: shields hide faces; army pose and height variety; the carrier's hand not on the jar; raised spears behind; camp ground and puddles; palace fresco resolution; idle spears through shields; scale armour squeezed at the spine; pyramid pebbles; the man on the palace hearth; burial mounds like cement; storm highlights; blood; thin flames.
+4. Combat: no shield-side camera in finishers, crowd fade near the lens in ring duels.
+5. Then a new panel of four adversarial reviewers: combat, content, art, whole experience. The bar is 9/10 on every aspect.
+6. Repackage the desktop build.
 
-Last scores: combat 6.5, content 4 (before the later additions), art 6.8 (faces and hair 5.5), experience 5, about 7.5 once the stops were fixed.
+Last scores: combat 6.5, content about 5 (before the additions above), art 6.8, experience 5, about 7.5 once the stops were fixed.
 
 Only the owner can do: the Steamworks account and fee, store page, ratings survey, code signing, tests on real hardware, recorded voices and music.
