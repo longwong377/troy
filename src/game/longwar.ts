@@ -23,6 +23,8 @@ import { bearing, type Came, comeFrom, courted, cross, endOf, heirsOf, reckonCam
 import { ASKS, HEIRS, ORIGINS } from './lore/origins.ts';
 import { verdict } from './verdict.ts';
 import { stands, undone } from './lasthours.ts';
+import { blown, type Squall, storm as stormy } from './storm.ts';
+import { STORM } from './lore/storm.ts';
 import { MATTERS, type Out } from './matters.ts';
 import { enter, type Owed } from './owed.ts';
 import { alone, could, heard, momentOf, present, settleMoment, shape, today, wayOf } from './moments.ts';
@@ -299,9 +301,9 @@ function lastNight(m: Menu, w: WarState) {
   };
 }
 /** The voyage: one harbour to a page, and what he said there. */
-function atSea(m: Menu, w: WarState, then = ''): void {
+export function atSea(m: Menu, w: WarState, then = ''): void {
   const s = (w.sea ??= setOut(w)), q = nextStop(w, s), p = el('div'), c = el('div', 'col', '', p); if (!q) s.end = homeOf(s).id; keep(m, w); const h = q ?? homeOf(s); heading(h.title, c); const v = el('div', 'telling', '', c); if (then) say('p', then, v); say('p', h.text, v); const n = manned(s); if (n && q) say('p', n, c, 'soft'); const f = el('div', 'list', '', c); let b: HTMLElement | null = null;
-  if (q) q.ways.forEach((x, i) => { const e = choice(f, x.say, () => atSea(m, w, pickWay(s, q, i)), { big: !i, note: x.note }); b ??= e; }); else { const S = m.g.save, l = (S.ends ??= []), id = `sea:${s.end}`; if (!l.includes(id)) l.push(id); keep(m, w); b = choice(f, VOYAGE.go, () => finale(m, w), { big: true }); } if (q) choice(f, VOYAGE.skip, () => { m.g.keep(); void m.leave(); }, { quiet: true }); m.pages.show({ el: p, theme: 'clay', back: () => finale(m, w), first: b! }); scene(m, w);
+  if (q?.id === 'storm') b = choice(f, STORM.say, () => { const R: Squall = { lost: [], held: 0, loads: 0, sunk: false, drowned: false }; void outing(m, w, small(w, 'storm', 90, STORM.title, 'storm', 'the open sea', STORM.title, '', [{ id: 'hold', text: STORM.todo, why: STORM.why }]), stormy(w, R), (t) => { if (!t.p.alive) R.drowned = true; atSea(m, w, blown(s, R)); }); }, { big: true, note: STORM.note }); if (q) q.ways.forEach((x, i) => { const e = choice(f, x.say, () => atSea(m, w, pickWay(s, q, i)), { big: !i && q.id !== 'storm', note: x.note }); b ??= e; }); else { const S = m.g.save, l = (S.ends ??= []), id = `sea:${s.end}`; if (!l.includes(id)) l.push(id); keep(m, w); b = choice(f, VOYAGE.go, () => finale(m, w), { big: true }); } if (q) choice(f, VOYAGE.skip, () => { m.g.keep(); void m.leave(); }, { quiet: true }); m.pages.show({ el: p, theme: 'clay', back: () => finale(m, w), first: b! }); scene(m, w);
 }
 function finale(m: Menu, w: WarState): void {
   if (!w.night && w.late) return hours(m, w); if (!w.night && nightOf(w)) return lastNight(m, w);

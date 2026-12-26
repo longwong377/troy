@@ -191,15 +191,15 @@ export class Game {
   /** Sweep the stage. */
   private farT = 0;
   /** The song goes no further than this. In a battle it is the field and a little over; first he is told, then his feet turn round. */
-  /** how far along the shore there is anything to see */ reach = 370;
+  /** how far along the shore there is anything to see */ reach = 370; /** out at sea, where there's no edge */ adrift = false;
   private limit(dt: number) {
-    const p = this.hand.f, d = this.army.def; if (!p.alive) return; let nx = 0, nz = 0, o = Math.max(p.x - 720, -446 - p.x, Math.abs(p.z) - this.reach); if (o === p.x - 720) nx = 1; else if (o === -446 - p.x) nx = -1; else nz = Math.sign(p.z);
+    const p = this.hand.f, d = this.army.def; if (!p.alive || this.adrift) return; let nx = 0, nz = 0, o = Math.max(p.x - 720, -446 - p.x, Math.abs(p.z) - this.reach); if (o === p.x - 720) nx = 1; else if (o === -446 - p.x) nx = -1; else nz = Math.sign(p.z);
     if (d) { const [cx, cz] = [d.x, d.z], w = (d.lanes * d.width + (d.lanes - 1) * d.gap) / 2 + 80, q = Math.hypot(p.x - cx, p.z - cz) - Math.max(w, 190); if (q > o) { o = q; const h = Math.hypot(p.x - cx, p.z - cz) || 1; nx = (p.x - cx) / h; nz = (p.z - cz) / h; } }
     this.farT -= dt; if (o < -14) return; if (this.farT <= 0) { this.farT = 9; this.hud.verse(d ? 'The noise is behind you now. No one is singing about this part of the field.' : 'There is nothing out there but barley, and people who have not heard of you.', true); }
     if (o > 0) { p.x -= nx * o; p.z -= nz * o; const v = p.vx * nx + p.vz * nz; if (v > 0) { p.vx -= nx * v; p.vz -= nz * v; } }
   }
   /** what has been spun for him, when there is anything */ lot: { letGo(f: Fighter): void; dead(f: Fighter, by: Fighter | null): void; blocked(by: Fighter, att: Fighter): void } | null = null;
-  clear() { this.reach = 370; this.world.raze('strewn'); this.army.clear(); for (const f of [...this.W.men, ...this.W.fallen]) this.W.remove(f); this.W.player = null; this.W.litter.clear(); this.W.missiles.clear(); this.W.pairs.list.length = 0; this.fx.clear(); this.fx.marks.clear(this.view.gl); this.heroes.length = 0; this.how.clear(); this.W.h.finished = undefined; this.W.feud = false; this.W.luck = null; this.W.ford = false; this.W.hide = 99; this.lot = null; this.hud.weighs = this.hud.blank = false; this.army.old = 0; this.W.nav = null; this.paths = null; this.world.flood = 0; this.eye.pair = null; this.ticks.length = 0; }
+  clear() { this.reach = 370; this.adrift = false; this.world.raze('strewn'); this.army.clear(); for (const f of [...this.W.men, ...this.W.fallen]) this.W.remove(f); this.W.player = null; this.W.litter.clear(); this.W.missiles.clear(); this.W.pairs.list.length = 0; this.fx.clear(); this.fx.marks.clear(this.view.gl); this.heroes.length = 0; this.how.clear(); this.W.h.finished = undefined; this.W.feud = false; this.W.luck = null; this.W.ford = false; this.W.hide = 99; this.lot = null; this.hud.weighs = this.hud.blank = false; this.army.old = 0; this.W.nav = null; this.paths = null; this.world.flood = 0; this.eye.pair = null; this.ticks.length = 0; }
   /** `turning`: the weather will change as the day goes on. */
   /** The hour has struck, with everybody where he is: lamps, fires, eyes. */
   strike(h: Hour) { this.hour = h; this.world.setHour(h, this.fx); this.W.light = h === 'night' ? 0.35 : h === 'dusk' || h === 'dawn' ? 0.7 : h === 'storm' ? 0.6 : 1; }
