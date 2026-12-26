@@ -109,7 +109,7 @@ export class Company {
     const w = this.w, B = w.band!, l: string[] = [], p = this.b.g.hand.f; for (const o of this.out) {
       const q = o.q, f = o.f, n = q.who.name; this.b.g.hud.unpoint('m' + f.id); if (f.player || f.who === p.who) { B.men = B.men.filter((x) => x !== q); B.go = B.go.filter((x) => x !== n); w.own = q.habit; continue; } q.kills += f.kills - o.kills0; const left = o.down >= 0;
       if (!f.alive || (left && !won && this.r.chance(0.45))) { B.men = B.men.filter((x) => x !== q); B.go = B.go.filter((x) => x !== n); if (!B.lost.some((x) => x.who === q.who)) B.lost.push({ who: q.who, habit: q.habit, day: w.day, where }); l.push(`${n} is dead. ${habitOf(q.habit).gone}`); const h = w.side ? 'heartT' : 'heartA'; w.s[h] = clamp(w.s[h] - 0.15, 0, 10); continue; }
-      const was = grown(q); q.days++; q.trust = clamp(q.trust + (won ? 0.6 : 0.3) - (left ? 2 : 0), 0, 10); if (q.habit === 'boy') q.kit = null; else q.kit = keptOf(f); q.hp = left || o.carried ? 0.2 : clamp(f.hp / f.hpMax, 0.15, 1); q.limb = [...f.limb]; if (left || o.carried) l.push(tell(this.r.pick(BAND.home), n)); if (!was && grown(q)) l.push(`${tell(this.r.pick(BAND.grown), n)} ${habitOf(q.habit).more}`);
+      const was = grown(q); q.days++; q.trust = clamp(q.trust + (won ? 0.8 : 0.4) - (left ? 1.4 : 0), 0, 10); if (q.habit === 'boy') q.kit = null; else q.kit = keptOf(f); q.hp = left || o.carried ? 0.2 : clamp(f.hp / f.hpMax, 0.15, 1); q.limb = [...f.limb]; if (left || o.carried) l.push(tell(this.r.pick(BAND.home), n)); if (!was && grown(q)) l.push(`${tell(this.r.pick(BAND.grown), n)} ${habitOf(q.habit).more}`);
     } return l;
   }
 }
