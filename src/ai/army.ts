@@ -31,7 +31,7 @@ export class Army {
   across(x: number, z: number) { const d = this.def!; return -(x - d.x) * this.az + (z - d.z) * this.ax; }
   /** which way a side looks */ facing(side: number) { return Math.atan2(this.ax, this.az) + (side ? Math.PI : 0); }
 
-  clear() { this.fresh.clear(); for (const f of [...this.men.keys()]) if (!f.player) this.W.remove(f); this.men.clear(); this.doomed.length = 0; this.C.clear(); this.C.runs.length = 0; this.bands.length = 0; this.lanes.length = 0; this.heroes = []; this.lost[0] = this.lost[1] = 0; this.heart[0] = this.heart[1] = 1; this.won = null; this.ring = null; this.def = null; this.halt = false; this.endless = false; this.tide = 0; this.named.clear(); this.relentless = false; }
+  clear() { this.fresh.clear(); for (const f of [...this.men.keys()]) if (!f.player) this.W.remove(f); this.men.clear(); this.doomed.length = 0; this.C.clear(); this.C.runs.length = 0; this.bands.length = 0; this.lanes.length = 0; this.heroes = []; this.lost[0] = this.lost[1] = 0; this.heart[0] = this.heart[1] = 1; this.won = null; this.ring = null; this.def = null; this.halt = false; this.endless = false; this.tide = 0; this.named.clear(); this.relentless = false; this.pending.length = 0; this.brace = 0; }
   deploy(d: FieldDef) {
     this.clear(); this.def = d; this.ax = Math.sin(d.yaw); this.az = Math.cos(d.yaw); this.rng.s = (d.seed ?? 5) >>> 0; this.names = new NamePool(); const lw = d.width / d.lanes; for (let i = 0; i < d.lanes; i++) this.lanes.push({ l: (i - (d.lanes - 1) / 2) * lw, front: 0, phase: 'apart', t: 0, T: 0, press: 0 });
     for (const [side, defs] of [[0, d.a], [1, d.t]] as const) for (const b of defs) this.addBand(side, b); this.start[0] = this.sum(0); this.start[1] = this.sum(1);
