@@ -47,3 +47,7 @@ export const wake = (l: Fighter[]) => { for (const f of l) if (f.alive && f.brai
 export const bring = (b: Battle, s: number, l: number, side = b.me) => { const [x, z] = clear(b.g, ...at(b, side, s, l), b.rng), p = b.g.hand.f; p.place(x, z, b.g.army.facing(side), b.g.world.y(x, z)); b.g.eye.yaw = b.g.army.facing(side); };
 /** The armies are somewhere else today. */
 export const alone_ = (s: Setup) => { small(4)(s); s.alone = true; };
+/** How much wood it takes: more, if there's somebody who'd have looked at it, or nobody left who could think of it. */
+export const timberFor = (w: WarState) => 7.5 + (w.facts?.troilus === 'twenty' ? 0.9 : 0) + (w.facts?.surrounded === 'dead' ? 1.1 : 0);
+/** And they go on standing and looking, whatever anybody else has told them. */
+export const hushed = (b: Battle): void => { const A = b.g.army; b.g.W.truce = true; A.halt = true; for (const L of A.lanes) if (L.phase !== 'lull' || L.T < 1e4) { L.phase = 'lull'; L.t = 0; L.T = 1e5; } };

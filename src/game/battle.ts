@@ -64,7 +64,8 @@ export class Battle implements Mode {
   reach(x: number, z: number, r: number, text: string, label = ''): Task { const g = this.g, y = g.world.y(x, z) + 1.4; return { id: 'reach', text, state: 'on', update() { if (Math.hypot(g.hand.f.x - x, g.hand.f.z - z) < r) this.state = 'done'; }, mark: () => [x, y, z, label] }; }
 
   // ---- the course of it
-  advance() { if (this.phase !== 'eve') return; this.phase = 'fight'; const A = this.g.army; if (this.o.alone) { A.halt = true; for (const L of A.lanes) { L.phase = 'lull'; L.t = 0; L.T = 1e6; } return; } for (const s of [0, 1]) A.order(s, 'march'); this.skirmish(); this.g.snd?.play('horn', { gain: 0.9 }); this.chalAt = this.t + 34 + this.rng.next() * 30; }
+  /** both hosts sit where they are until somebody does something */ sit = false;
+  advance() { if (this.phase !== 'eve') return; this.phase = 'fight'; const A = this.g.army; if (this.o.alone || this.sit) { A.halt = true; for (const L of A.lanes) { L.phase = 'lull'; L.t = 0; L.T = 1e6; } return; } for (const s of [0, 1]) A.order(s, 'march'); this.skirmish(); this.g.snd?.play('horn', { gain: 0.9 }); this.chalAt = this.t + 34 + this.rng.next() * 30; }
   update(dt: number) { if (this.slayer && !this.slayer.alive) { const k = this.slayer; this.slayer = null; if (k.lastBy?.player) { this.tell(`That was ${k.who.name}. Now you are even.`, 'even' + k.id, 1); for (const b of this.g.army.bands) if (b.side === this.me && b.lane === this.lane) b.morale = Math.min(1.1, b.morale + 0.05); } }
     const g = this.g, A = g.army, W = g.W, p = g.hand.f; this.t += dt; if (this.openT > 0 && this.phase === 'eve') { this.openT -= dt; if (this.openT <= 0) this.advance(); }
     this.lead(dt); this.duel(dt); this.corpse(dt); this.worth(dt); this.orders(dt); this.rescue(); this.chatter(dt); this.deedful(dt); this.green(dt);

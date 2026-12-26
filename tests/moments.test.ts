@@ -6,7 +6,8 @@ import { dead } from '../src/game/fallen.ts';
 import { greatOf, type WarState } from '../src/game/longwar.ts';
 import { MOMENT_DAYS, OUTCOMES } from '../src/game/lore/moments.ts';
 import { council, ENGAGEMENTS, GREAT_DAYS } from '../src/game/lore/war.ts';
-import { alone, heard, momentOf, MOMENTS, settleMoment, shape, timberFor, wayOf } from '../src/game/moments.ts';
+import { alone, heard, momentOf, MOMENTS, settleMoment, shape, wayOf } from '../src/game/moments.ts';
+import { timberFor } from '../src/game/momentkit.ts';
 
 const war = (o: Partial<WarState> = {}) => ({ v: 2, side: 0, id: 'argive', day: 5, since: 1, act: 1, seed: 7, flags: [], fates: [], gifts: [], avoid: [], times: {}, spared: 0, s: { wall: 7, bread: 7, ships: 7, heartA: 6, heartT: 6, timber: 3, ground: 0, alliesA: 0, alliesT: 0 }, ...o }) as unknown as WarState;
 test('every moment has a day, and every way that it can go has words for both sides and does something', () => {

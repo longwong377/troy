@@ -22,7 +22,8 @@ import { AXE, HEAD } from './lore/justice.ts';
 import { bearing, type Came, comeFrom, courted, cross, endOf, heirsOf, reckonCame, standingOf, takeUp } from './origins.ts';
 import { ASKS, HEIRS, ORIGINS } from './lore/origins.ts';
 import { verdict } from './verdict.ts';
-import { alone, heard, momentOf, present, settleMoment, shape, timberFor, today, wayOf } from './moments.ts';
+import { alone, heard, momentOf, present, settleMoment, shape, today, wayOf } from './moments.ts';
+import { timberFor } from './momentkit.ts';
 import { MOMENT_WORDS, OUTCOMES } from './lore/moments.ts';
 import { Battle, GROUNDS, type Setup } from './battle.ts';
 import type { Game, Mode } from './game.ts';
@@ -80,7 +81,7 @@ export function settle(w: WarState, gain: Gain, winner: number, near: number) {
 export function twisted(w: WarState, id: string, won: boolean) { const s = w.s, A = w.side === 0, k = won ? 1 : -1, heart = (by: number) => { if (A) s.heartA = clip(s.heartA + by); else s.heartT = clip(s.heartT + by); }, theirs = (by: number) => { if (A) s.heartT = clip(s.heartT + by); else s.heartA = clip(s.heartA + by); }; switch (id) { case 'bring': if (won) { if (A) s.timber = clip(s.timber + 0.8); else s.bread = clip(s.bread + 1); } else heart(-0.2); break; case 'fires': if (A) s.ships = clip(s.ships + 0.4 * k); else s.bread = clip(s.bread + 0.6 * k); break; case 'champion': case 'trick': theirs(-0.5 * k); break; case 'gap': case 'bows': s.ground = clamp(s.ground + (A ? 0.5 : -0.5) * k, -3, 3); break; default: heart(0.5 * k); } }
 /** What time does by itself. */
 export function dawn(w: WarState) { const s = w.s, winter = seasonOf(w.day) === 'winter'; s.bread = clip(s.bread + (winter ? -0.3 : 0.02)); s.heartA = clip(s.heartA + (6 - s.heartA) * 0.04 - (winter ? 0.25 : 0)); s.heartT = clip(s.heartT + (6 - s.heartT) * 0.04 - (s.bread < 3 ? 0.3 : 0)); s.wall = clip(s.wall + 0.15); s.alliesA = Math.max(0, s.alliesA - 1); s.alliesT = Math.max(0, s.alliesT - 1); s.ground *= 0.92; }
-export function ended(w: WarState): string | null { if (actOf(w) < 3) return actOf(w) === 2 && peace(w) ? 'oak' : null; const s = w.s; if (s.wall <= 0) return 'wall'; if (s.ships <= 0) return 'burned'; if (s.bread <= 0) return 'hunger'; if (s.timber >= timberFor(w) && w.day - (w.since ?? 1) > 7) return 'horse'; if (s.heartA <= 0) return 'oars'; if (s.heartT <= 0) return s.wall < 5 ? 'wall' : 'hunger'; if (peace(w)) return 'oak'; if (w.act === undefined ? w.day > 32 : w.day - (w.since ?? 1) > 22) return 'eleventh'; return null; }
+export function ended(w: WarState): string | null { if (actOf(w) < 3) return actOf(w) === 2 && peace(w) ? 'oak' : null; const s = w.s; if (s.wall <= 0) return 'wall'; if (s.ships <= 0) return 'burned'; if (s.bread <= 0) return 'hunger'; if (w.facts?.gift === 'in') return 'horse'; if (s.heartA <= 0) return 'oars'; if (s.heartT <= 0) return s.wall < 5 ? 'wall' : 'hunger'; if (peace(w)) return 'oak'; if (w.act === undefined ? w.day > 32 : w.day - (w.since ?? 1) > 22) return 'eleventh'; return null; }
 
 // ---------------------------------------------------------------- the pages
 const stateOf = (m: Menu) => m.g.save.war as WarState | null;
@@ -117,7 +118,9 @@ function split(m: Menu, w: WarState) {
 }
 /** One of the days that come once: the first on the third day, and after that every fourth, until they have all been lived through. In a war with three parts each part has two of its own, and waits for them. */
 /** which part of the war a day belongs to: two to each, and whatever is left over to the first */ const PART = (i: number) => (i < 6 ? Math.floor(i / 2) : 0);
-export const greatOf = (w: WarState): string | undefined => { const d = w.act === undefined ? w.day : w.day - (w.since ?? 1) + 1; if (d < 3 || (d - 3) % 4) return today(w, actOf(w), d); const l = GREAT_DAYS.map((e) => e.id).filter((_, i) => w.act === undefined || PART(i) < actOf(w)), left = l.filter((id) => !w.times?.[id]); const now = left.filter((id) => w.act === undefined || PART(GREAT_DAYS.findIndex((e) => e.id === id)) === actOf(w) - 1), of = now.length ? now : left; return of.length ? of[(w.seed + w.day) % of.length] : undefined; };
+/** It's finished, and it's standing there: that comes before anything else. */
+export const built = (w: WarState) => actOf(w) === 3 && w.facts?.gift === undefined && w.s?.timber >= timberFor(w) && w.day - (w.since ?? 1) > 7;
+export const greatOf = (w: WarState): string | undefined => { const d = w.act === undefined ? w.day : w.day - (w.since ?? 1) + 1; if (built(w)) return 'gift'; if (d < 3 || (d - 3) % 4) return today(w, actOf(w), d); const l = GREAT_DAYS.map((e) => e.id).filter((_, i) => w.act === undefined || PART(i) < actOf(w)), left = l.filter((id) => !w.times?.[id]); const now = left.filter((id) => w.act === undefined || PART(GREAT_DAYS.findIndex((e) => e.id === id)) === actOf(w) - 1), of = now.length ? now : left; return of.length ? of[(w.seed + w.day) % of.length] : undefined; };
 const offerOf = (w: WarState, id: string) => council({ side: sideOf(w.side), day: w.day, last: w.last, hungry: isHungry(w), run: w.run, great: greatOf(w) }, rngOf(w), w.avoid.slice(-4)).offers.find((o) => o.engagement.id === id);
 /** Written down every few seconds: shutting the book does not raise the dead. */
 const mind = (g: Game, m: Menu, w: WarState, o: Offer) => { let t = 12; g.ticks.push((dt) => { if ((t -= dt) > 0) return; t = 6; const p = g.hand.f, K = g.kleos; if (g.state !== 'play' || !K || !p.alive) return; w.field = { id: o.engagement.id, hp: clamp(p.hp / p.hpMax, 0.1, 1), limb: [...p.limb], lost: K.rec.lives.slice(0, -1).map((q) => q.name) }; keep(m, w); }); };
@@ -144,7 +147,7 @@ const a_ = (s: string) => (/^(a|an|the) /.test(s) || /s$/.test(s) ? s : (/^[aeio
 /** What sort of a day it would be, in plain words. */
 const KIND = (o: Offer) => { const e = o.engagement; return e.duel ? 'A duel.' : momentOf(e.id) ? MOMENT_WORDS.kind : GREAT[e.id] ? 'A day that comes once.' : ERRANDS[e.id] ? 'A small job: a few men each side.' : 'A battle.'; };
 /** How near it is to being over, once it is near. */
-function nearly(w: WarState): string { const s = w.s, l: [number, string][] = [[s.wall, 'the wall comes down'], [s.ships, 'the ships burn'], [s.bread, 'the city starves'], [10 - s.timber * 10 / timberFor(w), 'the timber is enough for the horse'], [s.heartA, 'the Achaeans row home'], [s.heartT, 'the city gives in']], q = l.sort((a, b) => a[0] - b[0])[0]; return q[0] < 3.2 ? `One or two more days like the worst of these, and ${actOf(w) < 3 ? 'something will have to change' : q[1]}.` : ''; }
+function nearly(w: WarState): string { const s = w.s, l: [number, string][] = [[s.wall, 'the wall comes down'], [s.ships, 'the ships burn'], [s.bread, 'the city starves'], [w.facts?.gift === 'burned' ? 10 : 10 - s.timber * 10 / timberFor(w), 'the timber is enough for the horse'], [s.heartA, 'the Achaeans row home'], [s.heartT, 'the city gives in']], q = l.sort((a, b) => a[0] - b[0])[0]; return q[0] < 3.2 ? `One or two more days like the worst of these, and ${actOf(w) < 3 ? 'something will have to change' : q[1]}.` : ''; }
 /** The offer that isn't what they say it is. */
 const trapOf = (w: WarState, l: readonly Offer[]): Offer | null => { const r = rngOf(w, 9), f = l.filter((o) => !o.engagement.duel); return f.length && (w.fates.includes('false_dream') || (w.act !== undefined && w.day > 3 && r.chance(0.3))) ? r.pick(f) : null; };
 /** Three threads can be held at once, and the oldest is let go of: but not one that somebody taught him. That stays in the hands. */
