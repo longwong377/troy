@@ -7,6 +7,7 @@ import { aim, alive, clear, labour, put, send } from './errands.ts';
 import { buried, dead, fall, left } from './fallen.ts';
 import type { WarState } from './longwar.ts';
 import { friendAt } from './owed.ts';
+import { tonight } from './nemesis.ts';
 import { Wildfire } from './wildfire.ts';
 import { anyone, bystander } from './people.ts';
 import { alone_, came, D, F3, guest, hand, heart, hush, lay, loose, type Moment, over, P, pose, say, walkTo } from './momentkit.ts';
@@ -22,7 +23,7 @@ const more = (b: Battle) => (held(b, 'n_gate', 'shut') ? -1 : 0) + (b.g.set.diff
 
 // ---------------------------------------------------------------- the gate
 function gate(b: Battle): Task[] {
-  const g = b.g, me = b.me, bar: [number, number] = [309, 0]; ablaze(b, 320, 0, 0.35); g.world.gate('scaean', true, true); b.company = 3; let t = 0, k = 0, wave = 0, next = 4, foes: Fighter[] = []; const pal = friendAt(b.o.war); /* somebody whom you once let go is making it easier */ if (pal) { wave = 2; b.tell(pal, 'loot', 1); }
+  const g = b.g, me = b.me, bar: [number, number] = [309, 0]; ablaze(b, 320, 0, 0.35); tonight(b, 0, () => clear(g, me ? 288 : 346, 0, b.rng, 0.6)); g.world.gate('scaean', true, true); b.company = 3; let t = 0, k = 0, wave = 0, next = 4, foes: Fighter[] = []; const pal = friendAt(b.o.war); /* somebody whom you once let go is making it easier */ if (pal) { wave = 2; b.tell(pal, 'loot', 1); }
   if (me) {
     stand(b, 330, 0, -E); mates(b, 3, 333, 0, -E); const L = labour(b, { text: () => `Put your shoulder to it (${4 - k} more)`, ok: () => k < 4 && Math.hypot(g.hand.f.x - bar[0], g.hand.f.z - bar[1]) < 4.2 && !foes.some((f) => f.alive && f.dist(g.hand.f) < 2.6), secs: 4, done: () => { k++; g.snd?.play('gate_creak', { x: 304, y: 4, z: 0, gain: 1 }); g.hud.verse(['It moves. It moves about as much as a sleeping ox does.', 'One leaf’s home. There are fingers round the other.', 'A hand’s breadth. Somebody’s put a spear in it.', ''][k - 1] || 'It’s shut.'); } }), sit = foes;
     foes = [...sit, ...send(b, 0, 4, clear(g, 311, 1, b.rng, 0.6), () => bar, { rank: 1.1 })];
@@ -33,7 +34,7 @@ function gate(b: Battle): Task[] {
 
 // ---------------------------------------------------------------- the doors of the palace
 function doors(b: Battle): Task[] {
-  const g = b.g, me = b.me, at: [number, number] = [PAL - 1.5, 0]; ablaze(b, 490, 0, 0.6); b.company = 3; let t = 0, k = 0, wave = 0, next = 3, foes: Fighter[] = [], hurt = 0;
+  const g = b.g, me = b.me, at: [number, number] = [PAL - 1.5, 0]; ablaze(b, 490, 0, 0.6); tonight(b, 1, () => clear(g, me ? PAL - 30 : PAL - 14, 5, b.rng, 0.6), 30); b.company = 3; let t = 0, k = 0, wave = 0, next = 3, foes: Fighter[] = [], hurt = 0;
   if (me) {
     stand(b, PAL - 6, 0, -E); mates(b, 3, PAL - 5, 0, -E); const T: Task = { id: 'n_doors', text: 'Keep them off the doors', state: 'on', part: 0, mark: () => F3(...at, b, 2.6, 'The doors'), update(dt) { if (T.state !== 'on') return; t += dt; next -= dt; foes = alive(foes); if (next <= 0 && wave < 7) { wave++; next = 15; if (foes.length < 8) foes.push(...send(b, 0, Math.max(2, 3 + more(b)), clear(g, PAL - 34, b.rng.range(-5, 5), b.rng, 0.6), () => at, { rank: 1 + wave * 0.06, troop: wave % 3 === 0 ? 'myrmidon' : undefined })); } aim(foes, () => at); const on = foes.filter((f) => Math.hypot(f.x - at[0], f.z - at[1]) < 3).length; if (on) { hurt += dt * Math.min(2, on); if (Math.floor(hurt * 1.2) !== Math.floor((hurt - dt * Math.min(2, on)) * 1.2)) g.snd?.play('hammer', { x: at[0], y: 1.5, z: 0, gain: 0.8 }); } T.part = clamp(t / 105, 0, 1); T.note = hurt > 12 ? 'There’s light coming through the planks' : on ? 'They’ve got an axe to it' : 'They were a present, those doors. They’re cedar'; if (hurt > 20) { g.snd?.play('gate_boom', { gain: 1 }); came(b, T, 'broken', false, 'Both the leaves go in together, quite slowly; and somebody inside begins to scream, on one note.'); } else if (t > 105) came(b, T, 'held', true, 'They’ve stopped coming. You lean on the doors. From the other side somebody’s leaning on them, too.'); } }; return [T];
   }
