@@ -375,5 +375,5 @@ export function obituary(person: Person, rng: Rng): string {
 /** For the black screen when a life ends. */
 export function deathLine(rng: Rng, person?: Person, deed?: Deed): string {
   const w = deed ? weaponIn(deed, deed.who) : null, tags = deed ? strokeTags('fell', deed, w, deed.who) : new Set<string>(); if (person?.town && person.parent) tags.add('p');
-  const how = parse(DARK).filter((x) => !x.yes.some((y) => /^(water|fire|fall|wheels|bow)$/.test(y) && w?.cls !== y)); return unmark(tidy(single(rng, false, tags).say(how, { me: person ?? SOMEBODY, vic: deed?.who, d: deed, w }) ?? 'The dark comes down like the lid on a jar.'));
+  const how = parse(DARK).filter((x) => !x.yes.some((y) => /^(water|fire|fall|wheels|bow)$/.test(y) && w?.cls !== y)); return unmark(tidy(single(rng, false, tags).say(how, { me: person ?? SOMEBODY, vic: deed?.who, d: deed, w }) ?? 'You are dead.'));
 }
