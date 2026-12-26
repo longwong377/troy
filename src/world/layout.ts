@@ -51,7 +51,7 @@ export function landY(x: number, z: number): number {
   const edge = Math.max(0, Math.abs(z) - 330) / 300, rise = smooth(edge) * smooth((s - 60) / 240); y += rise * (16 + 26 * fbm2(x * 0.0042 + 11, z * 0.0042 + 5, 4)) + 40 * smooth((Math.abs(z) - 640) / 500) * smooth((s - 60) / 240) * (0.6 + 0.4 * fbm2(x * 0.003, z * 0.003, 3));
   y += 34 * smooth((x - 720) / 420) * (0.7 + 0.6 * fbm2(x * 0.004, z * 0.004 + 40, 4));
   // Scamander
-  const rd = riverDist(x, z), bank = 1 - smooth((rd - RIVER_W * 0.42) / (RIVER_W * 1.15)); if (bank > 0) { let ford = 0; for (const [fx, fz] of FORDS) ford = Math.max(ford, 1 - smooth((Math.hypot((x - fx) * 0.7, z - fz) - 9) / 12)); y = lerp(y, lerp(RIVER_Y(x, z) - 1.55, RIVER_Y(x, z) - 0.28, ford), bank); }
+  const rd = riverDist(x, z), worn = rd > 4 && rd < 20 ? (1.9 * noise2(x * 0.085 + 5, z * 0.085) + 1.1 * noise2(x * 0.23, z * 0.23 + 8) + 0.55 * noise2(x * 0.47 + 2, z * 0.47)) * smooth((rd - 4) / 3) * smooth((20 - rd) / 4) : 0 /* the stream has bitten into its banks here and dropped silt there */, bank = 1 - smooth((rd + worn - RIVER_W * 0.42) / (RIVER_W * 1.15)); if (bank > 0) { let ford = 0; for (const [fx, fz] of FORDS) ford = Math.max(ford, 1 - smooth((Math.hypot((x - fx) * 0.7, z - fz) - 9) / 12)); y = lerp(y, lerp(RIVER_Y(x, z) - 1.55, RIVER_Y(x, z) - 0.28, ford), bank); }
   // the hill of Troy
   const r = cityR(x, z); if (r < 1.75) {
     const out = 1 - smooth((r - 1.03) / 0.62), base = lerp(y, Math.max(y, 10.2) , out), t = sat((1 - r) / 0.62);

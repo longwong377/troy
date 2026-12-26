@@ -1,5 +1,5 @@
 // What is on the ground where two hosts have met before: every battle here is fought on top of the last one.
-import { hash2, lerp, Rng, TAU } from '../core/math.ts';
+import { hash2, lerp, Rng, smooth, TAU } from '../core/math.ts';
 import { type Builder, FLAG, type P3, type RGB, SURF } from './builder.ts';
 import { cityR, FORDS, riverDist, SHORE_X } from './layout.ts';
 import * as Q from './props.ts';
@@ -23,10 +23,10 @@ export function oldDead(b: Builder, seed: number): void {
   for (let i = 0; i < 6; i++) { const L = i < 2 ? 0.43 : i < 4 ? 0.36 : 0.29, s = i % 2 ? 1 : -1, x = s * (0.11 + 0.32 * h(i + 20)), z = i < 4 ? -0.62 - 0.32 * (i >> 1) - 0.15 * h(i) : 0.15 + 0.3 * (h(i) - 0.5), a = (h(i + 30) - 0.5) * 1.5, X = (t: number) => x + Math.sin(a) * L * t, Z = (t: number) => z + Math.cos(a) * L * t; b.use('plaster', shade(BONE, 0.85 + 0.25 * h(i + 50))); pipe(b, [-0.5, -0.44, -0.3, 0.3, 0.44, 0.5].map((t) => [X(t), gy(b, X(t), Z(t)) + 0.016, Z(t)] as P3), (q) => [0.017, 0.025, 0.0125, 0.0125, 0.023, 0.017][q], 6); }
   b.use('canvas', shade(DYE.raw as unknown as RGB, 0.55), FLAG.cloth); skin(b, 6, 5, (i, j) => { const x = (i / 6 - 0.5) * 0.62 * (1 - 0.25 * hash2(j, seed)), z = -0.5 + (j / 5) * 0.55 * (0.8 + 0.3 * hash2(i, seed + 1)); return { p: [x, gy(b, x, z) + (i % 6 && j % 5 ? 0.022 + 0.05 * hash2(i * 3 + j, seed) : -0.01), z], ao: 0.75 + 0.25 * hash2(i, j) }; }, { flip: true }); // what is left of a tunic
 }
-/** The track of one loaded cart: two furrows with the earth thrown up on either side, wandering as the team wandered. */
-export function ruts(b: Builder, L: number, seed: number, tint: RGB = [0.93, 0.84, 0.72]): void {
-  const m = Math.round(L / 0.55), mid = (t: number) => 0.8 * Math.sin(t * 0.21 + seed) + 0.25 * Math.sin(t * 0.7 + seed * 2.3), R = [-0.27, -0.15, -0.07, 0.07, 0.15, 0.27], H = [-0.03, 0.045, 0.012, 0.010, 0.038, -0.03], A = [1, 1, 0.5, 0.5, 1, 1], T = [0.98, 1.12, 0.62, 0.6, 1.1, 0.98]; b.use('dirt', tint);
-  for (const s of [-1, 1]) skin(b, m, 5, (i, j) => { const z = (i / m - 0.5) * L, e = Math.min(1, Math.min(i, m - i) / 4), fade = e * (0.45 + 0.75 * hash2(i, seed + s)), x = mid(z) + s * 0.76 + R[j] * (0.8 + 0.35 * hash2(i * 2 + j, seed)) * (0.35 + 0.65 * e); return { p: [x, gy(b, x, z) + (e === 0 ? -0.03 : H[j] * fade + (H[j] > 0 ? 0.006 : 0)), z], u: x, v: z, ao: A[j], tint: shade(tint, T[j] * (0.92 + 0.16 * hash2(i, j + seed))) }; });
+/** The track of one loaded cart: two furrows pressed into the ground, wandering as the team wandered. The earth thrown up beside them is a finger high and slopes away under the grass, so that nowhere does it end in a line. */
+export function ruts(b: Builder, L: number, seed: number, tint: RGB = [0.80, 0.75, 0.67]): void {
+  const m = Math.round(L / 0.55), mid = (t: number) => 0.8 * Math.sin(t * 0.21 + seed) + 0.25 * Math.sin(t * 0.7 + seed * 2.3), R = [-0.40, -0.22, -0.11, -0.045, 0.045, 0.11, 0.22, 0.40], H = [-0.05, 0.004, 0.017, 0.006, 0.006, 0.015, 0.003, -0.05], A = [1, 1, 0.97, 0.74, 0.74, 0.97, 1, 1], T = [0.90, 0.92, 0.98, 0.76, 0.75, 0.97, 0.92, 0.90]; b.use('dirt', tint);
+  for (const s of [-1, 1]) skin(b, m, 7, (i, j) => { const z = (i / m - 0.5) * L, e = Math.min(1, Math.min(i, m - i) / 5), press = e * smooth((0.5 + 0.5 * Math.sin(i * 0.37 + seed * 3.1 + s) + 0.5 * hash2(i, seed + s)) / 0.75) /* deep where it was wet, lost where the ground is hard */, x = mid(z) + s * 0.76 + R[j] * (0.75 + 0.6 * hash2(i * 2 + j, seed)) * (0.4 + 0.6 * press); return { p: [x, gy(b, x, z) + (H[j] < 0 ? H[j] : H[j] * press + 0.012 * (hash2(i * 3 + j, seed + 7) - 0.45) * press) - (1 - press) * 0.03, z], u: x, v: z, ao: A[j], tint: shade(tint, T[j] * (0.90 + 0.18 * hash2(i, j + seed))) }; });
   for (let i = 0; i < m; i++) { const z = (hash2(i, seed + 4) - 0.5) * L * 0.94, x = mid(z) + (i % 2 ? 1 : -1) * (0.76 + (hash2(i, seed + 6) - 0.5) * 0.6), q = 0.018 + 0.03 * hash2(i, seed + 5); b.use('dirt', shade(tint, 0.75 + 0.35 * hash2(i, 3))); lump(b, [x, gy(b, x, z) + q * 0.3, z], q * 1.3, q * 0.8, q, { nu: 5, nv: 3, rough: 0.5, seed: i }); } // clods
 }
 /** Stones that were here before the war and stand up to their waists in the ground, with lichen on their backs. */

@@ -8,7 +8,7 @@ import type { Rng } from '../core/math.ts';
 export type P3 = readonly [number, number, number];
 export type RGB = readonly [number, number, number];
 /** What a vertex shader may do with a surface. */
-export const FLAG = { cloth: 1, glow: 2, foliage: 4, wet: 8 } as const;
+export const FLAG = { cloth: 1, glow: 2, foliage: 4, wet: 8, /** an animal's skin: uv is a place on it, along and up */ coat: 16, /** a lock of its hair: uv is across (and which lock), and from root to tip */ hair: 32 } as const;
 export interface Light { x: number; y: number; z: number; r: number; kind: 'fire' | 'torch' | 'brazier' | 'hearth' | 'lamp' | 'pyre' }
 /** Places the game cares about: spawn points, doors, people, things to look at. */
 export interface Mark { kind: string; x: number; y: number; z: number; yaw: number; data?: Record<string, unknown> }
@@ -18,9 +18,9 @@ const CHUNK = 48;
 
 class Buf {
   p = new Float32Array(3072); n = new Int8Array(4096); uv = new Float32Array(2048); m = new Uint8Array(4096); t = new Uint8Array(4096); i = new Uint32Array(6144); nv = 0; ni = 0;
-  room(v: number, i: number) { while (this.nv + v > this.p.length / 3) { const g = <T extends Float32Array | Int8Array | Uint8Array>(a: T): T => { const b = new (a.constructor as new (n: number) => T)(a.length * 2); b.set(a as never); return b; }; this.p = g(this.p); this.n = g(this.n); this.uv = g(this.uv); this.m = g(this.m); this.t = g(this.t); } if (this.ni + i > this.i.length) { const b = new Uint32Array(this.i.length * 2); b.set(this.i); this.i = b; } }
+  room(v: number, i: number) { while (this.nv + v > this.p.length / 3) { const g = <T extends Float32Array | Int8Array | Uint8Array>(a: T): T => { const b = new (a.constructor as new (n: number) => T)(a.length * 2); b.set(a as never); return b; }; this.p = g(this.p); this.n = g(this.n); this.uv = g(this.uv); this.m = g(this.m); this.t = g(this.t); } while (this.ni + i > this.i.length) { const b = new Uint32Array(this.i.length * 2); b.set(this.i); this.i = b; } }
 }
-export interface Chunk { geo: THREE.BufferGeometry; /** 0 always drawn, 1 middle distance, 2 near only */ lod: number; x: number; z: number; tris: number }
+export interface Chunk { geo: THREE.BufferGeometry; /** 0 always drawn, 1 middle distance, 2 near only; 3 near only, with 4 to stand in for it further off */ lod: number; x: number; z: number; tris: number }
 
 export interface RawChunk { lod: number; x: number; z: number; p: Float32Array; n: Int8Array; uv: Float32Array; m: Uint8Array; t: Uint8Array; i: Uint32Array | Uint16Array; /** centre and radius */ ball: [number, number, number, number] }
 /** Once the graphics card has its own copy nobody here will ask for these numbers again, and there are three hundred megabytes of them. */
@@ -33,7 +33,7 @@ export function dress(c: RawChunk): Chunk {
 
 export class Builder {
   readonly solids: Solids; readonly marks: Mark[] = []; readonly lights: Light[] = []; readonly rng: Rng;
-  /** 0 silhouettes that are always drawn, 1 details out to ~170 m, 2 small things out to ~60 m */
+  /** 0 silhouettes that are always drawn, 1 details out to ~170 m, 2 small things out to ~60 m; 3 and 4 are the same thing done twice, the good one for near by and the light one for beyond that */
   lod = 0; ao = 1;
   /** 0..1, how freely vertices laid from now on move in the wind (with FLAG.cloth or FLAG.foliage) */
   sway = 0;

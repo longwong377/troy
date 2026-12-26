@@ -111,7 +111,7 @@ void layer(vec2 uv){
   float n1 = fb(uv, ivec2(3), 5, 1), n2 = fb(uv, ivec2(22), 4, 11), n3 = fb(uv, ivec2(110), 3, 21), tr = fb(uv + .02 * vec2(n1, n2), ivec2(5, 26), 3, 31);
   vec2 w = uv + .03 * vec2(fb(uv, ivec2(8), 4, 41), fb(uv, ivec2(8), 4, 51)); Vor v = vor(w * 6., ivec2(6), 61, .95), v2 = vor(w * 17., ivec2(17), 65, .95);
   float zone = smoothstep(.20, .46, fb(uv, ivec2(4), 3, 71)), cr = smoothstep(.009, .001, v.e + n2 * .006) * zone * .8 + .35 * smoothstep(.014, .003, v2.e) * smoothstep(.75, 1.05, zone + n2);
-  float fall = fb(uv, ivec2(4), 5, 81) + .10 * fb(uv, ivec2(31), 3, 91), f = smoothstep(.62, .645, fall), lip = smoothstep(.58, .62, fall) * (1. - f); // where it has come away: not often, or every wall has the same two holes in it
+  float fall = fb(uv, ivec2(4), 5, 81) + .10 * fb(uv, ivec2(31), 3, 91), f = smoothstep(.80, .825, fall), lip = smoothstep(.76, .80, fall) * (1. - f); // where it has come away: hardly anywhere, or every wall has the same two holes in it. The great holes belong to the walls (stone.ts)
   Z = n1 * .006 + tr * .0022 + n2 * .0010 + n3 * .0005 - cr * .0035 + lip * .0015 + f * (-.016 + fb(uv, ivec2(18), 4, 101) * .006);
   A = vec3(.625, .575, .485) * (1. + n1 * .14 + tr * .09 + n2 * .07 + n3 * .06); A = mix(A, vec3(.52, .435, .325), .60 * smoothstep(.0, .5, fb(uv, ivec2(5), 5, 111)));
   A = mix(A, vec3(.36, .32, .265), .60 * smoothstep(.06, .5, fb(uv, ivec2(24, 2), 4, 121))); A = mix(A, vec3(.69, .65, .565), .7 * smoothstep(.22, .26, fb(uv + 3.3, ivec2(3, 4), 5, 131))); // limewashed again
