@@ -8,10 +8,10 @@ import { labour } from './errands.ts';
 export interface House { x: number; z: number; /** 0 cold .. 1 it catches */ heat: number; /** seconds it has burned, or -1 */ lit: number; /** seconds until it comes down */ fuel: number; down: boolean; /** seconds for which it's too wet to warm up */ wet: number }
 export const house = (x: number, z: number, fuel = 55): House => ({ x, z, heat: 0, lit: -1, fuel, down: false, wet: 0 });
 export const burning = (h: House) => h.lit >= 0 && !h.down;
-/** How much one burning house does to another in a second. It reaches 26 m, twice as far down the wind as up it. */
+/** How much one burning house does to another in a second. It reaches 26 m down the wind and 17 up it. */
 export function warmth(from: House, to: House, wx: number, wz: number): number {
-  const dx = to.x - from.x, dz = to.z - from.z, d = Math.hypot(dx, dz), l = Math.hypot(wx, wz) || 1, c = d ? (dx * wx + dz * wz) / (d * l) : 0, far = 19.5 + 6.5 * c; if (d >= far) return 0;
-  return 0.075 * (1 - d / far) * (1 + 0.6 * c) * (from.down ? 0.35 : clamp(from.lit / 9, 0.15, 1));
+  const dx = to.x - from.x, dz = to.z - from.z, d = Math.hypot(dx, dz), l = Math.hypot(wx, wz) || 1, c = d ? (dx * wx + dz * wz) / (d * l) : 0, far = 21.5 + 4.5 * c; if (d >= far) return 0;
+  return 0.095 * (1 - d / far) * (1 + 0.4 * c) * (from.down ? 0.35 : clamp(from.lit / 9, 0.15, 1));
 }
 /** One step of it. Tells what has just caught, and what has just fallen in. */
 export function spread(H: House[], dt: number, wx: number, wz: number, k = 1): { caught: number[]; fell: number[] } {

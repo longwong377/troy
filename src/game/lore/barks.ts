@@ -101,17 +101,17 @@ export const challenge = (from: Side, rng: Rng): Challenge => rng.pick(CHALLENGE
 
 /** What each of them says as he stands back and changes how he fights: the first time, and the second. */
 export const TURNS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(`
-achilles | Good. Somebody has been practising. | I was told about this day. I don't think you're it.
+achilles | Good. You have been practising. | I was told about this day. I don't think you're it.
 patroclus | He'd have had you by now. Look at me, then. I'm only Patroclus. | Not in his armour. I won't fall in his armour.
-ajax | That's my blood. I'll want that back. | Now I'm awake. Somebody mind my shield.
-odysseus | You're better than I'd heard. That's a pity. | I have a wife, and a dog. Excuse me.
-diomedes | Is that it? I've cut a god worse than that. | More. Come on. More.
-menelaus | Ten years I've waited for one of you to stand still. | I'm not clever. I just don't stop.
-agamemnon | You'd raise your hand to me? To me? | Every man on that beach is watching this.
+ajax | That's my blood. I'll want that back. | Now I'm awake. Hold my shield.
+odysseus | Now, who taught you that? Tell me after. | I have a wife, and a dog. Excuse me.
+diomedes | Is that it? Ha! I've cut a god worse than that. | More. Come on. More.
+menelaus | Sorry. Ten years I've waited for one of you to stand still. | I'm not clever. I just don't stop.
+agamemnon | You'll pay for that. It was my armour. | Every man on that beach owes me for this.
 hector | My son is watching, somewhere up there. | He never liked this helmet. There. Now we'll both be late home.
 paris | Not the face. | All right. All right! You've made your point.
-aeneas | I've an old man to carry. I can't lie down here. | Something always gets me up again. I've stopped asking what.
-sarpedon | They'll plant my name with vines on it. Not yet. | My men are looking. So, then.
+aeneas | I've an old man to carry. I can't lie down here. | That's the ninth time I've got up. I've stopped asking why.
+sarpedon | That was fairly struck. It's my turn, I think. | My men are looking. So, then.
 penthesilea | Now you've made me quick. | I came a long way for this. Do it properly.
 memnon | The dawn's my mother. She'll see how I did. | It's a long walk home from here. I'd better win.`.trim().split('\n').map((l) => { const [id, ...q] = l.replaceAll("'", '’').split('|').map((x) => x.trim()); return [id, q]; }));
 
