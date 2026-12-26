@@ -4,7 +4,7 @@ import type { Mood } from '../audio/api.ts';
 import type { Fighter } from '../combat/fighter.ts';
 import type { Task } from './battle.ts';
 import type { Shot } from './camera.ts';
-import type { Hour } from './deeds.ts';
+import type { Hour, Person } from './deeds.ts';
 import type { Game, Mode } from './game.ts';
 import { Kleos } from './kleos.ts';
 import { ask, read } from '../ui/talk.ts';
@@ -53,7 +53,7 @@ export abstract class Story implements Mode {
   constructor(g: Game, m: Menu, seed = 5) { this.g = g; this.m = m; this.T = new Teller(g, m, seed); }
   abstract script(): Script;
   /** Clear the ground, choose the light, step into somebody. */
-  protected open(o: { id: string; side: number; x: number; z: number; yaw: number; hour: Hour; alt?: boolean; arms?: string; y?: number; where: string; battle: string; turning?: boolean; mode?: 'song' | 'walk' | 'long_war'; peace?: boolean; f?: (g: Game) => Fighter }) { const g = this.g; g.clear(); g.setHour(o.hour, o.turning ? g.save.kills + 3 : 3, o.turning); const f = o.f?.(g) ?? g.man(o.id, o.side, o.x, o.z, o.yaw, { alt: o.alt, arms: o.arms, brain: false }); if (o.y !== undefined) f.place(o.x, o.z, o.yaw, o.y); f.brain = null; g.begin(this, new Kleos({ you: f.who, mode: o.mode ?? 'song', seed: 5, hour: o.hour, where: o.where, battle: o.battle })); g.become(f, { kleos: false, yaw: o.yaw }); g.hand.peace = !!o.peace; streets(g); this.play = this.script(); return f; }
+  protected open(o: { id: string; side: number; x: number; z: number; yaw: number; hour: Hour; alt?: boolean; arms?: string; y?: number; where: string; battle: string; turning?: boolean; mode?: 'song' | 'walk' | 'long_war'; person?: Person; peace?: boolean; f?: (g: Game) => Fighter }) { const g = this.g; g.clear(); g.setHour(o.hour, o.turning ? g.save.kills + 3 : 3, o.turning); const f = o.f?.(g) ?? g.man(o.id, o.side, o.x, o.z, o.yaw, { alt: o.alt, arms: o.arms, person: o.person, brain: false }); if (o.y !== undefined) f.place(o.x, o.z, o.yaw, o.y); f.brain = null; g.begin(this, new Kleos({ you: f.who, mode: o.mode ?? 'song', seed: 5, hour: o.hour, where: o.where, battle: o.battle })); g.become(f, { kleos: false, yaw: o.yaw }); g.hand.peace = !!o.peace; streets(g); this.play = this.script(); return f; }
   update(dt: number) { this.t += dt; if (this.play && !this.ended) { const r = this.play.next(dt); if (r.done) { this.play = null; } } this.tick(dt); this.T.show(); }
   protected tick(dt: number) { void dt; }
   prompt() { return this.T.prompt(); }
