@@ -12,12 +12,12 @@ waved | sheep | morning |  | Nestor's mare is wandering loose among the sheep. A
 water | bad_foot | trail | Odysseus | Your father didn't die alone. One of the Trojans gave him water. I never learned who. I'd thank him if I could.
 sat | bad_foot | trail | Odysseus | Your father didn't die alone. One of the Trojans sat with him by the gate until it was over.
 sorry | bad_foot | trail | Odysseus | Your father talked with a Trojan before he died. About Hector, they say. There was no hatred left in him.
-took | wooden_goddess | beggar | A beggar | Ajax shook my hand, though he hated me for beating him. He was dead by morning. I think of that every day.
-walked | wooden_goddess | beggar | A beggar | I once held out my hand to a brave man, and he walked past it. He was dead the next day. I never got to put it right.
-spoke | wooden_goddess | beggar | A beggar | I beat a better man once, because I could talk and he couldn't. It killed him.
-given | bad_foot | ship | Philoctetes | Ajax gave away his sword before he died? To his wife? Then he knew what he might do with it.
-sat_down | bad_foot | ship | Philoctetes | Ajax held the ships for a whole day, alone? And you let him die thinking that he was worth nothing?
-teucer | bad_foot | ship | Philoctetes | Ajax sent for his brother at the end. At least he had someone to send for. I had ten years here with nobody.
+took | wooden_goddess | beggar | A beggar | Ajax shook my hand, though he hated me for beating him. By morning he'd lost his mind. I should have seen it coming.
+walked | wooden_goddess | beggar | A beggar | I once held out my hand to a brave man, and he walked past it. That night he lost his mind. I did that to him.
+spoke | wooden_goddess | beggar | A beggar | I beat a better man once, because I could talk and he couldn't. It drove him out of his mind.
+given | bad_foot | ship | Philoctetes | Ajax gave his sword to his wife? Then he knew what he might have done with it. That took courage.
+sat_down | bad_foot | ship | Philoctetes | Ajax held the ships for a whole day, alone? And the kings let him think that he was worth nothing?
+teucer | bad_foot | ship | Philoctetes | Ajax sent for his brother that morning. He had someone to send for. I had ten years here with nobody.
 lied_home | horse | still | A man in the dark | Philoctetes won't sit near us. Achilles' son told him he was going home, and brought him here instead.
 told_him | horse | still | A man in the dark | Achilles' son told Philoctetes the truth, and he came anyway. He's outside with the army now, with his bow.
 half_true | horse | still | A man in the dark | Achilles' son tricked Philoctetes into coming here. He hasn't slept well since.
