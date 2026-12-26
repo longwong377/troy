@@ -17,6 +17,8 @@ Set up once: `mkdir -p /tmp/kleos/av && cp -r tools/check/* /tmp/kleos/ && bash 
 - `r5/eps2.mjs "episode beat"` (env `REAL=60000`) : a bot plays the Song; `peek.mjs episode beatIndex secs` says where it is stuck; `tell.mjs` photographs a beat
 - `wage.mjs`, `train.mjs`, `exits.mjs`, `pg.mjs` : the Long War, the Masters, leaving each mode, menu pages
 - `m/stack.py OUT.png COLS files…` : contact sheet. `ed.py` : safe text replacement for the long lines
+- `bench.mjs arms n=16` and `bench.mjs hands n=10` : no browser, two processes, a minute: every arm against every other, and hands of several qualities at each difficulty (`natures=good,fox,parrot`: `fox` lies now and then, `parrot` has one trick)
+- `trials.mjs all n=2` : no browser: the Masters' trials, taken by hands that have read what is asked
 - Tests: `node --test` on `tests/*.test.ts` in halves, and `war.sh` for the war tests
 
 - `turn.mjs '[["wood",0,"argive","runner"]]' secs good` : a bot plays the second half of a day
@@ -35,12 +37,11 @@ Set up once: `mkdir -p /tmp/kleos/av && cp -r tools/check/* /tmp/kleos/ && bash 
 Shader and cost at every quality, the "It's still going on" page, resuming the last night, the lesson's leash, the duel camera, smoke plumes, the camp picture, Hector unhelmed with his own hair, the daily morning in a browser, Until Dark with errands in a browser, and how fast the techniques come in real play.
 
 ## Next, in order
-1. Merge the combat work: feints that open heroes, a cue for blows that can't be parried, `tools/check/bench.mjs`, the Masters' trials.
-2. Content still wanted: episodes seen from the other side, chariots that can be driven, more for prisoners to do.
-3. Art, worst first: shields hide faces; army pose and height variety; the carrier's hand not on the jar; raised spears behind; camp ground and puddles; palace fresco resolution; idle spears through shields; scale armour squeezed at the spine; pyramid pebbles; the man on the palace hearth; burial mounds like cement; storm highlights; blood; thin flames.
-4. Combat: no shield-side camera in finishers, crowd fade near the lens in ring duels.
-5. Then a new panel of four adversarial reviewers: combat, content, art, whole experience. The bar is 9/10 on every aspect.
-6. Repackage the desktop build.
+1. Content still wanted: episodes seen from the other side, chariots that can be driven, more for prisoners to do.
+2. Art, worst first: shields hide faces; army pose and height variety; the carrier's hand not on the jar; raised spears behind; camp ground and puddles; palace fresco resolution; idle spears through shields; scale armour squeezed at the spine; pyramid pebbles; the man on the palace hearth; burial mounds like cement; storm highlights; blood; thin flames.
+3. Combat: no shield-side camera in finishers, crowd fade near the lens in ring duels. Look at two new things in a browser, since they were made without one: a man leaning after a blow that never came (`Brain.leans`), and the bronze catching fire at five on the beat (`m.full` in `effects.ts`). How lies work: a blow called off, or sent the other way, once a skilled man has gone to meet it (`Brain.shown`); he remembers (`wise`), it fades, honest blows help it fade. Of the Masters, the third trials of Achilles, Hector, Sarpedon and Penthesilea are meant to be hard.
+4. Then a new panel of four adversarial reviewers: combat, content, art, whole experience. The bar is 9/10 on every aspect.
+5. Repackage the desktop build.
 
 Last scores: combat 6.5, content about 5 (before the additions above), art 6.8, experience 5, about 7.5 once the stops were fixed.
 

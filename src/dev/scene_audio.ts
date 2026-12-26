@@ -4,7 +4,7 @@ import { Audio } from '../audio/engine.ts';
 import { Rng } from '../core/math.ts';
 
 const GROUPS: Record<string, string> = {
-  blades: 'swing clang block parry glance dent draw_blade sheathe spear_throw spear_hit shaft_break shield_break', flesh: 'cut stab chop sever gush gurgle bone punch kick', falling: 'bodyfall armourfall helmet_roll', moving: 'step slide roll jump land splash strap pickup', bow: 'bow_draw bow_loose arrow_by arrow_hit',
+  blades: 'swing clang block parry sing glance dent draw_blade sheathe spear_throw spear_hit shaft_break shield_break', flesh: 'cut stab chop sever gush gurgle bone punch kick', falling: 'bodyfall armourfall helmet_roll', moving: 'step slide roll jump land splash strap pickup', bow: 'bow_draw bow_loose arrow_by arrow_hit',
   field: 'horn drum bell thunder gate_creak gate_boom fire_flare', town: 'whet hammer door dice coins pour', beasts: 'horse dog gull cicada owl', poem: 'verse glory omen heartbeat darkness ui_move ui_ok ui_back ui_page',
 };
 const CRIES = 'effort hurt death choke rage taunt fear cheer order laugh groan breath'.split(' ') as Cry[], MOODS = 'silence menu camp city eve march battle duel aristeia mourning victory defeat sack'.split(' ') as Mood[], MATS = 'bronze leather linen wood hide flesh bone stone dirt sand water grass mud cloth'.split(' ') as Mat[];

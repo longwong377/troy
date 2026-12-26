@@ -8,7 +8,8 @@ import { el } from '../ui/hud.ts';
 import { choice, say } from '../ui/pages.ts';
 import type { Game, Mode } from './game.ts';
 import { Kleos } from './kleos.ts';
-import { BAN, type Ban, mastered, markOf, MARKS, NEED, type Need, TAUGHT, type Trial, TRIALS } from './lore/masters.ts';
+import type { Action } from './input.ts';
+import { BAN, type Ban, HOW, mastered, markOf, MARKS, NEED, type Need, TAUGHT, type Trial, TRIALS } from './lore/masters.ts';
 import { fateOf } from './lore/fates.ts';
 import { HEROES, type HeroId } from './lore/names.ts';
 import { PLACES } from './single.ts';
@@ -22,7 +23,7 @@ const FAIL: Record<Ban, string[]> = {
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, exact = (s: number) => `${s >= 60 ? `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}` : `${s.toFixed(1)} seconds`}`;
 
 export class Master implements Mode {
-  readonly id = 'single'; readonly level = true; readonly quiet = 2; readonly g: Game; readonly T: Trial; foe!: Fighter; you!: Fighter; secs = 0; tries = 0; result: 'won' | null = null; readonly got = new Map<Need, number>(); readonly bad = new Map<Ban, number>(); private lull = 0; private openT = -9; private airT = -9; private past = 0; private was: number[] = [0, 0]; private guard = false; private swungT = -1; private endT = 0; private off: (() => void) | null = null; private line = ''; onWon: ((t: Master) => void) | null = null; private told = '';
+  readonly id = 'single'; readonly level = true; readonly quiet = 2; readonly g: Game; readonly T: Trial; foe!: Fighter; you!: Fighter; secs = 0; tries = 0; /** what the last try ended on */ why: Ban | 'end' | null = null; result: 'won' | null = null; readonly got = new Map<Need, number>(); readonly bad = new Map<Ban, number>(); private lull = 0; private openT = -9; private airT = -9; /** when his last blow went by */ private byT = -9; private past = 0; /** the blow of his that you're stepping out of */ private side = -1; /** what has been explained */ private readonly told2 = new Set<string>(); private all = 0; private was: number[] = [0, 0]; private guard = false; private swungT = -1; private endT = 0; private off: (() => void) | null = null; private line = ''; onWon: ((t: Master) => void) | null = null; private told = '';
   constructor(g: Game, T: Trial) { this.g = g; this.T = T; }
   get mine() { return HEROES[this.T.foe].person.side === 'trojan' ? 0 : 1; }
   start() {
@@ -31,7 +32,7 @@ export class Master implements Mode {
   }
   private put() { const A = this.g.army, s = this.mine, [x, z] = A.at(s ? 3.6 : -3.6, 0); return this.g.man(s ? 'trojan' : 'argive', s, x, z, A.facing(s), { arms: this.T.you, brain: false, rank: 1.8 }); }
   private call() {
-    const g = this.g, A = g.army, T = this.T, s = 1 - this.mine, far = T.his.startsWith('bow') ? 8.5 : 3.6, [x, z] = A.at(s ? far : -far, 0), [w, sh, sp] = T.his.split('+').map((q) => (q && q !== '-' ? q : null)), tr = HEROKIT[T.foe].traits; this.foe = g.man(T.foe, s, x, z, A.facing(s), { kit: { weapon: w, shield: sh ?? null, spare: sp ?? null }, traits: { skill: clamp(tr.skill * (0.35 + 0.65 * T.k), 0, 1), speed: 1 + (tr.speed - 1) * T.k, tough: tr.tough * (T.need.some(([k]) => k === 'beat') ? 2.2 : 1) } }); if (T.foe === 'paris' && w === 'bow') this.foe.missiles = 60; A.ring = null; A.challenge(this.you, this.foe, far > 6 ? 9 : 6.4); this.foe.brain!.aware = true;
+    const g = this.g, A = g.army, T = this.T, s = 1 - this.mine, far = T.his.startsWith('bow') ? 8.5 : 3.6, [x, z] = A.at(s ? far : -far, 0), [w, sh, sp] = T.his.split('+').map((q) => (q && q !== '-' ? q : null)), tr = HEROKIT[T.foe].traits; this.foe = g.man(T.foe, s, x, z, A.facing(s), { kit: { weapon: w, shield: sh ?? null, spare: sp ?? null }, traits: { skill: clamp(tr.skill * (0.35 + 0.65 * T.k), 0, 1), speed: 1 + (tr.speed - 1) * T.k, power: 1 + (tr.power - 1) * T.k, wind: 1 + (tr.wind - 1) * T.k, tough: tr.tough * (T.need.some(([k]) => k === 'beat') ? 2.2 : 1) } }); if (T.foe === 'paris' && w === 'bow') this.foe.missiles = 60; A.ring = null; A.challenge(this.you, this.foe, far > 6 ? 9 : 6.4); this.foe.brain!.aware = true;
   }
   /** The same again, at once: nobody learns anything from a loading page. */
   private again() {
@@ -39,16 +40,17 @@ export class Master implements Mode {
   }
   private add(k: Need, n = 1) { this.got.set(k, (this.got.get(k) ?? 0) + n); if (this.lull <= 0 && !this.result && this.T.need.some(([q, m]) => q === k && (this.got.get(k) ?? 0) <= m)) { this.g.hud.beat(); this.g.snd?.play('drum', { gain: 0.35, pitch: 1.4 }); } }
   private broke(k: Ban, n = 1) { if (this.lull > 0 || this.result) return; const have = (this.bad.get(k) ?? 0) + n; this.bad.set(k, have); const b = this.T.ban.find(([q]) => q === k); if (b && have > b[1]) this.fail(k); }
-  private fail(k: Ban | 'end') { if (this.lull > 0 || this.result) return; const L = k === 'end' ? ['He stops with the edge a finger from your neck, and waits until you’ve noticed.', 'That would have been that. He helps you up.'] : FAIL[k]; this.line = L[this.tries % L.length]; this.g.hud.verse(this.line, true); this.lull = 2.4; this.g.W.truce = true; this.endT = -1; }
+  private fail(k: Ban | 'end') { if (this.lull > 0 || this.result) return; this.why = k; const L = k === 'end' ? ['He stops with the edge a finger from your neck, and waits until you’ve noticed.', 'That would have been that. He helps you up.'] : FAIL[k]; this.line = L[this.tries % L.length]; this.g.hud.verse(this.line, true); this.lull = 2.4; this.g.W.truce = true; this.endT = -1; }
   /** What the fight says, listened to on the way past. */
   private wire() {
-    const h = this.g.W.h, was = { hit: h.hit, blocked: h.blocked, broke: h.broke, swung: h.swung }, now = () => this.g.W.time;
+    const h = this.g.W.h, was = { hit: h.hit, blocked: h.blocked, broke: h.broke, swung: h.swung, bit: h.bit }, now = () => this.g.W.time;
     h.hit = (H: Hurt, f: Fighter) => {
-      was.hit?.(H, f); if (this.lull > 0) return; if (f === this.you && H.by === this.foe) { this.broke('hurt'); return; } if (f !== this.foe || H.by !== this.you) return; const b = this.you.blow; this.swungT = -1; this.add('hit'); if (H.kind === 'cut') this.add('cut'); if (H.kind === 'stab' || b.kind === 'thrust') this.add('thrust'); if (b.kind === 'over') this.add('over'); if (b.power > 0.45) this.add('held'); if (/head|face|neck/.test(H.place)) this.add('head'); else if (/thigh|knee|shin|foot/.test(H.place)) this.add('legs'); else if (/arm|hand|shoulder/.test(H.place)) this.add('hand'); else this.add('body');
-      if (f.facing(this.you) > 1.1) this.add('behind'); if (now() - this.openT < 1.8) { this.openT = -9; this.add('answer'); } if (this.you.s === ST.leap || now() - this.airT < 0.5) this.add('air');
+      was.hit?.(H, f); if (this.lull > 0) return; if (f === this.you && H.by === this.foe) { this.side = -1; this.broke('hurt'); return; } if (f !== this.foe || H.by !== this.you) return; const b = this.you.blow; this.swungT = -1; this.add('hit'); /* the edges are bound: nothing here cuts, so it goes by how it was meant */ if (b.kind === 'slash') this.add('cut'); if (b.kind === 'thrust') this.add('thrust'); if (b.kind === 'over') this.add('over'); if (b.power > 0.45) this.add('held'); if (/head|face|neck/.test(H.place)) this.add('head'); else if (/thigh|knee|shin|foot/.test(H.place)) this.add('legs'); else if (/arm|hand|shoulder/.test(H.place)) this.add('hand'); else this.add('body');
+      if (f.facing(this.you) > 1.1 || f.fooled > 0 || now() - this.byT < 1.1) { this.byT = -9; this.add('behind'); } if (now() - this.openT < 1.8) { this.openT = -9; this.add('answer'); } if (this.you.s === ST.leap || now() - this.airT < 0.5) this.add('air');
     };
-    h.blocked = (by, att, perfect) => { was.blocked?.(by, att, perfect); if (by === this.you && perfect) { this.openT = now(); this.add('turn'); } if (att === this.you) this.swungT = -1; };
+    h.blocked = (by, att, perfect) => { was.blocked?.(by, att, perfect); if (att === this.foe) this.side = -1; if (by === this.you && perfect) { this.openT = now(); this.add('turn'); } if (att === this.you) this.swungT = -1; };
     h.broke = (f, what) => { was.broke?.(f, what); if (f === this.foe) { if (what === 'shield') { this.add('shield'); this.add('open'); } else if (what === 'guard') this.add('open'); } };
+    h.bit = (by, t) => { was.bit?.(by, t); if (by === this.you && t === this.foe) this.add('open'); };
     h.swung = (f) => { was.swung?.(f); if (f === this.you) { this.swungT = now(); if (f.blow.power > 0.45) this.broke('held'); } };
     this.g.W.onYield = (t) => { if (this.lull > 0 || this.result) return; if (t === this.you) this.fail('end'); else if (t === this.foe) { this.add('beat'); this.g.W.knock(t, -Math.sin(t.yaw), 0.2, -Math.cos(t.yaw), 80); t.hp = t.hpMax * 0.7; } };
     this.off = () => { Object.assign(h, was); this.g.W.onYield = null; };
@@ -57,10 +59,14 @@ export class Master implements Mode {
     const g = this.g, W = g.W, p = this.you, f = this.foe, T = this.T, A = g.army; for (const b of A.bands) if (b.state !== 'ring') b.state = 'ring'; A.halt = true;
     if (this.result) { this.endT += dt; if (this.endT > 3.2 && this.onWon) { const w = this.onWon; this.onWon = null; w(this); } return; }
     if (this.lull > 0) { this.lull -= dt; W.truce = true; if (this.lull <= 0) { if (this.endT < 0) { this.endT = 0; this.again(); W.truce = true; } else { W.truce = false; g.hud.verse('Now.', true); } } this.show(); return; }
-    this.secs += dt; const now = W.time; if (p.s === ST.leap) this.airT = now; for (const [i, q] of [p, f].entries()) { const s = q.s; if (s !== this.was[i]) { if (s === ST.down) { if (i) this.add('down'); else this.broke('down'); } if (!i && (s === ST.dodge || s === ST.roll)) this.broke('step'); if (!i && s === ST.kick) this.broke('kick'); this.was[i] = s; } }
-    if (f.past === p && f.pastT !== this.past) { this.past = f.pastT; this.openT = now; this.add('slip'); } const up = p.i.block && p.ward; if (up && !this.guard) this.broke('guard'); this.guard = up; if (this.swungT > 0 && now - this.swungT > 0.75) { this.swungT = -1; this.broke('miss'); }
+    this.secs += dt; this.all += dt; this.how(); const now = W.time; if (p.s === ST.leap) this.airT = now; for (const [i, q] of [p, f].entries()) { const s = q.s; if (s !== this.was[i]) { if (s === ST.down) { if (i) this.add('down'); else this.broke('down'); } if (!i && (s === ST.dodge || s === ST.roll)) this.broke('step'); if (!i && s === ST.kick) this.broke('kick'); this.was[i] = s; } }
+    const by = f.past === p && f.pastT !== this.past, went = this.side === f.swings && f.s !== ST.strike; /* by a hair, or by a yard: he struck at you and you weren't there */ if (by || went) { this.past = f.pastT; this.side = by ? -2 - f.swings : -1; this.openT = this.byT = now; this.add('slip'); } else if ((p.s === ST.dodge || p.s === ST.roll) && f.s === ST.strike && this.side !== -2 - f.swings && f.dist(p) < f.reach + 0.7) this.side = f.swings; const up = p.i.block && p.ward && p.kept !== p.swings /* taking a blow back isn't hiding */; if (up && !this.guard) this.broke('guard'); this.guard = up; if (this.swungT > 0 && now - this.swungT > 0.75) { this.swungT = -1; this.broke('miss'); }
     this.got.set('flow', Math.max(this.got.get('flow') ?? 0, p.flow)); this.got.set('stand', Math.floor(this.secs)); const lim = T.ban.find(([k]) => k === 'time'); if (lim && this.secs > lim[1]) this.fail('time'); if (!p.alive) return;
     if (this.lull <= 0 && T.need.every(([k, n]) => (this.got.get(k) ?? 0) >= n)) this.won(); this.show();
+  }
+  /** Nobody should fail because he hasn't been told which finger to use. */
+  private how() {
+    const L = this.T.need.filter(([k, n]) => HOW[k] && !this.told2.has(k) && (this.got.get(k) ?? 0) < n && (this.got.get(k) ?? 0) < 2); if (!L.length || this.all < 12 + 16 * this.told2.size) return; const k = L[0][0]; this.told2.add(k); this.g.hud.hint(HOW[k]!.replace(/\{(\w+)\}/g, (_, a) => this.g.input.name(a as Action)), 9);
   }
   private won() { const g = this.g, S = g.save, T = this.T, m = (S.masters ??= {}), best = m[T.id]; this.result = 'won'; this.endT = 0; g.W.truce = true; const all = !mastered(m).includes(T.foe); if (!best || this.secs < best) m[T.id] = Math.max(0.1, Math.round(this.secs * 10) / 10); this.told = all && mastered(m).includes(T.foe) ? TAUGHT[T.foe].line : ''; if (g.kleos) g.kleos.rec.won = true; for (const h of earned(S, null)) g.hud.honour(h.name, h.line); g.keep(); if (this.foe.brain) this.foe.brain.duty = 'hold'; g.snd?.cry('cheer', this.you.voice, { x: this.you.x, y: this.you.y + 1, z: this.you.z, force: 1 }); for (const q of g.W.men) if (q !== this.you) q.cheer = 4; g.hud.title(MARKS[markOf(T, this.secs)], exact(this.secs), 3); this.show(); }
   get taught() { return this.told; }

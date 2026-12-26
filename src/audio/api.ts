@@ -5,6 +5,7 @@ export type Sfx =
   | 'clang' // metal on metal: a, b, force 0..1
   | 'block' // weapon stopped by a shield: b = shield face
   | 'parry' // the bright ring of a perfect parry
+  | 'sing' // bronze drawn back at the top of somebody's rhythm: a blow that can't be turned
   | 'cut' | 'stab' | 'chop' // into flesh: force
   | 'glance' // skids off armour: b
   | 'dent' // blunt or stopped blow on armour: b
