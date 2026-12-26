@@ -42,6 +42,10 @@ Set up once: `mkdir -p /tmp/kleos/av && cp -r tools/check/* /tmp/kleos/ && bash 
 - There is no cap on a blow any more, except that none goes past the next notch in his bar. A hero with his feet under him rides a blow (`ride`), and what he rides comes off his balance, which can be seen. Alone with somebody (`Fighter.ring`) he and the player are both good for longer: `GRIT` and `MARROW`. Among many men he only shouts and changes his phrases, once. In the Masters' trials he keeps all his arms.
 - `bench.mjs hands` with `foes=` is what they were set by: about 45 s on Hero for a good hand.
 
+## The days that can go either way
+- `docs/SANDBOX.md` says which and why. `momentkit.ts` is what they're made of, `moments.ts`, `momentsb.ts`, `momentsc.ts` and `momentsd.ts` are the days, `lore/moments.ts` the council's words (`MOMENT_DAYS`) and what's said afterwards by both sides (`OUTCOMES`). A new one needs both, an entry with `ends`, `alone` and `does`, and an id that no other day has. `tests/moments.test.ts` holds it to that.
+- `tools/check/great.mjs '[["id",0,"argive","noon"]]' 110 g` has a bot play one; `tools/check/click.mjs OUT '{"war":{},"steps":["button"]}'` opens the Long War in any state and presses its buttons.
+
 ## Not checked
 Shader and cost at every quality, the "It's still going on" page, resuming the last night, the lesson's leash, the duel camera, smoke plumes, the camp picture, Hector unhelmed with his own hair, the daily morning in a browser, Until Dark with errands in a browser, and how fast the techniques come in real play.
 
