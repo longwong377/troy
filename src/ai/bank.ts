@@ -21,7 +21,7 @@ export const classOf = (guard: string, body: number, load = false): ClassId => (
 
 export class Bank {
   readonly tex: THREE.DataTexture; readonly data: Float32Array; readonly strips = {} as Record<ClassId, Record<Move, Strip>>; rows = 0; readonly H: number;
-  constructor(H = 3584) { this.H = H; this.data = new Float32Array(POSE_W * 4 * H); this.tex = new THREE.DataTexture(this.data, POSE_W, H, THREE.RGBAFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.tex.generateMipmaps = false; }
+  constructor(H = 3072) { this.H = H; this.data = new Float32Array(POSE_W * 4 * H); this.tex = new THREE.DataTexture(this.data, POSE_W, H, THREE.RGBAFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.tex.generateMipmaps = false; }
 
   /** Take the motion of one class; call for each, a frame apart, to keep the loading screen alive. */
   take(S: Stagehand, id: ClassId) {

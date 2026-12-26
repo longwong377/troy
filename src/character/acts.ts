@@ -32,7 +32,7 @@ const seat = (s: Stance, h = 0.45) => { s.hips(h + 0.09, -0.06, -0.05); s.foot(0
 export const PORT = {
   spear(s: Stance, r: number, b = 0) { const q = (Math.abs(r) * 5.17 + 0.11) % 1;
     if (q < 0.30) s.carry(0).hand(1, -0.30, 1.13 + b, 0.17, 0.04, 1, 0.10, -0.15, -0.1, 1); /* upright beside him */
-    else if (q < 0.52) { s.carry(0.30, 0.25).hand(1, -0.23, 1.43 + b, 0.27, 0.05, 1, -0.10, -0.1, 0.1, 1); s.v[3] += 0.07; s.v[5] -= 0.05; s.v[6] += 0.06; } /* hanging on it */
+    else if (q < 0.52) { s.carry(0.30, 0.25).hand(1, -0.23, 1.43 + b, 0.27, 0.05, 1, -0.10, -0.1, 0.1, 1); s.v[3] += 0.07; s.v[5] -= 0.05; s.v[6] -= 0.04; } /* hanging on it */
     else if (q < 0.72) s.carry(0.08).hand(1, -0.235, 1.10 + b, 0.27, -0.06, 0.80, -0.62, 0.1, 0.62, 0.8); /* sloped over the shoulder */
     else if (q < 0.88) s.carry(0.06).hand(1, -0.44, 1.19 + b, 0.20, -0.10, 1, 0.06, -0.3, 0.05, 1); /* out at arm's length */
     else s.carry(-0.18, 0.55).hand(1, -0.27, 0.93 + b, 0.16, 0.10, 1, 0.24, -0.1, -0.24, 1); /* low on the shaft, the point leaning toward them */ },
@@ -53,7 +53,7 @@ export function bearing(s: Stance, act: string, r: number, haft: boolean, bow: b
 export const ACTS: Record<string, (t: number, s: Stance, r: number) => void> = {
   stand: (t, s, r) => { { const g = glance(t, r), l = glance(t - 0.18, r, 3.4, 0.9); s.trunk(0.02 + 0.03 * glance(t, r + 3, 6.1, 1.4), 0.16 * l, 0.03 * S(t * 0.3 + r)); s.head(0.03 + 0.10 * glance(t, r + 1, 4.3), 0.55 * g); } const q = (r * 7.31) % 1; if (q < 0.26) s.both(0.055, 0.93 + 0.004 * S(t * 1.4), 0.262, -0.6, -0.72, 0.1, 0, 0.15, -1); else if (q < 0.44) s.both(0.06, 0.95, -0.262, -0.6, -0.7, 0, 0, 0, -1); else if (q < 0.62) folded(s); else if (q < 0.86) { const a = 0.012 * S(t * 0.9 + r * 5); s.both(0.262, 0.83, 0.06 + a, -0.18, -0.12, 1, -0.1, -1, 0.05); } },
   /** a soldier waiting: his weapon at rest, his weight on one leg, his eyes on the other side */
-  post: (t, s, r) => { const w = 0.03 * S(t * 0.31 + r * 5); s.trunk(0.03, 0.14 * glance(t - 0.18, r, 4.2, 0.9), w); s.head(0.01 + 0.07 * glance(t, r + 1, 5.3), 0.42 * glance(t, r, 4.2)); s.hips(0.955, 0, 0.02); PORT.spear(s, r, 0.004 * S(t * 1.5)); },
+  post: (t, s, r) => { const w = 0.03 * S(t * 0.31 + r * 5); s.trunk(0.03, 0.14 * glance(t - 0.18, r, 4.2, 0.9), w); s.head(-0.05 + 0.06 * glance(t, r + 1, 5.3), 0.42 * glance(t, r, 4.2)); s.hips(0.955, 0, 0.02); PORT.spear(s, r, 0.004 * S(t * 1.5)); },
   /** the same with a sword: point down and forward, arm hanging */
   low: (t, s, r) => { ACTS.post(t, s, r); PORT.sword(s, r, 0.01 * S(t * 0.8 + r)); },
   talk: (t, s, r) => { open(s, t + r * 20); s.trunk(0.04 + 0.03 * S(t * 0.9), 0.08 * S(t * 0.6 + r)); s.head(0.05 * S(t * 2.1) + 0.05 * glance(t, r, 1.7, 0.3), 0.14 * glance(t, r + 2, 2.9, 0.35)); },
