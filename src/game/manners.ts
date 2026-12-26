@@ -41,6 +41,6 @@ export class Manners {
 export interface Stake { say: string; note: string; /** added to his skill */ hard: number; win: 'fame+1' | 'whetted' | 'favour' | null; lose: 'morale-1' | null }
 export const STAKES: Stake[] = [
   { say: 'Just for fun', note: 'Nothing to win and nothing to lose.', hard: 0, win: null, lose: null },
-  { say: 'Play for a whetstone', note: 'He tries harder. If you win, your blade is sharper in the next battle.', hard: 0.14, win: 'whetted', lose: 'morale-1' },
-  { say: 'Play for honour', note: 'He tries his hardest. If you win, you become better known. If you lose, you go into the next battle with low spirits.', hard: 0.3, win: 'fame+1', lose: 'morale-1' },
+  { say: 'Play for a whetstone', note: 'He tries harder. If you win, your blade is sharper in the next battle. If you lose, you have less stamina.', hard: 0.14, win: 'whetted', lose: 'morale-1' },
+  { say: 'Play for honour', note: 'He tries his hardest. If you win, you become better known. If you lose, you start the next battle with less stamina.', hard: 0.3, win: 'fame+1', lose: 'morale-1' },
 ];
