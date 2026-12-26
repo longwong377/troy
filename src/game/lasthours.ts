@@ -6,6 +6,7 @@ import { GROUNDS, type Battle, type Task } from './battle.ts';
 import { aim, alive, clear, labour, put, send } from './errands.ts';
 import { buried, dead, fall, left } from './fallen.ts';
 import type { WarState } from './longwar.ts';
+import { friendAt } from './owed.ts';
 import { anyone, bystander } from './people.ts';
 import { alone_, came, D, F3, guest, hand, heart, hush, lay, loose, type Moment, over, P, pose, say, walkTo } from './momentkit.ts';
 
@@ -20,7 +21,7 @@ const more = (b: Battle) => (held(b, 'n_gate', 'shut') ? -1 : 0) + (b.g.set.diff
 
 // ---------------------------------------------------------------- the gate
 function gate(b: Battle): Task[] {
-  const g = b.g, me = b.me, bar: [number, number] = [309, 0]; ablaze(b, 320, 0, 0.35); g.world.gate('scaean', true, true); b.company = 3; let t = 0, k = 0, wave = 0, next = 4, foes: Fighter[] = [];
+  const g = b.g, me = b.me, bar: [number, number] = [309, 0]; ablaze(b, 320, 0, 0.35); g.world.gate('scaean', true, true); b.company = 3; let t = 0, k = 0, wave = 0, next = 4, foes: Fighter[] = []; const pal = friendAt(b.o.war); /* somebody whom you once let go is making it easier */ if (pal) { wave = 2; b.tell(pal, 'loot', 1); }
   if (me) {
     stand(b, 330, 0, -E); mates(b, 3, 333, 0, -E); const L = labour(b, { text: () => `Put your shoulder to it (${3 - k} more)`, ok: () => k < 3 && Math.hypot(g.hand.f.x - bar[0], g.hand.f.z - bar[1]) < 4.2 && !foes.some((f) => f.alive && f.dist(g.hand.f) < 2.6), secs: 3.4, done: () => { k++; g.snd?.play('gate_creak', { x: 304, y: 4, z: 0, gain: 1 }); g.hud.verse(['It moves. It moves about as much as a sleeping ox does.', 'One leaf’s home. There are fingers round the other.', ''][k - 1] || 'It’s shut.'); } }), sit = foes;
     foes = [...sit, ...send(b, 0, 4, clear(g, 311, 1, b.rng, 0.6), () => bar, { rank: 1.1 })];

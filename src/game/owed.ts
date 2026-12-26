@@ -1,0 +1,34 @@
+// Whoever has something to say to you about it. A name goes into the book when you kill a man in some way that would be talked of, or let one go; and some days later, on some ordinary field, somebody comes looking.
+import { Rng } from '../core/math.ts';
+import { ST } from '../combat/fighter.ts';
+import type { Battle } from './battle.ts';
+import type { DeedKind, Person, RunRecord } from './deeds.ts';
+import { at, clear } from './errands.ts';
+import type { WarState } from './longwar.ts';
+import { GATE, HOW, KIN, LET } from './lore/owed.ts';
+import { makePerson } from './lore/names.ts';
+import { foesBy, hand, lead, lift, loose, say } from './momentkit.ts';
+
+export interface Owed { who: Person; how: DeedKind; day: number; where: string; /** he has come, or somebody has for him, and this is what was made of it */ done?: string; kin?: string }
+const WORTH: Partial<Record<DeedKind, number>> = { execute: 6, behead: 5, gut: 5, impale: 5, champion: 4, barehands: 3, sever: 3, duel_won: 3, throw: 1, kill: 1 };
+/** What there was in a day that somebody will remember. */
+export function enter(w: WarState, rec: RunRecord) {
+  const l = (w.owed ??= []), foe = w.side ? 'achaean' : 'trojan', met = new Map<string, Owed>(); for (const d of rec.deeds) { if (!d.who || d.who.hero || d.who.side !== foe) continue; const k = `${d.who.name}/${d.who.parent}`, had = met.get(k), v = d.kind === 'spared' ? 9 : WORTH[d.kind] ?? 0; if (v && (!had || v > (had.how === 'spared' ? 0 : WORTH[had.how] ?? 0))) met.set(k, { who: d.who, how: d.kind, day: w.day, where: rec.where }); }
+  const all = [...met.values()], let_ = all.filter((q) => q.how === 'spared').slice(0, 2), dead = all.filter((q) => q.how !== 'spared').sort((a, b) => (WORTH[b.how] ?? 0) - (WORTH[a.how] ?? 0)).slice(0, 2); l.push(...let_, ...dead); if (l.length > 14) w.owed = [...l.filter((q) => !q.done).slice(-11), ...l.filter((q) => q.done).slice(-3)];
+}
+const nth = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+const put = (t: string, w: WarState, q: Owed, kin = '') => t.replaceAll('%n', q.who.name).replaceAll('%y', w.you?.name ?? 'the one').replaceAll('%h', HOW[q.how] ?? HOW.kill).replaceAll('%w', `at ${q.where}`).replaceAll('%d', nth(q.day)).replaceAll('%k', kin || q.kin || '');
+/** Who it'll be today, if it's anybody. */
+export function dueToday(w: WarState): Owed | null { const r = new Rng(w.seed * 47 + w.day * 13), l = (w.owed ?? []).filter((q) => !q.done && q.day < w.day - 1); return l.length && r.chance(0.45) ? r.pick(l) : null; }
+const tellOf = (w: WarState, q: Owed, how: string, line: string) => { q.done = how; (w.said ??= []).push(line); };
+export function reckon(b: Battle, w: WarState) {
+  if (b.o.alone) return; const q = dueToday(w); if (!q) return; const g = b.g, me = w.side, foe = 1 - me, r = new Rng(w.seed * 53 + w.day * 17), lane = Math.min(b.lane, g.army.lanes.length - 1), spot = clear(g, ...at(b, foe, 14, g.army.lanes[lane].l + r.range(-4, 4)), r, 0.8), troop = foe ? r.pick(['trojan', 'dardanian']) : 'argive'; let t = 0, met = false;
+  if (q.how === 'spared') { const steps = r.chance(0.5), f = lead(b, troop, foe, q.who, ...spot, g.army.facing(foe), { tough: 1.6, skill: 0.4 }), S = steps ? LET.steps : LET.stands; let over = false; if (steps) { /* he keeps well back, and an eye on you */ g.ticks.push((dt) => { if (over || !f.alive || !b.o.war) return; const p = g.hand.f; if ((t += dt) < 6) return; if (f.target === p) f.target = null; if (p.hp > p.hpMax * 0.34 || !p.alive || foesBy(b, foe, p.x, p.z, 5).length < 1) return; over = true; const [x, z] = clear(g, p.x + Math.sin(p.yaw) * 1.6, p.z + Math.cos(p.yaw) * 1.6, r, 0.5); if (f.dist(p) > 12 && !g.W.seen(f)) f.place(x, z, p.yaw + Math.PI, g.world.y(x, z)); g.W.cue = g.W.time + 6; for (const m of foesBy(b, foe, p.x, p.z, 7)) if (m !== f && m.brain) { m.brain.stunned = 3.2; m.target = null; } say(b, f, put(r.pick(S.come), w, q), 6); f.brain!.duty = 'ring'; tellOf(w, q, 'stepped', put(LET.steps.after.stepped, w, q)); }); return; }
+    f.brain!.duty = 'still'; f.i.guard = false; g.ticks.push((dt) => { t += dt; const p = g.hand.f; if (!met && f.alive && f.dist(p) < 9) { met = true; say(b, f, put(r.pick(S.come), w, q), 6); lift(b, foe, -0.06); for (const m of foesBy(b, foe, f.x, f.z, 6)) if (m.brain && r.chance(0.5)) m.brain.stunned = 4; tellOf(w, q, 'stood', put(LET.stands.after.stood, w, q)); } if (!over && !f.alive) { over = true; if (f.lastBy === p) { g.hud.verse(LET.stands.dead); w.dread = (w.dread ?? 0) + 0.4; if (met) w.said!.pop(); tellOf(w, q, 'dead', put(LET.stands.after.dead, w, q)); } } }); return; }
+  const kind = r.chance(0.68) ? 'brother' : 'father', T = KIN[kind], old = kind === 'father', k: Person = { ...makePerson(r, foe ? 'trojan' : 'achaean', q.who.people), town: q.who.town, ...(old ? { name: q.who.parent } : { parent: q.who.parent }), daughter: false, hero: false }; q.kin = k.name;
+  const f = lead(b, troop, foe, k, ...spot, g.army.facing(foe), old ? { tough: 0.6, skill: 0.12, power: 0.5 } : { tough: 1.9, skill: 0.62, power: 1.15 }); if (old) { f.a.look.hair = [0.72, 0.71, 0.68]; f.a.touch(); f.floor = 1; } let over = false, asked = false; const end = (how: 'told' | 'dead' | 'away') => { if (over) return; over = true; if (how !== 'away') g.hud.verse(how === 'told' ? T.gone : T.dead); tellOf(w, q, how, put(T.after[how], w, q, k.name)); };
+  hand(b, T.tell, () => met && !over && f.alive && !asked && f.dist(g.hand.f) < (old ? 2.3 : 5.5) && !f.held, () => { asked = true; if (!old && (w.dread ?? 0) > 2) { say(b, f, r.pick(KIN.brother.never), 5); return; } f.yielded = true; f.floor = 1; f.bleed = 0; f.safe = 1e4; say(b, f, r.pick(T.told), 7); g.kleos?.deed('spared', { who: f.who }); if (old) { f.a.dropWeapon([0, 1, 0]); f.a.arm(null as never); f.weigh(); } const [x, z] = at(b, foe, 70, g.army.lanes[lane].l); if (f.brain) f.brain.will = () => { if (f.s === ST.free) f.brain!.steer(g.W, x, z, 0.36); }; end('told'); });
+  g.ticks.push((dt) => { t += dt; const p = g.hand.f; if (!over && !f.alive) { if (f.lastBy === p) { end('dead'); w.dread = (w.dread ?? 0) + (old ? 0.8 : 0.3); if (old) lift(b, me, -0.05); } else end('away'); return; } if (over || !f.brain || !p.alive) return; if (!met && t > 5) { f.brain.goal = { x: p.x, z: p.z, r: 2, run: !old } as never; f.brain.duty = 'march'; f.brain.only = p; f.target = p; if (f.dist(p) < 9) { met = true; loose(f); f.brain.only = p; f.target = p; g.hud.title(put(T.title, w, q), old ? '' : `son of ${k.parent}, of ${k.town}`, 3); say(b, f, put(r.pick(T.come), w, q), 7); if (old) f.floor = 0; } } });
+}
+/** One of those you let go is in the gateway, on the last night. */
+export const friendAt = (w: WarState | undefined): string | null => { const q = w?.owed?.find((x) => x.how === 'spared' && x.done !== 'dead'); return w && q ? put(GATE[w.side], w, q) : null; };

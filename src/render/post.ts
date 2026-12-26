@@ -221,12 +221,20 @@ float key(vec2 p){ // running meander
   p.x = fract(p.x) * 8.; p.y = p.y * 8.; vec2 i = floor(p); int x = int(i.x), y = int(i.y);
   if(y == 0 || y == 7) return 1.; if(y < 0 || y > 7) return 0.;
   if(x == 0) return 1.; if(y == 6 && x < 6) return 1.; if(x == 5 && y > 2 && y < 7) return 1.; if(y == 3 && x > 2 && x < 6) return 1.; if(x == 3 && y > 2 && y < 5) return 1.; return 0.; }
+/* A brush has no pixels. Every place where one thing stands in front of another is a stroke of so much width, laid between the samples and not on them; where strokes meet they run together. */
+float strokes(vec2 uv){
+  ivec2 D = textureSize(uDepth, 0); vec2 f = uv * vec2(D) - .5; ivec2 b = ivec2(floor(f)); vec2 o = f - vec2(b); float Z[49]; for(int j = 0; j < 7; j++) for(int i = 0; i < 7; i++) Z[j * 7 + i] = linZ(texelFetch(uDepth, clamp(b + ivec2(i - 3, j - 3), ivec2(0), D - 1), 0).r);
+  float dry = 1., wide = .95 * float(D.y) / 720. + .35;
+  for(int j = 1; j < 6; j++) for(int i = 1; i < 6; i++){ float z = Z[j * 7 + i], r = Z[j * 7 + i + 1], u = Z[(j + 1) * 7 + i], l = Z[j * 7 + i - 1], d = Z[(j - 1) * 7 + i]; vec2 at = vec2(float(i - 3), float(j - 3)) - o;
+    float er = min(abs(r - z), abs(r + l - 2. * z)) / min(z, r), eu = min(abs(u - z), abs(u + d - 2. * z)) / min(z, u); vec2 pr = vec2(at.x + .5, max(abs(at.y) - .5, 0.)), pu = vec2(max(abs(at.x) - .5, 0.), at.y + .5);
+    dry *= 1. - smoothstep(.07, .22, er) * smoothstep(wide + .75, wide - .55, length(pr)); dry *= 1. - smoothstep(.07, .22, eu) * smoothstep(wide + .75, wide - .55, length(pu)); }
+  return 1. - dry; }
 vec3 vase(vec2 uv, vec3 col){
   vec2 px = 1. / uRes; vec4 c = textureLod(uColor, uv, 0.);
   float e = 0., z0 = linZ(textureLod(uDepth, uv, 0.).r); float mask = 0., lx = 0., ly = 0., l0 = 0.; vec3 avg = vec3(0);
   for(int j = -1; j <= 1; j++) for(int i = -1; i <= 1; i++){ vec2 q = uv + vec2(i, j) * px * 1.6; vec4 s = textureLod(uColor, q, 0.); float z = linZ(textureLod(uDepth, q, 0.).r); e += abs(z - z0) / z0; float l = pow(lumi(s.rgb) * uExposure, .5); lx += l * float(i); ly += l * float(j); mask += s.a; l0 += l; avg += s.rgb; }
   mask /= 9.; l0 /= 9.; avg /= 9.; float g = length(vec2(lx, ly)) / (l0 * 3. + .25);
-  float line = smoothstep(.25, .6, e), inc = smoothstep(.38, .85, g);
+  float line = strokes(uv), inc = smoothstep(.38, .85, g);
   vec2 q = uv * uRes / uRes.y; float grain = fbm(q * 160. + uVaseSeed), cloud = fbm(q * 3. + uVaseSeed);
   float craq = 0.; { vec2 cq = q * 21. + .5 * fbm(q * 40.), ci = floor(cq), cf = fract(cq); float d1 = 9., d2 = 9.; for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ vec2 g = vec2(x, y), o = g + .5 + .45 * (vec2(hash12(ci + g), hash12(ci + g + 37.)) * 2. - 1.) - cf; float dd = dot(o, o); if(dd < d1){ d2 = d1; d1 = dd; } else d2 = min(d2, dd); } craq = smoothstep(.030, .004, sqrt(d2) - sqrt(d1)) * smoothstep(.42, .62, fbm(q * 3.3 + 5.)) * .16; } // the glaze has crazed in places: straight-sided plates, not worms
   vec3 clay = mix(vec3(.70, .31, .125), vec3(.86, .46, .215), cloud * .8 + .2) * (.88 + .24 * grain); clay *= 1. - craq;

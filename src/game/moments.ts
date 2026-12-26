@@ -14,6 +14,7 @@ import { LAST } from './momentsc.ts';
 import { REST } from './momentsd.ts';
 import { EARLY } from './momentse.ts';
 import { HOURS } from './lasthours.ts';
+import { reckon as reckonings } from './owed.ts';
 import { buried, ghosts, fall, left } from './fallen.ts';
 import type { Great } from './greatdays.ts';
 import { MOMENT_DAYS, OUTCOMES } from './lore/moments.ts';
@@ -181,6 +182,7 @@ export const heard = (w: WarState): string[] => Object.entries(w.facts ?? {}).ma
 export function shape(S: Setup, w: WarState) { const F = w.facts ?? {}, mood = S.mood!, up = (side: number, m: number, sk = 0) => { mood[side].morale = (mood[side].morale ?? 0) + m; mood[side].skill = (mood[side].skill ?? 0) + sk; }; if (F.impostor === 'back' && F.gates !== 'dragged' && S.heroes) S.heroes[0] = S.heroes[0].filter((h) => h !== 'achilles'); if (F.impostor === 'dead') { if (S.heroes && left(w, ['achilles']).length && !S.heroes[0].includes('achilles') && (w.day + w.seed) % 2) S.heroes[0] = ['achilles', ...S.heroes[0].slice(0, 1)]; up(0, 0.05, 0.04); } if (F.glaucus === 'treachery') up(1 - w.side, 0.1, 0.06); if (F.agenor === 'many') for (const q of S.t) q.n = Math.round(q.n * 1.08); if (F.twospears === 'bled') up(1, 0.05); if (F.gates === 'dragged') up(1, -0.02, 0.05); if (F.gates === 'achilles') up(0, -0.06); if (F.troilus === 'altar' && S.heroes && w.side === 0) up(0, -0.03); }
 /** And who walks out in front of them. */
 export function present(b: Battle, w: WarState) {
+  reckonings(b, w);
   const F = w.facts ?? {}, g = b.g; if (F.cycnus === 'lives' && (w.day + w.seed) % 3 !== 0) { const [x, z] = at(b, 1, 8, b.g.army.lanes[Math.min(b.lane, b.g.army.lanes.length - 1)].l + 3); let c: Fighter; try { c = lead(b, 'trojan', 1, P('Cycnus', 'the sea', 'Colonae', 1, 'Trojan', 'club'), x, z, g.army.facing(1), { arms: 'club+aspis', tough: 2.4, skill: 0.62, power: 1.2 }); } catch { return; } c.proof = true; c.a.look.hair = [0.85, 0.84, 0.8]; c.a.touch(); b.captains.push({ f: c, lane: b.lane, off: 3 }); lift(b, 1, 0.08); hand(b, 'Take hold of his helmet strap', () => w.side === 0 && c.alive && !c.held && c.s === ST.reel && c.hp < c.hpMax * 0.5 && c.dist(g.hand.f) < 2.1, () => g.W.pairs.start(g.hand.f, c, SCRIPTS.find((s) => s.id === 'haftchoke')!)); let said = false; g.ticks.push(() => { if (!said && !c.alive && w.facts) { said = true; w.facts.cycnus = 'choked'; g.hud.verse('Cycnus is lying down. Everybody has stopped to look. There isn’t a mark on him.', true); } }); }
   if (F.glaucus === 'friends') for (const q of g.army.bands) if (q.side !== w.side && q.lane === b.lane) q.morale = clamp(q.morale - 0.09, 0.1, 1.1);
 }

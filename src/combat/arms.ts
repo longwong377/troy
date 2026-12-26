@@ -28,7 +28,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
   club: W('club', 'club', 'sword', 1, 2.0, 0.24, 0.62, -0.1, 0.1, 0.15, 1.4, 0.44, 0.22, 0.54, 14.5, 1.4, 0.3, { thick: 0.05 }),
   mace: W('mace', 'mace', 'sword', 1, 1.5, 0.40, 0.505, -0.14, 0.15, 0.15, 1.2, 0.37, 0.20, 0.42, 12, 1.3, 0.3, { thick: 0.045 }),
   falx: W('falx', 'long scythe-sword', 'two', 2, 2.2, 0.22, 0.86, -0.39, 1.6, 0.7, 0.6, 0.48, 0.24, 0.56, 18, 0.9, 0.5, { left: -0.24, hook: true }),
-  torch: W('torch', 'torch', 'sword', 1, 0.8, 0.30, 0.47, -0.2, 0.05, 0.1, 0.7, 0.30, 0.19, 0.30, 7, 0.3, 0.5, { thick: 0.035 }),
+  torch: W('torch', 'torch', 'sword', 1, 0.8, 0.30, 0.47, -0.2, 0.05, 0.1, 0.88, 0.28, 0.18, 0.28, 6.5, 1.35, 0.5, { thick: 0.035 }),
   bow: W('bow', 'bow', 'bow', 2, 0.9, 0, 0.1, -0.1, 0, 0, 0.3, 0.35, 0.18, 0.35, 6, 0.1, 0),
   rock: W('rock', 'stone', 'fist', 1, 2.0, -0.08, 0.08, -0.08, 0, 0, 1.3, 0.34, 0.20, 0.34, 9, 0.9, 0.4, { throw: 12, thick: 0.08 }),
   fist: W('fist', 'bare hands', 'fist', 1, 0.6, -0.04, 0.05, -0.05, 0, 0, 0.42, 0.20, 0.14, 0.22, 5, 0.1, 1, { thick: 0.05 }),
@@ -61,6 +61,6 @@ export const HELD: Record<string, string> = {
   xiphos: 'Held back and thrust from close in, it goes round the rim of a shield; a held cut beats the shield aside.', dagger: 'Held back and thrust from close in, it goes round the rim of a shield.', longsword: 'A held cut doesn’t stop at the first man.',
   kopis: 'A held cut bites the shield itself, and takes a piece away.', khopesh: 'A held cut hooks the rim and pulls the shield down.', axe: 'A held cut hooks the rim and pulls the shield down.',
   labrys: 'Held back, it goes through a guard as if nobody had raised one, and on.', club: 'Held back, it breaks a guard open and staggers whoever is near.', mace: 'Held back, it breaks a guard open and staggers whoever is near.',
-  rapier: 'A held thrust feels for the join in the plates, and bronze stops only half of it.', sagaris: 'A held blow comes down beak first, and the beak goes through bronze.', maul: 'Held back, it knocks a man off his feet through anything he holds up.', falx: 'A held cut reaches past the guard for an arm or a leg, and keeps it.', pike: 'A held thrust drives a man off his ground, and the man behind him.', torch: 'Pushed into a face, it blinds.',
+  rapier: 'A held thrust feels for the join in the plates, and bronze stops only half of it.', sagaris: 'A held blow comes down beak first, and the beak goes through bronze.', maul: 'Held back, it knocks a man off his feet through anything he holds up.', falx: 'A held cut reaches past the guard for an arm or a leg, and keeps it.', pike: 'A held thrust drives a man off his ground, and the man behind him.', torch: 'It goes on burning where it has touched him, and hides burn off a shield. Pushed into a face, it blinds.',
   dory: 'A held thrust drives a man off his ground.', enchos: 'A held thrust drives a man off his ground, and the man behind him.', shaft: 'A held blow of the stump knocks the wind out of him.', javelin: 'Light enough to throw, and to be back on guard before it lands.', bow: 'Drawn to the ear it goes through leather. Drawn halfway it goes nowhere.',
 };

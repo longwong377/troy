@@ -54,6 +54,12 @@ export const ACTS: Record<string, (t: number, s: Stance, r: number) => void> = {
   stand: (t, s, r) => { { const g = glance(t, r), l = glance(t - 0.18, r, 3.4, 0.9); s.trunk(0.02 + 0.03 * glance(t, r + 3, 6.1, 1.4), 0.16 * l, 0.03 * S(t * 0.3 + r)); s.head(0.03 + 0.10 * glance(t, r + 1, 4.3), 0.55 * g); } const q = (r * 7.31) % 1; if (q < 0.26) s.both(0.055, 0.93 + 0.004 * S(t * 1.4), 0.262, -0.6, -0.72, 0.1, 0, 0.15, -1); else if (q < 0.44) s.both(0.06, 0.95, -0.262, -0.6, -0.7, 0, 0, 0, -1); else if (q < 0.62) folded(s); else if (q < 0.86) { const a = 0.012 * S(t * 0.9 + r * 5); s.both(0.262, 0.83, 0.06 + a, -0.18, -0.12, 1, -0.1, -1, 0.05); } },
   /** a soldier waiting: his weapon at rest, his weight on one leg, his eyes on the other side */
   post: (t, s, r) => { const w = 0.03 * S(t * 0.31 + r * 5); s.trunk(0.03, 0.14 * glance(t - 0.18, r, 4.2, 0.9), w); s.head(-0.05 + 0.06 * glance(t, r + 1, 5.3), 0.42 * glance(t, r, 4.2)); s.hips(0.955, 0, 0.02); PORT.spear(s, r, 0.004 * S(t * 1.5)); },
+  /** down on one knee behind it, because it's going to be a while */
+  hunker: (t, s, r) => { kneel(s); s.trunk(0.13 + 0.02 * S(t * 0.6 + r), 0.10 * glance(t - 0.18, r, 4.4, 0.9)); s.head(0.02 + 0.10 * glance(t, r + 1, 5.3), 0.46 * glance(t, r, 4.4)); s.carry(0.22, 0.35).hand(1, -0.27, 1.02, 0.30, 0.04, 1, -0.06, -0.1, 0.1, 1); },
+  /** his whole weight on the shaft, and his forehead not far off it */
+  slump: (t, s, r) => { const b = S(t * 1.1 + r); s.hips(0.945, -0.06, 0.05); s.foot(0, 0.15, 0.074, 0.14, 0, 0.22, 0.12, 0.1, 1); s.foot(1, -0.13, 0.074, -0.08, 0, -0.2, -0.1, 0.1, 1); s.trunk(0.20 + 0.015 * b, 0.05, -0.05); s.head(0.20 + 0.16 * Math.max(0, glance(t, r, 5.9, 0.8)), 0.24 * glance(t, r + 2, 5.1)); s.carry(0.32, 0.2).hand(1, -0.15, 1.34 + 0.004 * b, 0.36, 0.03, 1, -0.16, -0.1, 0.16, 1); },
+  /** turned half round to whoever's next to him */
+  turned: (t, s, r) => { const w = r > 0.5 ? 1 : -1; s.hips(0.957, 0, 0.02); s.trunk(0.03, 0.30 * w + 0.05 * S(t * 0.4 + r), 0.04 * w); s.head(0.03 * S(t * 1.9 + r), (0.55 + 0.14 * glance(t, r, 2.9, 0.35)) * w); PORT.spear(s, r, 0.004 * S(t * 1.5)); },
   /** the same with a sword: point down and forward, arm hanging */
   low: (t, s, r) => { ACTS.post(t, s, r); PORT.sword(s, r, 0.01 * S(t * 0.8 + r)); },
   talk: (t, s, r) => { open(s, t + r * 20); s.trunk(0.04 + 0.03 * S(t * 0.9), 0.08 * S(t * 0.6 + r)); s.head(0.05 * S(t * 2.1) + 0.05 * glance(t, r, 1.7, 0.3), 0.14 * glance(t, r + 2, 2.9, 0.35)); },

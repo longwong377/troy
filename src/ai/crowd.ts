@@ -19,7 +19,7 @@ const LOOKS_PER = 20;
 /** How far one man differs from another who was dressed out of the same chest, in eleven bits: height, girth, and the set of his weapon in the hand. The shader takes it apart again (see `code` in charmat.ts). */
 export const heightOf = (v: number) => 1 + ((v & 15) / 15 - 0.5) * 0.09, girthOf = (v: number) => -0.5 + ((v >> 4 & 7) / 7) * 1.35;
 /** and how each of them runs at the enemy */ const CHARGE: Move[] = ['run', 'runB', 'runC', 'runB', 'run', 'runC', 'runB'];
-/** how each of them waits */ const WAIT: Move[] = ['ready', 'readyB', 'readyC', 'ready', 'readyC']; /** and how they stand when nobody is coming yet */ const EASE: Move[] = ['stand', 'standB', 'standC', 'stand', 'standD', 'standC', 'standB']; /** those behind keep their points up, out of the backs of the men in front */ const BEHIND: Move[] = ['readyC', 'stand', 'readyC', 'standD', 'readyC', 'standB', 'readyC'];
+/** how each of them waits */ const WAIT: Move[] = ['ready', 'readyB', 'readyC', 'ready', 'readyC']; /** and how they stand when nobody is coming yet */ const EASE: Move[] = ['stand', 'standB', 'standC', 'stand', 'standD', 'standC', 'standB', 'standE', 'standF']; /** those behind keep their points up, out of the backs of the men in front */ const BEHIND: Move[] = ['readyC', 'stand', 'readyC', 'standD', 'readyC', 'standB', 'readyC'];
 /** One way of being dressed: a merged suit of gear shared by many, and a handful of colourings. */
 interface Suit { troop: string; cls: ClassId; kit: Kit; geo: THREE.BufferGeometry[]; looks: number[]; faces: Partial<Look>[]; traits: Traits; voice: Voice; missiles: number; shieldless: boolean }
 
@@ -27,7 +27,7 @@ export class Crowd {
   readonly S: Stagehand; readonly bank: Bank; readonly suits: Suit[] = []; private byTroop = new Map<string, number[]>(); private rng = new Rng(9); n = 0;
   readonly x = new Float32Array(MAXC); readonly y = new Float32Array(MAXC); readonly z = new Float32Array(MAXC); readonly yaw = new Float32Array(MAXC); readonly side = new Uint8Array(MAXC); readonly suit = new Uint8Array(MAXC); readonly look = new Uint16Array(MAXC); readonly st = new Uint8Array(MAXC); readonly t = new Float32Array(MAXC); readonly move = new Uint8Array(MAXC); private phase = new Float32Array(MAXC); private rate = new Float32Array(MAXC); private was = new Uint16Array(MAXC); private wasF = new Float32Array(MAXC); private mixT = new Float32Array(MAXC);
   /** where he should be, and who he belongs to */ readonly gx = new Float32Array(MAXC); readonly gz = new Float32Array(MAXC); readonly gyaw = new Float32Array(MAXC); readonly band = new Int16Array(MAXC); readonly slot = new Int16Array(MAXC); readonly v = new Float32Array(MAXC); private next = new Float32Array(MAXC); private free: number[] = []; /** how many stand in front of him */ readonly rank = new Uint8Array(MAXC); /** what makes him himself */ private readonly vary = new Uint16Array(MAXC); /** who is this man, once he has been given a name */ readonly tag = new Int32Array(MAXC).fill(-1); drawn = 0;
-  private moves: Move[] = ['ready', 'readyB', 'readyC', 'stand', 'standB', 'standC', 'standD', 'walk', 'run', 'runB', 'runC', 'press', 'hitA', 'hitB', 'hitC', 'ward', 'cheer', 'beat', 'shoot', 'kneel', 'die0', 'die1', 'die2', 'die3', 'die4'];
+  private moves: Move[] = ['ready', 'readyB', 'readyC', 'stand', 'standB', 'standC', 'standD', 'standE', 'standF', 'walk', 'run', 'runB', 'runC', 'press', 'hitA', 'hitB', 'hitC', 'ward', 'cheer', 'beat', 'shoot', 'kneel', 'die0', 'die1', 'die2', 'die3', 'die4'];
   constructor(S: Stagehand, bank: Bank) { this.S = S; this.bank = bank; }
 
   /** Prepare `k` suits for a kind of soldier. */
@@ -84,7 +84,7 @@ export class Crowd {
     for (let j = 0; j < this.n; j++) { if (this.side[j] === this.side[i] || this.st[j] !== DO.melee) continue; const dx = Math.abs(this.x[j] - this.x[i]); if (dx > 3) continue; const d = Math.hypot(dx, this.z[j] - this.z[i]) + (this.foe[j] >= 0 && this.foe[j] !== i ? 0.9 : 0); if (d < bd) { bd = d; best = j; } } this.foe[i] = best; if (best >= 0 && !ok(this.foe[best], 3.4)) this.foe[best] = i; return best;
   }
   /** What he does while he has nothing to do. */
-  private wait(i: number): Move { const s = this.st[i], k = this.rank[i], q = (i * 7) % 9; if (s === DO.stand) return this.band[i] >= 0 && k === 0 && q < 2 ? WAIT[i % 5] : EASE[(i * 5) % 7]; return k > 1 && s !== DO.melee && s !== DO.shoot ? BEHIND[(i * 5) % 7] : k === 1 && s === DO.go ? 'readyC' : WAIT[(i * 7) % 5]; }
+  private wait(i: number): Move { const s = this.st[i], k = this.rank[i], q = (i * 7) % 9; if (s === DO.stand) return this.band[i] >= 0 && k === 0 && q < 2 ? WAIT[i % 5] : EASE[(i * 5) % 9]; return k > 1 && s !== DO.melee && s !== DO.shoot ? BEHIND[(i * 5) % 7] : k === 1 && s === DO.go ? 'readyC' : WAIT[(i * 7) % 5]; }
   private rest(i: number, s: number, dt: number, near: (x: number, z: number) => boolean) {
     const r = this.rng; void near; this.next[i] -= dt; const m = this.moves[this.move[i]], busy = m === 'hitA' || m === 'hitB' || m === 'hitC' || m === 'ward' || m === 'shoot';
     if (s === DO.melee && this.due[i] > 0) { this.due[i] -= dt; if (this.due[i] <= 0 && (!busy || m === 'ward')) { this.go(i, 'ward', true); this.next[i] = Math.min(this.next[i], r.range(0.75, 1.3)); /* and then he answers */ return; } } if (busy && s !== DO.flee) return;
