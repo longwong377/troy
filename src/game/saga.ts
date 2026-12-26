@@ -1,4 +1,5 @@
 // The three parts of a long war: when one becomes the next, what is carried over, who remembers you, and what goes wrong on the day.
+import { premiseOf } from './premise.ts';
 import { clamp, type Rng } from '../core/math.ts';
 import { type Fighter, ST } from '../combat/fighter.ts';
 import type { Battle, Setup } from './battle.ts';
@@ -23,7 +24,7 @@ const has = (w: WarState, f: string) => !!w.flags?.includes(f);
 export const load = (w: WarState, b: string) => !!w.burdens?.includes(b);
 /** The part of the war it is. An old war, or a short one, is all last part. */
 export const actOf = (w: WarState) => w.act ?? 3;
-export const weight = (w: WarState) => 1 + BURDENS.reduce((n, b) => n + (load(w, b.id) ? b.more : 0), 0);
+export const weight = (w: WarState) => 1 + BURDENS.reduce((n, b) => n + (load(w, b.id) ? b.more : 0), 0) + premiseOf(w).more;
 
 // ---------------------------------------------------------------- how the parts turn
 /** What was decided at a turn bends what every day after it does. */
@@ -43,7 +44,7 @@ export function peace(w: WarState): boolean { const s = w.s, near = has(w, 'give
 /** The men who go out with him, and who else does. */
 export function muster(w: WarState, set: Setup, r: Rng) {
   const me = w.side, own = me ? set.t : set.a, n = (k: number) => { for (const b of own) b.n = Math.max(6, Math.round(b.n * k)); }, H = (set.heroes ??= [[], []]), free = (l: readonly HeroId[], s: number) => r.shuffle(left(w, l).filter((h) => !H[s].includes(h)))[0];
-  if (has(w, 'with_king')) { n(1.12); H[0] = H[0].filter((h) => h !== 'achilles'); } if (has(w, 'with_tent')) { n(0.88); H[0] = H[0].filter((h) => h !== 'achilles'); if (w.id !== 'achilles' && w.day % 3 === 0) H[0].push('achilles'); } if (has(w, 'ask_her')) H[1] = H[1].filter((h) => h !== 'paris');
+  if (has(w, 'with_king')) { const his = premiseOf(w).id === 'achilles' ? 'diomedes' : 'achilles'; n(1.12); H[0] = H[0].filter((h) => h !== his); } if (has(w, 'with_tent')) { const his = premiseOf(w).id === 'achilles' ? 'diomedes' : 'achilles'; n(0.88); H[0] = H[0].filter((h) => h !== his); if (w.id !== his && w.day % 3 === 0) H[0].push(his); } if (has(w, 'ask_her')) H[1] = H[1].filter((h) => h !== 'paris');
   if (load(w, 'short_line')) n(0.8); if (load(w, 'names')) { const h = free(me ? ACH : TRO, 1 - me); if (h) H[1 - me].push(h); } if (load(w, 'no_next')) set.heirs = 2; { const k = rankOf(w); set.rank = k; if (k > 0) n(1 + 0.07 * Math.min(k, 3)); if (k > 3 && H[me].length < 2) { const h = free(me ? TRO : ACH, me); if (h && h !== w.id) H[me].push(h); } } return set;
 }
 export function weigh(w: WarState, g: Game) { const p = g.hand.f; if (load(w, 'no_linen')) p.linen = 0; if (load(w, 'weary')) { p.tr = { ...p.tr, wind: p.tr.wind * 0.85 }; p.stMax = 100 * p.tr.wind; p.st = p.stMax * 0.7; } if (load(w, 'nine_years')) g.army.old = 0.3; if (load(w, 'untold')) g.hud.blank = true; }
