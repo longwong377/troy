@@ -22,7 +22,7 @@ import { choice, many, Pages, pick, say, slide, toggle } from './pages.ts';
 
 export interface Pick { id: string; side: number; alt: boolean; arms?: string; person?: Person }
 export const sideOfId = (id: string) => (id in HEROKIT ? (Object.keys(HEROKIT).indexOf(id) > 6 ? 1 : 0) : TROOPS[id]?.side === 'trojan' ? 1 : 0);
-const heading = (text: string, into: HTMLElement, write = 0) => { const h = el('h2', '', '', into); h.append(inscribe(text, { size: 60, w: 0.105, track: 0.2, hand: 0.35, write })); return h; };
+const heading = (text: string, into: HTMLElement) => el('h2', '', text, into);
 const words = (arms: string) => arms.split('+').filter((x) => x && x !== '-').map((x) => WORD[x] ?? SHIELD[x] ?? x);
 const SHIELD: Record<string, string> = { aspis: 'round shield', tower: 'tower shield', eight: 'figure-eight shield', dipylon: 'waisted shield', pelta: 'light shield', buckler: 'small shield' };
 const sentence = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0] ?? 'nothing');
@@ -88,7 +88,7 @@ export class Menu {
   // ---- crossing over
   /** Behind a dark cloth the stage is changed; then the colours come. */
   async go(title: string, build: () => Mode | void | Promise<Mode | void>, again: (() => void) | null = null, line = '') {
-    if (this.busy) return; this.busy = true; const g = this.g; this.again = again; void this.wake(); this.pages.show(null); g.state = 'menu'; await g.fade(1, 0.45); const b = this.between; b.replaceChildren(); const h = el('div', 'big', '', b); h.append(inscribe(title, { size: 54, w: 0.105, hand: 0.35, track: 0.2, write: 0.8 })); say('p', line || this.rng.pick(LOADING), b); b.classList.add('on'); await rest(420); g.curtain = true; if (this.scene) { this.scene.end?.(); this.scene = null; } g.freeCam = false;
+    if (this.busy) return; this.busy = true; const g = this.g; this.again = again; void this.wake(); this.pages.show(null); g.state = 'menu'; await g.fade(1, 0.45); const b = this.between; b.replaceChildren(); el('div', 'big', title, b); say('p', line || this.rng.pick(LOADING), b); b.classList.add('on'); await rest(420); g.curtain = true; if (this.scene) { this.scene.end?.(); this.scene = null; } g.freeCam = false;
     try { const m = (await build()) as (Mode & { onOver?: unknown }) | void; if (m && 'onOver' in m && !m.onOver) m.onOver = () => void this.told(); } catch (e) { console.error(e); trouble(e, 'opening ' + title); g.curtain = false; b.classList.remove('on'); this.busy = false; void g.fade(0, 0.3); this.sorry(title); return; } await g.ready(); for (let i = 0; i < 6; i++) { g.step(1 / 60, i > 2); /* the first pictures of a new place are the slow ones: nobody sees these */ await rest(0); } g.curtain = false; await rest(250); b.classList.remove('on'); g.vase(0, true); g.play(); void g.fade(0, 0.9); this.busy = false;
   }
   /** It would not open. Said, and written down. */

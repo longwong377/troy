@@ -8,7 +8,6 @@ import type { Kleos } from '../game/kleos.ts';
 import type { Input } from '../game/input.ts';
 import type { Army } from '../ai/army.ts';
 import { fullName } from '../game/lore/names.ts';
-import { inscribe } from './glyph.ts';
 import { brushArc, brushLine, INK, limb, mixInk, ringOfKeys, warrior } from './figures.ts';
 
 export const el = (tag: string, cls = '', text = '', into?: HTMLElement) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; into?.append(e); return e; };
@@ -40,7 +39,7 @@ export class Hud {
   unverse() { this.later.length = 0; this.verseT = 0; this.verseEl.classList.remove('on'); }
   verse(line: string, big = false) { if (this.cardT > 0.6) { this.later.push([line, big]); if (this.later.length > 2) this.later.shift(); return; } this.verseEl.textContent = line; this.verseEl.classList.toggle('big', big); this.verseEl.classList.remove('on'); void this.verseEl.offsetWidth; this.verseEl.classList.add('on'); this.verseT = clamp(2 + line.length * 0.045, 3, 7); }
   /** The name of a place, a day, a chapter. */
-  title(big: string, small = '', secs = 4.5) { this.card.replaceChildren(); const h = el('div', 'big', '', this.card); h.append(inscribe(big, { fill: 'currentColor', write: 1.1, label: big }) as unknown as Node); if (small) el('p', '', small, this.card); this.card.classList.add('on'); this.cardT = secs; }
+  title(big: string, small = '', secs = 4.5) { this.card.replaceChildren(); el('div', 'big', big, this.card); if (small) el('p', '', small, this.card); this.card.classList.add('on'); this.cardT = secs; }
   /** Something of his own, not of the poem's. */
   honour(name: string, line: string) { this.owed.push([name, line]); if (this.owed.length > 6) this.owed.shift(); } private owed: [string, string][] = []; private owedT = 0;
   /** Nobody reads a card with a spear coming at him: they wait until there is a moment, and come one at a time. */
