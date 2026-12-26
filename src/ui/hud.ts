@@ -14,7 +14,7 @@ import { brushArc, brushLine, INK, limb, mixInk, ringOfKeys, warrior } from './f
 export const el = (tag: string, cls = '', text = '', into?: HTMLElement) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; into?.append(e); return e; };
 export interface Goal { text: string; note?: string; state?: 'on' | 'done' | 'lost'; /** 0..1 */ part?: number }
 interface Waymark { x: number; y: number; z: number; el: HTMLElement; far: HTMLElement; label: string }
-export interface HudView { W: War; hand: Hand; kleos: Kleos | null; I: Input; army: Army | null; cam: THREE.PerspectiveCamera; marks: boolean; time: number }
+export interface HudView { W: War; hand: Hand; kleos: Kleos | null; I: Input; army: Army | null; cam: THREE.PerspectiveCamera; marks: boolean; time: number; tricks?: import('../game/tricks.ts').Tricks | null }
 const CUP = 148, INKW = 480;
 
 export class Hud {
@@ -73,7 +73,7 @@ export class Hud {
     if (this.root.hidden) return; const { W, hand, kleos } = v, f = hand.f;
     this.talkT -= dt; if (this.talk.length && this.talkT <= 0) { this.talk.shift(); this.speak(); } if (this.later.length && this.cardT <= 0.6 && this.verseT <= 0) { const [l, b] = this.later.shift()!; this.verse(l, b); } if (this.verseT > 0 && (this.verseT -= dt) <= 0) this.verseEl.classList.remove('on'); if (this.cardT > 0 && (this.cardT -= dt) <= 0) this.card.classList.remove('on'); if (this.hintT > 0 && (this.hintT -= dt) <= 0) this.hintEl.classList.remove('on');
     const bare = this.bare || W.diff.bare || !v.marks; this.root.classList.toggle('bare', bare); this.root.classList.toggle('carded', this.cardT > 0.6); this.root.classList.toggle('peace', hand.peace); this.drawInk(dt, v, bare); if (!bare) { this.drawCup(f, kleos, v.time); this.drawFoe(dt, f, v); this.tideT -= dt; if (this.tideT <= 0) { this.tideT = 0.5; this.drawTide(v.army, v.time); } } this.place(v.cam, f);
-    const key = `${f.missiles}|${f.linen}|${f.a.weapon}|${f.spare}`; if (key !== this.kitKey) { this.kitKey = key; this.kit.replaceChildren(); const bow = f.a.wdef.guard === 'bow'; if (bow || f.spare === 'bow') el('span', 'n', f.missiles > 90 ? 'Arrows without end' : f.missiles === 1 ? 'One arrow' : `${f.missiles || 'No'} arrows`, this.kit); el('span', 'n', f.linen === 1 ? 'One strip of linen' : `${f.linen || 'No'} strips of linen`, this.kit); }
+    const T = v.tricks, th = T?.of('hand', f), tb = T?.of('body', f), key = `${f.missiles}|${f.linen}|${f.a.weapon}|${f.spare}|${th ? th.id + (T!.cool.hand > 0) : ''}|${tb ? tb.id + (T!.cool.body > 0) : ''}|${v.I.device}`; if (key !== this.kitKey) { this.kitKey = key; this.kit.replaceChildren(); const bow = f.a.wdef.guard === 'bow'; if (bow || f.spare === 'bow') el('span', 'n', f.missiles > 90 ? 'Arrows without end' : f.missiles === 1 ? 'One arrow' : `${f.missiles || 'No'} arrows`, this.kit); el('span', 'n', f.linen === 1 ? 'One strip of linen' : `${f.linen || 'No'} strips of linen`, this.kit); for (const [t, s, k] of [[th, 'hand', 'swap'], [tb, 'body', 'cry']] as const) if (t) { const e = el('span', T!.cool[s] > 0 ? 'n trick' : 'n trick on', '', this.kit); el('kbd', '', `${v.I.name('block')} ${v.I.name(k)}`, e); e.append(` ${t.name}`); } }
   }
   setYou(name: string, sub: string) { this.you.replaceChildren(); el('b', '', name, this.you); el('span', '', sub, this.you); }
 
