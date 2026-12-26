@@ -8,6 +8,13 @@ export const MAX_LIGHTS = 12;
 const v3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) });
 const v4 = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) });
 
+/** 256 by 256 chances. In red the chance itself; in green the one a layer further in, so that one look gives noise in three directions. */
+const NOISE = { value: ((): THREE.DataTexture => {
+  const n = 256, r = new Float32Array(n * n), d = new Uint16Array(n * n * 2); let s = 20011; for (let i = 0; i < r.length; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; let x = s; x ^= x >>> 15; x = Math.imul(x, 0x2c1b3c6d); x ^= x >>> 12; x = Math.imul(x, 0x297a2d39); x ^= x >>> 15; r[i] = (x >>> 0) / 4294967296; }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 2; d[i] = THREE.DataUtils.toHalfFloat(r[y * n + x]); d[i + 1] = THREE.DataUtils.toHalfFloat(r[((y + 17) % n) * n + ((x + 37) % n)]); }
+  const t = new THREE.DataTexture(d, n, n, THREE.RGFormat, THREE.HalfFloatType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t;
+})() };
+
 /** Uniform objects shared by reference between all materials. */
 export const G = {
   uTime: { value: 0 },
@@ -69,11 +76,11 @@ float hash11(float p){ p = fract(p * .1031); p *= p + 33.33; p *= p + p; return 
 float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 vec2 hash22(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
 float hash13(vec3 p3){ p3 = fract(p3 * .1031); p3 += dot(p3, p3.zyx + 31.32); return fract((p3.x + p3.y) * p3.z); }
-float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
-  return mix(mix(hash12(i), hash12(i+vec2(1,0)), f.x), mix(hash12(i+vec2(0,1)), hash12(i+vec2(1,1)), f.x), f.y); }
-float vnoise3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
-  return mix(mix(mix(hash13(i),hash13(i+vec3(1,0,0)),f.x),mix(hash13(i+vec3(0,1,0)),hash13(i+vec3(1,1,0)),f.x),f.y),
-             mix(mix(hash13(i+vec3(0,0,1)),hash13(i+vec3(1,0,1)),f.x),mix(hash13(i+vec3(0,1,1)),hash13(i+vec3(1,1,1)),f.x),f.y),f.z); }
+/* Noise is read from one small picture and not worked out: written out, it stands hundreds of times in a program, and Windows takes most of a minute to compile each. */
+uniform highp sampler2D uChance;
+vec2 vnat(vec2 i, vec2 f){ i -= 256. * floor(i / 256.); return textureLod(uChance, (i + .5 + f * f * (3. - 2. * f)) / 256., 0.).rg; }
+float vnoise(vec2 p){ vec2 i = floor(p); return vnat(i, p - i).r; }
+float vnoise3(vec3 p){ vec3 i = floor(p), f = p - i; vec2 v = vnat(i.xy + vec2(37., 17.) * i.z, f.xy); return mix(v.r, v.g, f.z * f.z * (3. - 2. * f.z)); }
 float fbm(vec2 p){ float s=0., a=.5; for(int i=0;i<4;i++){ s+=a*vnoise(p); p=mat2(1.6,1.2,-1.2,1.6)*p+7.3; a*=.5; } return s; }
 float fbm3(vec3 p){ float s=0., a=.5; for(int i=0;i<3;i++){ s+=a*vnoise3(p); p=p*2.03+7.3; a*=.5; } return s; }
 uniform vec4 uField, uFieldS;
@@ -331,7 +338,7 @@ export function material(o: {
     glslVersion: THREE.GLSL3,
     vertexShader: GLSL_COMMON + o.vertex,
     fragmentShader: GLSL_COMMON + (o.depthTest !== false && !o.name?.includes('shadow') ? gbuffer(o.fragment, !!o.transparent) : o.fragment),
-    uniforms: o.uniforms ?? lit(),
+    uniforms: Object.assign(o.uniforms ?? lit(), { uChance: NOISE }),
     defines: (o.defines ?? {}) as Record<string, unknown>,
     side: o.side ?? THREE.FrontSide,
     transparent: o.transparent ?? false,
