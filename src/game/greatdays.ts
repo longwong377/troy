@@ -10,6 +10,7 @@ import type { Battle, Setup, Task } from './battle.ts';
 import { GROUNDS } from './battle.ts';
 import { aim, alive, at, clear, type Errand, flank, labour, num, put, send } from './errands.ts';
 import { MOMENTS } from './moments.ts';
+import { HOURS } from './lasthours.ts';
 import type { Game } from './game.ts';
 import { anyone, bystander } from './people.ts';
 
@@ -156,4 +157,4 @@ export const GREAT: Record<string, Great> = Object.fromEntries(([
   { id: 'dark', name: 'The Day It Went Out', line: 'The birds are going to bed.', on: [], tasks: dark, tune: (s) => { s.challenges = 0; } },
   { id: 'tower', name: 'Something on Wheels', line: 'It was a ship last week.', on: [], ground: GATE, tasks: tower, tune: (s) => { s.challenges = 0; } },
   { id: 'cars', name: 'The Day of the Cars', line: 'Two horses, two wheels, and a case of javelins.', on: [], ground: { ...GROUNDS.plain, id: 'cars', name: 'The flat ground', x: 40, z: 50, lanes: 1, width: 30, gap: 84, deep: 60, line: 'You can see for a long way, and nothing’s in the way.' }, tasks: cars, tune: (s) => { few(26)(s); s.captains = [1, 1]; s.heroes = [[], []]; s.challenges = 0; } },
-...MOMENTS.map((m) => m.great)] as Great[]).map((e) => [e.id, e]));
+...MOMENTS.map((m) => m.great), ...HOURS.map((m) => m.great)] as Great[]).map((e) => [e.id, e]));

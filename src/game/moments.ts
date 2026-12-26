@@ -13,6 +13,7 @@ import { LATER } from './momentsb.ts';
 import { LAST } from './momentsc.ts';
 import { REST } from './momentsd.ts';
 import { EARLY } from './momentse.ts';
+import { HOURS } from './lasthours.ts';
 import { buried, ghosts, fall, left } from './fallen.ts';
 import type { Great } from './greatdays.ts';
 import { MOMENT_DAYS, OUTCOMES } from './lore/moments.ts';
@@ -156,7 +157,7 @@ export const MOMENTS: readonly Moment[] = [
   { id: 'gates', act: 3, since: 4, when: (w) => w.id !== 'hector' && w.id !== 'achilles' && left(w, ['hector', 'achilles']).length === 2, great: D('gates', 'Hector, Outside', 'Everybody else is in.', gates, { ground: { ...GATE, x: 226, gap: 80 }, tune: (s) => { small(10)(s); s.open = 'stand'; } }), ends: [['dragged', 'achilles'], ['achilles', 'dragged']], alone: [['dragged', 5], ['given', 1], ['inside', 2], ['achilles', 1]], does: { given: (w) => { fall(w, 'hector'); heart(w, 1, -1.2); w.spared += 3; }, dragged: (w) => { fall(w, 'hector'); heart(w, 1, -1.8); w.spared = Math.min(w.spared - 3, 0); }, inside: (w) => { heart(w, 1, -0.3); heart(w, 0, 0.3); }, achilles: (w) => { fall(w, 'achilles'); heart(w, 0, -2); heart(w, 1, 1.2); } } },
   ...LATER, ...LAST, ...REST, ...EARLY,
 ];
-const BY = new Map(MOMENTS.map((m) => [m.id, m]));
+const BY = new Map([...MOMENTS, ...HOURS].map((m) => [m.id, m]));
 export const momentOf = (id: string) => BY.get(id);
 
 // ---------------------------------------------------------------- what the war does with them

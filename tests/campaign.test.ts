@@ -5,7 +5,10 @@ import { test } from 'node:test';
 import { Rng } from '../src/core/math.ts';
 import { fall, ghosts, instead, unhaunted } from '../src/game/fallen.ts';
 import { dawn, ended, greatOf, settle, type WarState } from '../src/game/longwar.ts';
-import { council } from '../src/game/lore/war.ts';
+import { council, ENDINGS } from '../src/game/lore/war.ts';
+import { HOUR_DAYS, OUTCOMES } from '../src/game/lore/moments.ts';
+import { HOURS, stands, undone } from '../src/game/lasthours.ts';
+import { GREAT } from '../src/game/greatdays.ts';
 import { alone, could, momentOf, settleMoment, wayOf } from '../src/game/moments.ts';
 import { crisis, turnOver } from '../src/game/saga.ts';
 
@@ -31,4 +34,8 @@ test('nobody speaks of the dead as if they were coming to supper', () => {
 test('nobody under age is on a field, or has a hand laid on him', () => {
   const D = new URL('../src/game/', import.meta.url), files = [...readdirSync(D).filter((f) => f.endsWith('.ts')), ...readdirSync(new URL('lore/', D)).map((f) => 'lore/' + f)];
   for (const f of files) { const s = readFileSync(new URL(f, D), 'utf8'); assert.doesNotMatch(s, /(you're|you are|he is|he's|she is|she's|about|perhaps)\s+(only\s+)?(twelve|thirteen|fourteen|fifteen|sixteen|seventeen)\b(?! (men|of|days|hundred|times|years|steps|ships|feet|oxen|people|paces|tripods))/i, f); assert.doesNotMatch(s, /\b(a lad|boy) (with|up there with) a (bow|sling|spear|sword)/i, f); }
+});
+test('the last night has five places in it, and can go either way', () => {
+  for (const q of HOURS) { const e = HOUR_DAYS.find((x) => x.id === q.id)!; assert.ok(e, q.id); assert.ok(GREAT[q.id], q.id); assert.equal(momentOf(q.id), q); for (const way of new Set([...q.ends.flat(), ...q.alone.map((x) => x[0])])) { const O = OUTCOMES[q.id][way]; assert.ok(O && way in q.does, `${q.id} ${way}`); for (const s of [0, 1]) for (const t of [O.after[s], O.heard[s], O.without[s]]) assert.ok(t && !/['"]/.test(t), `${q.id} ${way} ${s}`); } }
+  const w = { side: 1, id: 'trojan', day: 40, seed: 5, spared: 0, s: { heartT: 3, heartA: 5 }, facts: {} } as unknown as WarState; assert.equal(undone(w).length, 5); for (const [k, v] of [['n_gate', 'shut'], ['n_doors', 'held']]) settleMoment(w, k, v, true); assert.ok(!stands(w)); settleMoment(w, 'n_altar', 'spared', true); assert.ok(stands(w)); assert.equal(undone(w).length, 2); assert.ok(ENDINGS.some((e) => e.id === 'held'));
 });
