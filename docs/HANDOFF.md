@@ -37,6 +37,11 @@ Set up once: `mkdir -p /tmp/kleos/av && cp -r tools/check/* /tmp/kleos/ && bash 
 - `other.ts`, `lore/other.ts`: five parts of the Song told by whoever stood opposite, open once the part itself has been sung.
 - `cars.mjs race|day [side]`, `others.mjs id[:from[:choice]]` in `tools/check` play them.
 
+## The thirteen
+- `ai/heroes.ts` is all of it in one table: three ways of fighting each, what he does with his hands between them, and the named phrases with what undoes them. `lore/tells.ts` says the same to the player, once each, after it has hurt him. `Brain.breathe` is the break; `War.undo` is what a right answer gets.
+- There is no cap on a blow any more, except that none goes past the next notch in his bar. A hero with his feet under him rides a blow (`ride`), and what he rides comes off his balance, which can be seen. Alone with somebody (`Fighter.ring`) he and the player are both good for longer: `GRIT` and `MARROW`. Among many men he only shouts and changes his phrases, once. In the Masters' trials he keeps all his arms.
+- `bench.mjs hands` with `foes=` is what they were set by: about 45 s on Hero for a good hand.
+
 ## Not checked
 Shader and cost at every quality, the "It's still going on" page, resuming the last night, the lesson's leash, the duel camera, smoke plumes, the camp picture, Hector unhelmed with his own hair, the daily morning in a browser, Until Dark with errands in a browser, and how fast the techniques come in real play.
 
