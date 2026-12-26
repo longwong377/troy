@@ -112,7 +112,7 @@ void main(){
   vec3 vp = viewPos(vUv); float L = length(vp); vec3 rd = normalize((uInvView * vec4(vp, 0.)).xyz);
   float D = min(L, REACH); vec3 acc = vec3(0); float tr = 1.;
   float j = fract(ign(gl_FragCoord.xy) + uFrame * .61803);
-  float prev = 0.; float veil = 0.; if(uRainK > 0.){ float az = atan(rd.x, rd.z); veil = uRainK * (.35 + .9 * vnoise(vec2(az * 34. + rd.y * 5., rd.y * 2.6 + uTime * 2.3)) * vnoise(vec2(az * 7. - uTime * .35, uTime * .4))) * .0085; } // rain at a distance is not drops, it is curtains
+  float prev = 0.; float veil = 0.; if(uRainK > 0.){ float az = atan(rd.x, rd.z); veil = uRainK * (.20 + 1.25 * vnoise(vec2(az * 34. + rd.y * 5., rd.y * 2.6 + uTime * 2.3)) * vnoise(vec2(az * 7. - uTime * .35, uTime * .4))) * .0085; } // rain at a distance is not drops, it is curtains
   float mu = max(dot(rd, uSunDir), 0.), ph = .058 + .18 * pow(mu, 4.) + .42 * pow(mu, 22.); vec3 amb = irradiance(vec3(0, 1, 0)) * .32; vec2 wd = uWind.xy * uTime;
   for(int i = 0; i < STEPS; i++){
     float f = (float(i) + j) / float(STEPS), t = D * f * f; float ds = t - prev; prev = t;
@@ -318,7 +318,7 @@ export class Post {
   s: PostState = { exposure: 1, bloom: 0.055, vignette: 0.32, grain: 0.014, ca: 0, hurt: 0, vase: 0, vaseX: 0.5, vaseY: 0.5, fade: 0, fadeColor: new THREE.Vector3(), desat: 0, dim: 0, tint: new THREE.Vector3(1, 1, 1), focus: 5, aperture: 0, ao: 1, blur: 0.5, shafts: 0.5, dust: 0.3, mist: 0, rain: 0, sharpen: 0.5 };
   main!: THREE.WebGLRenderTarget;
   fx!: THREE.WebGLRenderTarget;
-  private comp!: THREE.WebGLRenderTarget; private ao!: THREE.WebGLRenderTarget; private ao2!: THREE.WebGLRenderTarget; private vol!: THREE.WebGLRenderTarget; private vol2!: THREE.WebGLRenderTarget;
+  comp!: THREE.WebGLRenderTarget; private ao!: THREE.WebGLRenderTarget; private ao2!: THREE.WebGLRenderTarget; private vol!: THREE.WebGLRenderTarget; private vol2!: THREE.WebGLRenderTarget;
   private past: THREE.WebGLRenderTarget[] = []; private flip = 0; private fresh = true; private readonly VP = new THREE.Matrix4(); private readonly was = new THREE.Matrix4(); private readonly eye = new THREE.Vector3(1e9, 0, 0); private readonly plain = new THREE.Matrix4(); private jit = false;
   private ssr!: THREE.WebGLRenderTarget; private tile!: THREE.WebGLRenderTarget; private tile2!: THREE.WebGLRenderTarget; private mb!: THREE.WebGLRenderTarget; private dof!: THREE.WebGLRenderTarget; private ldr!: THREE.WebGLRenderTarget; private down: THREE.WebGLRenderTarget[] = []; private up: THREE.WebGLRenderTarget[] = [];
   private m: Record<string, THREE.RawShaderMaterial>;
@@ -326,7 +326,7 @@ export class Post {
   w = 0; h = 0;
   opt = { ao: true, vol: true, samples: 4, fxaa: true, bloom: true, taa: true, ssr: true, slices: 2, steps: 14 }; /** the lie of the land round the eye, where mist gathers, m */ low = 0; /** how long the last frame took, seconds */ took = 1 / 60;
   private r: THREE.WebGLRenderer;
-  hasFx = false;
+  hasFx = false; /** drawn on the picture once the air has been laid over it */ over: THREE.Scene | null = null;
 
   constructor(r: THREE.WebGLRenderer) {
     this.r = r;
@@ -410,7 +410,7 @@ export class Post {
     const c = m.comp.uniforms;
     c.uColor.value = this.main.texture; c.uAO.value = this.ao.texture; c.uVol.value = this.vol.texture; c.uFx.value = this.fx.texture; c.uHalf.value.set(1 / hw, 1 / hh);
     c.uAOk.value = this.opt.ao ? s.ao : 0; c.uVolOn.value = air ? 1 : 0; c.uReek.value = this.reek + 0.10 * this.inside; c.uFxOn.value = this.hasFx ? 1 : 0; c.uSsr.value = this.ssr.texture; c.uSsrOn.value = mirror ? 1 : 0;
-    blit(r, m.comp, this.comp); let shot = this.comp;
+    blit(r, m.comp, this.comp); if (this.over) { r.setRenderTarget(this.comp); r.render(this.over, cam); } let shot = this.comp;
     if (this.jit) {
       const t = m.taa.uniforms; this.flip ^= 1; const to = this.past[this.flip];
       t.uT.value = this.comp.texture; t.uHist.value = this.past[this.flip ^ 1].texture; t.uPx.value.set(1 / w, 1 / h); t.uReset.value = cut ? 1 : 0; blit(r, m.taa, to); shot = to;

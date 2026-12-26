@@ -79,10 +79,10 @@ export class Game {
   /** Shaders are made here, against the targets they will really draw into; made for the wrong one they would be made again in the middle of a fight. */
   private async compile() {
     const v = this.view, gl = v.gl, all: THREE.Object3D[] = [], wd = this.S.ward; try { this.cast.warm(wd.get('belt'), wd.light('belt', 1), wd.shells('beard', 1), [this.S.K, this.S.KU, this.S.KB]); } catch (e) { console.warn('nobody to warm up', e); }
-    for (const s of [v.scene, v.fx, v.shadows.casters]) s.traverse((o) => { if (!o.visible) { o.visible = true; all.push(o); } }); const was = gl.getRenderTarget(), jobs: Promise<unknown>[] = [];
-    try { for (const [s, t] of [[v.scene, v.post.main], [v.fx, v.post.fx], [v.shadows.casters, v.shadows.target]] as const) { gl.setRenderTarget(t); jobs.push(gl.compileAsync(s, v.cam)); } gl.setRenderTarget(was); await Promise.race([Promise.all(jobs), new Promise((r) => setTimeout(r, 15000))]); } catch (e) { console.warn('no early shaders', e); } gl.setRenderTarget(was);
+    for (const s of [v.scene, v.fx, v.blaze, v.shadows.casters]) s.traverse((o) => { if (!o.visible) { o.visible = true; all.push(o); } }); const was = gl.getRenderTarget(), jobs: Promise<unknown>[] = [];
+    try { for (const [s, t] of [[v.scene, v.post.main], [v.fx, v.post.fx], [v.blaze, v.post.comp], [v.shadows.casters, v.shadows.target]] as const) { gl.setRenderTarget(t); jobs.push(gl.compileAsync(s, v.cam)); } gl.setRenderTarget(was); await Promise.race([Promise.all(jobs), new Promise((r) => setTimeout(r, 15000))]); } catch (e) { console.warn('no early shaders', e); } gl.setRenderTarget(was);
     // and one true frame with one of everything in it: drivers put off the last of the work until something is drawn
-    const none: THREE.InstancedBufferGeometry[] = []; for (const s of [v.scene, v.fx, v.shadows.casters]) s.traverse((o) => { const g = (o as THREE.Mesh).geometry as THREE.InstancedBufferGeometry | undefined; if (g?.isInstancedBufferGeometry && g.instanceCount === 0) { g.instanceCount = 1; none.push(g); } });
+    const none: THREE.InstancedBufferGeometry[] = []; for (const s of [v.scene, v.fx, v.blaze, v.shadows.casters]) s.traverse((o) => { const g = (o as THREE.Mesh).geometry as THREE.InstancedBufferGeometry | undefined; if (g?.isInstancedBufferGeometry && g.instanceCount === 0) { g.instanceCount = 1; none.push(g); } });
     try { v.shadows.invalidate(); v.render(1 / 60, 0); } catch (e) { console.warn('no first frame', e); } for (const g of none) g.instanceCount = 0; for (const o of all) o.visible = false; v.shadows.invalidate();
   }
   /** Where two hosts have stood and shoved, no grass is left. */

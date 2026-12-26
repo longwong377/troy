@@ -19,6 +19,8 @@ export class View {
   readonly scene = new THREE.Scene();
   /** half resolution, premultiplied: dust, smoke, fire, blood mist */
   readonly fx = new THREE.Scene();
+  /** full size, over the air and the smoke: flames, which have edges and light of their own and look for themselves at what stands in front of them */
+  readonly blaze = new THREE.Scene();
   readonly cam = new THREE.PerspectiveCamera(58, 1, 0.12, 6000);
   readonly sky: Sky; readonly shadows: Shadows; readonly post: Post;
   focus = new THREE.Vector3();
@@ -76,7 +78,7 @@ export class View {
       gl.setRenderTarget(post.fx); gl.setClearColor(0x000000, 1); gl.clear(true, false, false);
       gl.render(this.fx, cam);
     }
-    post.render(cam, this.frame);
+    post.over = this.blaze.children.some((c) => c.visible) ? this.blaze : null; post.render(cam, this.frame);
     gl.setRenderTarget(null);
   }
 }
