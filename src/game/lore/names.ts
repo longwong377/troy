@@ -162,7 +162,7 @@ const hero = (id: HeroId, name: string, parent: string, town: string, people: st
 
 export const HEROES: Record<HeroId, HeroLore> = {
   achilles: hero('achilles', 'Achilles', 'Peleus', 'Phthia', 'Myrmidon', 'achaean', 'great spear', {
-    adj: 'swift-footed', epithets: ['sacker of cities', 'the sea-goddess’s son', 'best of the Achaeans', 'quick to anger and quick on his feet', 'the short-lived'],
+    adj: 'swift-footed', epithets: ['sacker of cities', 'the sea-goddess’s son', 'best of the Greeks', 'quick to anger and quick on his feet', 'the short-lived'],
     motto: 'Long or bright. I was asked, and I answered.',
     portrait: 'He is the fastest thing on two feet, and has never once outrun himself. His mother came up out of the sea to tell him the terms: a long life that nobody sings, or this one. He was young and thought it was a choice. He plays the lyre well, to an audience of one friend. He can sit in his tent longer than an army can bear. When he walks into the line, men feel it the way cattle feel weather.',
     challenge: ['You should have stayed behind the others. It was working.', 'Tell me your father’s name. I send word when I can.', 'I am not angry with you. I want you to know that.', 'Look at the sea, if you like. I will wait.'],
@@ -180,7 +180,7 @@ export const HEROES: Record<HeroId, HeroLore> = {
     rivals: { hector: 'He fights as I would, if it were my street. It makes it no easier.', sarpedon: 'He came by the longest road of any of them, and looked at me as if I were worth it.', agamemnon: 'I carry messages between two men who are both in the right. There is no heavier shield.' },
     home: '{He} knew which of the captives slept badly, and which of the horses, and saw to them both before supper.', lament: 'In a tent by the ships there was somebody tuning a lyre, who looked up, and then went on tuning.' }),
   ajax: hero('ajax', 'Ajax', 'Telamon', 'Salamis', 'Salaminian', 'achaean', 'great spear', {
-    adj: 'huge', epithets: ['the wall of the Achaeans', 'bearer of the tower shield', 'who asks no god for anything', 'slow to speak and slow to fall'],
+    adj: 'huge', epithets: ['the wall of the Greeks', 'bearer of the tower shield', 'who asks no god for anything', 'slow to speak and slow to fall'],
     motto: 'Get behind me.',
     portrait: 'Ask where the line held, and they point at him. He is the largest man in either army and takes no pleasure in it; doorways were a trouble to him as a boy. His shield is seven hides under a skin of bronze, and the smallest men in the army know exactly how much shade it gives. No god has ever been seen beside him, and he has not complained. He says little. He would like it noticed, though not mentioned.',
     challenge: ['I shall stand here. You come.', 'Have the first throw. It is only fair.', 'They sent me because I am slow to get tired.', 'Mind the shield. It has killed better men by falling over.'],
@@ -254,7 +254,7 @@ export const HEROES: Record<HeroId, HeroLore> = {
   sarpedon: hero('sarpedon', 'Sarpedon', 'Zeus', 'Xanthus', 'Lycian', 'trojan', 'spear', {
     adj: 'godlike', epithets: ['captain of the Lycians', 'Zeus’ son, though he seldom mentions it', 'the far-comer', 'who first got a hand on the wall'],
     motto: 'They gave me the good land. This is the rent.',
-    portrait: 'He has come further than anyone, for less reason. In Lycia he has a wife, a son who was at the breast when he left, and a river valley full of vines. No Achaean ever stole even a goat from him. He has thought about why they hand him the first cup at home, and concluded that it has to be paid for, and that this is the price. They say Zeus is his father. He speaks of it as of a rich uncle who has never sent anything.',
+    portrait: 'He has come further than anyone, for less reason. In Lycia he has a wife, a son who was at the breast when he left, and a river valley full of vines. No Greek ever stole even a goat from him. He has thought about why they hand him the first cup at home, and concluded that it has to be paid for, and that this is the price. They say Zeus is his father. He speaks of it as of a rich uncle who has never sent anything.',
     challenge: ['I have come a long way for this. Do it properly.', 'There is no reason for you and me. That makes it cleaner.', 'My men are watching, and so are yours. Stand up straight.', 'If we lived for ever I should not be here, and nor would you.'],
     victory: ['That was well done on both sides.', 'Pour something on the ground for him. Not the bad wine.', 'It is a strange thing to have crossed a country for.', 'Close up, Lycians. They like us less than ever.'],
     last: ['Glaucus. Do not let them have the armour.', 'The vines will want cutting back by now.', 'Father, if that was you, you took your time.'],
@@ -264,7 +264,7 @@ export const HEROES: Record<HeroId, HeroLore> = {
     adj: 'war-loving', epithets: ['queen of the Amazons', 'daughter of Ares', 'who laughed coming in', 'sister of Hippolyta'],
     motto: 'I came here to lose something. Stand in front of it.',
     portrait: 'She threw at a deer in the half light and killed her sister. There is no washing that off at home, so she rode to the biggest war there was, to be made clean or be finished, whichever was quicker. She came in with twelve friends after Hector’s burning, when the city had stopped hoping, and they danced in the streets, and Andromache went indoors. She laughs easily. She sleeps on the ground beside her horse. She has promised them Achilles, and she keeps her promises.',
-    challenge: ['They told me the Achaeans were tall.', 'You were hoping for somebody else? So was I.', 'My father invented this. Shall I show you?', 'Do not be gallant. I have seen men die of it.'],
+    challenge: ['They told me the Greeks were tall.', 'You were hoping for somebody else? So was I.', 'My father invented this. Shall I show you?', 'Do not be gallant. I have seen men die of it.'],
     victory: ['Not him either. Where does he sit, this Achilles?', 'Tell them a woman did it, if anyone feels like singing.', 'He was quick. My sister was quicker.', 'Somebody hold my horse. I want to look at this one’s face.'],
     last: ['There, Hippolyta. Even.', 'See that my horse is walked.', 'Is it off me now? Look and tell me.'],
     rivals: { achilles: 'Every man in this place lowers his voice for him. I should like to hear him raise his.', hector: 'I came a month late. I would have liked to ride on his left hand.', ajax: 'He laughed when he saw us, and looked again, and stopped. I count that as manners.' },

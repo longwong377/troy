@@ -15,7 +15,7 @@ stay | Keep him off them | There are nine men behind you with no shoes on.
 creep | Go home, and don't run | Nobody's after you. But they've put out sentries, now that it's too late, and what they are looking for is a dog.`,
 `skin | Hector | Go on your belly after the tomb. And, Dolon: it's only looking.
 dead | A voice, among the dead | Is it morning? You there, dog. Is it morning yet?
-count | An Achaean sentry | I'd give this whole beach for an onion.
+count | A Greek sentry | I'd give this whole beach for an onion.
 steps | A quiet voice | Not a dog. Dogs don't look round.
 home | A loud voice | There! There he goes!`,
 [C('ask', 'steps', `There are two of them, a broad one, and one who's enjoying himself. The broad one has a sword laid along your neck. It's cold; you hadn't thought that it would be so cold. "Don't think about dying," says the other one, quite kindly. "Tell me how it's all laid out over there. Who's asleep? Where are the new ones, from Thrace, with the white horses?"`,

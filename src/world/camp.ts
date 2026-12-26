@@ -1,4 +1,4 @@
-// The Achaean camp after nine years: ships drawn up along the shore, and behind them a shabby town of huts, each people in its own way.
+// The Greek camp after nine years: ships drawn up along the shore, and behind them a shabby town of huts, each people in its own way.
 // First the ground plan and the builder's yard (roofs, walls, dwellings), then the messes round their fires, then the places everybody knows, then the ships and the rampart.
 import { clamp, fbm2, hash1, hash2, lerp, PI, Rng, sat, smooth, TAU } from '../core/math.ts';
 import { type Builder, FLAG, type P3, type RGB, SURF } from './builder.ts';

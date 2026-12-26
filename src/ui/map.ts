@@ -10,14 +10,14 @@ import { paint } from './glyph.ts';
 type C2 = CanvasRenderingContext2D;
 export type Sheet = 'plain' | 'camp' | 'city';
 /** Middle of the sheet and how many metres it is across. */
-export const SHEETS: Record<Sheet, { name: string; x: number; z: number; w: number }> = { plain: { name: 'The whole plain', x: 112, z: 0, w: 1230 }, camp: { name: 'The camp', x: -300, z: 0, w: 1050 }, city: { name: 'The city', x: 474, z: 0, w: 690 } };
+export const SHEETS: Record<Sheet, { name: string; x: number; z: number; w: number }> = { plain: { name: 'The whole plain', x: 112, z: 0, w: 1230 }, camp: { name: 'The Greek camp', x: -300, z: 0, w: 1050 }, city: { name: 'The city', x: 474, z: 0, w: 690 } };
 const CLAY = '#c9824f', PALE = '#dda06c', GLAZE = '#1d130d', RED = '#5c1206', WASH = 'rgba(29,19,13,.55)';
 
 /** name, x, z, sheets it is written on (p plain, c camp, t city), side the words go (-1 left, 1 right, 0 below) */
 const PLACES: readonly (readonly [string, number, number, string, number])[] = [
-  ['Achilles', -345, -310, 'pc', 1], ['Nestor', -340, -226, 'c', -1], ['The healer', -323, -230, 'c', 1], ['The pyres', -272, -212, 'pc', 1], ['Horse lines', -291, -118, 'c', 1], ['Agamemnon', -331, -52, 'pc', 1], ['The forge', -264, 21, 'c', 1], ['Songs', -287, 39, 'c', 1], ['Wrestlers', -336, 101, 'c', 1], ['Dice', -356, 46, 'c', -1], ['The butts', -303, 239, 'c', 1], ['Shipwrights', -373, 215, 'c', -1], ['Shore altar', -403, 1, 'c', -1], ['Footrace', -431, -112, 'c', -1], ['A great frame', -392, 316, 'c', 1], ['Camp gate', -233, 0, 'c', 1],
+  ['Achilles', -345, -310, 'pc', 1], ['Nestor', -340, -226, 'c', -1], ['The healer', -323, -230, 'c', 1], ['The pyres', -272, -212, 'pc', 1], ['Horse lines', -291, -118, 'c', 1], ['Agamemnon', -331, -52, 'pc', 1], ['The forge', -264, 21, 'c', 1], ['Singer', -287, 39, 'c', 1], ['Wrestlers', -336, 101, 'c', 1], ['Dice', -356, 46, 'c', -1], ['Archery range', -303, 239, 'c', 1], ['Shipwrights', -373, 215, 'c', -1], ['Shore altar', -403, 1, 'c', -1], ['Footrace', -431, -112, 'c', -1], ['Unfinished building', -392, 316, 'c', 1], ['Camp gate', -233, 0, 'c', 1],
   ['The ford', -88, 0, 'p', 1], ['Wrecked chariot', -58, 31, '', 1], ['Tomb of Ilos', 40, -138, 'p', 1], ['Shrine of Apollo', 128, 258, 'p', 1], ['Fig tree', 261, -70, 'pt', -1], ['Lone olive', 24, 97, 'p', 1],
-  ['Scaean Gate', 304, 0, 'pt', -1], ['Dardanian Gate', 512, 194, 't', 1], ['Thymbra Gate', 631, 85, 't', 1], ['Baker', 346, -14, 't', 1], ['Weavers', 343, 22, 't', 1], ['Armourer', 359, -78, 't', 1], ['Potters', 340, -92, 't', 0], ['Market', 412, 16, 't', 1], ['Fountain', 390, 152, 't', 1], ['Way under the wall', 406, 184, 't', -1], ['Stables', 588, 115, 't', -1], ['Allies', 545, 163, 't', 1], ['Helen', 479, 26, 't', 0], ['Hector', 490, -27, 't', 0], ['Priam', 538, 0, 't', 0], ['Athena', 511, 50, 't', 1], ['Great tower', 451, 51, 't', -1],
+  ['Scaean Gate', 304, 0, 'pt', -1], ['Dardanian Gate', 512, 194, 't', 1], ['Thymbra Gate', 631, 85, 't', 1], ['Baker', 346, -14, 't', 1], ['Weavers', 343, 22, 't', 1], ['Armourer', 359, -78, 't', 1], ['Potters', 340, -92, 't', 0], ['Market', 412, 16, 't', 1], ['Fountain', 390, 152, 't', 1], ['Secret passage', 406, 184, 't', -1], ['Stables', 588, 115, 't', -1], ['Allies', 545, 163, 't', 1], ['Helen', 479, 26, 't', 0], ['Hector', 490, -27, 't', 0], ['Priam', 538, 0, 't', 0], ['Athena', 511, 50, 't', 1], ['Great tower', 451, 51, 't', -1],
 ];
 
 export function drawMap(cv: HTMLCanvasElement, g: Game, sheet: Sheet, W: number, dpr: number) {

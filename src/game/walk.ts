@@ -35,7 +35,7 @@ const TURNS: Record<string, [string, string]> = {
 /** how long each hour lasts, before it begins to be the next */ const LASTS = 200;
 /** Where a visit begins. */
 const DOORS: Record<string, { side: number; name: string; line: string; x: number; z: number; yaw: number; where: string }> = {
-  ships: { side: 0, name: 'The ships', line: 'Fires, dice, nets, a singer, and nine years of rubbish.', x: -331, z: 11.2, yaw: -E, where: 'the camp of the Achaeans' }, assembly: { side: 0, name: 'The Myrmidons’ end', line: 'Kept very tidy. They have nothing else to do.', x: -345, z: -286, yaw: Math.PI, where: 'the huts of the Myrmidons' },
+  ships: { side: 0, name: 'The ships', line: 'Fires, dice, nets, a singer, and nine years of rubbish.', x: -331, z: 11.2, yaw: -E, where: 'the camp of the Greeks' }, assembly: { side: 0, name: 'The Myrmidons’ end', line: 'Kept very tidy. They have nothing else to do.', x: -345, z: -286, yaw: Math.PI, where: 'the huts of the Myrmidons' },
   gate: { side: 1, name: 'The street of the gate', line: 'Everything that is for sale, and who is selling it.', x: 326, z: 0, yaw: E, where: 'the lower city' }, citadel: { side: 1, name: 'The citadel', line: 'The palace, the temple, and the tower where the old men sit.', x: 470, z: 0, yaw: E, where: 'the citadel of Troy' },
 };
 export interface Visit { you: Pick; door: string; hour: Hour; state?: Partial<TalkState>; onTag?: (t: TalkTag) => void; onTalk?: (id: string) => void; onOver?: () => void; /** once, just before `onOver`, if he drew in earnest or the watch had to do with him: who was killed, robbed, spared and led away, and how it ended */ onCrime?: (t: Tale) => void; title?: string; sub?: string }

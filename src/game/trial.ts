@@ -10,7 +10,7 @@ export function sum(name: string, ms: readonly number[]): Shot {
   if (!ms.length) return { name, fps: 0, low: 0, worst: 0, frames: 0 }; const s = [...ms].sort((a, b) => b - a), k = Math.max(1, Math.round(s.length / 100)), all = s.reduce((a, b) => a + b, 0), bad = s.slice(0, k).reduce((a, b) => a + b, 0) / k;
   return { name, fps: (1000 * s.length) / all, low: 1000 / bad, worst: s[0], frames: s.length };
 }
-export const said = (t: Told) => ['Kleos speed test', t.machine, `${t.size}, ${t.quality}, ${t.men} men on the field`, ...t.shots.map((s) => `${s.name}: ${s.fps.toFixed(0)} frames a second, slowest hundredth ${s.low.toFixed(0)}, worst frame ${s.worst.toFixed(0)} ms`), ...(t.capped ? ['Held to the speed of the screen: the machine could do more.'] : [])].join('\n');
+export const said = (t: Told) => ['Kleos performance test', t.machine, `${t.size}, ${t.quality}, ${t.men} men on the field`, ...t.shots.map((s) => `${s.name}: ${s.fps.toFixed(0)} frames per second, slowest 1%: ${s.low.toFixed(0)}, longest frame: ${s.worst.toFixed(0)} ms`), ...(t.capped ? ['Limited by the screen’s refresh rate. The computer could run faster.'] : [])].join('\n');
 
 type Eye = (k: number, out: number[]) => void;
 const SECS = 9, SETTLE = 1.6;
@@ -18,8 +18,8 @@ export async function trial(g: Game, tell: (name: string, k: number) => void): P
   const dyn = g.set.dynamic, cap = g.cap, b = field(g, { you: { id: 'argive', side: 0, alt: false }, ground: 'gate', hour: 'gold', size: 2, great: 0, seed: 4 }); await b.start(); const me = g.hand.f, c = g.view.cam, men = g.W.men.length + g.crowd.n, L: number[] = [0, 0, 0, 0, 0, 0], shots: Shot[] = [];
   me.floor = me.hpMax; g.hand.peace = true; g.set.dynamic = false; g.cap = 0; g.view.setDyn(1); g.freeCam = true; g.state = 'menu'; g.hud.show(false); g.input.enabled = false;
   const y = (x: number, z: number) => g.world.y(x, z), eyes: [string, Eye][] = [
-    ['In the line', (k, o) => { const a = 0.9 + k * 1.5, x = 214, z = 4; o[0] = x - Math.sin(a) * 7; o[2] = z - Math.cos(a) * 7; o[1] = y(o[0], o[2]) + 1.9; o[3] = x; o[4] = y(x, z) + 1.2; o[5] = z; }],
-    ['Over the field', (k, o) => { o[0] = 120 + 40 * k; o[2] = 60 - 70 * k; o[1] = y(o[0], o[2]) + 13; o[3] = 240; o[4] = y(240, 0) + 4; o[5] = 0; }],
+    ['In the battle line', (k, o) => { const a = 0.9 + k * 1.5, x = 214, z = 4; o[0] = x - Math.sin(a) * 7; o[2] = z - Math.cos(a) * 7; o[1] = y(o[0], o[2]) + 1.9; o[3] = x; o[4] = y(x, z) + 1.2; o[5] = z; }],
+    ['Above the battlefield', (k, o) => { o[0] = 120 + 40 * k; o[2] = 60 - 70 * k; o[1] = y(o[0], o[2]) + 13; o[3] = 240; o[4] = y(240, 0) + 4; o[5] = 0; }],
     ['The city', (k, o) => { o[0] = 318 + 90 * k; o[2] = 4 + 10 * Math.sin(k * 3); o[1] = y(o[0], o[2]) + 7; o[3] = o[0] + 40; o[4] = y(o[0] + 40, 6) + 5; o[5] = 6; }],
   ];
   const mode: Mode | null = g.mode;

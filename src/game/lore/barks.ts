@@ -9,56 +9,56 @@ export interface Barks { both: string[]; achaean: string[]; trojan: string[] }
 const B = (both: string, achaean: string, trojan: string): Barks => ({ both: say(both), achaean: say(achaean), trojan: say(trojan) });
 
 export const BARKS = {
-  advance: B(`Forward. Keep together.|With me. Walk. Don't run.|Shields up, and walk.|Not so fast. Dress the line.|Left foot. Left.|Step, and step.|Keep your shoulder to mine.|Nobody stops to look.|On. That ground's ours.`,
-    `To the wall, sons of Achaeans!|Argos! Forward!|There's supper behind that gate.`, `Out, for Ilion!|Push them into the sea!|For the city. Forward.`),
-  brace: B(`Brace! Brace!|Here they come. Feet!|Set your feet!|Lean in. Lean.|Let them come to us.|Butts down, points up!|Shoulder in the bowl!|Breathe out when it hits.|Wait for it. Wait.`,
-    `Stand, Danaans! Stand!|The ships are behind us. Stand.|Think of the beach. Hold.`, `Stand, Troy! Stand!|The wall's watching. Hold.|Your street's behind you. Stand.`),
-  shield_wall: B(`Close up! Rim to rim!|Lock shields!|Cover your left!|No daylight. Close it.|Fill that gap!|Somebody step up. You.|Tighter. Like a door.|Overlap, you shepherds!|Heads down, rims up.`,
-    `Make it a wall, Achaeans.|Tower shields to the front!|Stand like ships on a beach.`, `We know about walls. Make one.|Horse-tamers, close up!|Close up. They can see us from home.`),
-  arrows: B(`Arrows! Heads down!|Up shields! Up!|Here comes the rain.|Don't look up!|Get under! Under!|Count three, then move.|Listen. That's bowstrings.|Cover your throat!|It's the running ones they aim at.`,
-    `That's Paris. Mind your heels.|Lycians! Shields high!|From the wall! Shields!`, `Cretans! Get under!|Teucer's out. Heads down.|Salamis bows! Cover!`),
-  flank: B(`On the left! Left!|They're round us!|Behind! Look behind!|Turn the end! Turn it!|Our right side's open!|Face about, back ranks!|Watch that hollow!|Someone's in the reeds.|Where did those come from?`,
-    `Chariots, from the ford!|Thracians on the right!|They've come out by the other gate!`, `Myrmidons, on the left!|They've come round by the tomb!|Achaeans, behind the fig tree!`),
-  fear: B(`I can't feel my hands.|There are too many.|I want to go home.|Is that my blood?|Don't leave me here.|I can't see anything.|Mother. Oh, mother.|My legs won't.|What was that? What was it?`,
-    `We'll never see the ships.|Ten years. Not today. Please.|Nobody said it would be like this.`, `They'll have the gate.|Who's with the children?|I can see my house.`),
-  rout: B(`Run! Run!|It's lost. Go. Go!|Drop it and run!|Let go of me!|They're through! They're through!|Don't stop. Don't look.|Wait! Wait for me!|Throw the shield away!|Get off! I can't carry you!`,
-    `Back to the ships!|To the ditch! The ditch!|The bridge! Make for the bridge!`, `The gate! Make for the gate!|Inside! Get inside!|Don't shut it! Don't shut it!`),
-  rally: B(`Turn round! They're tired too!|To me! To me!|Here. This is far enough.|Who's left? Stand by me.|Pick that up. Stand.|Once more. Come on.|They've stopped. Look! Turn!|Are you hurt? No? Then turn.|Make a line. Any line.`,
-    `Will you swim to Argos? Turn!|Ajax is still standing! Turn!|There's only sea that way.`, `Your mother's on that wall. Turn!|Hector's there! To Hector!|There's nowhere behind us. Turn!`),
-  taunt: B(`Is that all of you?|Did your mother pack that shield?|Come closer. I'm hard of hearing.|You hold it like a broom.|I've had worse from geese.|Who dressed you?|Tell the ferryman I sent you.|Mind the grass. You'll be under it.|Were you looking for someone?`,
-    `Knock, knock, Trojan.|Come out from behind your wall!|We've drunk your wine. It's thin.`, `It's a long way to come to die.|How are the beans?|Your wife has stopped asking.`),
-  see_hero: B(`Look who it is.|Don't look at him.|Nobody told me he was out.|Get out of his way.|He's looking at us.|He's only a man, they say.|Spread out. Not me. You.|I know that crest.|Let someone famous see to it.`,
-    `Hector! It's Hector!|The tall plume. That's the one.|He's got room round him. Look.`, `Achilles. It's Achilles.|It's Ajax. Bring a ladder.|That's him from the river.`),
-  hero_falls: B(`He's down! He's down!|It can't be him.|Somebody's killed him. Somebody did.|Get to him! Get him out!|Did you see? Did you see that?|He bleeds. Look. He bleeds.|Who's going to tell them?|Cover him up. Cover him.|If he can die, then.`,
-    `Tell the king. No. You.|There goes half the army.|Get him to the ships!`, `The city's heard. Listen.|Keep them off him! Troy!|Don't let his father see.`),
-  victory: B(`They're going! Look at them go!|Is it over? Is that it?|We did it. We did something.|Sit down before you fall down.|I'm alive. Feel. I'm alive.|Let them run. Let them.|Has anyone any water?|Don't cheer yet. All right. Cheer.|Count. Who's here? Count.`,
-    `That's for nine winters!|Tell the cook. Double.|Nearly home. Nearly.`, `They'll hear that on the wall!|Open the gate! Open it wide!|Go home. Kiss somebody.`),
-  comrade_dies: B(`No. No, no. Get up.|He was just talking to me.|Leave him. Leave him. Step.|Shut his eyes, somebody.|He owed me a cloak.|That one was for me.|Say his name. Quick.|Don't tread on him!|Take his shield. Take it.`,
-    `He never saw the sea again.|His brother's with the ships.|Nine years, and now?`, `His mother bakes our bread.|I'll tell his wife. I'll go.|He lived in our street.`),
-  parley: B(`Hold! They've a green branch.|Points down. Talk.|Nobody throws. Nobody.|Say it from there.|We only want our dead.|Till the sun's behind the oak.|Let the heralds through.|You talk. I'll count.|Who speaks for you?`,
-    `The king will hear it.|Is it about the woman?|Come as far as the stone.`, `The old man offers terms.|Leave your spears at the tomb.|Say it so the wall hears.`),
-  champion: B(`One of yours, one of ours.|Make a ring. Back. Back!|Who'll go? Who'll go out?|Don't look at me.|Send your best. We've time.|No one helps. No one throws.|Sit down, both armies!|Let it be settled here.|He's out there by himself.`,
-    `Draw lots. Use my helmet.|Not the boy. Let it not be the boy.|Come out, horse-tamer!`, `Come out, bronze-shirt!|Which of you isn't tired?|He's asking for one of us.`),
-  spare_me: B(`Don't. Please. Don't.|I've got a boy.|My father will pay. Bronze. Gold.|I'll stay down. I'll stay down.|Take it. Take all of it.|You don't have to.|Wait. Let me tell you my name.|I never wanted to come.|I'm only the cook.`,
-    `There's a farm. It's yours.|I've half a ship. Have it.|My mother's in Argos. Please.`, `I live just there. Look.|I've only just married.|My children can see us.`),
-  thanks: B(`I won't forget that.|You could have. You didn't.|I'll tell them. At home.|What's your name? I'll say it.|I'm going. I'm gone.|May someone do it for you.|I owe you a life.|Why? No. Never mind. Thank you.|I thought that was me finished.`,
-    `There'll be wine for you, somewhere.|I'll pour for you at sea.|If you're ever in Argos.`, `My mother will light a lamp.|If you're ever at our door.|I'll look the other way, too.`),
-  night_watch: B(`Who's there? Say the word.|Only an owl. I think.|Something moved. No. Yes.|Keep your feet moving.|Don't let me sleep.|There's a light. There. Gone.|All quiet. I don't like it.|Your turn. It's cold. Enjoy it.|What was that? Oh. It's you.`,
-    `Their fires are nearer tonight.|Listen. They're singing up there.|Same stars as at home.`, `Count the ships. Still there.|The river's loud tonight.|Keep the lamp off the wall.`),
-  morning: B(`Up. It's light. Up.|Somebody's had my sandal.|Is there anything hot?|Same again, then.|What did you dream? Don't say.|Look at that sky.|Tighten that. No, that one.|Eat. You'll want it later.|Who's missing? Oh.`,
-    `Another fine day in Asia.|The wind's gone round. Smell it.|Ten years, and still beans.`, `Still here. So are they.|We used to have a cock that crew.|Kiss them, and come on.`),
-  by_day: B(`Who's moved my stool?|It'll rain. My knee says so.|I had it in my hand just now.|Mind, that's hot.|One of these days I'll sit down.|Not that rope. The good rope.|If I'm asked, I went that way.|Flies. They're the only ones winning.|Hold this. No, don't ask. Hold it.`,
-    `That sail will never see wind again.|Sand in the bread. Sand in everything.|Somebody owes me a cup of oil.|Nestor's started. Pass by, quickly.|Is that my spear you're leaning on?`, `Shake that out of the other window!|Careful on the step. It's been washed.|Two for one, and they're nearly fresh.|He'd argue with a well, that man.|Who let the goose out?`),
-  coward: B(`Your shield's on the wrong side.|The war's that way.|Are you lost, or only leaving?|Mind you don't trip on it.|You've a clean spear. Why?|I'll tell your father you were quick.|Run, then. Have my cloak too.|Look, he's guarding the baggage.|Your shadow's braver. It's in front.`,
-    `The ships aren't going anywhere.|Swim for it, rabbit.|Paris has more stomach.`, `The gate's shut, hero.|Is there room behind that loom?|Your sister would have held it.`),
-  over_body: B(`Get him back! Get him back!|Pull! Take the feet!|They shan't have him!|Let go of him!|Stand over him. Both sides.|Not the armour. Him. Him!|Mind his head.|Get under his arm, somebody.|He isn't yours!`,
-    `Home to the ships with him!|He'll burn on our beach.|Not to the dogs. Not him.`, `His mother's waiting. Pull!|Inside with him! Inside!|He goes home through the gate.`),
-  ships_burning: B(`Look at that. Look at it.|It's in the pitch!|Mind the mast!|The sail's gone up!|I can feel it from here.|Listen to it.`,
-    `Fire! Fire on the ships!|Buckets! Helmets! Anything!|Push her off! Push her off!|That's our way home!|Wet the next one! Wet her!|Not the ships. Oh, not the ships.|Get that torch off him!`,
-    `Burn them! Burn them all!|More fire! Pass it up!|Nobody's going home in that!|Nine years! Can they see it?|Another! There are a thousand more.|Let them swim!|Up the side! Give me your hand!`),
-  gate_breaks: B(`It's going! The bar's going!|Again! Again!|Listen to that wood.|Stand clear of the hinge!|There's light through it!|It's down! It's down!`,
-    `Once more! Heave!|We're in! We're in!|Mind the stones!|After nine years! In! In!|Keep together in the street!|Find the stair to the tower!|Heave, you oxen!`,
-    `Wedge it! Carts! Anything!|Backs to it! Everyone!|Get the children up the hill!|Ring it! Ring the bell!|They're in the lower street!|Hold the arch! Only the arch!|Not the gate. Please. Hold.`),
+  advance: B(`Forward! Keep together!|With me! Move up!|Shields up! Keep moving!|Hold the line straight!|Stay close! Stay close!|Don't fall behind!|Keep pace! Don't break up!|Push on! Don't stop!|Take that ground!`,
+    `To the walls, Greeks!|Forward! For Argos!|Drive them back to their gate!`, `Forward, for Troy!|Push them into the sea!|Drive them back to their ships!`),
+  brace: B(`Brace! Brace!|Here they come!|Set your feet!|Hold steady!|Let them come to us!|Spears up! Points forward!|Get ready!|Don't back away!|Wait for it! Wait!`,
+    `Hold, Greeks! Hold!|The ships are behind us! Hold!|Don't let them reach the ships!`, `Hold, Trojans! Hold!|The city's behind us! Hold!|They don't reach the gate!`),
+  shield_wall: B(`Close up! Close up!|Lock shields!|Cover the man beside you!|Close that gap!|Fill the line!|You! Step up! Fill in!|Tighter! Get closer!|Shields together! Now!|Heads down! Shields up!`,
+    `Greeks! Form a wall!|Big shields to the front!|Shield wall! Protect the ships!`, `Trojans! Form a wall!|Close ranks! They're not getting through!|Shield wall! Protect the gate!`),
+  arrows: B(`Arrows! Get down!|Shields up! Up!|Archers! Take cover!|Keep your head down!|Get under your shield!|Don't stand in the open!|More arrows! Look out!|Cover yourselves!|He's hit! Keep your shields up!`,
+    `Paris is shooting! Take cover!|Trojan archers! Shields up!|They're shooting from the wall!`, `Greek archers! Take cover!|It's Teucer! Heads down!|They're shooting from the ships!`),
+  flank: B(`On the left! The left!|They're behind us!|Look behind you!|They're getting round us!|Our flank's open!|Back ranks, turn round!|We're surrounded!|They're on both sides!|Watch the flank!`,
+    `Trojan chariots on the flank!|Trojans on the right!|They're between us and the ships!`, `Myrmidons on the left!|Greeks behind us!|They're between us and the gate!`),
+  fear: B(`There are too many of them!|We're going to die here!|I can't do this!|I'm bleeding! Help me!|Don't leave me here!|I can't see! I can't see!|Oh gods, help me!|I can't move my legs!|They're everywhere!`,
+    `We'll never get home!|We'll never reach the ships!|They're going to kill us all!`, `They'll get into the city!|We can't hold them!|My family's in there!`),
+  rout: B(`Run! Run!|It's lost! Go!|Drop it and run!|Let me go!|They're through! They're through!|Don't stop! Keep running!|Wait! Wait for me!|Get out of my way!|Fall back! Fall back!`,
+    `Back to the ships!|Get back over the ditch!|The bridge! Get to the bridge!`, `Back to the gate!|Get inside the walls!|Don't shut the gate! Wait!`),
+  rally: B(`Turn and fight!|To me! To me!|Stop running! Stand here!|Who's still with me?|Pick up your spear! Stand!|We can still win this!|They've stopped! Turn round!|On your feet! Fight!|Form a line! Here!`,
+    `Turn! Protect the ships!|Ajax is still fighting! Turn!|If the ships burn, we all die!`, `Turn! Protect the city!|Hector's still fighting! To Hector!|Your families are behind you! Turn!`),
+  taunt: B(`Is that all you've got?|Come on! Fight me!|You're dead! You hear me?|I'll kill you all!|Come closer, coward!|You should've stayed at home!|Who wants to die next?|Look at them! They're scared!|You can't hide behind that shield!`,
+    `Come out and fight, Trojan!|Your walls won't save you!|We'll burn your city!`, `You'll never see home again!|You'll die on this beach!|We'll burn your ships!`),
+  see_hero: B(`Look! Look who it is!|Don't let him get close!|Stay away from him!|He's coming this way!|Get back! Get back from him!|Shields up! It's him!|Don't fight him alone!|He'll kill us all!|All of us together! Now!`,
+    `It's Hector! Hector's here!|Hector's coming! Hold the line!|Somebody get Ajax!`, `It's Achilles! Fall back!|It's Ajax! Look out!|Somebody get Hector!`),
+  hero_falls: B(`He's down! He's down!|He can't be dead!|They've killed him!|Get to him! Get him out!|Did you see that? He's dead!|Protect his body!|Don't let them take him!|What do we do now?|He's dead! He's dead!`,
+    `Tell the king! He's dead!|Get him back to the ships!|Greeks! Stand over him!`, `Get him back to the city!|Trojans! Protect him!|Somebody tell King Priam!`),
+  victory: B(`They're running! Look at them run!|We've won! We've won!|Is it over?|We did it!|I'm alive! I'm still alive!|Let them go! It's over!|Water! Has anyone got water?|We beat them! We beat them!|See to the wounded!`,
+    `They're running for the walls!|We're one step nearer home!|That's for all our dead!`, `They're running for their ships!|The city's safe! Open the gate!|Troy! Troy! Troy!`),
+  comrade_dies: B(`No! No! Get up!|He's dead! Oh gods, he's dead!|Leave him! Keep fighting!|They've killed my friend!|Help him! Somebody help him!|He was right beside me!|You'll pay for that!|Man down! Close the gap!|Don't die! Look at me!`,
+    `Somebody help me carry him!|He only wanted to go home!|Ten years, and he dies here!`, `He has a family in there!|I'll have to tell his wife!|He was my neighbour!`),
+  parley: B(`Stop! They want to talk!|Lower your spears!|Nobody throw anything!|Lower your bows! It's a truce!|Let us collect our dead!|Let the heralds through!|Say what you came to say!|Stay where you are! Talk!|Who speaks for you?`,
+    `King Agamemnon will hear you!|Give Helen back, and we'll leave!|No closer! Talk from there!`, `King Priam sends his terms!|Leave your weapons there!|Go home, and nobody else dies!`),
+  champion: B(`One man from each side!|Make room! Get back!|Who'll fight him?|Send out your best man!|Nobody interferes!|Everybody stand back!|Let the two of them settle it!|He's challenging us!|Somebody has to face him!`,
+    `Come out and fight, Trojan!|Which Greek will face him?|Send us Hector!`, `Come out and fight, Greek!|Which Trojan will face him?|Send us Ajax!`),
+  spare_me: B(`Please! Don't kill me!|I have a son!|My father will pay for me!|I give up! I give up!|Take my armour! Take everything!|You don't have to do this!|Wait! Please, wait!|I don't want to die!|I've dropped my sword! Look!`,
+    `I just want to go home!|My family will pay you in gold!|I never wanted this war!`, `My family's in the city! Please!|I've only just got married!|My children can see us!`),
+  thanks: B(`Thank you! Thank you!|You let me live. I won't forget it.|I won't fight you again.|Tell me your name.|I'm going! I'm going!|I owe you my life.|Gods protect you.|You could have killed me.|I thought I was dead.`,
+    `My family will hear about this.|I'll get to see my home.|I'll tell the others what you did.`, `My children will hear your name.|I'll get to see my wife.|I'll tell them in the city.`),
+  night_watch: B(`Who's there? Give the password!|Stop! Who are you?|Did you hear that?|Something's moving out there.|Stay awake. They could come tonight.|I saw a light. Over there.|It's quiet. Too quiet.|Wake me if you hear anything.|It's only you. Pass.`,
+    `Their fires are closer tonight.|They could attack the ships tonight.|Keep watch on the ditch.`, `Their campfires are still burning.|If they come, ring the bell.|Keep watch on the gate.`),
+  morning: B(`Get up! It's morning!|Get your armour on!|Eat something. There won't be time later.|Everybody up! Form up outside!|Check your straps. Check them again.|How many are still missing?|Did you sleep? Neither did I.|Get ready. They'll be coming.|Bring the wounded some water.`,
+    `Ten years, and we're still here.|The king wants every man today.|Get those ships guarded!`, `They're still out there. Get ready.|Say goodbye to your family. Quickly.|Hector wants every man at the gate.`),
+  by_day: B(`Has anybody heard any news?|Make way! Wounded man coming through!|We need more spears.|I'm on watch again tonight.|How many did we lose today?|There's less food every week.|That shield won't last another fight.|Get some rest while you can.|Do you think this will ever end?`,
+    `I haven't seen my family in years.|If the ships rot, we're stuck here.|The king says one more push.`, `Stay away from the walls!|Have you seen my husband? Is he back?|The gate's shut. Nobody's going out.`),
+  coward: B(`Where are you going? Get back here!|Coward! Come back!|You left them to die!|Stand and fight!|You ran! We all saw you!|Pick up your spear and turn round!|Your friends are dying back there!|Get back in line!|Run, and I'll kill you myself!`,
+    `The ships won't save you! Turn!|You'd leave us here, would you?|Tell the king that you ran!`, `The gate's shut! Turn and fight!|You'd let them into the city?|Tell Hector that you ran!`),
+  over_body: B(`Get him back! Get him back!|Pull him out! Take his feet!|Don't let them take him!|Let go of him!|Stand over him! Don't move!|They want his armour! Stop them!|Help me lift him!|We're not leaving him here!|Keep them off his body!`,
+    `Get him back to the ships!|Greeks! To the body!|They won't throw him to the dogs!`, `Get him back to the gate!|Trojans! To the body!|He's going home to his family!`),
+  ships_burning: B(`The ship's on fire!|It's spreading! It's spreading!|Look out! The mast's coming down!|The sail's caught!|Get back from the fire!|There are men on board!`,
+    `Fire! Fire on the ships!|Water! Get water!|Push her into the sea!|That's our only way home!|Save the next one! Quickly!|They're burning our ships!|Kill the men with torches!`,
+    `Burn them! Burn them all!|More torches! Bring more torches!|They'll never go home now!|The next ship! Burn the next one!|Don't let them put it out!|This ends today!|Climb up! Get on board!`),
+  gate_breaks: B(`The bar's breaking!|Again! Again!|The gate's cracking!|Stand clear of the gate!|It won't hold much longer!|It's down! The gate's down!`,
+    `Once more! Push!|We're in! We're in!|Watch out for stones!|Ten years! Get in there!|Stay together in the streets!|Take the tower!|Harder! Hit it harder!`,
+    `Block it! Use anything!|Everyone push! Hold it shut!|Get the children up the hill!|Ring the bell! Ring the bell!|They're in the city!|Hold the gateway! Don't let them through!|Hold it! Please, hold it!`),
 } as const satisfies Record<string, Barks>;
 export type BarkKind = keyof typeof BARKS;
 /** Everything that side may shout then. */
@@ -69,51 +69,51 @@ export function bark(kind: BarkKind, side: Side, rng: Rng, last?: string): strin
 /** Before two men fight alone. `from` is the side of the one who speaks first, where it matters. */
 export interface Challenge { say: string; answer: string; from?: Side }
 export const CHALLENGES: readonly Challenge[] = `
-I've killed nineteen today, and I have not had breakfast. / Then you're tired, and you're hungry. Thank you for telling me.
-Go home. I have nothing against you. / Nor I you. You happen to be standing in front of it.
-Tell me your father's name, so that I can send word. / He's dead. You'll see him first. Say that I'm well.
-I dreamed of you. You were lying down. / I dreamed of you as well. You were talking.
-That is good bronze. I'll try not to mark it. / The last one said that. That's his mark, there.
-Are you afraid? / Yes. It makes me quick.
-Look round. There's nobody behind you. / I sent them off. I wanted you to know that it was only me.
-They will make a song about this. / Then hold your tongue, and let them have it tidy.
-You may have the first throw. / You may have the last word. Take your time over it.
-You're very young. / You're very old. We had both better hurry.
->That's my wife, up on the wall. She'll see it. / Mine is nine years off. You're standing on the road to her.
-<I've come a long way to meet you. / I came down the street.
-Your people say that you're the best of them. / They're being kind. The best of us is still asleep.
-Put it down, and I'll see that you're fed. / I've smelled your cooking. No.
-What do you want done with you, after? / A tree, if there is one. And you?
-You killed a friend of mine at the ford. / I may have. I was looking at my feet. I'm sorry for it. Come on.
-The gods have weighed it already. / Then they won't mind if I lean on the scale.
-I can see your hand shaking. / It has somewhere to be.
->We have been fighting on your grave all day. / I paced it out this morning. It's more your length.
-Say when. / When you like. I'm here until dark.
-<It's a fine wall. A pity about whoever is left outside it. / I was thinking the same of your ships.
-Let's not hurt one another more than we need to. / No. Let us be good at it.
-If it's me, there's a ring on this hand. It goes to my sister. / I'll see to it. Mine's a knife. It goes to whoever asks for me.
-I'd heard that you were taller. / I was, in the first year.
-Nobody has stood where you are and gone home. / Somebody has to be the first. I've the whole afternoon.
-Drop it, and run. I'll look the other way. / People have been looking the other way for nine years. Look here.
+I've killed better men than you today. / Then you're tired. Good.
+Go home. I don't want to kill you. / I can't. You're standing between me and home.
+What's your name? Your family should know who killed you. / Keep it. You're the one who's going to die.
+Are you afraid? / Yes. It won't stop me.
+Nobody's coming to help you. / I don't need them.
+They'll sing about this. / They'll sing about the one who lives.
+You can still walk away. / So can you.
+You're too young to die here. / Then don't make me kill you.
+>My wife is watching from that wall. / Then she'll see you lose.
+>You came here to burn my home. / I came here to end this war.
+>You'll never leave this beach. / You'll never see that gate again.
+<Give Helen back, and nobody else has to die. / You didn't sail here for Helen. You came for our gold.
+<I've waited ten years for this. / You've wasted ten years.
+<Your walls can't help you out here. / I came out here to face you. I don't need them.
+They say you're the best they have. / Come and find out.
+Put down your sword, and I'll let you live. / Would you, in my place?
+You killed my friend. / And you killed mine.
+The gods are with me. / We'll see.
+Your hand's shaking. / Come closer and see how steady it is.
+It ends here. / For one of us.
+I'll send your body home. / I'll do the same for you.
+I've been looking for you. / You've found me.
+No one has ever beaten me. / You've never fought me.
+Run now, and I'll let you go. / I'm done with running.
+You should have stayed behind your shield wall. / I'm not hiding from you.
 `.trim().split('\n').map((l) => { const from = l[0] === '>' ? 'trojan' : l[0] === '<' ? 'achaean' : undefined, [a, b] = say((from ? l.slice(1) : l).replace(' / ', '|')); return { say: a, answer: b, ...(from ? { from: from as Side } : {}) }; });
 /** A challenge that a man of that side could make. */
 export const challenge = (from: Side, rng: Rng): Challenge => rng.pick(CHALLENGES.filter((c) => !c.from || c.from === from));
 
 /** What each of them says as he stands back and changes how he fights: the first time, and the second. */
 export const TURNS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(`
-achilles | Good. You have been practising. | I was told about this day. I don't think you're it.
-patroclus | He'd have had you by now. Look at me, then. I'm only Patroclus. | Not in his armour. I won't fall in his armour.
-ajax | That's my blood. I'll want that back. | Now I'm awake. Hold my shield.
-odysseus | Now, who taught you that? Tell me after. | I have a wife, and a dog. Excuse me.
-diomedes | Is that it? Ha! I've cut a god worse than that. | More. Come on. More.
-menelaus | Sorry. Ten years I've waited for one of you to stand still. | I'm not clever. I just don't stop.
-agamemnon | You'll pay for that. It was my armour. | Every man on that beach owes me for this.
-hector | My son is watching, somewhere up there. | He never liked this helmet. There. Now we'll both be late home.
-paris | Not the face. | All right. All right! You've made your point.
-aeneas | I've an old man to carry. I can't lie down here. | That's the ninth time I've got up. I've stopped asking why.
-sarpedon | That was fairly struck. It's my turn, I think. | My men are looking. So, then.
-penthesilea | Now you've made me quick. | I came a long way for this. Do it properly.
-memnon | The dawn's my mother. She'll see how I did. | It's a long walk home from here. I'd better win.`.trim().split('\n').map((l) => { const [id, ...q] = l.replaceAll("'", '’').split('|').map((x) => x.trim()); return [id, q]; }));
+achilles | You're better than I thought. I'll stop holding back. | They told me I'd die at Troy. It won't be by your hand.
+patroclus | You think I'm only his friend. I've fought as long as he has. | I won't fall in his armour. I won't do that to him.
+ajax | You've drawn blood. Not many do. | Enough. Now I'll finish this.
+odysseus | Good. But I know how you fight now. | I have a wife and a son waiting. I'm not dying here.
+diomedes | Is that all? I've wounded gods. | Come on! Don't stop now!
+menelaus | I've lost ten years to this war. I won't lose to you. | You'll have to kill me. I won't stop.
+agamemnon | You'd strike a king? You'll die for that. | I gave up my own daughter for this war. I won't lose it to you!
+hector | My family is behind that gate. You won't get past me. | If I fall, Troy falls. I'm not going to fall!
+paris | You've hurt me. I'll make you sorry for it. | They all think I'm a coward. I'll show them. I'll show you!
+aeneas | My father and my son need me alive. I won't die here. | You'll have to do better than that. I've survived worse.
+sarpedon | A good blow. Here's mine. | My men are watching. I won't let them see me fall.
+penthesilea | Good. Now I'll stop being careful. | I came here to die in battle. But I'll take you with me!
+memnon | I marched for months to fight here. You won't stop me now. | My mother is a goddess. She's watching. I won't fail in front of her!
+`.trim().split('\n').map((l) => { const [id, ...q] = l.replaceAll("'", '’').split('|').map((x) => x.trim()); return [id, q]; }));
 
 // ---------------------------------------------------------------- when nobody is fighting: what is said over the player's shoulder, and to his face
 /** A scrap of talk between two or three people, overheard. `if` is what must be so for them to say it. */
@@ -121,143 +121,128 @@ export interface Scrap { if: Cond[]; say: string[] }
 const scraps = (s: string): Scrap[] => s.trim().split('\n').map((l) => { const m = /^(?:\[([^\]]+)\] )?(.*)$/.exec(l.trim())!; return { if: m[1] ? m[1].split(' ').map(readCond) : [], say: say(m[2].replaceAll(' / ', '|')) }; });
 /** [when] one / the other / the first again */
 export const OVERHEARD: readonly Scrap[] = scraps(`
-[achaean] What did you do, before? / Bees. / And did they sting? / Not once they knew me. I think of that, here.
-[achaean] My boy will be ten. He was a lump under her belt when I left. / What's he called? / I don't know. I told her to choose.
-[achaean] There's a crab in your boot. / I know. We have an understanding.
-[achaean] That's my bowl. / It has my teeth in the rim. / Then it's ours, I suppose. Pass it.
-[achaean] Which was your ship? / That one. The one with a fig growing out of her. / You could moor a goat to that. / I have.
-[achaean] He's written his name on every plank of her. / Who has? / Everybody. That's how you know they're frightened.
-[achaean] If the wind's fair it's eleven days home. / And if it isn't? / Ask me in eleven days.
-[achaean] Do you still count the days? / I used knots. I ran out of rope in the fourth year.
-[achaean] What does she look like, this Helen? / Far off. / That's all? / That's all anyone's got.
-[achaean] I had land by the river. / Had? / My brother's been minding it for nine years. So, had.
-[achaean] They say that the king's changed the plan. / What was the plan? / I liked it better when we didn't know.
-[achaean] Your turn for water. / I went at noon. / That was yesterday. / It was a long way.
-[achaean] What's in this? / Barley. / And the thing looking at me? / More barley. Shut your eyes.
-[achaean] Lend me your cloak. / What happened to yours? / I lent it to a man. / And him? / He's still wearing it. We put stones on top.
-[achaean] Can you swim? / No. Can you? / No. / We came by sea, you and I. We must have been mad.
-[achaean] I dreamed of my own door. / Was it open? / I couldn't find which side I was on.
-[achaean night] Is that a star, or a fire? / If it moves, it's a star. If it sings, it's Trojans.
-[achaean night] Can't you sleep? / It's too quiet. I keep listening for who isn't snoring.
-[achaean early] You were talking in your sleep. / What did I say? / You were buying a cow. You got a good price.
-[achaean early] Whose turn is it to wake him? / He hits. / That's why I asked.
-[achaean won_last] Did you see them go? / I saw their heels. Good sandals, some of them. / I know. I'm wearing one.
-[achaean won_last] They'll sing tonight. / Let them. I'd sing, but I've a cut lip. / Hum, then. You've earned a hum.
-[achaean !won_last] We went back over ground I'd paid for. / What did you pay? / My cousin.
-[achaean !won_last] Don't sit there. That's Leucus's place. / Leucus is dead. / I know. Sit here, by me.
-[achaean lost_friends] Count again. / I've counted. / Count again anyway. Go slower.
-[achaean lost_friends] There's too much bread. / There can't be. / They bake for the number we were.
-[achaean kills>4] See that one, walking? He was at the front of it. / Him? He's shorter than I'd heard. / They all are, afterwards.
-[achaean kills>12] Don't stare. / What does he do with his hands, when he's not at it? / The same as you. He drops things.
-[achaean spared>0] He let one go, you know. Out there. / What for? / I asked. He didn't seem to follow the question.
-[achaean hero] Stand up straight. / Why? / Because I'd like to tell my grandson that I was standing.
-[achaean achilles] There goes the best of us. / He looks tired. / Don't say so. If he's tired, what are we?
-[achaean odysseus] Whatever he asks you, say no. / And if he only asks how I am? / Then say that you'll think about it.
-[achaean ajax] Move. He's coming through. / There's plenty of room. / There was.
-[achaean agamemnon] Look busy. / I am busy. / Then look busier. He counts it.
-[achaean diomedes] He put a spear in a goddess. / What did she say? / What anybody says. Then she went home to her father.
-[achaean patroclus] That's the one who does the bandages. / A lord, doing bandages? / He asked my name, and he used it the next day.
-[achaean famine] Is that a rat? / It was. It's supper now. Mind the tail. / I've had worse at weddings.
-[trojan] They've put the price of onions up. / It's the war. / It's Mydon. He'd have done it in peace.
-[trojan] What does your husband say? / He says hold the gate. I say hold the baby. We take turns.
-[trojan] Who taught you to carry that? / Nobody. / I can see. Put it on your hip, girl, not on your heart.
-[trojan] Was it always this loud, before? / Before, it was sheep.
-[trojan] My daughter's asked me what the sea is like. / It's just there. / She's seen it. She wants to know what it's like with your feet in it.
-[trojan] He's gone and got married. / In the middle of this? / He said he'd rather be in the middle of it with her.
-[trojan] That's a good pot. / It's a cracked pot. / That's how you know it's lived here.
-[trojan] They're using my door for the barricade. / And what have you got? / A curtain, and very polite neighbours.
-[trojan] I had cousins in every town along that coast. / And now? / Now I have a large house.
-[trojan] Another of Priam's boys went by. / Which? / I've stopped asking. I bow to anything with a clean hem.
-[trojan] Have you been to see the queen's weaving? / I took her the thread. / And what's it of? / Us. We come out better than you'd think.
-[trojan] The well's low. / It's always low in summer. / It's not summer that's drinking it. We're four to a bed on this street.
-[trojan] My mother won't leave the house. / Is she afraid? / She's cooking. She says that they can wait.
-[trojan] You've salted this twice. / I was thinking of something else. / Of what? / Of whether I'd salted it.
-[trojan] He asked me if I'd wait for him. / And will you? / Where does he think I'm going?
-[trojan] I'm teaching the little one to count. / How far? / Ships. She does very well until dinner.
-[trojan night] Bring the lamp in. / It's only the one. / They've had nine years to learn which window is ours.
-[trojan night] There's somebody on the stair. / It's my father. He walks the house. He's counting the doors.
-[trojan early] Is it warm, that bread? / It's bread. Don't ask it for favours.
-[trojan early] You're up. / The cart woke me. / The dead cart? / The bread cart. They've the same wheel. I wish they'd mend it.
-[trojan won_last] They got as far as the river! / And came back? / Most of them came back. Don't shout. She's at her window.
-[trojan won_last] We could go down to the troughs, one day soon. / With the washing? / With anything. I only want to stand there.
-[trojan !won_last] They shut the gate early. / Was everybody in? / They shut it early, I said.
-[trojan !won_last] My uncle's gone up on the wall with a roasting spit. / He's seventy! / The spit's older. They'll do each other good.
-[trojan lost_friends] I set out five cups. / There are three of you. / I know how many there are. My hand doesn't, yet.
-[trojan lost_friends] What do I say to her? / Take the child off her for an hour. You needn't say anything.
-[trojan kills>4] That's one who was outside today. / How can you tell? / By the way he's looking at the bread.
-[trojan kills>12] Is it true, what they say he's done? / Half. / Which half? / I didn't like to ask. I gave him an apple.
-[trojan spared>0] He held his hand, that one. He had a boy down, and he held his hand. / His mother must be proud. / Somebody's is.
-[trojan hero] Don't point. / I'm not pointing. I'm showing the baby. / The baby's asleep. / She'll be sorry when I tell her.
-[trojan hector] Get the child up on your shoulder. Quickly. / He's seen Hector. / I know he has. I want Hector to see him.
-[trojan paris] Oh, look. It's our reason. / Hush. He'll hear. / He's heard. He's fixing his hair about it.
-[trojan aeneas] How's his father? / Heavy, they say. / You'd carry yours. / I would. I'd complain the whole way.
-[trojan sarpedon] That's the Lycian. / He didn't have to come. / No. That's why I've left the door open.
-[trojan penthesilea] Is that a woman, under all that? / It is. / And do they let her? / I don't think that she's asked.
-[trojan famine] What did you pay for that? / My earrings. / For one fish? / It's a very serious fish.
-[omen] Did you see the bird? / I saw a bird. / On the left, or on the right? / I was facing the other way by then. I was running.
-You're limping. / It's my old leg. / Which is that? / Whichever I stood on last.
-Did you hear what the singer's done with us? / Are we in it? / We're among the many others. / That's not bad. My father was only dust.
-What would you eat, if you could have anything? / Say nothing. Say nothing. / A pear. / Oh, that was cruel.
-The seer says it ends this year. / He said that last year. / He was right about last year ending.
-Who won, in the end, about the goat? / The goat.
+[achaean] What did you do before the war? / I was a farmer. / Do you still have the farm? / I don't know. Nobody's written in years.
+[achaean] My son was born after I left. He'll be ten now. / What's his name? / I don't know.
+[achaean] Which is your ship? / That one. / The hull's rotten. / I know. I look at it every day.
+[achaean] How long is the voyage home? / Eleven days, with a good wind. / Is that all? / That's all. Ten years, and it's eleven days away.
+[achaean] Have you ever seen Helen? / Once, on the wall. Too far away to see her face. / And we're dying for her.
+[achaean] My brother is looking after my land. / After ten years, it's his land.
+[achaean] They say the king has a new plan. / Will it work? / The last three didn't.
+[achaean] Is that your cloak? / It was my friend's. He was killed at the ford. / I'm sorry.
+[achaean] Do you think we'll ever go home? / Some of us.
+[achaean] There's less in the pot every day. / The hunters won't go out. The Trojans are watching the woods.
+[achaean night] Are those fires theirs? / Yes. / There are more than last night.
+[achaean night] Can't you sleep? / I keep seeing his face. The one I killed this morning.
+[achaean early] You were shouting in your sleep. / What did I say? / Your wife's name.
+[achaean early] Are we fighting today? / We fight every day. Get your armour on.
+[achaean won_last] They ran. Did you see them run? / They'll be back. / Let me have tonight, will you?
+[achaean won_last] If we win like that again, we could be at the gate. / We've said that before.
+[achaean !won_last] We lost all that ground. / Men died to take it. / I know. My cousin was one of them.
+[achaean !won_last] Don't sit there. That's Leucus' place. / Leucus is dead. / I know. Sit here, by me.
+[achaean lost_friends] How many came back? / I counted twice. Not enough.
+[achaean lost_friends] They're cooking for the whole company. / Half the company's dead. / Nobody's told the cooks.
+[achaean kills>4] That's the one who was at the front today. / I saw him. I'm glad he's with us.
+[achaean kills>12] Don't stare at him. / How many has he killed? / More than anyone else in this camp, this week.
+[achaean spared>0] He let one of them live, you know. / Why? / Ask him. I think I'd have done the same.
+[achaean hero] Stand up. It's one of the captains. / Does he know our names? / No. Stand up anyway.
+[achaean achilles] That's Achilles. / Will he fight for us? / If he does, we'll win. If he doesn't, we'll die.
+[achaean odysseus] Odysseus got us out of that ambush. / They say he never wanted to come here. / Who did?
+[achaean ajax] That's Ajax. He held the line by himself yesterday. / I know. I was behind him.
+[achaean agamemnon] Get up. It's the king. / He's the reason we're here. / Keep your voice down.
+[achaean diomedes] They say Diomedes wounded a god. / I believe it. I've seen him fight.
+[achaean patroclus] Patroclus bandaged my arm himself. / A lord did that? / He asked my name. He remembered it, too.
+[achaean famine] When did you last eat? / Yesterday. / Here. Have half of mine.
+[trojan] The price of bread has gone up again. / There's hardly any grain left. / What will we do in winter?
+[trojan] Is your husband still on the wall? / Every night. He's asleep on his feet. / So is mine.
+[trojan] My daughter has never been outside the gate. / Not once? / She was born the year they came.
+[trojan] They got married yesterday. / In the middle of a siege? / He goes out to fight tomorrow.
+[trojan] They took my door for the barricade. / Will it hold? / It had better.
+[trojan] I had family in every town on that coast. / And now? / The Greeks burned those towns.
+[trojan] King Priam has lost another son. / How many is that now? / I've stopped counting.
+[trojan] The well is getting low. / There are too many people in the city. / There's nowhere else for them to go.
+[trojan] Did you ask your mother to leave? / She says she was born in this house, and she'll die in it.
+[trojan] Why don't they just give Helen back? / It's too late for that. They want the city now.
+[trojan] He asked me to wait for him. / What did you say? / I said yes. What else could I say?
+[trojan night] Put out that lamp. / I can't sleep in the dark. / The archers can see it. Put it out.
+[trojan night] Did you hear that? / It's only the guards changing. / Are you sure?
+[trojan early] The carts are going out. / For grain? / For the dead.
+[trojan won_last] We pushed them back to the river! / Did your brother come home? / Yes. Thank the gods, yes.
+[trojan won_last] If they leave, I'm going to walk down to the sea. / If they leave.
+[trojan !won_last] They shut the gate early. / Did everyone get in? / No.
+[trojan !won_last] My uncle's gone up on the wall to fight. / He's seventy! / There's nobody else left to send.
+[trojan lost_friends] I still lay a place for him at supper. / Come and eat with us tonight.
+[trojan lost_friends] What can I say to her? / Nothing. Sit with her. That's enough.
+[trojan kills>4] That's one of the men who fought outside today. / Without him they'd have reached the gate.
+[trojan kills>12] Is it true what they say about him? / I saw it from the wall. It's true.
+[trojan spared>0] He let a Greek go today. A boy's father, they say. / Good. Somebody has to stop killing.
+[trojan hero] Look. That's one of the king's captains. / My son wants to be like him. / I hope he never has to be.
+[trojan hector] Look, it's Hector. / As long as he's alive, we're safe. / Don't say that. Don't tempt the gods.
+[trojan paris] That's Paris. / All this is because of him. / My husband died because of him.
+[trojan aeneas] Aeneas carried two wounded men back today. / He'd carry us all out, if he could.
+[trojan sarpedon] That's Sarpedon, from Lycia. / Why is he fighting for us? / He gave Priam his word.
+[trojan penthesilea] Is that the Amazon queen? / Yes. She says she'll kill Achilles. / I hope she can.
+[trojan famine] When did your children last eat? / This morning. I gave them mine.
+[omen] Did you see that sign in the sky? / Everyone saw it. / What does it mean? / Nobody will say.
+You're limping. / It's an old wound. It's worse in the cold. / Stay behind me tomorrow.
+The seer says that the war ends this year. / Does he say who wins?
+What will you do when it's over? / Sleep. / And after that? / I haven't thought further than that.
 `);
 /** What the children call out, to one another and to anyone who is taller. */
-export const CHILDREN = say(`You're dead! You have to lie down!|I'm Hector. You were Hector yesterday.|Last one to the well's an Achaean!|Is that a real sword? Is it heavy? Can I?|He's got a scar! Show us! He's got one!|I can hold my breath for a whole street.|My father's bigger than you. He is. Ask him.|Wait for me! I've only one sandal!|You can't kill me, I'm in the temple!|If you see my mother, we weren't here.|We're looking for the goose. It isn't our goose.|Do they have children, in the ships?`);
+export const CHILDREN = say(`I'm going to be a soldier like you!|Is that a real sword?|Did you see Hector today?|Is the war going to end soon?|My father's a soldier. Have you seen him?|Mother says to stay away from the wall.|I'm not scared of them!|Are they going to get in?|Wait for me! Wait!|When can we go outside again?|I can see their fires from my window.|My brother's gone to fight.`);
 /** Said to the player as he goes by, by somebody who knows what he has done. */
 export const REMARKS: readonly Scrap[] = scraps(`
-[kills>4] That's him. Go on, say something to him. No, you.
-[kills>4 !hero] You've a name now. I heard it from someone I'd never met.
-[kills>12] Sit down a moment. You look like a man carrying a door.
-[kills>12] I've kept a place for you, by the wall. Nobody will be behind you.
-[kills>24] The children have a game with you in it. They argue about who has to be you.
-[kills<1] You're new. Drink before you're thirsty. That's all I know.
-[kills<1] Clean straps. Don't worry. It passes.
-[spared>0] You're the one who let him up. I've been wanting to look at you.
-[spared>1] More than one, they tell me. That makes it a habit. Keep it.
-[won_last achaean] I saw you come in, singing. You've no voice at all. It was lovely.
-[won_last trojan] They rang for you today. Did you hear, out there?
-[!won_last achaean] You came back. That's the part I'd tell them at home.
-[!won_last trojan] Nobody blames you. Eat something. Nobody blames you.
-[lost_friends] I'm sorry about your friends. I won't say more. I'm only sorry.
-[lost_friends] He owed me a drink, your friend. I'll pour it out for him tonight.
-[hero achaean] My lord. It's nothing, my lord. I only wanted to have said it.
-[hero trojan] The gods keep you. And if they're busy, wear the helmet.
-[hector] Tell your wife that her boy waved to me. I waved back. I've told everyone.
-[achilles] We burned one for you, last night. A small one. It was all the goat we had.
-[odysseus] I'm not buying anything, my lord, and I've never heard of it.
-[ajax] Six of us had our dinner in the shade of that shield. I never thanked you.
-[paris] Prince. My sister says to say good morning. I say to keep walking.
-[menelaus] She's well, they say. I thought that you'd want somebody to tell you.
-[aeneas] I knew your father when he could still dance. Ask him about the wine jar.
-[night achaean] Go round by the ships, if you can't sleep. The boards creak like a house.
-[night trojan] You'll want to be off the street. No? Then walk with me as far as the corner.
-[early] You've straw in your hair. Leave it. It suits the times.
-[achaean] Does this look mended to you? Be kind.
-[achaean] If you're going by the cook, you never saw me.
-[achaean] Good legs, those. Bring them back with you.
-[trojan] There's blood on your sleeve. Give it here. I've spit, and a cloth.
-[trojan] My son's about your height. If you see him, tell him you're about his height.
-[trojan] Take an onion. Go on. I can't sell it, it looks like my husband.
+[kills>4] I saw you fight today. I'm glad you're on our side.
+[kills>4 !hero] People are talking about you. They know your name now.
+[kills>12] You look tired. Sit down for a while. Nobody will bother you here.
+[kills>12] You've killed more of them than anybody. How do you sleep?
+[kills>24] The men say that you can't be killed. Don't start to believe it.
+[kills<1] You're new. Stay close to the others, and keep your shield up.
+[kills<1] First battle? Everyone's afraid. Don't let it stop you.
+[spared>0] You let that man live. That took courage.
+[spared>1] You've spared more than one of them. They'll remember that. So will we.
+[won_last achaean] You did well out there. We might get home after all.
+[won_last trojan] You held them back today. My family's safe because of you.
+[!won_last achaean] We lost, but you came back alive. That matters.
+[!won_last trojan] It wasn't your fault. There were too many of them.
+[lost_friends] I'm sorry about your friends. They were good men.
+[lost_friends] I heard who you lost. If you need anything, ask me.
+[hero achaean] My lord. The men will fight harder if you're with them.
+[hero trojan] Gods protect you, my lord. We need you.
+[hector] My lord Hector. Please be careful out there. We can't lose you.
+[achilles] Achilles. When you fight, we win. We need you out there.
+[odysseus] Lord Odysseus. If there's a way to end this, you'll find it.
+[ajax] You saved six of us with that shield. Thank you.
+[paris] I lost two brothers in this war, Prince Paris. I hope she's worth it.
+[menelaus] We'll get her back, my lord. We've come too far not to.
+[aeneas] Your father asked me to look out for you. He worries.
+[night achaean] You should be asleep. We fight again in the morning.
+[night trojan] It isn't safe to be out this late. Go home.
+[early] You're up early. Is there news?
+[achaean] Any word on when we attack?
+[achaean] Get some food while there is any.
+[trojan] Is the gate holding? Are we safe?
+[trojan] My son's out there with the army. If you see him, tell him to come home.
+[trojan] Take this bread. You need it more than I do.
 `);
 /** From somebody who has told you all that he had to tell. */
 const AGAIN = scraps(`
-[kills>4] (A nod, and a longer look than last time.) You again. Good. Every time that I see you, that's one more that I was wrong about.
-[kills>12] They talk about you when you've gone past. I thought that you should know. It's mostly numbers.
-[kills>24] I don't ask any more how it went. I look at your eyes. You could sleep more. That's all I'll say.
-[spared>0] Somebody was asking after you. He wouldn't give a name. He said only that he was alive, and that you'd know why.
-[won_last] You're walking differently since the last one. Lighter. Don't be ashamed of it. It won't last, so have it now.
-[!won_last] I heard. Everybody heard. (A hand on your arm, and off again.) There's nothing clever to say about it, so I've not looked for anything.
-[lost_friends] There were more of you, the last time you came by. I noticed. I didn't want you to think that nobody had.
-[hero] You'll have had speeches enough today. I've nothing to ask you for. You might find that a rest.
-[night] It's late to be going round talking to people. Or it's the right time. Stay a little, if you like. I shan't say anything.
-[early] You're about early. So am I. It's the only hour that I get to keep.
-[achaean] Nothing new since you were here. The wind's the same, and so is the soup. (A shrug.) I find that I don't mind it.
-[achaean] I've told you all of mine. Go and see something, and come and tell me yours.
-[trojan] Still standing, the both of us, and the house as well. I count that every evening, like money.
-[trojan] You've had all my news. Go round by the market. If they've none, they'll make you some.
-(The work goes on.) I can talk and do this, or I can listen and do this. Today it's listening that I'm better at.
-You needn't have a reason to stop. Most people think that they do.
-Come by tomorrow. I say that to everybody. I'd like one of you, some time, to notice that I mean it.
+[kills>4] You again. I'm glad you're still alive. Not everyone I talked to last week is.
+[kills>12] People talk about you when you've gone by. They say that you've killed more men than the plague did. Some of them are afraid of you.
+[kills>24] I won't ask how it went. I can see it in your face. Get some sleep.
+[spared>0] A man came asking about you. He wouldn't give his name. He said you'd let him live.
+[won_last] We needed that victory. I'd almost forgotten what it feels like.
+[!won_last] I heard about the battle. I'm sorry. I don't know what else to say.
+[lost_friends] There were more of you the last time you came by. I'm sorry.
+[hero] You've been giving orders all day, my lord. You don't have to talk to me. Sit down, if you like.
+[night] It's late. If you can't sleep either, you're welcome to stay.
+[early] You're up early. So am I. I can't sleep past dawn any more.
+[achaean] Nothing's changed since you were here. We wait, we fight, and we bury people.
+[achaean] I've told you everything I know. If you hear any news from the king, tell me.
+[trojan] We're still here, and so is the wall. That's all I ask for, every morning.
+[trojan] I've no more news. Ask in the market. They hear things first.
+I have to keep working. But stay, if you want company.
+You're always welcome here. Come back when you can.
+Be careful out there. I'd like to see you again.
 `);
 /** What fits, now. The nearer it touches him, the likelier it is to be said; what was said before waits until all the rest has been. */
 const told = new Set<Scrap>();

@@ -7,7 +7,7 @@ import { G } from '../render/globals.ts';
 import { el } from './hud.ts';
 
 export interface Pin { id: string; name: string; x: number; z: number; key: boolean }
-const HOME = { at: [70, 760, 330], to: [70, 0, -28] } as const, PLACES: readonly (readonly [string, number, number])[] = [['Troy', 470, 0], ['The Achaean Camp', -318, 0], ['The Scamander', -92, 150]];
+const HOME = { at: [70, 760, 330], to: [70, 0, -28] } as const, PLACES: readonly (readonly [string, number, number])[] = [['Troy', 470, 0], ['The Greek Camp', -318, 0], ['The Scamander', -92, 150]];
 export class WarMap implements Mode {
   readonly id = 'warmap'; readonly idle = true; private g: Game; private at = new Vector3(...HOME.at); private to = new Vector3(...HOME.to); private a = new Vector3(); private b = new Vector3(); private v = new Vector3(); private on: Pin | null = null; private t = 0;
   private layer: HTMLElement | null = null; private marks: { d: HTMLElement; x: number; z: number; p: Pin | null }[] = []; near = false;

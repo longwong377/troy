@@ -2,7 +2,7 @@
 
 /** One side's account. The first five are for good; the last three wear away with every visit. */
 export interface Tally { killed: number; robbed: number; spared: number; taken: number; /** people who got away and could tell of it */ seenBy: number; /** what they hold against you today */ heat: number; /** and what they thank you for */ thanks: number; /** whose place is empty, and for how many visits more */ gone: Record<string, number> }
-/** By side: 0 the Achaeans, 1 the Trojans. */
+/** By side: 0 the Greeks, 1 the Trojans. */
 export type Crimes = [Tally, Tally];
 export type Mood = 'plain' | 'thanked' | 'wary' | 'feared' | 'hated';
 export interface Repute { mood: Mood; heat: number; thanks: number; /** 0..1: how many of the stalls are shut to you */ shut: number; gone: readonly string[] }

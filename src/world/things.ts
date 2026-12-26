@@ -3,7 +3,7 @@
 
 /** Objects the player can stop and look at. place: 'camp' | 'troy' | 'plain'. */
 export const THINGS = {
-  // the Achaean camp
+  // the Greek camp
   ship_prow: ['camp', 'painted eye on the prow of a black ship'], oar_bench: ['camp', 'rowing bench with names cut into it'], song_fire: ['camp', 'the fire circle where the singer sits'], forge: ['camp', 'field forge, tongs, a half-made spearhead'],
   whetstone: ['camp', 'grindstone worn into a saddle'], altar_shore: ['camp', 'driftwood and stone altar facing the sea'], pyre: ['camp', 'stacked pine for the dead, coins laid ready'], knucklebones: ['camp', 'a game left in the sand'],
   council_table: ['camp', 'sand table: pebbles for ships, a clay ring for the wall'], shield_rack: ['camp', 'shields of men who no longer need them'], captive_loom: ['camp', 'an upright loom in a tent, foreign pattern half woven'], healer_bench: ['camp', 'bronze probes, fig sap, linen, an arrowhead in a dish'],

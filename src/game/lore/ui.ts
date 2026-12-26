@@ -9,156 +9,151 @@ export interface Named { name: string; text: string }
 export const TITLE = { name: 'Kleos', sub: 'The Siege of Troy', line: 'Kleos: the glory of being remembered in song.' } as const;
 export type ModeId = RunRecord['mode'] | 'lesson';
 export const MODES = rows<ModeId>(`
-song | The Song | Eighteen episodes, from the ships and from the wall by turns, as an old man remembers them. Some of what happens is up to you.
-long_war | The Long War | One year at Troy, day by day. When you're killed you are the next man in the line, who had a name already. See how long the line is.
-single_combat | Single Combat | You, and one other. Both armies sit down.
-ares | One Battle | Choose the ground, the hour and the side, and nothing else. It will not mean anything. That can be a relief.
-walk | An Hour of Peace | The camp by the sea, or the city. Nobody will hurt you. Look at things; talk to people; run a race.
-lesson | The Lesson | A house without a roof, two sticks, and an old soldier who would like you to live.`);
+song | Story | Play the story of the Trojan War in eighteen episodes, from both sides. Some of your choices change what happens.
+long_war | Campaign | Fight the whole war, day by day. Your choices decide who wins. If you're killed, another soldier takes your place.
+single_combat | Duel | One against one, against any soldier or hero.
+ares | Quick Battle | One battle. You choose the side, the place, the size of the armies and the rules.
+walk | Explore | Walk through the Greek camp or the city of Troy in peacetime. Talk to people, look around, and enter contests. There's no fighting unless you start it.
+lesson | Tutorial | Learn to fight. An old soldier teaches you each move, one at a time.`);
 export type MenuId = 'go_on' | 'jars' | 'settings' | 'controls' | 'credits' | 'back' | 'resume' | 'again' | 'leave' | 'keep' | 'forget' | 'quit';
 export const MENU = rows<MenuId>(`
-go_on | Go on | Where you left it.
-jars | The Shelf | Every life you've had here, fired and painted, with its song inside.
-settings | Settings | Difficulty, comfort, controls, video, sound.
-controls | Controls | What each finger is for.
-credits | Credits | Who else was at the oars.
+go_on | Continue | Pick up where you left off.
+jars | Past Lives | See every battle and campaign you've finished. Each one is painted on a jar, with a poem about what you did.
+settings | Settings | Difficulty, accessibility, controls, video and sound.
+controls | Controls | The key for every action.
+credits | Credits | Who made the game, and what it uses.
 back | Back |
-resume | Resume | Get up. Back to it.
-again | Start again | The same morning, from the beginning.
-leave | Leave the field | The song will say how far you got.
-keep | Put it on the shelf |
-forget | Break it | The potter will understand.
-quit | Quit | Go home. The war will keep.`);
+resume | Resume | Return to the game.
+again | Restart | Start this again from the beginning.
+leave | Leave the battle | End the battle now and see what you achieved.
+keep | Keep the jar |
+forget | Delete this jar | This can't be undone.
+quit | Quit | Close the game. Your progress is saved.`);
 export const SIDES: Readonly<Record<Side, Named>> = rows<Side>(`
-achaean | The Achaeans | They came for a woman, or for the bronze, or because the man next to them did. They live in huts, and have a view of home with a sea in it.
-trojan | The Trojans | They live here. So do their mothers. From the wall one can see everything that happens, and who it happens to.`);
-export const HOUR_NAMES: Readonly<Record<Hour, string>> = { dawn: 'First light', morning: 'Morning', noon: 'Noon', gold: 'Late sun', dusk: 'Dusk', night: 'Night', storm: 'Storm' };
+achaean | The Greeks | They crossed the sea to take back Helen, and they've besieged Troy for ten years. They're camped on the beach beside their ships.
+trojan | The Trojans | They're defending their city and their families. If the wall falls, they lose everything.`);
+export const HOUR_NAMES: Readonly<Record<Hour, string>> = { dawn: 'Dawn', morning: 'Morning', noon: 'Noon', gold: 'Late afternoon', dusk: 'Dusk', night: 'Night', storm: 'Storm' };
 
 /** `id` as in DIFFS (combat/war.ts); from merciful to merciless. */
 export const DIFFICULTIES: readonly (Named & { id: 'rhapsode' | 'soldier' | 'veteran' | 'hero' | 'gods'; line: string })[] = Object.entries(rows(`
-rhapsode | Rhapsode / For those who came for the song. | They come at you one at a time, and take a while to make up their minds. Your wounds close. You'll be killed all the same, now and then; it's Troy.
-soldier | Soldier / As it was for most of them. | Two at once, if you let them. Guard, breathe, bind what bleeds, and you may well see the evening.
-veteran | Veteran / You have done this before, and so have they. | Two at once, and they string their blows together. They step out of a kick, and make you pay for a miss. A tired man dies here.
-hero | Hero / They have heard of you. | Three at once, and quick. There is little time to turn a blow, and wounds are slow to mend. Stay near your friends.
-gods | The gods are against you / No marks, no mending. | Nothing is written on the air to help you, and one good blow is enough. That's how it was. Those who said otherwise had lived.`)).map(([id, r]) => { const [name, line] = r.name.split(' / '); return { id: id as 'soldier', name, line, text: r.text }; });
+rhapsode | Easy / For players who want the story. | Enemies attack one at a time and give you time to react. Your wounds heal by themselves.
+soldier | Normal / The standard challenge. | Up to two enemies attack you at once. Block, watch your stamina, and bandage your wounds.
+veteran | Hard / For experienced players. | Up to two enemies attack at once. They use combinations, step out of kicks, and punish your mistakes.
+hero | Very Hard / For experts. | Up to three enemies attack at once, and fast. You have little time to block, and you heal slowly.
+gods | Merciless / No help at all. | There are no attack markers on the screen and no healing. One solid hit can kill you.`)).map(([id, r]) => { const [name, line] = r.name.split(' / '); return { id: id as 'soldier', name, line, text: r.text }; });
 
 /** One line for each thing a hand can do; `move` stands for the four directions. */
 export const CONTROLS = Object.fromEntries(Object.entries(rows<Exclude<Action, 'forward' | 'back' | 'left' | 'right'> | 'move'>(`
-move | Walk. Backwards, too; there's no shame in it.
-attack | Strike. The cut goes the way that your hand is going; hold it back for weight. A bow is drawn by holding.
-block | Guard. It leans the way that your hand goes. Raised at the last moment, it throws his arm aside.
-thrust | The point: quicker than the edge, and it reaches further.
-over | Overhead: slow, plain to see, and hard on helmets.
-kick | A foot in his shield, or his knee. Best near water, and stairs.
-bash | Your shield, in his face. He can't strike while he's blinking.
-sprint | Run. You pay for it in breath.
-dodge | A step aside. A roll, if you're moving; a leap, if you are running.
-crouch | Go low. There are feet under every shield.
-lookLeft | Turn your head to the left, for a hand without a mouse.
-lookRight | Turn your head to the right.
-lookUp | Look up. There are archers on most walls.
-lookDown | Look down. Mind what you're standing in.
-lock | Look at one man. The others won't stop.
-use | Talk, take, look closer. Over a beaten man, it ends him. Walk away, and it doesn't.
-throw | Throw what's in your hand. Have something else to hold.
-swap | The other weapon.
-map | Where you are, what was asked of you, and who lives where.
-heal | Bind a wound. Keep holding, and hope that nobody comes.
-cry | Shout. Your own side stands up straighter.
-orders | A tap: men near you follow, and again, they go in ahead. Hold it, and lean a way: push, lock shields, fall back.
-photo | Stop the sun, and walk round it.
-pause | Put it down for a moment.`)).map(([k, v]) => [k, v.name])) as Readonly<Record<Exclude<Action, 'forward' | 'back' | 'left' | 'right'> | 'move', string>>;
+move | Walk.
+attack | Strike. Move the mouse or stick to choose the direction. Hold for a heavier blow. With a bow, hold to draw.
+block | Block. Aim your shield at the side the attack comes from. Block just before it lands to knock his weapon aside.
+thrust | Thrust. Faster than a cut, with a longer reach.
+over | Overhead strike. Slow, but it does heavy damage to helmets.
+kick | Kick. Breaks an enemy's guard and pushes him back.
+bash | Hit him with your shield. He can't attack for a moment.
+sprint | Run. Uses stamina.
+dodge | Dodge. Rolls if you're moving, and leaps if you're running.
+crouch | Crouch. Lets you strike at the legs, and makes you harder to see.
+lookLeft | Look left.
+lookRight | Look right.
+lookUp | Look up.
+lookDown | Look down.
+lock | Lock on to one enemy.
+use | Talk, pick up or examine. Next to a beaten enemy, it kills him. Walk away to spare him.
+throw | Throw the weapon in your hand.
+swap | Switch to your other weapon.
+map | Show the map and your tasks.
+heal | Bandage your wounds. Hold until it's done.
+cry | War cry. Raises the courage of the men near you.
+orders | Tap to make nearby men follow you, and tap again to send them ahead. Hold, then choose a direction to order an advance, a shield wall or a retreat.
+photo | Photo mode. Stops time and frees the camera.
+pause | Pause the game.`)).map(([k, v]) => [k, v.name])) as Readonly<Record<Exclude<Action, 'forward' | 'back' | 'left' | 'right'> | 'move', string>>;
 
 /** While the ships are being drawn up: things that are so, things that are said, things to do. */
 export const LOADING: readonly string[] = `
-Bronze is nine parts copper and one part tin, and the tin came further than the soldiers did.
-A bronze sword bends before it breaks, and can be straightened over a knee.
-The ships were black because they were tarred, and tarred because they leaked.
-There were nine cities on that hill, one on top of another, and none of them expected the next.
-Ships bound for the strait would wait below Troy for weeks for the wind to change; the city lived on it.
-It took some forty boars to make one helmet of tusks, and a very patient uncle.
-Nobody in the old songs rides into battle; a chariot is a way of arriving.
-Greaves were worn as much against one's own shield as against the enemy.
-Kleos, the glory of being sung about, comes from a word for hearing.
-The bow was thought a low way to kill a man, until it killed Achilles.
-They raised the mounds high enough to be seen from the sea, and some still can be.
-The great shield hung on a strap, so that a man could walk away with it on his back, and be glad of it.
-The first singers were said to be blind; it saved people from asking what they had seen.
-The sea has no back door.
-Everyone praises a wall from the inside.
-The wind that brought you isn't the wind that will take you home.
-Never lend a cloak to a man who is looking at the gate.
-Count the ships, by all means; then count the men who can row them.
-What you can't carry, you don't own.
-It's hard to be brave on an empty stomach, and easy to be stupid on a full one.
-The scar tells it better than the man does.
-Old soldiers sit near the door.
-Mend the strap before the shield.
-A long spear is no use to a short breath.
-The horse remembers the ditch.
-Ask the river, and it will say that it was only passing.
-Your shield is for the man on your left; his is for the next man; and somebody, at the end, has none.
-You will be told that nobody dies on the last day.
-Breathe out when you strike; you'll remember this when you can't.
-A guard that is always up is an arm that is always tired.
-Watch his hips: hands tell lies.
-It's the blow after the blow that does it.
-If three of them want you at once, see that they have to come through a doorway.
-All of a shield is at the front, so go and stand somewhere else.
-When a man hides behind his shield, kick it.
-An axe goes through a shield, and a spear goes over it; a sword has to wait to be let in.
-Throw your spear only if you could be happy without it.
-A captain holds his line together, so begin with him.
-If the line breaks, run to somebody, and not away from somebody.
-A man on his knees has finished fighting; what happens next is about you.
-How a man ends is up to your feet: press in on him, or across him, or draw back from him, as you do it.
-Everything lying on that field was somebody's, and most of it still cuts.
-There's no shame in being saved; only remember his name.
-Walk through the camp of an evening, since they won't all be there tomorrow.
-Look up, in the city: somebody may be waving.
-The next man in the line is called something, too.
-You will die here; the song only asks how, and next to whom.
+Bronze is made from about nine parts copper and one part tin, and the tin came from far away.
+A bronze sword bends before it breaks, and a soldier could straighten it on the field.
+Greek ships were painted black with pitch to keep the water out.
+Nine cities were built on the hill of Troy, one on top of the ruins of another.
+Troy stood near the strait that leads to the Black Sea, and grew rich from the ships that passed.
+It took the tusks of thirty or forty boars to make a single boar's tusk helmet.
+In the old poems, chariots carry warriors to the battle, and most of the fighting is done on foot.
+Greaves protected the shins from the enemy and from the rim of a man's own shield.
+Kleos is a Greek word that means glory, the kind that lives on in song.
+Achilles, the greatest of the Greek warriors, is said to have been killed by an arrow.
+The burial mounds near Troy were built high enough to be seen from the sea.
+The largest shields covered a man from his neck to his ankles.
+The Greeks remembered Homer, the poet of the Trojan War, as a blind man.
+Hector was the eldest son of King Priam and commanded the army of Troy.
+The war began when Paris, a prince of Troy, took Helen from her husband Menelaus.
+Agamemnon, king of Mycenae, led the Greek army at Troy.
+Many peoples fought for Troy, and some of them marched for weeks to reach it.
+Odysseus, king of Ithaca, was known more for his plans than for his strength.
+Achilles led the Myrmidons, the most feared soldiers in the Greek army.
+The Trojans met the Greeks on the open plain between the river and the wall.
+Both armies stopped fighting at times so that they could bury their dead.
+A warrior's armour was worth a fortune, and men died trying to take it.
+Leaving a man unburied was the worst thing an enemy could do to him.
+Block just before a blow lands to knock the attacker's weapon aside.
+Strike straight after a well-timed block, while the enemy can't defend himself.
+Attack again just as your weapon comes to rest, and your blows will get faster.
+A guard that is always raised will drain your stamina.
+Hold your attack for a heavier blow, but expect a quick enemy to strike first.
+If three enemies come at you, fight them in a doorway or a narrow street.
+A shield covers only the front, so attack from the side when you can.
+Kick an enemy who hides behind his shield.
+Axes can break shields, and spears can reach over them.
+Make sure you have another weapon before you throw your spear.
+Kill the enemy captain, and the men around him will lose heart.
+If your line breaks, fall back to your own men and fight beside them.
+An enemy on his knees has surrendered, and you can kill him or spare him.
+Sparing enemies in the campaign makes peace easier to reach.
+You can pick up the weapons and shields that dead men have dropped.
+Aim for the neck, the arms and the thighs, where there is no armour.
+Bandage a bleeding wound before it weakens you.
+Your war cry gives courage to the men near you.
+Your shield protects the man on your left as well as you.
+If you die in the campaign, one of your companions can take your place.
+Crouch and strike low to get under a shield.
 `.trim().split('\n').map(q);
 
 /** The first lesson. {attack} and the like stand for whatever key that is: see `hint`. `wants` is what the pupil has to do. */
 export interface LessonStep { id: string; wants: Action[]; say: string; hint: string; well: string; again: string }
 export const LESSON: { friend: string; place: string; open: string[]; steps: LessonStep[]; idle: string[]; close: string[]; slower: string[]; far: string[]; passed: string[] } = {
-  friend: 'Arneus', place: 'A house by the river, without a roof',
-  open: [`Here will do. Nobody comes here. There's bread, for after; I've brought two sticks for before.`, `I've had nine years of this, and I know perhaps ten things. They won't take long.`].map(q),
+  friend: 'Arneus', place: 'A ruined house by the river',
+  open: [`I'm Arneus. I've fought here for nine years, and I'm still alive. I'll teach you how.`, `We'll use sticks today. Tomorrow it'll be bronze. Listen carefully.`].map(q),
   steps: `
-walk | forward left right | Walk round me. Round. Keep the wall behind you, and me in front. | Keep him in the middle of the picture, and walk round him: {forward} {left} {back} {right}. | Good. You'd be surprised how many never learn that. | You've got your back to me. It's a nice back. Turn round.
-sides | attack | Hit me. From the right; now from the left. Let your hand go across, and the stick goes after it. | Flick your hand sideways and strike: {attack}. | There. One, and the other. Like cutting barley. | You're hitting me where I'm wood. Go round it.
-heavy | attack | Now hold it back until it wants to go. Then let it. | Hold {attack}, and let go. | That would have gone through a door. So would I. | Too soon. You're spending it before you've saved it.
-point | thrust | Edges are for people you're angry with. The point's quicker. | Thrust: {thrust}. | Yes. In and out. Don't leave it there to be admired. | Straight. It's a stick, not a spoon.
-guard | block | My turn. Put the shield where the stick's going, not where it is. | Hold {block}, and lean it toward the blow. | You kept your eyes open. That's most of it. | It went in at the side you weren't on. They always do.
-turn | block | That's hiding. Now wait. Wait until it's nearly landed, and then meet it. | Raise your guard just as the blow lands: {block}. | Feel that? For one breath, my arm's not mine. | Early. You flinched. So did I, for about three years.
-answer | block attack | And that breath is yours. Don't stand there being pleased with it. | Turn his blow, and strike at once: {block}, then {attack}. | Ow. Yes. That one. If you forget all the rest, keep that one. | You turned it, and then you went away. Stay in.
-beat | attack | Now three together. Not faster: closer. The second begins where the first one ends. | Strike, and strike again just as the blade comes to rest: {attack}. Three, without a gap. | There it is. Like rowing. You stop thinking, and it goes. | Too soon, or too late. Listen to it. It has a beat like anything else.
-shield | kick bash | I'm not coming out. Look: nothing but shield. What will you do about it? | Kick his shield with {kick}, or push with your own: {bash}. | Down I go. There was a perfectly good floor here once. | It's a shield. It doesn't mind being hit. That's what it is for.
-feint | attack block | Tell me a lie. Not with your mouth. Lift it as if you mean it, and wait till my shield has gone to look. | Hold {attack} until his shield goes up; then flick it the other way, or call it off with {block} and strike again. | You weren't there! I was, though, all of me. Don't do it to the same man twice running; tell him the truth in between. | You told me before I'd listened. Wait for the shield. It's the shield that you're lying to.
-aside | dodge | If it's an axe, don't guard. An axe has no respect. Be somewhere else. | Slip aside as it falls: {dodge}. | And I've cut the floor in half. Well done, you. | You were nearly somewhere else. Nearly's no good.
-low | crouch attack | Everyone's brave down to the knee. | Go low with {crouch}, and strike at his legs. | My shin will remember you. | Lower. You're not bowing to me.
-gap | attack thrust | I've put my old bronze on. Hit the bronze all you like; it's what it's for. Then find where it stops. | Strike him where there is no metal: the neck, the arms, the thighs. Two different places. | There, and there. Every man you meet is wearing his own map of where to do it. | That was the plate. You'll break the stick before you break that.
-bow | attack | You'll not always have a stick. Somebody's dropped a bow. The post, over there: call it Paris. | Draw with {attack}, wait for your hand to be still, and let go. Three in the post. | Poor Paris. Now remember that he's doing it, too, from behind something. | You let go before you'd finished looking.
-orders | orders | One more, and it isn't for your arm. You'll have men beside you. They'd like to be told. Tell me. | Hold {orders} and choose With me ({right}); then walk, and see whether I come. | You see? Nobody's told me anything sensible since the spring. I'd have followed you into the river. | Say it, and then go. A man can't follow somebody who's standing still.
-throw | throw use | Throw it. Go on, at the post. | Throw with {throw}. Pick something up again with {use}. | Very fine. And now you have nothing in your hand. That's the lesson. | You missed the post. The post's relieved.
-bind | heal | You're bleeding. No, that one's real. I'm sorry. Hold the end in your teeth. | Bind it: hold {heal}. | Neat. Your mother's work? It looks like somebody's mother. | Don't stop half-way. Half a knot's a decoration.
-shout | cry | Now shout. It isn't to frighten them. It's so that we'll know you are still there. | War cry: {cry}. | They'll have heard that on the wall. Good evening to them. | That's what one says to a cat. Again.
-mercy | use | I'm down. Look at me. You've time, now, and there's nobody who'll tell you what to do with it. | Stand over him. {use} would end it; or step back, and let him up. | That's all right. Either of those is a thing that people do. You'll want to have thought about it before. | Take as long as you like. The next one won't be able to tell you so.
+walk | forward left right | Walk around me. Keep facing me the whole time. | Walk around him: {forward} {left} {back} {right}. | Good. Never let a man get behind you. | You've turned your back on me. Do that out there, and you're dead.
+sides | attack | Now hit me. Strike from the right, then from the left. | Move the mouse or stick sideways and strike: {attack}. Do it from both sides. | Good. Change sides, and he can't guess where to block. | I've blocked that side. Hit me from the other one.
+heavy | attack | Now a heavy blow. Hold it back, then let go. | Hold {attack}, then release it. | That would have broken a shield. It's slow, so choose your moment. | Too soon. Hold it longer before you let go.
+point | thrust | A thrust is faster than a cut, and it reaches further. Use it. | Thrust: {thrust}. | Good. Get in and out quickly. | Straight at me. Don't swing it.
+guard | block | My turn. Block me. Put your shield where the blow is coming from. | Hold {block}, and aim the shield at the side he attacks from. | Good. You kept your eyes open. | You guarded the wrong side. Watch my arm.
+turn | block | Now wait. Raise your shield just before I hit you, and you'll knock my weapon away. | Press {block} just before the blow lands. | That's it. For a moment I can't defend myself. | Too early. Wait for the blow.
+answer | block attack | When you knock my weapon away, hit me at once. | Block just before the blow lands with {block}, then strike with {attack}. | Good! That will save your life more than anything else I teach you. | You blocked it, but you didn't hit back. Strike at once.
+beat | attack | Now strike three times in a row. Start each blow as the last one ends. | Strike again just as your weapon comes to rest: {attack}. Do it three times. | Good. Keep that rhythm, and he'll never get the chance to hit back. | Your timing is off. Wait for the blow to end, then strike.
+shield | kick bash | I'm hiding behind my shield. You can't cut through it, so break my guard. | Kick his shield with {kick}, or hit it with your own: {bash}. | Good. When he's off balance, finish him. | You're only hitting the shield. Kick it.
+feint | attack block | Now fool me. Start a blow, wait until I move my shield, and strike from the other side. | Hold {attack} until he raises his shield, then switch to the other side. Or cancel with {block} and strike again. | I went the wrong way. It won't work twice on the same man, so don't rely on it. | You struck too soon. Wait until my shield moves.
+aside | dodge | Don't try to block a heavy axe. Get out of its way. | Dodge as the blow falls: {dodge}. | Good. Now he's open, and you're not. | Too slow. Move when it starts to fall.
+low | crouch attack | A man's shield doesn't cover his legs. Go low and hit them. | Crouch with {crouch} and strike at his legs. | Good. A man who can't stand can't fight. | Lower. Aim for my legs.
+gap | attack thrust | I've put on my armour. You won't cut through it. Hit me where there isn't any. | Hit him where he has no armour: the neck, the arms or the thighs. Hit two different places. | Good. Look for those gaps on every man you fight. | That's bronze. Hit me where there isn't any.
+bow | attack | You may need a bow one day. Put three arrows in that post. | Draw with {attack}, wait until your aim is steady, then release. Hit the post three times. | Good. Remember that their archers can do the same to you. | You let go too soon. Wait until your aim is steady.
+orders | orders | You'll have men beside you, and they'll need orders. Order me to follow you. | Hold {orders} and choose With me ({right}). Then walk, and he'll follow. | Good. Men will follow you if you lead them. | Give the order, then walk. I can't follow you if you stand still.
+throw | throw use | Now throw your spear at the post. | Throw with {throw}. Pick up a weapon with {use}. | Good. But now your hand is empty. Always have another weapon. | You missed. Try again.
+bind | heal | You're bleeding. Bandage it now, before you lose too much blood. | Hold {heal} until the wound is bandaged. | Good. Do that as soon as you're clear of the fighting. | Don't stop halfway. Keep the pressure on it.
+shout | cry | Shout your war cry. Your own men need to hear that you're still fighting. | War cry: {cry}. | Good. Men stand longer when they hear that. | Louder. They have to hear you over a battle.
+mercy | use | I'm down, and I've surrendered. You'll have to decide this many times. Kill me, or let me live? | Stand over him and press {use} to kill him, or step back to spare him. | Remember this. When it's real, you'll have to live with what you choose. | Take your time. Out there you won't have any.
 `.trim().split('\n').map((l) => { const [id, wants, say, hint, well, again] = l.split('|').map(q); return { id, wants: wants.split(' ') as Action[], say, hint, well, again }; }),
-  far: [`You're killing the air. Come in a step; closer than you'd like.`, `Two paces nearer. You should be able to smell the onions.`].map(q),
-  slower: [`Slower, then. Watch my shoulder. It goes before the stick does.`, `I'll hold it a while longer at the top. Wait for me.`, `Everyone's early. Count one more than you want to.`].map(q),
-  passed: [`Leave that one. It comes with the first real morning, or it doesn't.`, `Never mind it. I couldn't, either, until I had to.`].map(q),
+  far: [`You're too far away. Step closer.`, `You can't reach me from there. Come closer.`].map(q),
+  slower: [`I'll go slower. Watch my shoulder. It moves before the weapon does.`, `You're early. Wait until the blow is almost on you.`, `Again. Wait a moment longer this time.`].map(q),
+  passed: [`We'll leave that one. Practise it when you can.`, `Never mind. You'll learn it in time.`].map(q),
   idle: `
-That was the kitchen. You can see where the pot stood.
-I used to be quicker. Everyone was. It's the beans.
-Mind the well. It hasn't got a lid.
-A man taught me this who'd been taught it by a man who was dead.
-Don't look at the stick. Look at me. I'm the one who's cross with you.
-You're holding your breath. You'll need that.
-If it gets dark, we stop. I'm not walking back through that lot by ear.
-There's a swallow in that corner who has seen all this before.`.trim().split('\n').map(q),
-  close: [`That'll do. You'll forget it all the first morning; and then your hands will remember some.`, `See the door-post? Somebody has cut lines in it. Children's heights. They come up as far as about there, and stop. No, I don't know. They'll have gone up to the city.`, `The top one's just your size. Come on. Eat your bread.`].map(q),
+Keep going. There'll be a battle tomorrow, ready or not.
+I've taught a lot of men in this house. Most of them are dead.
+Look at me, not at the weapon.
+Breathe. You're holding your breath, and you'll tire.
+A family lived here before the war.
+I had a son your age. He didn't have anyone to teach him.`.trim().split('\n').map(q),
+  close: [`That's enough for today. You can fight now. The rest is courage.`, `See the marks on that door? A family measured their children there. They fled to the city when we landed.`, `Stay close to your friends tomorrow, and come back alive.`].map(q),
 };
 /** Puts the names of the keys into a hint. */
 export const hint = (text: string, name: (a: Action) => string): string => text.replace(/\{(\w+)\}/g, (_, a: string) => name(a as Action)).replace(/\s+([,.;:])/g, '$1').replace(/\s{2,}/g, ' ').trim();

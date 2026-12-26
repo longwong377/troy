@@ -139,7 +139,7 @@ export interface Look {
   dyeA: [number, number, number]; emblem: number;
   dyeB: [number, number, number]; pattern: number;
   blood: number; dirt: number; hidden: number; seed: number;
-  polish: number; burn: number; ember: number; /** 1 Achaean, 2 Trojan: for whoever asks for the sides to be coloured */ team?: number;
+  polish: number; burn: number; ember: number; /** 1 Greek, 2 Trojan: for whoever asks for the sides to be coloured */ team?: number;
   gloss: number;
   /** ax ay az halfwidth bx by bz kind+age */
   wounds: number[][]; /** a body lying anyhow: his legs are drawn whole under the cloth */ fallen?: boolean;

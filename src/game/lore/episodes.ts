@@ -53,7 +53,7 @@ truce | Get back to your shields | A bowman on the other side has loosed an arro
 wall | Go at the wall by the fig tree | It is lower there. Nobody has ever tried it. They're angry enough now.
 ladder | Hold the foot of the ladder | Men are going up past you. Keep it standing until the horn.`,
 `paris | Paris | Menelaus. You're looking well. Am I?
-crest | An Achaean | Don't let go of him! Oh, don't let go!
+crest | A Greek | Don't let go of him! Oh, don't let go!
 gone | Agamemnon | Where is he? He was mine! You all saw that he was mine!
 truce | The healer | It's gone in by the belt. You will live, if you'll stop talking.
 wall | Agamemnon | They swore to it, and you heard them swear! Up! Up!
@@ -74,7 +74,7 @@ hold | Keep them from the water | It has to take. Count two hundred.
 out | Get back over the ditch | A man has come out from the far end of the ships, in armour that you know.`,
 `ditch | The man on your left | I'm all right. It was only the fish.
 gate | Hector | It's a door. Men made it.
-ships | An Achaean | Up! Get up! They're in among the ships!
+ships | A Greek | Up! Get up! They're in among the ships!
 fire | Ajax, from the deck above | Not her! You'll not have this one!
 hold | Hector | More fire! All you have! We could be asleep in our beds by summer!
 out | A Trojan | Is that Achilles? That is Achilles. Run. Run!`,
@@ -91,7 +91,7 @@ ditch | Chase them over the ditch | It is full already. They're climbing over on
 caught | Cut Eurypylus out | He'd run out ahead to tell you to come back, and they have closed up behind him.
 sarpedon | Stand against Sarpedon | He's the only one who hasn't run. He would like to know who is in there.
 back | Get back | You promised. But the wall is just there. It is just there.`,
-`ships | An Achaean | It's him! He's come out! Oh, now you'll see!
+`ships | A Greek | It's him! He's come out! Oh, now you'll see!
 ditch | Automedon | That's far enough. He said that was far enough.
 caught | Eurypylus | Mind your back! No, the other side of it!
 sarpedon | Sarpedon | You aren't him. He would have said something by now.
@@ -184,7 +184,7 @@ ships | Cut a way toward the ships | They're running. It has been a long time si
 riders | Bring your riders out | Clonie is down, and Bremusa is standing over her.
 him | Meet Achilles | You'll know when it is him. It goes quiet.`,
 `out | A woman at a door | What do you feed them on? I have two at home who'd come.
-break | An Achaean | It's a... is that a... Shields! Shields!
+break | A Greek | It's a... is that a... Shields! Shields!
 ships | Bremusa | They run very nicely.
 riders | Clonie | Don't stop for me. I said, don't stop.
 him | Achilles | Go home. I don't want to.`,
@@ -224,7 +224,7 @@ altar | Come to the altar | There's an old man there. He has put his armour on. 
 smoke | Get out under the smoke | The roof is coming down. Leave the cup.`,
 `street | A woman on a roof | There's nobody here! There is nobody here but us!
 bell | The old man | I can't. I'm not to stop until he says.
-palace | An Achaean | Where's the gold? They said that there was gold.
+palace | A Greek | Where's the gold? They said that there was gold.
 friends | Your friend | Don't look at me like that. Give me a hand.
 altar | Priam | You will be some good man's son. I expect that he's proud of you.
 smoke | Odysseus | That's enough! It's enough! Get them out of there!`,
@@ -310,8 +310,8 @@ queen_unhelmed | They found, when Achilles died, that he had kept a comb which w
 queen_fought | There's a mound by the river Thermodon with two sisters' names on it. Only one is there; but they wanted to be asked for together.
 bound_guard | Pylartes lived. He keeps a gate for some goats, up on Ida. He opens it in the morning, and shuts it at night, and not one of them has ever knocked.
 killed_guard | In the rubble by the gate there's a bench that no one will sit on. They couldn't tell you why. It's a perfectly good bench.
-door_shut | There is a woman in Thrace who spits when she hears an Achaean speak; and one night in the year she lights a lamp for one. She never had his name. "The one at the door," she says.
-door_held | There is a woman in Thrace who spits when she hears an Achaean speak; and she named her youngest for the word that you said at that door. It means "Not this one."
+door_shut | There is a woman in Thrace who spits when she hears a Greek speak; and one night in the year she lights a lamp for one. She never had his name. "The one at the door," she says.
+door_held | There is a woman in Thrace who spits when she hears a Greek speak; and she named her youngest for the word that you said at that door. It means "Not this one."
 door_passed | You don't sleep with the door shut. Your wife has given up asking.
 stayed_at_door | Sixty-two people went up the mountain that night, and none of them could say what you had looked like. They all said, tall.
 left_by_door | Sixty-two people went up the mountain that night, and some of them kept going, as far as the sea, and over it. If you should meet anyone who is very careful about doors, ask him where his people came from.

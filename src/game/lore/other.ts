@@ -29,7 +29,7 @@ rock | Pick one up, and throw it | There are some good ones lying at the edge. N
 bare | Decide what's fair | That was his shield.
 dark | Go on till the heralds come | He's hit you twice and you've hit him twice. One of you ought to say something.`,
 `walk | Hector | You're a big one. Good evening.
-keep | An Achaean | Stand, Ajax! Just stand!
+keep | A Greek | Stand, Ajax! Just stand!
 rock | Your brother | Not that one! That's somebody's boundary!
 bare | Hector | Well? You're not going to wait for me, surely?
 dark | A herald, a long way off | It's getting late, my dears!`,

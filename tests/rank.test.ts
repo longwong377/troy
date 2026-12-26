@@ -10,7 +10,7 @@ import type { Rival } from '../src/game/saga.ts';
 
 const war = (o: Partial<WarState> = {}) => ({ v: 2, side: 0, id: 'argive', day: 9, ...o }) as unknown as WarState;
 const rival = (name: string, o: Partial<Rival> = {}): Rival => ({ who: { name, parent: 'Teuthras', town: 'Zeleia', side: 'trojan', people: 'Trojan', weapon: 'xiphos', shield: null } as never, troop: 'trojan', side: 1, met: 0, kills: 1, day: 3, seen: 3, ...o });
-test('glory makes something of him, and says so once', () => { const w = war(); assert.equal(rankOf(w), 0); assert.equal(earn(w, 100).length, 0); assert.equal(earn(w, STEPS[2].at).length, 2); assert.equal(rankOf(w), 2); assert.equal(earn(w, 1).length, 0); assert.match(rankLine(w).next, /more glory/); });
+test('glory makes something of him, and says so once', () => { const w = war(); assert.equal(rankOf(w), 0); assert.equal(earn(w, 100).length, 0); assert.equal(earn(w, STEPS[2].at).length, 2); assert.equal(rankOf(w), 2); assert.equal(earn(w, 1).length, 0); assert.match(rankLine(w).next, /^\d+ glory to reach member of the kings’ council\.$/); });
 test('the next man gets less than half of it', () => { const w = war({ renown: 3300 }); assert.ok(heardOut(w)); assert.equal(handOn(w).length, 1); assert.ok(rankOf(w) < 3 && !heardOut(w)); });
 test('a king is listened to, and nobody twice in three days', () => { const w = war({ id: 'hector', side: 1 }); assert.ok(heardOut(w)); w.spoke = 8; assert.ok(!heardOut(w)); w.day = 11; assert.ok(heardOut(w)); });
 test('they rise, quarrel, and kill each other, one thing in a night', () => {
