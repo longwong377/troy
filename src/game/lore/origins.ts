@@ -16,3 +16,9 @@ export const ASKS = {
   crossed: ['You go across in the night, with your box. A sentry asks who you are, and you tell him what you cost.', 'You’ve stood on both sides of it now. It smells the same.'],
   cross: 'Go and work for the others', crossNote: 'They’ve sent a man. He didn’t haggle. Those at your fire will hear about it in the morning.', stay: 'Stay where you are', stayNote: 'You’ve got used to the cook.', offer: 'There’s a man waiting for you behind the wagons. He’s got a very clean cloak, and a very plain bag; and he says that his people have been watching you for some time, mostly while you were killing them. They’d like to know what you’d want.',
 } as const;
+/** After he's dead: people who had nothing to do with it until then. */
+export const HEIRS = {
+  brother: { say: 'His brother', note: 'He came with the boat this morning, with a parcel for him.', then: ['He’d brought a clean shirt, and a cheese. He asked where you were sleeping, and somebody took him, and he stood there. After a time he put down the parcel. “Who was it?” he said.'] },
+  killer: { say: 'The man who killed him', note: '{n}. He’s on the other side. So you will be, too.', then: ['You were wiping it on the grass when you looked at him properly. He’d darned his own shirt; badly. You’ve seen all of this from the other end now.', 'Those who were sitting at your fire last night are over there. They know your walk.'] },
+  water: { say: 'Whoever was carrying the water', note: 'He’d seen it. He was nearest.', then: ['Nobody was looking at you. Nobody ever has. You’d put the buckets down, and picked up what was lying there; and it turned out to have a good balance.'] },
+} as const;

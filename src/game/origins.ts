@@ -5,7 +5,7 @@ import { gather } from './band.ts';
 import type { WarState } from './longwar.ts';
 import type { Fighter } from '../combat/fighter.ts';
 import { makePerson, pickPeople } from './lore/names.ts';
-import { ASKS, type Origin, ORIGINS } from './lore/origins.ts';
+import { ASKS, HEIRS, type Origin, ORIGINS } from './lore/origins.ts';
 
 export interface Came { id: string; have: number; got?: boolean; /** whom he's looking for */ who?: string; crossed?: number }
 export const originOf = (id?: string): Origin | undefined => ORIGINS.find((o) => o.id === id);
@@ -37,6 +37,15 @@ export const endOf = (w: WarState): string => { const C = w.came, O = originOf(C
 export const courted = (w: WarState) => w.came?.id === 'hired' && w.came.crossed !== w.act && !w.over && (w.act ?? 0) > 1;
 /** The same man, on the other side of it: everybody whom he knew is now somebody whom he might meet. */
 export function cross(w: WarState): string[] {
-  const old = w.band?.men ?? [], foe = w.side; w.side = 1 - w.side; w.came!.crossed = w.act; w.id = w.side ? 'trojan' : 'argive'; w.alt = false; w.arms = undefined; w.held = undefined; w.dread = undefined; w.legacy = undefined; w.run = 0; w.band = gather({ ...w, seed: w.seed + 1000 + (w.act ?? 0) } as WarState); for (const m of w.band.men) m.trust = clamp(m.trust - 1.5, 0, 10);
+  const old = w.band?.men ?? [], foe = w.side; w.side = 1 - w.side; if (w.came) w.came.crossed = w.act; w.id = w.side ? 'trojan' : 'argive'; w.alt = false; w.arms = undefined; w.held = undefined; w.dread = undefined; w.legacy = undefined; w.run = 0; w.band = gather({ ...w, seed: w.seed + 1000 + (w.act ?? 0) } as WarState); for (const m of w.band.men) m.trust = clamp(m.trust - 1.5, 0, 10);
   w.rivals = (w.rivals ?? []).filter((q) => q.side !== w.side); const M = [...old].sort((a, b) => b.trust - a.trust)[0]; if (M && w.rivals.length < 3) w.rivals.push({ who: M.who, troop: M.troop, side: foe, met: 0, kills: 0, day: w.day, seen: w.day }); if (w.you) w.you = { ...w.you, side: w.side ? 'trojan' : 'achaean' }; return [...ASKS.crossed];
+}
+/** He's dead, and there's still a war. Who takes it up? One of those at his fire; or somebody who had a reason. */
+export type Heir = 'brother' | 'killer' | 'water';
+export const heirsOf = (w: WarState): Heir[] => ['brother', ...(w.slain && w.slain.side !== w.side ? ['killer' as const] : []), 'water'];
+export function takeUp(w: WarState, how: Heir): string[] {
+  const r = new Rng(w.seed * 17 + w.day), side = w.side ? 'trojan' as const : 'achaean' as const, S = w.slain; w.came = undefined;
+  if (how === 'killer' && S) { cross(w); w.you = S.who; w.id = S.troop; w.rivals = (w.rivals ?? []).filter((q) => q.who.name !== S.who.name); w.slain = undefined; return [...HEIRS.killer.then]; }
+  const who = makePerson(r, side, pickPeople(r, side)); if (how === 'brother') { const of = S?.of; w.you = of ? { ...who, parent: of.parent, town: of.town } : who; w.came = { id: 'brother', have: 0, who: S && S.side !== w.side ? S.who.name : undefined }; if (S && S.side !== w.side && !(w.rivals ?? []).some((q) => q.who.name === S.who.name)) (w.rivals ??= []).push({ who: S.who, troop: S.troop, side: S.side, met: 0, kills: 1, day: w.day, seen: w.day - 9 }); if (!w.came.who) comeFrom(w, 'brother', () => undefined); }
+  else { w.you = null; comeFrom(w, 'slave', () => undefined); } w.slain = undefined; return [...HEIRS[how].then];
 }
