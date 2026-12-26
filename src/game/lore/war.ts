@@ -14,7 +14,7 @@ export interface Engagement { id: string; title: string; place: string; /** for 
 
 const q = (s: string) => s.trim().replace(/'/g, '’').replace(/(^|[\s(])"/g, '$1“').replace(/"/g, '”');
 const pitch = (l: string): Pitch => { const [by, line, brief, stake, won, lost] = l.split('|').map(q); return { by, line, brief, stake, won, lost }; };
-const engagements = (s: string): Engagement[] => s.trim().split('\n').reduce<string[][]>((a, l, i) => { if (i % 3) a[a.length - 1].push(l); else a.push([l]); return a; }, []).map(([h, a, t]) => { const [id, title, place, where, ground, gain, hours, seasons] = h.split('|').map(q); return { id, title, place, where, ground: ground as Engagement['ground'], gain: gain as Gain, hours: hours.split(' ') as Hour[], seasons: seasons.split(' ') as Season[], duel: id === 'champion', achaean: pitch(a), trojan: pitch(t) }; });
+export const engagements = (s: string): Engagement[] => s.trim().split('\n').reduce<string[][]>((a, l, i) => { if (i % 3) a[a.length - 1].push(l); else a.push([l]); return a; }, []).map(([h, a, t]) => { const [id, title, place, where, ground, gain, hours, seasons] = h.split('|').map(q); return { id, title, place, where, ground: ground as Engagement['ground'], gain: gain as Gain, hours: hours.split(' ') as Hour[], seasons: seasons.split(' ') as Season[], duel: id === 'champion', achaean: pitch(a), trojan: pitch(t) }; });
 export const ENGAGEMENTS: readonly Engagement[] = engagements(`
 ford | The Water | The ford of Scamander | the ford of Scamander | ford | water | dawn morning gold | spring summer autumn winter
 Nestor | Whoever holds the water holds the day. I said so in the first year. | They have crossed in the night, and are sitting on our side of the river with their feet in it. The horses have had nothing since yesterday. Go down and move them back. It's knee-deep and slippery; nobody can get round you there, and you can't get round anybody. | Water for the horses, and the road to the city. | The horses drank until they had to be pulled off. | They hold both banks. We're drinking from the marsh, and it shows.
@@ -101,7 +101,9 @@ cars | The Day of the Cars | The flat ground in the middle | the flat ground | p
 Nestor | I used to be good at this. I've told you so. I'll tell you again on the way. | They're bringing out all the cars that they've got, and so are we; nobody has done it properly for years. You'll have a boy to drive. He's quite good. Stay on the outside of their line, throw when you're going past and not when you're going at, and lean in when it turns. Kill the horses if you must. I shan't watch that part. And don't run them at a row of spears; they've more sense than you have. | Whose the flat ground is, and the road across it. | We've the only wheels on the plain. I drove one of them back myself. Did you see? | We are pulling the last one home by hand. Somebody has sat down in it.
 Hector | They break horses here. They've done it for longer than they've built walls. | Every car we have is going out. My brother Cebriones has picked you a driver; he doesn't talk, and he has never once been over. Go wide of their line. Throw as you pass. If they come beside you, let them, and then turn in: they are heavier than we are and they fall over. Bring the horses back. I know all of their names. | Whose the flat ground is, and the road across it. | They have nothing with wheels but the ships. The horses are being walked up and down till they're cool. | Eleven of them came home by themselves, and stood at the gate.
 `);
-export const engagementOf = (id: string): Engagement | undefined => ENGAGEMENTS.find((e) => e.id === id) ?? GREAT_DAYS.find((e) => e.id === id);
+/** The days that could go either way, which put themselves here: see moments.ts. */
+export const MORE: Engagement[] = [];
+export const engagementOf = (id: string): Engagement | undefined => ENGAGEMENTS.find((e) => e.id === id) ?? GREAT_DAYS.find((e) => e.id === id) ?? MORE.find((e) => e.id === id);
 
 /** Where the war stands this morning. A "day" is a day on which something happened; there are some eight to a season. */
 export interface WarDay { side: Side; day: number; /** the last engagement, how it went, and how many of ours it cost */ last?: { id: string; won: boolean; dead?: number }; /** little left to eat */ hungry?: boolean; /** battles won or lost in a row: 3, -2 */ run?: number; /** a day that comes once, if this is the day for it */ great?: string; /** the names of those who can't be talked about as if they were still here */ gone?: readonly string[] }
@@ -223,7 +225,7 @@ export function council(w: WarDay, rng: Rng, avoid: readonly string[] = []): Cou
   const season = seasonOf(w.day), bar = new Set([...avoid, w.last?.id ?? '']), all = rng.shuffle(ENGAGEMENTS.filter((e) => e.seasons.includes(season))), out: Engagement[] = [];
   for (const strict of [2, 1, 0]) for (const e of all) if (out.length < 3 && !out.includes(e) && (strict < 1 || !bar.has(e.id)) && (strict < 2 || !out.some((o) => o.gain === e.gain || o.ground === e.ground))) out.push(e);
   if (w.hungry && !out.some((e) => e.gain === 'grain')) { const f = all.find((e) => e.gain === 'grain' && !bar.has(e.id)); if (f) out[2] = f; }
-  const great = w.great && GREAT_DAYS.find((e) => e.id === w.great); if (great) out.unshift(great);
+  const great = w.great && [...GREAT_DAYS, ...MORE].find((e) => e.id === w.great); if (great) out.unshift(great);
   return { opening: rng.pick(of(COUNCILS, w.side, w.gone)), offers: out.slice(0, 3).map((e) => ({ engagement: e, hour: rng.pick(e.hours), pitch: e[w.side] })) as Council['offers'] };
 }
 /** The morning, in two or three sentences: how yesterday sits with everyone, and what time of year it is. */

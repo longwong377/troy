@@ -28,6 +28,11 @@ export function send(b: Battle, side: number, n: number, from: [number, number],
 /** Keeps errand men pointed at what they came for. */
 export const aim = (l: Fighter[], to: (f: Fighter) => [number, number] | null) => { for (const f of l) { const B = f.brain; if (!f.alive || !B || B.duty === 'flee') continue; const T = to(f); if (!T) { B.duty = 'fight'; continue; } if (B.duty === 'march' && B.goal) { B.goal.x = T[0]; B.goal.z = T[1]; } } };
 export const alive = (l: Fighter[]) => l.filter((f) => f.alive && !f.gone);
+/** Something that takes as long as it takes, with both hands. It stops if he moves, or is hit, or thinks better of it. */
+export function labour(b: Battle, o: { text: () => string; ok: () => boolean; secs: number; act?: string; done: () => void }) {
+  let k = -1, hp = 0; const g = b.g, act = o.act ?? 'haul'; b.offers.push({ text: o.text, ok: () => k < 0 && g.hand.f.alive && o.ok(), use: () => { k = 0; hp = g.hand.f.hp; g.hand.f.a.c.act = act; g.hand.f.a.c.actT = 0; } });
+  return { get at() { return k < 0 ? 0 : k / o.secs; }, step(dt: number) { if (k < 0) return; const p = g.hand.f, stop = () => { k = -1; if (p.a.c.act === act) p.a.c.act = ''; }; if (!p.alive || (k > 0.5 && Math.hypot(p.vx, p.vz) > 1.3) || p.hp < hp - 3 || g.input.hit('attack') || g.input.hit('dodge') || !o.ok()) { stop(); return; } p.a.c.act = act; k += dt; if (k >= o.secs) { stop(); o.done(); } } };
+}
 /** Men and women with something in their hands that isn't a spear. */
 function hands(b: Battle, side: number, spots: [number, number][], what: { act: string; w?: string; woman?: boolean; g?: string }): Fighter[] {
   const g = b.g, out: Fighter[] = []; for (const [x0, z0] of spots) { const [x, z] = clear(g, x0, z0, b.rng, 0.5), w = anyone(0, b.rng); if (what.woman) { w.b = 4; w.g = `${b.rng.pick(['peplos', 'peplos', 'robe'])} ${b.rng.pick(['girdle', 'sash'])} ${b.rng.pick(['hairWoman', 'hairKnot', 'hairFall'])} sandals`; w.beard = 0; } else if (what.g) w.g = what.g; w.act = what.act as never; if (what.w) w.w = what.w; const f = bystander(g, w, side, x, z, b.rng.next() * 6.28, b.rng); if (f) { f.floor = 0; f.hpMax = f.hp = 55; out.push(f); } } return out;

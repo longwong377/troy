@@ -21,6 +21,6 @@ test('nobody speaks of him as if he were coming in to supper', () => {
   const s = { side: 'trojan', day: 8, hour: 'dusk', kills: 3, spared: 0, gone } as any; for (const role of new Set(TALKS.map((t) => t.role))) { const all = TALKS.filter((t) => t.role === role), ok = all.filter((t) => !bad.test(JSON.stringify(t.nodes))); if (ok.length) for (let i = 0; i < 12; i++) assert.ok(ok.includes(pickTalk(role, s, new Rng(i)))); }
 });
 test('before the last summer the best of them are gone; and they are owed their games', () => {
-  const w = war({ side: 0, id: 'argive', band: { men: [], lost: [] } }); assert.deepEqual(overWinter(w), ['patroclus', 'sarpedon', 'hector', 'achilles']); assert.ok(!overWinter({ ...w, flags: ['with_tent'] }).includes('achilles' as any)); assert.ok(!overWinter({ ...w, id: 'hector' }).includes('hector' as any)); for (const h of overWinter(w)) fall(w, h);
+  const w = war({ side: 0, id: 'argive', band: { men: [], lost: [] } }); assert.deepEqual(overWinter(w), ['patroclus', 'sarpedon']); assert.ok(!overWinter({ ...w, facts: { impostor: 'back' } } as any).includes('patroclus' as any)); assert.ok(!overWinter({ ...w, id: 'sarpedon' }).includes('sarpedon' as any)); for (const h of overWinter(w)) fall(w, h); fall(w, 'achilles');
   assert.equal(owed(w)?.who.name, 'Patroclus'); played(w); assert.equal(owed(w)?.who.name, 'Achilles'); played(w); assert.equal(owed(w), null);
 });

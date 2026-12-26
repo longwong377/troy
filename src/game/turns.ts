@@ -4,7 +4,7 @@ import { type Fighter } from '../combat/fighter.ts';
 import * as Q from '../world/props.ts';
 import type { Battle, Task } from './battle.ts';
 import { aim, alive, at, bows, clear, fetch, flank, num, put, send, troopOf, wounded } from './errands.ts';
-import { labour } from './greatdays.ts';
+import { labour } from './errands.ts';
 import { FOLLOWS, TURNED } from './lore/turns.ts';
 
 const lift = (b: Battle, side: number, by: number) => { for (const q of b.g.army.bands) if (q.side === side) q.morale = clamp(q.morale + by, 0.05, 1.15); };

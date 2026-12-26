@@ -38,6 +38,7 @@ export class Fighter {
   constructor(a: Actor, side: number, who: Person, tr: Traits, voice: Voice) {
     this.a = a; this.side = side; this.who = who; this.tr = tr; this.voice = voice; this.hpMax = this.hp = 62 * tr.tough; this.stMax = this.st = 100 * tr.wind; this.balMax = this.bal = 100 * tr.poise; this.shieldMax = this.shieldHp = a.sdef?.hp ?? 0; this.spare = a.kit.spare ?? null; for (const n of a.worn) if (ARMOUR[n]) this.plate.set(n, ARMOUR[n].hp); this.weight = 0; this.weigh();
   }
+  /** no edge goes into him, and no point */ proof = false;
   /** when a hero was brought to half his strength: no single blow carries him past it */ turnedAt = 0;
   /** he has no hand there any more: 1 the right, 2 the left */ maimed = 0;
   lose(seg: number) { const r = seg >= 5; this.maimed |= r ? 1 : 2; this.limb[r ? LIMB.armR : LIMB.armL] = 0.05; if (r) this.spare = null; this.hp = Math.min(this.hp, this.hpMax * 0.4); this.fear = Math.max(this.fear, 1.3); this.a.anim.pain = 1; this.a.anim.shout = 1; this.weigh(); }

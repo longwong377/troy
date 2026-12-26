@@ -8,7 +8,7 @@ import type { Offer } from './lore/war.ts';
 import type { WarState } from './longwar.ts';
 
 export interface Fell { id: HeroId; side: number; day: number; /** they have had their games */ feted?: boolean }
-type W = Pick<WarState, 'id' | 'day' | 'side' | 'fell' | 'laid' | 'flags' | 'seed'>;
+type W = Pick<WarState, 'id' | 'day' | 'side' | 'fell' | 'laid' | 'flags' | 'seed' | 'facts'>;
 const nameOf = (h: HeroId) => HEROES[h].person.name, sideOf = (h: HeroId) => (HEROES[h].person.side === 'trojan' ? 1 : 0);
 export const dead = (w: W, h: string) => !!w.fell?.some((f) => f.id === h);
 /** Those of them who could be there today. */
@@ -27,8 +27,8 @@ export function toll(w: WarState, r: Rng, men: Iterable<Fighter> = SEEN.get(w) ?
     fall(w, h); const k = f.side ? 'heartT' : 'heartA', o = f.side ? 'heartA' : 'heartT'; w.s[k] = clamp(w.s[k] - 0.8, 0, 10); w.s[o] = clamp(w.s[o] + 0.35, 0, 10); const D = DEATHS[h]; if (D) out.push(D[own ? 0 : 1]); if (mine) out.push(r.pick(YOU));
   } SEEN.delete(w); return out;
 }
-/** Before the last summer some of them die somewhere that you aren't. Achilles goes too, unless you have stood by him. */
-export const overWinter = (w: W): HeroId[] => (['patroclus', 'sarpedon', 'hector', 'achilles'] as HeroId[]).filter((h) => h !== w.id && !dead(w, h) && !(h === 'achilles' && w.flags?.includes('with_tent')));
+/** Before the last summer some of them die somewhere that you aren't: but not Hector or Achilles, whose days are still to come, and not Patroclus, if he was brought back over the ditch. */
+export const overWinter = (w: W): HeroId[] => (['patroclus', 'sarpedon'] as HeroId[]).filter((h) => h !== w.id && !dead(w, h) && !(h === 'patroclus' && w.facts?.impostor === 'back'));
 export const deathOf = (w: W, h: HeroId) => DEATHS[h]?.[sideOf(h) === w.side ? 0 : 1] ?? '';
 /** What a dead man would have proposed, somebody else has to. */
 export function instead(w: W, o: Offer): Offer { const h = (Object.keys(HEROES) as HeroId[]).find((q) => nameOf(q) === o.pitch.by); if (!h || !dead(w, h)) return o; const l = INSTEAD[w.side ? 'trojan' : 'achaean'].filter(([by]) => h === 'hector' || by !== 'Deiphobus'), [by, line] = new Rng(w.seed + w.day * 13 + o.engagement.id.length).pick(l); return { ...o, pitch: { ...o.pitch, by, line: line.replaceAll('{n}', nameOf(h)) } }; }

@@ -3,7 +3,7 @@ import { clamp, Rng } from '../core/math.ts';
 import { type Fighter } from '../combat/fighter.ts';
 import * as Q from '../world/props.ts';
 import type { Battle, Setup } from './battle.ts';
-import { labour } from './greatdays.ts';
+import { labour } from './errands.ts';
 import { LAND } from './lore/land.ts';
 import type { WarState } from './longwar.ts';
 

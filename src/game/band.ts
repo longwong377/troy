@@ -4,7 +4,7 @@ import { type Fighter, ST } from '../combat/fighter.ts';
 import type { Battle } from './battle.ts';
 import type { Hour, Person } from './deeds.ts';
 import type { Game } from './game.ts';
-import { labour } from './greatdays.ts';
+import { labour } from './errands.ts';
 import { BAND, habitOf, HABITS, type Scene, SCENES } from './lore/band.ts';
 import { fullName, makePerson, NamePool } from './lore/names.ts';
 import { equip, type Kept, keptOf, type WarState } from './longwar.ts';

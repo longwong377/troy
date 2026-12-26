@@ -5,7 +5,7 @@ import type { Side } from '../deeds.ts';
 export const ACTS: readonly { name: string; achaean: string; trojan: string }[] = [
   { name: 'The Beach', achaean: 'It’s the tenth spring. The ditch is dug, the huts have roofs, and there are gardens. Nobody has got past the river for more than an afternoon.', trojan: 'It’s the tenth spring. They have roofs down there now, and somebody has planted beans. The gate still opens every morning, on the side that they can’t see.' },
   { name: 'The Quarrel', achaean: 'The kings aren’t speaking. The boys who came in the autumn have stopped asking when it will be over. Whatever is done from now on will be done by tired men.', trojan: 'They’re quarrelling down there. One can tell by the fires, which are further apart. In here nobody quarrels. In here they’ve stopped finishing their sentences.' },
-  { name: 'The Last Summer', achaean: 'The best of them are dead, on both sides. What’s left is you, and people like you. Somebody has said out loud that it will be this year.', trojan: 'We have buried the one who held it up. It has not come down. Every morning people look at the wall, and then at each other, as one looks at a clock.' },
+  { name: 'The Last Summer', achaean: 'A good many of the best are dead, on both sides. Those who are left don’t wait for one another any more. Somebody has said out loud that it will be this year.', trojan: 'We’ve buried a son out of every street. It has not come down. Every morning people look at the wall, and then at each other, as one looks at a clock.' },
 ];
 
 /** The first two parts end as the war itself might have, and then don't. `id` is the ending that nearly was. */
