@@ -1,0 +1,10 @@
+The people, their clothes and arms, and the world are made for Kleos by its own code: see tools/human for the bodies and faces.
+
+Kleos also contains work by other people, used under these terms.
+
+Motion: the data used in this project was obtained from mocap.cs.cmu.edu.
+  The database was created with funding from NSF EIA-0196217.
+Motion description: dm_control, Google DeepMind. Apache-2.0, see dm_control-Apache-2.0.txt.
+Letters: GFS Neohellenic, Greek Font Society. SIL Open Font License 1.1, see GFS-Neohellenic-OFL.txt.
+  The files are subsets of the original, in WOFF2.
+Drawing: three.js. MIT, see three-MIT.txt.
