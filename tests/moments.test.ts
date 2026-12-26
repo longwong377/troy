@@ -5,11 +5,12 @@ import type { Setup } from '../src/game/battle.ts';
 import { dead } from '../src/game/fallen.ts';
 import { greatOf, type WarState } from '../src/game/longwar.ts';
 import { MOMENT_DAYS, OUTCOMES } from '../src/game/lore/moments.ts';
-import { council } from '../src/game/lore/war.ts';
+import { council, ENGAGEMENTS, GREAT_DAYS } from '../src/game/lore/war.ts';
 import { alone, heard, momentOf, MOMENTS, settleMoment, shape, timberFor, wayOf } from '../src/game/moments.ts';
 
 const war = (o: Partial<WarState> = {}) => ({ v: 2, side: 0, id: 'argive', day: 5, since: 1, act: 1, seed: 7, flags: [], fates: [], gifts: [], avoid: [], times: {}, spared: 0, s: { wall: 7, bread: 7, ships: 7, heartA: 6, heartT: 6, timber: 3, ground: 0, alliesA: 0, alliesT: 0 }, ...o }) as unknown as WarState;
 test('every moment has a day, and every way that it can go has words for both sides and does something', () => {
+  for (const e of [...ENGAGEMENTS, ...GREAT_DAYS]) assert.ok(!MOMENTS.some((m) => m.id === e.id), `${e.id} is two days`);
   assert.deepEqual(MOMENTS.map((m) => m.id).sort(), MOMENT_DAYS.map((e) => e.id).sort());
   for (const m of MOMENTS) { const ways = Object.keys(OUTCOMES[m.id]).sort(); assert.deepEqual(Object.keys(m.does).sort(), ways, m.id); assert.ok(ways.length >= 2); for (const w of [...m.ends.flat(), ...m.alone.map((q) => q[0])]) assert.ok(ways.includes(w), `${m.id} ${w}`); for (const [k] of m.alone) for (const s of [0, 1]) assert.ok(OUTCOMES[m.id][k].without[s], `${m.id} ${k} happened without you, and nobody can say so`); for (const w of ways) assert.ok(OUTCOMES[m.id][w].name && OUTCOMES[m.id][w].means); }
 });
