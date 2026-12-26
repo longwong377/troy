@@ -11,6 +11,7 @@ import { BURDENS, HAPS, LEGACIES, RIVAL } from './lore/saga.ts';
 import type { HeroId } from './lore/names.ts';
 import { anyone, bystander } from './people.ts';
 import { ACH, TRO } from './field.ts';
+import { left } from './fallen.ts';
 
 /** Somebody who has something against you, or something to thank you for. */
 export interface Rival { who: Person; troop: string; side: number; met: number; kills: number; day: number; seen: number; mercy?: boolean }
@@ -38,7 +39,7 @@ export function take(w: WarState, id: string) { (w.flags ??= []).push(id); const
 export function peace(w: WarState): boolean { const s = w.s, near = has(w, 'give') || has(w, 'with_girl'), talk = has(w, 'talk') || has(w, 'send_word'); return w.day > 9 && s.heartA < (near ? 5.4 : 4.6) && s.heartT < (near ? 5.4 : 4.6) && w.spared * (talk ? 2 : 1) >= (w.act === undefined ? 4 : 10) - (near ? 2 : 0) - (talk ? 1 : 0); }
 /** The men who go out with him, and who else does. */
 export function muster(w: WarState, set: Setup, r: Rng) {
-  const me = w.side, own = me ? set.t : set.a, n = (k: number) => { for (const b of own) b.n = Math.max(6, Math.round(b.n * k)); }, H = (set.heroes ??= [[], []]), free = (l: readonly HeroId[], s: number) => r.shuffle(l.filter((h) => h !== w.id && !H[s].includes(h)))[0];
+  const me = w.side, own = me ? set.t : set.a, n = (k: number) => { for (const b of own) b.n = Math.max(6, Math.round(b.n * k)); }, H = (set.heroes ??= [[], []]), free = (l: readonly HeroId[], s: number) => r.shuffle(left(w, l).filter((h) => !H[s].includes(h)))[0];
   if (has(w, 'with_king')) { n(1.12); H[0] = H[0].filter((h) => h !== 'achilles'); } if (has(w, 'with_tent')) { n(0.88); H[0] = H[0].filter((h) => h !== 'achilles'); if (w.id !== 'achilles' && w.day % 3 === 0) H[0].push('achilles'); } if (has(w, 'ask_her')) H[1] = H[1].filter((h) => h !== 'paris');
   if (load(w, 'short_line')) n(0.8); if (load(w, 'names')) { const h = free(me ? ACH : TRO, 1 - me); if (h) H[1 - me].push(h); } if (load(w, 'no_next')) set.heirs = 2; return set;
 }

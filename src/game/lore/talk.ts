@@ -14,6 +14,7 @@ export interface TalkState {
   kills: number; spared: number; famine?: boolean; omen?: boolean;
   /** ids of talks already had */
   seen?: ReadonlySet<string>;
+  /** names that nobody can speak of as if they were still coming in to supper */ gone?: readonly string[];
 }
 export type Flag = 'side' | 'day' | 'won_last' | 'lost_friends' | 'hero' | 'hour' | 'kills' | 'spared' | 'famine' | 'omen';
 export interface Cond { flag: Flag; op: 'is' | 'not' | '<' | '>'; value?: string | number }
@@ -876,8 +877,9 @@ export const isRole = (s: string): s is Role => s in ROLES;
 export const repliesFor = (n: TalkNode, s: TalkState): Reply[] => n.replies.filter((r) => r.if.every((c) => holds(c, s)));
 /** Something for this person to say to you now: first what fits the day best and you haven't heard. Never empty-handed. */
 /** Has anybody of this kind something to say that has not been said? */
-export const unheard = (role: Role, s: TalkState): boolean => TALKS.some((t) => t.role === role && !s.seen?.has(t.id) && t.if.every((c) => holds(c, s)));
+/** does somebody in it talk about a dead man as if he were alive? */ const stale = (t: Talk, s: TalkState) => !!s.gone?.length && Object.values(t.nodes).some((n) => s.gone!.some((g) => JSON.stringify(n).includes(g)));
+export const unheard = (role: Role, s: TalkState): boolean => TALKS.some((t) => t.role === role && !stale(t, s) && !s.seen?.has(t.id) && t.if.every((c) => holds(c, s)));
 export function pickTalk(role: Role, s: TalkState, rng: Rng): Talk {
-  const mine = TALKS.filter((t) => t.role === role), fit = mine.filter((t) => t.if.every((c) => holds(c, s))), pool = fit.length ? fit : mine.filter((t) => !t.if.some((c) => c.flag === 'hero' && c.op === 'is')), fresh = pool.filter((t) => !s.seen?.has(t.id));
+  const all = TALKS.filter((t) => t.role === role), now = all.filter((t) => !stale(t, s)), mine = now.length ? now : all, fit = mine.filter((t) => t.if.every((c) => holds(c, s))), pool = fit.length ? fit : mine.filter((t) => !t.if.some((c) => c.flag === 'hero' && c.op === 'is')), fresh = pool.filter((t) => !s.seen?.has(t.id));
   return rng.weighted((fresh.length ? fresh : pool).map((t) => [t, 1 + t.if.filter((c) => c.op !== 'not').length * 1.5] as const));
 }

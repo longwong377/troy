@@ -7,6 +7,8 @@ import type { Deed, DeedKind, Person } from './deeds.ts';
 import { GAMES, type Game_, TAKEN, TOLD, TRUE, type Way, WAYS } from './lore/evenings.ts';
 import { habitOf } from './lore/band.ts';
 import type { WarState } from './longwar.ts';
+import type { Fell } from './fallen.ts';
+import { HEROES } from './lore/names.ts';
 import type { Beat, Telling } from './song.ts';
 import { carRace, courseOn } from './cars.ts';
 import { RACE } from './lore/cars.ts';
@@ -43,7 +45,7 @@ export function settleHim(w: WarState, id: string): string {
 
 // ---------------------------------------------------------------- games
 /** Whoever is owed them. */
-export const owed = (w: WarState) => { const l = (w.band?.lost ?? []).filter((q) => !q.away); return l.length > (w.games ?? 0) ? l.at(-1)! : null; };
+export const owed = (w: WarState): { who: { name: string }; great?: Fell } | null => { const l = (w.band?.lost ?? []).filter((q) => !q.away), h = w.fell?.find((q) => q.side === w.side && !q.feted && w.day - q.day < 4); return h ? { who: HEROES[h.id].person, great: h } : l.length > (w.games ?? 0) ? l.at(-1)! : null; };
 export const gameList = (): readonly Game_[] => GAMES;
 const PI = Math.PI;
 /** Somewhere flat, among his own. */
@@ -69,6 +71,6 @@ export const contest = (id: string, w: WarState): Beat[] => [[id, function* (t: 
   w.cup = won; g.hud.title(won ? 'First' : 'Not first', won ? G_.won : G_.lost, 6); yield* t.wait(5.5);
 }, (t: Telling) => { if (id === 'cars') { const C = courseOn(t.g); t.bare({ x: C.x + 4, z: C.z + 4, yaw: C.yaw, peace: true, hour: 'gold', arms: '-+-' }); return; } if (id === 'race') { const m = track(t); t.bare({ x: m.x, z: m.z, yaw: m.yaw, peace: true, hour: 'gold', arms: '-+-' }); } else { const [x, z, yaw] = arena(t); t.bare({ x, z, yaw, peace: true, hour: 'gold', ...(id === 'touch' ? {} : { arms: '-+-' }) }); } if (id !== 'touch') strip(t); }]];
 /** They were held, and everybody feels the better for it. */
-export function played(w: WarState) { w.games = (w.band?.lost ?? []).filter((q) => !q.away).length; for (const q of w.band?.men ?? []) q.trust = cl(q.trust + (w.cup ? 0.8 : 0.5)); const k = w.side ? 'heartT' : 'heartA'; w.s[k] = cl(w.s[k] + 0.35); if (w.cup) w.glory += 60; }
+export function played(w: WarState) { const G = owed(w)?.great; if (G) G.feted = true; else w.games = (w.band?.lost ?? []).filter((q) => !q.away).length; for (const q of w.band?.men ?? []) q.trust = cl(q.trust + (w.cup ? 0.8 : 0.5)); const k = w.side ? 'heartT' : 'heartA'; w.s[k] = cl(w.s[k] + 0.35); if (w.cup) w.glory += 60; }
 /** Who, of those who have decided about him, is still there. */
 export const sworn = (w: WarState) => (w.band?.men ?? []).filter(grown).map((q) => `${q.who.name}, who ${habitOf(q.habit).is}`);

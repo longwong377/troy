@@ -104,13 +104,13 @@ Hector | They break horses here. They've done it for longer than they've built w
 export const engagementOf = (id: string): Engagement | undefined => ENGAGEMENTS.find((e) => e.id === id) ?? GREAT_DAYS.find((e) => e.id === id);
 
 /** Where the war stands this morning. A "day" is a day on which something happened; there are some eight to a season. */
-export interface WarDay { side: Side; day: number; /** the last engagement, how it went, and how many of ours it cost */ last?: { id: string; won: boolean; dead?: number }; /** little left to eat */ hungry?: boolean; /** battles won or lost in a row: 3, -2 */ run?: number; /** a day that comes once, if this is the day for it */ great?: string }
+export interface WarDay { side: Side; day: number; /** the last engagement, how it went, and how many of ours it cost */ last?: { id: string; won: boolean; dead?: number }; /** little left to eat */ hungry?: boolean; /** battles won or lost in a row: 3, -2 */ run?: number; /** a day that comes once, if this is the day for it */ great?: string; /** the names of those who can't be talked about as if they were still here */ gone?: readonly string[] }
 export const SEASONS: readonly Season[] = ['spring', 'summer', 'autumn', 'winter'];
 export const seasonOf = (day: number): Season => SEASONS[Math.floor(Math.max(0, day - 1) / 8) % 4];
 type When = 'first' | 'won' | 'lost' | 'dear' | 'hungry' | 'late' | 'quiet';
 type Note = { side?: Side; text: string };
 const notes = (s: string): Note[] => s.trim().split('\n').map((l) => (l[0] === '<' ? { side: 'achaean', text: q(l.slice(1)) } : l[0] === '>' ? { side: 'trojan', text: q(l.slice(1)) } : { text: q(l) }));
-const of = (l: readonly Note[], side: Side) => l.filter((n) => !n.side || n.side === side).map((n) => n.text);
+const of = (l: readonly Note[], side: Side, gone: readonly string[] = []) => { const a = l.filter((n) => !n.side || n.side === side).map((n) => n.text), b = a.filter((t) => !gone.some((n) => t.includes(n))); return b.length ? b : a; };
 /** How the day begins. < is said in the camp, > in the city. */
 export const DAY_REPORTS: Readonly<Record<When, readonly Note[]>> = {
   first: notes(`
@@ -224,13 +224,13 @@ export function council(w: WarDay, rng: Rng, avoid: readonly string[] = []): Cou
   for (const strict of [2, 1, 0]) for (const e of all) if (out.length < 3 && !out.includes(e) && (strict < 1 || !bar.has(e.id)) && (strict < 2 || !out.some((o) => o.gain === e.gain || o.ground === e.ground))) out.push(e);
   if (w.hungry && !out.some((e) => e.gain === 'grain')) { const f = all.find((e) => e.gain === 'grain' && !bar.has(e.id)); if (f) out[2] = f; }
   const great = w.great && GREAT_DAYS.find((e) => e.id === w.great); if (great) out.unshift(great);
-  return { opening: rng.pick(of(COUNCILS, w.side)), offers: out.slice(0, 3).map((e) => ({ engagement: e, hour: rng.pick(e.hours), pitch: e[w.side] })) as Council['offers'] };
+  return { opening: rng.pick(of(COUNCILS, w.side, w.gone)), offers: out.slice(0, 3).map((e) => ({ engagement: e, hour: rng.pick(e.hours), pitch: e[w.side] })) as Council['offers'] };
 }
 /** The morning, in two or three sentences: how yesterday sits with everyone, and what time of year it is. */
 export function dayReport(w: WarDay, rng: Rng): string {
-  const l = w.last, w0: When = w.day <= 1 ? 'first' : w.hungry && rng.chance(0.45) ? 'hungry' : l && (l.dead ?? 0) > 60 && rng.chance(0.6) ? 'dear' : w.day > 16 && rng.chance(0.12) ? 'late' : l && rng.chance(0.78) ? (l.won ? 'won' : 'lost') : 'quiet', a = rng.pick(of(DAY_REPORTS[w0], w.side)); return rng.chance(0.55) && w0 !== 'first' ? `${a} ${rng.pick(of(SEASON_NOTES[seasonOf(w.day)], w.side))}` : a;
+  const l = w.last, w0: When = w.day <= 1 ? 'first' : w.hungry && rng.chance(0.45) ? 'hungry' : l && (l.dead ?? 0) > 60 && rng.chance(0.6) ? 'dear' : w.day > 16 && rng.chance(0.12) ? 'late' : l && rng.chance(0.78) ? (l.won ? 'won' : 'lost') : 'quiet', a = rng.pick(of(DAY_REPORTS[w0], w.side, w.gone)); return rng.chance(0.55) && w0 !== 'first' ? `${a} ${rng.pick(of(SEASON_NOTES[seasonOf(w.day)], w.side))}` : a;
 }
-export const rumour = (side: Side, rng: Rng): string => rng.pick(of(RUMOURS, side));
+export const rumour = (side: Side, rng: Rng, gone: readonly string[] = []): string => rng.pick(of(RUMOURS, side, gone));
 /** After it: what came of that engagement, and what it cost. `dear` when many of ours are dead. */
 export const result = (e: Engagement, side: Side, won: boolean, dear: boolean, rng: Rng): [string, string] => [e[side][won ? 'won' : 'lost'], rng.pick(COSTS[won ? (dear ? 'wonDear' : 'wonCheap') : dear ? 'lostBad' : 'lostNear'])];
 

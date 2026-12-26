@@ -1,5 +1,6 @@
 // What is remembered about the player rather than about any one life. Each is a plain question put to the save, so that none can be missed or given twice.
 import { markOf, mastered, TRIALS } from './lore/masters.ts';
+import { EPISODES } from './lore/episodes.ts';
 import type { DeedKind, RunRecord } from './deeds.ts';
 import type { Save } from './settings.ts';
 
@@ -37,7 +38,7 @@ export const HONOURS: Honour[] = [
   { id: 'gate', name: 'Three times round', line: 'Sing of the gate.', ok: (s) => sung(s, 'gate') },
   { id: 'king', name: 'The old man’s hands', line: 'Sing of the king who came at night.', ok: (s) => sung(s, 'old_king') },
   { id: 'horse', name: 'It was hollow', line: 'Sing of the horse.', ok: (s) => sung(s, 'horse') },
-  { id: 'all', name: 'The whole song', line: 'Sing every part of it.', ok: (s) => Object.keys(s.song).length >= 18 },
+  { id: 'all', name: 'The whole song', line: 'Sing every part of it.', ok: (s) => EPISODES.every((e) => e.id === 'sack_in' || e.id === 'sack_out' || e.id in s.song) && (sung(s, 'sack_in') || sung(s, 'sack_out')) },
   { id: 'both', name: 'From both sides of the wall', line: 'See the city fall from inside, and from outside.', ok: (s) => sung(s, 'sack_in') && sung(s, 'sack_out') },
   { id: 'war', name: 'Ten days of it', line: 'Live through ten days of the long war.', ok: (s) => s.best.days >= 10 },
   { id: 'war_end', name: 'It stopped', line: 'See the end of a long war.', ok: (s) => (s.wars ?? 0) >= 1 },
