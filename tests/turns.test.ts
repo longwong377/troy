@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { ERRANDS } from '../src/game/errands.ts';
+import { FOLLOWS, TURNED } from '../src/game/lore/turns.ts';
+import { threaded, twisted, type WarState } from '../src/game/longwar.ts';
+import { follows, SECOND } from '../src/game/turns.ts';
+
+test('every second half has its words and its work, and follows something', () => { assert.deepEqual(Object.keys(TURNED).sort(), Object.keys(SECOND).sort()); const used = new Set<string>(); for (const [job, sides] of Object.entries(FOLLOWS)) { assert.ok(ERRANDS[job], job); for (const l of sides) { assert.ok(l.length >= 3, job); for (const k of l) { assert.ok(SECOND[k], k); used.add(k); } } } assert.equal(used.size, Object.keys(SECOND).length); for (const w of Object.values(TURNED)) { assert.ok(w.title && w.line && w.text && w.after[0] && w.after[1]); for (const s of Object.values(w).flat()) assert.ok(!/['"]/.test(s), s); } });
+test('the same job does not turn the same way twice until it has turned every way', () => { for (const job of Object.keys(FOLLOWS)) for (const side of [0, 1]) { const l = FOLLOWS[job][side], had: Record<string, number> = {}, seen = new Set<string>(); for (let i = 0; i < l.length; i++) { const k = follows(job, side, 100 + i * 131, had, true)!; assert.ok(!seen.has(k), `${job} ${k}`); seen.add(k); had['+' + k] = 1; } assert.equal(seen.size, l.length); } let n = 0; for (let s = 0; s < 400; s++) if (follows('wood', 0, s * 131)) n++; assert.ok(n > 250 && n < 370, String(n)); });
+test('a second half moves the war, by a little', () => { for (const id of Object.keys(SECOND)) for (const side of [0, 1]) for (const won of [true, false]) { const w = { side, s: { wall: 5, bread: 5, ships: 5, heartA: 5, heartT: 5, timber: 3, ground: 0, alliesA: 0, alliesT: 0 } } as unknown as WarState, was = { ...w.s }; twisted(w, id, won); const by = Object.keys(was).reduce((a, k) => a + Math.abs((w.s as never)[k] - (was as never)[k]), 0); assert.ok(by > 0.1 && by < 1.5, `${id} ${by}`); } });
+test('what a master taught is not let go of', () => { let f = ['taught']; for (const id of ['a', 'b', 'c', 'd', 'e']) f = threaded({ fates: f, taught: 'taught' }, id); assert.deepEqual(f, ['taught', 'c', 'd', 'e']); assert.deepEqual(threaded({ fates: ['a', 'b', 'c'] }, 'd'), ['b', 'c', 'd']); });

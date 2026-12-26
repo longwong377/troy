@@ -32,7 +32,7 @@ export async function wage(g: Game, o: { id?: string; side?: number; days?: numb
     const cur = m.pages.cur; if (cur && !m.busy) { const l = [...cur.el.querySelectorAll<HTMLButtonElement>('button:not([disabled])')], h = cur.el.querySelector('h2, h1')?.getAttribute('aria-label') ?? cur.el.querySelector('h2, h1')?.textContent ?? '', key = `${w?.day} ${h}`, b = l.find((q) => q.classList.contains('go') && !q.closest('.offers')) ?? l.find((q) => !(o.skip ?? []).some((s) => q.textContent?.includes(s))) ?? l[0]; if (key !== last) { log.push(`[${key}] ${b?.textContent?.slice(0, 26)}${t ? ` after ${t.toFixed(0)}s` : ''} hp${w?.hp.toFixed(2)}`); last = key; t = 0; } b?.click(); }
     await new Promise((r) => setTimeout(r, 30)); if (++hang > 400) { log.push('hung on ' + last); break; }
   }
-  return log.join('\n') + '\n' + JSON.stringify(g.save.war).slice(0, 900);
+  const B = (g.save.war as { band?: { men: { who: { name: string }; habit: string; hp: number; trust: number; days: number }[]; lost: { who: { name: string }; day: number }[] } } | null)?.band; return log.join('\n') + '\n' + JSON.stringify(g.save.war).slice(0, 900) + '\nBAND ' + B?.men.map((q) => `${q.who.name} ${q.habit} hp${q.hp.toFixed(2)} t${q.trust.toFixed(1)} d${q.days}`).join(', ') + ' LOST ' + B?.lost.map((q) => `${q.who.name} d${q.day}`).join(', ');
 }
 /** Fights a whole day. `call`: w or l for each hour, given out after half a minute; without it the hours are fought to their ends. */
 export async function untilDark(g: Game, o: { id?: string; side?: number; ground?: string; size?: number; call?: string; real?: number; god?: boolean; pause?: number } = {}): Promise<string> {
