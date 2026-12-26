@@ -8,253 +8,253 @@ export { C, E };
 export type { Choice, Cue, Episode, Objective, Option } from './episode.ts';
 
 const FIRST_TWELVE: readonly Episode[] = [
-E(1, 'landing', 'The First Foot', 'achaean', 'argive', 'dawn', 'battle', 'the beach', 'the landing',
-`Nine years before the rest of it. The sea is grey, and the land comes up out of it like something you had forgotten. A priest has said that the first man to set his foot on that sand will not take it off again; and so a thousand ships have stopped rowing. You are third on the left, in the ship from Phylace. Your captain is Protesilaus, two months married. He looks along the benches at all of you, and you all look at your oars. Then he laughs, and puts one hand on the rail. On the dunes, as far as you can see, something is flashing.`,
-`jump | Go over the side | He has gone first. They can't say now that it has to be you.
-sand | Reach the dry sand | In the water a shield weighs twice what it did, and they have had all night to choose their stones.
-tide | Hold the tide-line | The next row of ships can't come in until there is somewhere to come in to.
-dune | Take the top of the dune | Up there you would have the wind behind you, and dry feet.
-body | Bring Protesilaus in | He is lying where the waves turn. They keep trying to take him home.`,
-`jump | Protesilaus | Well, somebody must. Tell her that the water was warm.
-sand | A rower | It isn't warm!
-tide | An older man | Shields together. No. Like that. Like shutting a door.
-dune | A Trojan | Go home! What do you want here?
-body | A rower | He weighs nothing. Is that right, that he should weigh nothing?`,
-[C('horn', 'dune', `Behind the dune sits an old man with a horn in his lap. It was he who blew it. He's got no teeth, and one shoe. He holds it out to you, as though that was what you had come for.`,
-`horn_spared | Take the horn, and let him run | He runs like an old hare, this way and that, all the way to the wall. By night everyone in the city knows what you look like. Tired, he tells them, mostly.
-horn_killed | Strike | He had been going to say something. It is a good horn. You carry it about for nine years. You'll blow it once, today, and badly.`)],
-{ won: `By noon there are ropes ashore, and fires, and the cook has hung up a wet shirt. The first ditch that is dug is for Protesilaus. His helmet is on the mound, looking inland. You sit down on the sand of Asia and empty out your sandals. "How long do you give it?" says the man beside you. You look at the walls, a long way off and very small, with the sun on them. "We'll be home for the vintage," you say.`,
-lost: `The sea lays you down, and comes back, and moves you a little further up. Behind you the ships are backing their oars. The singer stops, and wipes the strings with his sleeve. "There were a thousand ships," he says. "There was always someone else. Go back to where he laughs."` }),
+E(1, 'landing', 'The Landing at Troy', 'achaean', 'argive', 'dawn', 'battle', 'the beach', 'the landing',
+`The first day of the war. A thousand Greek ships have reached the coast of Troy, and the Trojan army is waiting on the beach. A priest has said that the first man ashore will die, so nobody will jump. You're a spearman in the ship of Protesilaus. He was married two months ago. He looks at his men, and then he climbs on to the rail himself. If you don't follow him, he'll be alone out there. Take the beach, or the whole fleet has nowhere to land.`,
+`jump | Jump into the water | Protesilaus has gone first. Don't let him fight alone.
+sand | Reach the beach | The Trojans are throwing stones and spears. Keep your shield up.
+tide | Hold the beach | The next ships can't land until you've cleared a space for them.
+dune | Take the top of the dune | Their archers are up there. Drive them off it.
+body | Bring back Protesilaus's body | He was the first to die. Don't leave him in the water.`,
+`jump | Protesilaus | If nobody else will go, I will. Follow me!
+sand | A rower | Don't stop in the water! Get to the beach!
+tide | An older man | Shields together! Hold them here!
+dune | A Trojan | Drive them back into the sea!
+body | A rower | He was only married two months. Who's going to tell her?`,
+[C('horn', 'dune', `The old man who sounded the alarm is still on top of the dune. He's unarmed, and he's too tired to run. He holds out his horn to you with both hands.`,
+`horn_spared | Take the horn and let him go | He runs for the city. By tonight they'll know how many of you there are, and that you spared him.
+horn_killed | Kill him | He dies without a word. You take the horn. He could have warned the city, and now he won't.`)],
+{ won: `The beach is yours, and the fleet is landing. Protesilaus is the first man you bury in Troy, and there are two hundred more beside him. In the evening you see the city for the first time. The walls are higher than anyone told you. "A few months," says the man next to you. "We'll be home before winter." The war will last for ten years.`,
+lost: `You die in the shallows, a few steps from the beach. Behind you the ships are pulling back, because nobody has cleared a place for them to land. Protesilaus died for nothing. Somebody has to hold that sand. Try again.` }),
 
-E(2, 'until_dark', 'Until Dark', 'trojan', 'hector', 'dusk', 'duel', 'the open ground between the armies', 'the champions’ duel',
-`They have been at it since morning, and neither army can say any longer what the day was for. So you have made them both sit down. It is strange to hear so many men be quiet. There are larks. You walk out into the middle and ask for the best that they've got; the winner to have the armour, and the loser's friends to have the loser. For a time they all stay sitting. Then there is laughing over there, and nine of them are on their feet, and a helmet goes round with lots in it. And out comes a wall, with a man behind it.`,
-`ring | Stand in the middle | Both armies can see you there; and so can the tower, and whoever is on the tower.
-shield | Get past the great shield | Seven hides and a skin of bronze. He made his name behind it. Find an edge.
-stone | Stay on your feet | He throws rocks that other men would build with.
-mend | Get another shield | That was the last of yours. A baker in your own front rank is holding his out at arm's length.
-dark | Fight until the heralds come | When the light goes they will put their staffs between you. Be standing.`,
-`ring | Ajax | I'm no great talker. Shall we?
-shield | Ajax | That was good. Do that again.
-stone | A Trojan | Get up! Get up! Your father's watching!
-mend | Ajax | I'd let you fetch it. But they're all looking.
-dark | The heralds | That is all the light there is. Nobody fights by ear.`,
-[C('gift', 'dark', `He is leaning on his spear and blowing like a horse. He says that he hasn't enjoyed an evening so much in years.`,
-`gave_sword | Give him your sword | He turns it over in those hands as if he might hurt it. He gives you his belt, purple, still warm, long enough to go twice round. You will both be wearing them when it matters. Neither of you knows it.
-kept_sword | Nod to him, and go home | He nods too. So each of you has been given something, and it weighs nothing: one man, over there, whom you would be sorry about.`)],
-{ won: `Neither of you has won, and both armies cheer as if they had. You walk back through your men, and they touch you as you go past, to be sure. There's a lamp at a window above the gate, and you know whose. It goes out when you have been seen. There is blood on your neck, where his point came through. You will say that it was a strap. "What was he like?" asks your brother. "Large," you say. "Polite."`,
-lost: `You look up at him. There is a great deal of him, and behind him the first star. He's sorry about it; you can see that. "No," says the singer, and he puts his hand flat on the strings. "Not that night. He had other nights to do. Stand him up again."` }),
+E(2, 'until_dark', 'Hector Against Ajax', 'trojan', 'hector', 'dusk', 'duel', 'the open ground between the armies', 'the champions’ duel',
+`You're Hector, prince of Troy and commander of its army. The two sides have been fighting since dawn, and hundreds are dead. You've stopped the battle and offered to fight their best man alone. If you win, their army loses its nerve. If you die, the city has lost its commander, and your wife is watching from the tower. The Greeks have drawn lots. Their man is Ajax, the biggest and strongest soldier they have, after Achilles.`,
+`ring | Go out and meet Ajax | Both armies are watching. So is your family.
+shield | Get past his shield | It covers his whole body. Attack the sides and the legs.
+stone | Stay on your feet | He's throwing rocks. Get out of the way.
+mend | Get another shield | Yours is broken. One of your men is holding out his own.
+dark | Fight until nightfall | The heralds will stop the duel when it gets dark. Stay alive until then.`,
+`ring | Ajax | I'm Ajax. I hold the line here. Come and try to move me.
+shield | Ajax | You're strong. Come on, hit me again.
+stone | A Trojan | Get up, Hector! Get up!
+mend | Ajax | Take the shield. I won't kill an unarmed man.
+dark | The heralds | Stop! It's too dark to fight. You've both proved your courage.`,
+[C('gift', 'dark', `The heralds have ended the duel. Neither of you has won. Ajax lowers his spear. "You're the best man I've ever fought," he says.`,
+`gave_sword | Give him your sword | He takes it, and he gives you his belt in return. Two enemies have exchanged gifts in front of both armies. For one night nobody fights.
+kept_sword | Salute him and leave | He salutes you. You won't forget him. Next time, one of you will have to kill the other.`)],
+{ won: `Nobody won, but you stood up to Ajax until dark, and the whole army saw it. The men reach out to touch you as you walk back through the gate. There's a cut on your neck where his spear came through your shield. Another inch and you'd be dead. You cover it before you go home, so that Andromache won't see. Tomorrow the fighting starts again.`,
+lost: `Ajax stands over you, and his army is cheering. Behind you the Trojans are already running for the gate. Without you there's nobody to lead them. Hector can't die here. Get up, and fight him again.` }),
 
-E(3, 'two_husbands', 'Two Husbands', 'achaean', 'menelaus', 'noon', 'duel', 'the fig tree', 'the duel of the two husbands',
-`There he is, your guest. He has a leopard skin on, and she has done his hair. Nine days you fed him. You showed him where the good figs were; and then you had to go to Crete to bury your grandfather, and you told your wife to see that he had everything he wanted. They have marked the ground with white stones. The winner is to have her, and everyone else is to go home. Two armies have sat down to watch, and have never wanted anything so much. You've had ten years to think of what you would say to him, and it has gone.`,
-`paris | Fight Paris | He is quicker than you are, and he's afraid. Don't hurry.
-crest | Take him by the crest | Drag him to your own lines by his helmet. Let them all see it.
-gone | Find him | There is a strap in your hand, with a helmet on the end of it, and nobody in the helmet.
-truce | Get back to your shields | A bowman on the other side has loosed an arrow. So much for the truce.
-wall | Go at the wall by the fig tree | It is lower there. Nobody has ever tried it. They're angry enough now.
-ladder | Hold the foot of the ladder | Men are going up past you. Keep it standing until the horn.`,
-`paris | Paris | Menelaus. You're looking well. Am I?
-crest | A Greek | Don't let go of him! Oh, don't let go!
-gone | Agamemnon | Where is he? He was mine! You all saw that he was mine!
-truce | The healer | It's gone in by the belt. You will live, if you'll stop talking.
-wall | Agamemnon | They swore to it, and you heard them swear! Up! Up!
-ladder | A man on the ladder | It's only stones. It's only`,
-[C('strap', 'crest', `He is on his back, with the strap across his throat, looking up at you like a boy who has broken something. You could use the sword.`,
-`husband_sword | Finish it here | You let go with one hand, to reach for the hilt. That's all the time that a strap needs. There is a smell of roses, of all things; and you have cut a long straight line in the dust.
-husband_drag | Drag him home by it | Ten paces. Twenty. Your whole army is on its feet. Then the weight goes, and you sit down hard with a helmet in your lap; and for one moment neither side can help laughing.`)],
-{ won: `They beat you off the wall, of course. But it has been touched. All evening men come by to tell you what it is like. "It's warm," they say. "It is only stone." You still have the helmet. You turn it round. The leather inside is dark with oil, and you know which oil; she used to make it. There was a woman in white on the tower the whole time. You had been careful not to look. You wish now that you'd looked.`,
-lost: `You lie there with your red hair in the dust, and he stands over you, more surprised than anyone. "He did win once," says the singer. "He won her. He was never let win twice. Again, from the white stones."` }),
+E(3, 'two_husbands', 'Menelaus Against Paris', 'achaean', 'menelaus', 'noon', 'duel', 'the fig tree', 'the duel of the two husbands',
+`You're Menelaus, king of Sparta. Paris came to your house as a guest, and he ran away with your wife, Helen. That's why this war is being fought. Now he has agreed to fight you alone. Both armies have sworn an oath: the winner keeps Helen, and everyone else goes home. A hundred thousand men have put down their weapons to watch. If you kill him today, the war is over, and nobody else has to die for you.`,
+`paris | Kill Paris | He's fast, but he's afraid of you. Stay close to him.
+crest | Drag him to your lines | He's down. Pull him by the helmet before he gets up.
+gone | Find Paris | The strap broke, and he's escaped. He can't be far.
+truce | Get back to your shields | A Trojan archer has shot at you and broken the truce. The war is on again.
+wall | Attack the wall by the fig tree | The wall is lower here. Get your men up it while they're angry.
+ladder | Defend the ladder | Your men are climbing. Keep the Trojans away until the retreat is sounded.`,
+`paris | Paris | She came with me because she wanted to, Menelaus.
+crest | A Greek | You've got him! Don't let go!
+gone | Agamemnon | Where is he? My brother won! You all saw it!
+truce | The healer | The arrow's stuck in your belt. It isn't deep. You'll live.
+wall | Agamemnon | They broke their oath! To the wall!
+ladder | A man on the ladder | They're dropping stones! Keep the ladder steady!`,
+[C('strap', 'crest', `Paris is on his back. You've got him by the helmet, and the strap is choking him. Your sword is in your other hand. Your own lines are thirty paces behind you.`,
+`husband_sword | Kill him here | You let go with one hand to draw the sword. The strap breaks, and your blade hits the ground. When the dust clears, he's gone.
+husband_drag | Drag him to your army | You drag him twenty paces, and your whole army is cheering. Then the strap breaks. You're holding an empty helmet, and he's gone.`)],
+{ won: `You beat Paris in front of everyone, and it changed nothing. He got away, the Trojans broke the truce, and your attack on the wall failed. A hundred men died at the foot of it. You still have his helmet. While you were fighting, there was a woman in white standing on the tower. You didn't dare to look up. You knew that it was Helen.`,
+lost: `Paris stands over you. He's as surprised as anyone. The Trojans are cheering, and Helen will stay with him for ever. Ten years of war, and you've lost to the man who robbed you. That can't be how it ends. Fight him again.` }),
 
-E(5, 'fire', 'Fire', 'trojan', 'trojan', 'night', 'night', 'the ships', 'the night of the fire',
-`For nine years you have looked at them from the wall, a black line, like writing that you couldn't read. Tonight you're on your belly in the grass, so close that you can smell the pitch. Hector has been all along the line and put a hand on each man's back. He didn't make a speech. You've a pot of coals wrapped in wet hide, and an armful of pine. The man on your left has another, and has been sick. Behind that fence they are asleep. If the ships burn, there is nowhere for the war to live. Somewhere a dog has started to bark.`,
-`ditch | Cross the ditch | It is full of stakes. Go where the smell is: they'll have left a way to throw out the kitchen water.
-gate | Keep them off Hector | He has found a stone for the gate. It'll take him three breaths to lift it.
-ships | Reach the first ship | She has an eye painted on her. Never mind it.
-fire | Put the fire in | At the stern, where the pitch is. Then under the benches.
-hold | Keep them from the water | It has to take. Count two hundred.
-out | Get back over the ditch | A man has come out from the far end of the ships, in armour that you know.`,
-`ditch | The man on your left | I'm all right. It was only the fish.
-gate | Hector | It's a door. Men made it.
-ships | A Greek | Up! Get up! They're in among the ships!
-fire | Ajax, from the deck above | Not her! You'll not have this one!
-hold | Hector | More fire! All you have! We could be asleep in our beds by summer!
-out | A Trojan | Is that Achilles? That is Achilles. Run. Run!`,
-[C('rower', 'fire', `Under the stern there's a man asleep. He is old, and he has his arms round an oar. In a hundred breaths this will all be alight.`,
-`woke_rower | Kick him awake | He looks at the torch, and at you, and picks up his sandals, and goes. At the edge of the light he turns round, and seems about to thank you, and thinks better of it.
-left_rower | Leave him | You put the fire in. You didn't hear anything; that's what you tell them. Years later, when a log drops on the hearth, you'll still get up and go outside.`)],
-{ won: `One ship. It was only one, but they saw it from the wall. They say that the old king had to hold on to the parapet, and that the women sang. She burned down to the ribs, and every rib had a red edge to it, and then she sat down in the sand with a sigh, like an old dog. You will stink of pitch for a month. Your daughter says that you smell of boats. She has never been in a boat. None of the children has.`,
-lost: `There is a great deal of water in the world, and it's all on their side, and they have thrown it at you out of helmets. The singer shakes his head. "There was fire that night," he says. "On that they all agree. So one man got through. Let's see if it was you."` }),
+E(5, 'fire', 'Burn the Ships', 'trojan', 'trojan', 'night', 'night', 'the ships', 'the night of the fire',
+`You're a Trojan soldier. For nine years your city has been under siege, and tonight you finally have a chance to end it. Achilles has quarrelled with his king and refuses to fight. Hector has brought the whole army across the plain, right up to the Greek camp. If you burn their ships, they can't stay, and they'll have no food and no way home. You're carrying a pot of burning coals. Stay close to Hector, get through the gate, and set fire to the ships.`,
+`ditch | Cross the ditch | It's full of stakes. Find the gap that they use themselves.
+gate | Protect Hector at the gate | He's going to break it down with a rock. Keep them away from him.
+ships | Reach the first ship | Don't stop to fight. Get to the hull.
+fire | Set the ship on fire | Start at the stern. It's covered in pitch.
+hold | Keep them away from the fire | They'll try to put it out. Hold them off until it spreads.
+out | Get back across the ditch | Achilles' men have come out against you. Run!`,
+`ditch | The man on your left | I'm all right. I'm just frightened. Keep going.
+gate | Hector | Cover me! I'm going to break it down!
+ships | A Greek | Wake up! They're inside the camp!
+fire | Ajax, from the deck above | Get away from the ships! I'll kill every one of you!
+hold | Hector | Bring more fire! Burn them, and the war's over tonight!
+out | A Trojan | It's Achilles! Achilles has come out! Run!`,
+[C('rower', 'fire', `There's an old man asleep under the ship, one of their rowers. He's unarmed. In a few moments the whole ship will be on fire.`,
+`woke_rower | Wake him up | He sees the torch in your hand, and he understands. He runs. You could have left him to burn, and he knows it.
+left_rower | Leave him there | You set fire to the ship. You hear him wake up, and then you hear him screaming. You tell the others that you didn't know he was there.`)],
+{ won: `You burned one ship before they drove you back. In the city they saw the flames, and people wept and sang in the streets. For the first time in nine years they believed that the Greeks could be beaten. But the man who drove you back was wearing Achilles' armour. If Achilles is fighting again, there won't be another chance like this one.`,
+lost: `You're killed beside the ships, and your fire goes out in the sand. The Greeks still have their fleet. Tomorrow they'll be back at your walls. Somebody has to get through with that torch. Try again.` }),
 
-E(6, 'borrowed_armour', 'Borrowed Armour', 'achaean', 'patroclus', 'gold', 'battle', 'the ships', 'the fight at the ships',
-`It is a little too big for you. You've put wool in the helmet. He did up the buckles himself, and said nothing, and then said it all at once: drive them off the ships, and come back. Not the wall. Come back. Outside there's a ship on fire, and men whom you've been bandaging since the morning are holding one another up by the belt. You go out to them. And the noise changes. All down the line, like wind going over barley, they turn to look at you; and what they see is him.`,
-`ships | Drive them off the ships | They think that you're Achilles. Don't speak.
-ditch | Chase them over the ditch | It is full already. They're climbing over one another.
-caught | Cut Eurypylus out | He'd run out ahead to tell you to come back, and they have closed up behind him.
-sarpedon | Stand against Sarpedon | He's the only one who hasn't run. He would like to know who is in there.
-back | Get back | You promised. But the wall is just there. It is just there.`,
-`ships | A Greek | It's him! He's come out! Oh, now you'll see!
-ditch | Automedon | That's far enough. He said that was far enough.
-caught | Eurypylus | Mind your back! No, the other side of it!
-sarpedon | Sarpedon | You aren't him. He would have said something by now.
-sarpedon | A Lycian | Take him up! All of you! We're taking him home!
-back | Automedon | Patroclus! Look where the sun is!
-back | Hector | Let me see your face.`,
-[C('promise', 'back', `The plain is empty all the way to the gate. You said that you would turn round. You've never in your life been so quick, or so light.`,
-`kept_promise | Turn round | It takes everything you have. And there, between you and the ships, is Hector; and he has noticed that the helmet's too big.
-broke_promise | The wall! | Three times you have a hand on the top of it; three times something puts you down again, gently, like a cat off a table. The fourth time it isn't gentle.`)],
-{ won: `The strap goes first. Then the helmet, rolling, with that plume in the dust, where it had never been. A blow from behind; and then Hector in front, looking puzzled, like a man who has opened the wrong door. You tell him what is coming to him. It isn't a threat. You have only seen further up the road. The ships are safe; you did that. What you mind about is the tent, with the lamp lit, and him at the door of it, counting them in. He will look for the plume. He'll see it, too, on another man.`,
-lost: `The ships are burning, and it was for nothing, and you have got his best armour dirty. "No, no," says the singer. "He did save them. That's why it hurts. Once more; and don't speak."` }),
+E(6, 'borrowed_armour', 'Patroclus in Achilles’ Armour', 'achaean', 'patroclus', 'gold', 'battle', 'the ships', 'the fight at the ships',
+`You're Patroclus, and Achilles is your closest friend. He has refused to fight ever since the king insulted him. Now the Trojans are burning the ships, and your own men are dying while he sits in his tent. You begged him to lend you his armour, and he agreed. If the Trojans think that you're Achilles, they'll run. He made you promise one thing: drive them off the ships, and then come back. Don't follow them to the city.`,
+`ships | Drive the Trojans off the ships | They think that you're Achilles. Attack before they find out.
+ditch | Chase them across the ditch | They're running. Don't let them form up again.
+caught | Rescue Eurypylus | He ran out to warn you, and the Trojans have surrounded him.
+sarpedon | Fight Sarpedon | The king of the Lycians hasn't run. Kill him, and his men will break.
+back | Go back to the ships | You promised Achilles. But the gate of Troy is right in front of you.`,
+`ships | A Greek | It's Achilles! Achilles has come back!
+ditch | Automedon | That's far enough! He told you to turn back!
+caught | Eurypylus | Behind you! They're all round us!
+sarpedon | Sarpedon | You're not Achilles. Who are you?
+sarpedon | A Lycian | The king's down! Don't let them take his body!
+back | Automedon | Patroclus! It's time to go back!
+back | Hector | Turn round. I want to see who you are.`,
+[C('promise', 'back', `The ships are safe. The Trojans are running, and there's nobody between you and the gate of Troy. You could end the war tonight. You promised Achilles that you'd turn back.`,
+`kept_promise | Turn back | You do as you promised. But you've come too far. Hector is between you and the ships, and he's seen that you aren't Achilles.
+broke_promise | Attack the wall | Three times you climb the wall, and three times you're thrown down. The fourth time you can't get up quickly enough. Hector is waiting for you.`)],
+{ won: `Somebody hits you from behind, and the helmet falls off. Everyone can see your face. Hector drives his spear into you. You tell him that Achilles will kill him for this, and he doesn't answer. You saved the ships, and thousands of men are alive because of you. Achilles is standing at the door of his tent, waiting for you to come home. Nobody has told him yet.`,
+lost: `You're killed among the burning ships, in armour that wasn't yours. The Greeks see Achilles fall, and they lose all hope. The army is finished. You came out here to save them. Try again.` }),
 
-E(7, 'river', 'The River That Rose', 'trojan', 'trojan', 'storm', 'battle', 'the ford of the Scamander', 'the slaughter at the river',
-`Yesterday he was only a name that people shouted. Now he has come out; and he isn't angry, that's what you hadn't been told. He goes through the barley like a man with a job to finish before it rains. This morning your company was two hundred, and you're the one who is looking back. In front of you is the ford, and everyone you know is trying to be in it. The river has come up since dawn. It is brown, and it's carrying things. Behind you a man says "Please," quietly, and stops.`,
-`run | Get to the ford | Don't stand in front of him. Those who have can't tell you what it is like.
-haul | Pull three men out of the water | Bronze sinks. Cut the straps, and take hold of the hair.
-rope | Hold the rope | There's an ash tree, and a rope, and about forty men who can't swim.
-face | Keep him off them | You can't beat him. You only need to be in his way for as long as it takes forty men to cross.
-bank | Reach the far bank | The river has had enough. It is getting up.`,
-`run | A Trojan | Throw it away! Throw all of it away, and run!
-haul | A man in the water | My foot's caught. It's all right. Go on. It's all right.
-rope | An old soldier | One at a time. We're not cattle. One at a time.
-face | Achilles | You're the first today who hasn't asked me for anything.
-bank | A man on the bank | It's standing up. Look at it. The river's standing up!`,
-[C('hand', 'rope', `There is one of theirs in the water as well, a Myrmidon, a big one, with his armour pulling him down. He has one hand out. It isn't particular whose hand it finds.`,
-`pulled_enemy | Pull him out | He lies on the stones, and brings up half the river. He looks at your shield, and at you. "Which way is it?" he says. You point. At the turn of the bank he puts up a hand.
-let_sink | You have only the one rope | You look somewhere else; there's plenty to look at. When you look back there is only the water, being busy. One less, you tell yourself, that evening; and again, about midnight.`)],
-{ won: `There has never been a flood like it. It came down with whole trees in it, and reared up; and he fought it. You saw that from the bank with your own eyes: a man up to his neck, striking a river in the face. It nearly had him. Then the wind went round. Forty-one of you walk in at the gate; and the women count, and then they count again, as though they might have done it wrong.`,
-lost: `It is quieter under the water. There's a light up there, and legs. "That was a great many of them, that day," says the singer. "But one man held the rope. I have met a man whose grandfather had the other end of it. Come up. Come up, and breathe."` }),
+E(7, 'river', 'The Retreat Across the River', 'trojan', 'trojan', 'storm', 'battle', 'the ford of the Scamander', 'the slaughter at the river',
+`You're a Trojan soldier. Hector killed Patroclus, and now Achilles has come back to the war to avenge him. Nobody can stop him. There were two hundred men in your company this morning, and he's killed most of them. The rest of you are running for the ford across the Scamander. It has rained all night, and the river is in flood. Men in armour are drowning. The city is on the other side. Get across, and bring back as many as you can.`,
+`run | Run to the ford | Don't try to fight Achilles. Nobody has survived it.
+haul | Pull three men out of the river | Their armour is dragging them under. Get hold of them.
+rope | Hold the rope | It's tied to a tree. Forty men need it to get across.
+face | Hold off Achilles | You can't beat him. Stay alive until the others have crossed.
+bank | Reach the far bank | The river's rising fast. Go now!`,
+`run | A Trojan | Drop your shield and run! He's right behind us!
+haul | A man in the water | My leg's caught! Help me!
+rope | An old soldier | One at a time! Hold on to the rope!
+face | Achilles | You're not running. Good. Then you can die first.
+bank | A man on the bank | The river's rising! Get out of the water!`,
+[C('hand', 'rope', `One of Achilles' own men has fallen into the river. His armour is pulling him under, and he's reaching out for your hand. You've only got one rope, and your own men are still in the water.`,
+`pulled_enemy | Pull him out | You drag him on to the bank. He looks at your shield, and he sees that you're a Trojan. "Why?" he says. You don't answer. He goes back to his own side.
+let_sink | Let him drown | You throw the rope to a Trojan. When you look round, the man has gone under. You tell yourself that you had no choice.`)],
+{ won: `The flood drove Achilles back. Forty-one of you reach the city, out of two hundred. The women are waiting at the gate, and they look at every face as you go in. Some of them keep waiting after the last man has gone through. Hector is still outside, holding the gate open for the stragglers. Achilles is coming, and there's nothing between them now.`,
+lost: `The river takes you, and the rope goes with you. The men who were holding on to it are swept away. Achilles is still killing on the bank. Forty men can live if somebody holds that rope. Try again.` }),
 
-E(8, 'gate', 'The Man Outside the Gate', 'achaean', 'achilles', 'noon', 'duel', 'the Scaean Gate', 'the duel at the gate',
-`You haven't eaten since he died. You have washed, because they made you. The new armour is beautiful. Your mother brought it up out of the sea before it was light, and it weighs less than a shirt, and you hate it. It's noon. They have all gone in, like sheep, and the gate has been shut; and outside it is one man. He has leaned his shield against the tower. He is looking at you, and working something out. Up on the wall an old man is holding out both hands to him. There's no old man there for you. There's no one there for you at all.`,
-`call | Call him out | Say his name, once. He's the kind who comes.
-round | Run him down | Three times round the city, past the washing troughs, past the fig tree. You are faster. He knows the ground.
-stand | Fight Hector | He is wearing your old armour. You know where it opens.
-throat | Finish it | There's a gap by the collarbone. In hot weather you used to leave it undone yourself.`,
-`call | Hector | I'll make a bargain. Whoever wins, he gives the other one back.
-round | From the wall | Come in, child! Come inside!
-stand | Hector | That's enough running. Let us see what there is.
-throat | Hector | Then I'm asking you. My father will give you anything.`,
-[C('body', 'throat', `He wants one thing, which is to be given back. Up there the old man has sat down in the dust.`,
-`body_dragged | Tie him to the chariot | You put the belt through behind the tendons. It is a purple belt, a present from someone. His hair comes loose. It's a strange thing to be doing, on so fine a day, and you go on doing it.
-body_left | Leave him where he is | You walk away. Your men bring him along after you all the same; they haven't been told not to. He lies by the ships, face down; and every morning you go out and look at him, and can't think what the word is.`)],
-{ won: `There's a sound from the wall that you have never heard before. It isn't shouting. It is as if the whole city, roof by roof, had breathed in. Then a woman comes running along the top with her hair down. She had been heating water. Later you will think of that; you'll think about the water. You had supposed that there would be something on the other side of this. Now you have come out on the other side, and it's only the beach.`,
-lost: `He stands over you, shaking; and he's the most amazed of anyone. Up on the wall they have gone mad. The singer has stopped, with his mouth open. "It doesn't go like that," he says. And then, so that only the front bench can hear it: "I have often wished it did." He tunes the string again, and begins from noon.` }),
+E(8, 'gate', 'Achilles Against Hector', 'achaean', 'achilles', 'noon', 'duel', 'the Scaean Gate', 'the duel at the gate',
+`You're Achilles. Hector killed Patroclus, the friend you loved more than anyone in the world. You haven't eaten or slept since. You've driven the whole Trojan army back into the city, and the gate has been shut. One man is still standing outside it. It's Hector. He stayed so that his men could get in. He's wearing the armour that he took from Patroclus's body, and it's yours. His father is on the wall, begging him to come inside. Kill him.`,
+`call | Challenge Hector | He's waiting in front of the gate.
+round | Chase him down | He's running. Three times round the walls. Don't let him reach the gate.
+stand | Fight Hector | He's wearing your old armour. You know where its weak points are.
+throat | Finish him | There's a gap in the armour at the throat.`,
+`call | Hector | Swear to me that the winner will give back the body.
+round | From the wall | Hector! Come inside! Please!
+stand | Hector | I won't run from you any more. Let's finish it.
+throat | Hector | Please. Send my body home. My father will pay you anything.`,
+[C('body', 'throat', `Hector is dying. He asks you to give his body back to his parents. They can see everything from the wall.`,
+`body_dragged | Tie him to your chariot | You drag his body round the city, in front of his father, his mother and his wife. It doesn't bring Patroclus back. You do it again the next day.
+body_left | Leave him on the ground | You walk away. Your men carry him back to the camp, and he lies there unburied. You won't touch him, and you won't let anyone take him home.`)],
+{ won: `The whole city is screaming. Hector's wife runs along the wall, and she sees you, and she sees him, and she falls down. You've killed the man who killed Patroclus. You thought that it would help. You go back to the camp and sit down beside your friend's body, and nothing has changed. He's still dead.`,
+lost: `Hector has killed you, and he can hardly believe it. The Trojans are pouring out of the gate, cheering. Patroclus lies unavenged in your tent. You swore that you'd bring him Hector's head. Get up.` }),
 
-E(9, 'old_king', 'The Old King’s Walk', 'trojan', 'priam', 'night', 'walk', 'the plain by night', 'the walk to the ships',
-`Eleven days he has been out there. You have not slept; and tonight you got up, and said, "Harness the mules." Your wife told you that you were a mad old man, and you said yes. The cart has the best of what's left: robes, the gold, and a cup from Thrace that you were always fond of. Your sons came to stop you, and you shouted at them. You'd like to have that back. The gate opens as far as a cart needs, and no further. It's two miles. You are not as frightened as you had expected. You take up the reins yourself.`,
-`load | Load the cart | Don't count it. If you start counting you will start keeping.
-ford | Cross the ford in the dark | The mules know it. They used to come this way for the barley.
-sentry | Pass the sentries | There's a young man on the road who says that he will see you through. He has remarkably clean sandals.
-camp | Walk through the enemy's camp | They look so like anyone. One of them is darning.
-tent | Find the tall tent | Fir logs, and a thatch of reeds. The dog doesn't bark.
-ask | Ask him | There aren't any words for it. There is only what you do with your hands.`,
-`load | Hecuba | He'll eat you raw. Drink something hot first, at least.
-ford | The young man | You remind me of my father. He never sleeps either.
-sentry | A sentry | Did you hear a cart? No. Nor did I.
-camp | A soldier, asleep | Is it morning?
-tent | Achilles | How did you get in here?
-ask | Achilles | Get up. Please. You'll be cold on that floor.`,
-[C('plea', 'ask', `He is much younger than you'd thought. He has been crying; not today. He is waiting to hear what you'll say.`,
-`spoke_father | Speak of his father | "He'll be about my age," you say. "Does he go out in the evening, to look at the road?" The young man lifts your hand off his knee, very gently, and doesn't let go of it. You each weep for a different man, and it makes one sound.
-kissed_hands | Say nothing, and kiss his hands | They are ordinary hands. There's a cut on one thumb. You had thought that they would smell of something. "Don't," he says. "Nobody has ever..." He can't find the end of it, and gets up to see to the lamp.`)],
-{ won: `He had him washed where you wouldn't see. He lifted him into the cart himself. "How many days do you want?" he said, and you said eleven; and on the twelfth they could fight, if they must. He gave you supper, and you ate it, and it was the first thing that had tasted of anything. Now the sky's going grey behind the city, and your daughter has seen you from the tower. You let the mules take their own time. He always was a good sleeper, on a journey.`,
-lost: `They have turned you round, quite politely, and walked you back as far as the ditch. "Go to bed, grandfather." The singer waits until you've got your breath. "He was over seventy," he says, "and he went. I don't think that one sentry would have stopped him. Try the side by the horses."` }),
+E(9, 'old_king', 'Priam Goes to Achilles', 'trojan', 'priam', 'night', 'walk', 'the plain by night', 'the walk to the ships',
+`You're Priam, king of Troy. Achilles killed your son Hector eleven days ago, and he has kept the body. He won't let you bury it. Tonight you've decided to go to him yourself, unarmed, with a cart full of gold, and beg. Your wife and your sons say that he'll kill you. He probably will. Two miles of open plain and the whole Greek camp lie between you and his tent. Hector is lying on the ground out there. Bring him home.`,
+`load | Load the cart | Gold, robes and cups. Take everything that might persuade him.
+ford | Cross the ford | It's dark. Go slowly, and stay with the cart.
+sentry | Get past the sentries | A young man has offered to guide you. You'll have to trust him.
+camp | Go through the enemy camp | These are the men who killed your sons. Don't wake them.
+tent | Find Achilles' tent | It's the tallest one, built of logs.
+ask | Ask him for your son | He killed Hector. You have to beg him.`,
+`load | Hecuba | He's a murderer. He'll kill you too. Please don't go.
+ford | The young man | You shouldn't be out here alone, sir. I'll take you to him.
+sentry | A sentry | Did you hear something? No. It's nothing.
+camp | A soldier, asleep | Is it time to get up?
+tent | Achilles | Priam? How did you get in here?
+ask | Achilles | Get up. Please. You shouldn't be on your knees to me.`,
+[C('plea', 'ask', `Achilles is staring at you. He's much younger than you expected, and he's been weeping. His sword is within reach. He's waiting for you to speak.`,
+`spoke_father | Speak about his father | "You have a father at home," you say. "He's as old as I am, and he's waiting for you. My son will never come home." Achilles starts to weep. So do you.
+kissed_hands | Kiss his hands | You kneel, and you kiss the hands that killed your son. "Nobody has ever had to do what I'm doing," you say. Achilles can't look at you. He helps you to your feet.`)],
+{ won: `Achilles has given you your son. He had the body washed and wrapped, and he lifted it into the cart himself. He's promised you eleven days without fighting, so that you can bury him. You're on the road home, and it's nearly dawn. Your daughter Cassandra sees you from the tower, and she cries out, and the whole city comes down to the gate to meet Hector.`,
+lost: `The sentries have caught you and sent you back. Hector is still lying in the dirt outside Achilles' tent. Nobody else will go. You're his father. Turn the cart round and try again.` }),
 
-E(10, 'games', 'A Lump of Iron, a Mare, a Cup', 'achaean', 'argive', 'morning', 'games', 'the beach', 'the funeral games',
-`Yesterday you all burned Patroclus. It took the whole night, and wouldn't light at first. Today not a man knows what to do with his hands; and so there are to be games. Achilles has had the prizes carried out on to the sand: a mare, tripods, a lump of iron, a cup with two handles. He's sitting a little to one side. Epeius has scratched a line with a stick. And all along the beach there are men who have killed people every day for nine years, hopping on one leg to get a stone out of a sandal, and laughing.`,
-`race | Run the foot-race | To the wrecked chariot and back. It's soft by the ox-pens. Watch where the others slip.
-wrestle | Go three falls with Epeius | He will apologise first.
-bow | Shoot at the dove | She is tied to a mast by a thread.
-spear | Throw for the iron | Whoever has that won't need to go to town for nails as long as he lives.
-quarrel | Settle the quarrel | Two of them are about to fight over second place. Say something.`,
-`race | Nestor | In my day we did this with jars on our heads.
-wrestle | Epeius | I'm sorry about this.
-bow | Teucer | Don't aim at her. Aim at where she would like to be.
-spear | A Myrmidon | He'd have won this. He would have been unbearable.
-quarrel | Achilles | Give them both the first prize. I've no use for any of it.`,
-[C('dove', 'bow', `She is white, and going round and round the mast. Everyone is looking at you.`,
-`freed_dove | Cut the thread | Up she goes. It's silent, the whole length of the beach; and then there is a noise that isn't quite a cheer, from ten thousand men who have all just thought of the same thing.
-shot_dove | Take the bird | A clean shot. They clap. You carry her back by the feet, still warm, and give her to the cook, as you're supposed to; and you don't have any.`)],
-{ won: `You have won a cauldron. It has a pattern of flowers, and is the size of a sheep, and you'll have to share a tent with it. They're round the fires now, very stiff, telling one another about it as if it had been years ago. He got up just now, and went off along the edge of the water by himself. They let him go. But Ajax has put a cup down where he was sitting; and one of the Myrmidons has filled it.`,
-lost: `You came in last, and they cheered you further than the winner. There turns out to be a prize for that. It's a goat. You lead her home along the beach, and she eats your wreath. "He'd have liked that," the cook says; and it is the first time all day that anyone has said it out loud.` }),
+E(10, 'games', 'Funeral Games for Patroclus', 'achaean', 'argive', 'morning', 'games', 'the beach', 'the funeral games',
+`You're a Greek soldier. Yesterday the army burned the body of Patroclus. Today Achilles is holding games in his honour, as the custom is, with prizes for the winners. There's a truce, and for one day nobody will be killed. These men have fought beside each other for nine years, and most of them have lost friends. Achilles is sitting by himself. He hasn't spoken much. Compete for Patroclus, and win if you can.`,
+`race | Win the foot race | Out to the wrecked chariot and back.
+wrestle | Wrestle with Epeius | Best of three falls. He's bigger than you are.
+bow | Hit the dove | It's tied to the top of a mast.
+spear | Win the spear throw | The longest throw takes the prize.
+quarrel | Stop the fight | Two men are about to come to blows over second place.`,
+`race | Nestor | Patroclus would have beaten every one of you!
+wrestle | Epeius | I don't want to hurt you. But I'm going to win.
+bow | Teucer | It's moving. Aim in front of it.
+spear | A Myrmidon | Patroclus used to win this every year.
+quarrel | Achilles | That's enough. Nobody fights today. Not at his funeral.`,
+[C('dove', 'bow', `The dove is flying in circles at the end of its cord. The whole army is watching you. You can hit the bird, or you can cut the cord.`,
+`freed_dove | Shoot the cord | The cord breaks, and the dove flies away over the sea. The men go quiet, and then they cheer. Every one of them wants to go home.
+shot_dove | Shoot the bird | You hit it cleanly, and it falls. The men applaud. You've won the prize.`)],
+{ won: `You won, and Achilles gave you the prize himself. "He'd have liked you," he said. Tonight the men are sitting round the fires, talking about Patroclus and laughing at the things he used to say. Achilles has walked off along the beach by himself. Tomorrow the truce ends, and all of you will be back in the line.`,
+lost: `You came last. The men cheered you anyway, and Achilles gave you a prize for finishing. "Patroclus never laughed at anyone who lost," he said. It's the first time today that he's said the name. You can try again.` }),
 
-E(11, 'queen', 'The Queen From the Thermodon', 'trojan', 'penthesilea', 'dawn', 'battle', 'the tomb of Ilos', 'the ride of the Amazons',
-`You came because of a deer. You threw at a deer, and your sister stood up behind it. No river takes that off. But an old king had sent word that he was short of captains, and you thought: there, at least, it will be of use to them. Twelve of you came in by the eastern gate, and the whole city stood on its doorsteps. The children wanted to hold the axe. It isn't light yet. A baker's daughter has put a plait in your horse's mane. There's a young man down there whom no one has been able to stop, and you have said that you'll stop him.`,
-`out | Go out ahead of the men | They have just come from a funeral. Let them see a face that isn't tired.
-break | Break the line at the tomb | Twelve of you, and the sun coming up behind. They have never fought women. That's worth about as long as it takes to say.
-ships | Cut a way toward the ships | They're running. It has been a long time since anyone in the city saw that.
-riders | Bring your riders out | Clonie is down, and Bremusa is standing over her.
-him | Meet Achilles | You'll know when it is him. It goes quiet.`,
-`out | A woman at a door | What do you feed them on? I have two at home who'd come.
-break | A Greek | It's a... is that a... Shields! Shields!
-ships | Bremusa | They run very nicely.
-riders | Clonie | Don't stop for me. I said, don't stop.
-him | Achilles | Go home. I don't want to.`,
-[C('helmet', 'him', `He has given ground, and put his point down. He says that there has been enough of it. Behind him they're all watching.`,
-`queen_unhelmed | Take off your helmet | You want him to know who it is. The air's cold on your head. He looks, and goes on looking, like a man who has come to the end of a road and finds that there was a house there after all. It's the wrong way round. It should have been the first thing, and not the last.
-queen_fought | "I came a long way for this" | "So did I," he says; and there isn't any more talk. It is the best that you have ever fought; and once, in the middle of it, you think quite clearly: she would have liked to see this.`)],
-{ won: `He caught you as you fell. Both sides tell it so, and then they stop, because they're not sure how to go on. He held you as if he'd been handed something, and not told where it went. One of his own men made a joke about it, and never made another. They sent you back to the city with your axe, and twelve horses walking; and the king put you in his father's tomb. In the street of the bakers the girls play at being you. They take turns. No one wants to be the other one.`,
-lost: `You didn't get as far as him. "She did, though," says the singer. "They were up to their knees in the sea, some of them. They had never been so frightened. Start again, from when it's still dark."` }),
+E(11, 'queen', 'The Queen of the Amazons', 'trojan', 'penthesilea', 'dawn', 'battle', 'the tomb of Ilos', 'the ride of the Amazons',
+`You're Penthesilea, queen of the Amazons. You killed your own sister in a hunting accident, and you can't forgive yourself. Troy needed help, so you came, with twelve of your best warriors. Hector is dead, and the city has given up hope. You've promised King Priam that you'll kill Achilles. This morning you're leading the Trojans out against the Greek line. Break it, drive them back to their ships, and find him.`,
+`out | Lead the army out | The men are tired and beaten. Go in front, where they can see you.
+break | Break the enemy line | They're drawn up by the tomb. Hit them before they're ready.
+ships | Fight your way to the ships | They're running. Don't let them stop.
+riders | Rescue your warriors | Clonie is down, and the Greeks have surrounded her.
+him | Fight Achilles | He's come out to stop you. This is what you came for.`,
+`out | A woman at a door | Kill him for us! Kill him for Hector!
+break | A Greek | They're women! No, hold the line! Hold it!
+ships | Bremusa | They're running! To the ships!
+riders | Clonie | Leave me! Go after Achilles!
+him | Achilles | You've done enough. Go home. I don't want to kill you.`,
+[C('helmet', 'him', `Achilles has lowered his spear. He's offering to let you go. Both armies have stopped to watch.`,
+`queen_unhelmed | Take off your helmet | You want him to see who he's fighting. He looks at your face, and he hesitates. Then you raise your axe, and he has to fight.
+queen_fought | Refuse, and attack | "I didn't come here to go home," you say. You go straight at him. Nobody has ever fought him harder.`)],
+{ won: `You fought Achilles longer than anyone else has. He killed you, and he caught you as you fell. When he took off your helmet he was silent, and then he wept. He wouldn't let his men strip your armour. He sent your body back to Troy with all your warriors, and Priam buried you beside the kings of the city. For one morning you'd driven the whole Greek army back to the sea.`,
+lost: `You're killed before you reach Achilles, and the Trojans run for the gate without you. You promised Priam his life. Your sister's death is still on your hands. Get up, and break that line.` }),
 
-E(17, 'horse', 'Thirty Men in the Dark', 'achaean', 'ithacan', 'night', 'night', 'the horse, inside the walls', 'the night of the horse',
-`There are thirty of you, and room for twenty. Your knees are in Anticlus's back, and Epeius's knees are in yours. Epeius sits by the door, since only he knows how it opens, and he has been sorry about it since noon. It smells of pine and of men. They took down a piece of their own wall to get you in. There was singing, and now there's less of it. A woman is walking round and round out there, slowly, trailing one hand along the planks; and then a woman's voice, close by your ear, says the name that your wife has for you, in your wife's voice.`,
-`still | Keep still | There's a cramp in your left leg that would like to speak to the king of Troy.
-mouth | Keep him quiet | The man beside you has heard his wife as well. Put your hand over his mouth.
-latch | Open the belly of the horse | Epeius made the latch. It sticks. Of course it sticks.
-street | Reach the gate | There are garlands on everything. A man's asleep against the wheel, with his arm round it.
-bar | Lift the bar of the Scaean Gate | See to the guard first. Then it wants six of you.
-light | Show a light to the ships | They are only behind the island. They have been there all night with their oars up.`,
-`still | Odysseus | Nobody breathe.
-mouth | Helen | Anticlus? Are you in there? It's cold out here.
-latch | Epeius | I'm sorry. It was perfectly all right when I tried it.
-street | A drunken man | Is it over? My wife said that it was over.
-bar | The gate guard | One shout's open. Two... Who's that?
-light | Odysseus | There. Now, are any of them awake?`,
-[C('guard', 'bar', `He is asleep on the bench under the arch, a man with big hands. You have heard this gate open every morning for ten years. So that is who it was.`,
-`bound_guard | Tie his hands and his mouth | He wakes, and looks at you, and past you at the bar. He doesn't struggle. He shakes his head, slowly, over and over, as you would at a child with a knife.
-killed_guard | The knife | It's quick. You have had practice. He always had the left end; and without him it takes seven of you to lift that bar.`)],
-{ won: `The bar goes up, and the gate comes in toward you, as it must have done for weddings; and there's the plain, grey, and empty, and smelling of thyme. Then it isn't empty. They make hardly any noise. They go by on both sides of you, men you have known for ten years, and not one of them looks at you. Up on the hill a dog barks, and then another. At a window a child says, "What is it?" And you find that you would like to answer.`,
-lost: `Somebody coughed. That's all it takes, after ten years. You can hear them outside, going quiet, one after another; and then someone is calling for fire. "It might have gone that way," says the singer. "It was as near as that: one man with a cold. Put your hand over your mouth, and try again."` }),
+E(17, 'horse', 'Inside the Wooden Horse', 'achaean', 'ithacan', 'night', 'night', 'the horse, inside the walls', 'the night of the horse',
+`You're one of thirty Greek soldiers hidden inside a wooden horse. The army has pretended to sail home and left the horse on the beach as an offering. The Trojans have dragged it into their city. They think that the war is over, and they've been drinking all night. If one of you makes a sound, they'll burn you alive in here. When the city is asleep, climb out, open the gate, and let the army in. It's hiding with the fleet behind the nearest island.`,
+`still | Keep still | Someone is walking round the horse and listening. Don't make a sound.
+mouth | Keep Anticlus quiet | He's going to answer her. Cover his mouth.
+latch | Open the hatch | The latch is stuck. Force it, quietly.
+street | Reach the gate | Stay in the dark. Most of the guards are drunk.
+bar | Open the Scaean Gate | Deal with the guard first. Then lift the bar.
+light | Signal to the fleet | Raise the torch. The army is waiting for it.`,
+`still | Odysseus | Nobody move. Nobody breathe.
+mouth | Helen | Anticlus? It's your wife. Are you in there? Answer me.
+latch | Epeius | It's stuck. The wood's swollen. Help me push.
+street | A drunken man | Is the war over? They told me that it's over!
+bar | The gate guard | Who's there? Stop! Who are you?
+light | Odysseus | There's the signal. They're coming. Get ready.`,
+[C('guard', 'bar', `The gate guard has fallen asleep on his bench. He's an old man with big hands. If he wakes up and shouts, you're all dead.`,
+`bound_guard | Tie him up and gag him | He wakes up and sees who you are. He can't shout. He watches you lift the bar, and he's weeping.
+killed_guard | Kill him in his sleep | He never wakes up. You drag him away from the gate, and you lift the bar.`)],
+{ won: `The gate is open. For ten years nobody could break it down. The army comes in out of the dark, thousands of men, without a sound. They run past you into the sleeping city. Somewhere a dog starts to bark, and then a woman screams. You've won the war. You stand at the gate and listen to what happens next.`,
+lost: `They've found you. Somebody shouts for fire, and the horse starts to burn with all of you inside it. The fleet is waiting for a signal that won't come. Ten years of war came down to thirty men keeping quiet. Try again.` }),
 
-E(18, 'sack_in', 'What Was Behind the Wall', 'achaean', 'argive', 'night', 'battle', 'the streets of Troy', 'the sack',
-`So this is what it looks like. You had thought that it would be bigger. You'd thought that it would be gold. It is a street. It has washing hung across it, and a step with a clay horse on, and a cat going along a wall as if this were any night. Then the roofs go up at the end of it, and you can see everything. The men who came in with you have begun to run. You've ten years of this in your arms, and they know what to do. "Burn it!" a man's shouting, hoarse; and after a time you notice whose voice that is.`,
-`street | Take the lower street | They're fighting in their shirts, with pots, with roof-tiles.
-bell | Stop the alarm bell | The old sacristan is still ringing it.
-palace | Break into the palace | Fifty doors, all alike; and an old porter is holding one of them shut with his back.
-friends | Find your own men | They have gone in ahead of you. You can hear that they have.
-altar | Come to the altar | There's an old man there. He has put his armour on. It is much too big for him now.
-smoke | Get out under the smoke | The roof is coming down. Leave the cup.`,
-`street | A woman on a roof | There's nobody here! There is nobody here but us!
-bell | The old man | I can't. I'm not to stop until he says.
-palace | A Greek | Where's the gold? They said that there was gold.
-friends | Your friend | Don't look at me like that. Give me a hand.
-altar | Priam | You will be some good man's son. I expect that he's proud of you.
-smoke | Odysseus | That's enough! It's enough! Get them out of there!`,
-[C('door', 'friends', `Behind this door are a woman with a knife, and four children being very quiet. Your friends are at the end of the passage, coming this way, trying every latch.`,
-`door_shut | Shut it, and say, "Empty" | "I've looked," you say. They go by. When it is quiet you knock twice, and say through the wood where the smoke is thinnest. You don't know if she has understood. You had never needed to say anything to one of them before.
-door_held | Stand in front of it | "Not this one," you say. For a time not one of them moves. These are men who have carried you. Then one of them laughs, and spits, and says that there are other doors. There are. You can hear them. But this is the one that you've got your back to.
-door_passed | Walk on | It isn't your street. Behind you a latch goes. You will remember it as having been very dark; and it wasn't. It was as bright as noon.`)],
-{ won: `In the morning there's a little rain. There are men asleep in doorways, in other people's cloaks. They are sharing it out down at the ships: so many tripods, so many women. You have a lamp in your hand, a good one, and can't think where you got it. From up here you can see your own camp, for the first time: a row of scratches on a beach. You could cover it with your thumb. "Well," says a rower, "that's that." And everyone waits to be told what comes next.`,
-lost: `It turns out that one can still be killed, on the last night, with a roof-tile, by a baker's aunt. "That happened," says the singer. "It happened to a number of them; and they had come all that way. Get up. There's a door that I want you to see."` }),
+E(18, 'sack_in', 'The Sack of Troy', 'achaean', 'argive', 'night', 'battle', 'the streets of Troy', 'the sack',
+`You're a Greek soldier, and after ten years you're inside Troy. The gate is open, and the city is burning. The Trojans were asleep, and now they're fighting in the streets with anything they can find. Your orders are to take the palace. But the men around you have stopped obeying orders. They're breaking into houses and killing everyone in them. You've wanted this for ten years. Get to the palace, and find your own company before they do something that can't be undone.`,
+`street | Fight your way up the street | People are throwing roof tiles at you. Keep moving.
+bell | Stop the alarm bell | It's waking up the whole city.
+palace | Break into the palace | Priam's guards are holding the doors.
+friends | Find your company | They went in ahead of you. You can hear screaming.
+altar | Go to the altar | King Priam is there. He's old, and he's put on his armour.
+smoke | Get out of the palace | The roof is on fire. Leave everything.`,
+`street | A woman on a roof | There are only families here! Leave us alone!
+bell | The old man | I won't stop. They have to be warned.
+palace | A Greek | Where's the gold? Find the gold!
+friends | Your friend | Don't look at me like that. They'd have done it to us.
+altar | Priam | You've killed all my sons. What more do you want?
+smoke | Odysseus | Get out! The roof's coming down!`,
+[C('door', 'friends', `You open a door, and find a woman with a knife and four children behind her. Your friends are coming down the passage, and they're searching every room.`,
+`door_shut | Shut the door and say it's empty | "There's nobody in there," you say. They believe you, and they go past. When it's quiet you tell her which way to run.
+door_held | Stand in front of the door | "Not this one," you say. They stare at you. They've fought beside you for ten years. One of them swears at you, and they go on to the next room.
+door_passed | Walk away | You leave the door open and you walk on. Behind you, you hear them find her. You don't turn round.`)],
+{ won: `Troy has fallen. By morning most of the city is ash. The men who were killed are lying in the streets, and the women are being counted and shared out on the beach. You've won. This is what you came for, and what your friends died for. Nobody is cheering. "It's over," says the man beside you. "We can go home." You try to remember what that was like.`,
+lost: `You're killed in the streets of Troy on the last night of the war. You lived through ten years of it, and you'll never see your home. Your company is in the palace without you, and nobody is holding them back. Try again.` }),
 
-E(18, 'sack_out', 'The Low Door', 'trojan', 'trojan', 'night', 'battle', 'the streets of Troy', 'the last night',
-`You had drunk your share. Everybody had. You were asleep on a roof with your sandals off, dreaming that it was morning; and then it was, but it was the wrong colour, and in the wrong place. There is a noise coming up out of the lower city that you have heard on the plain for ten years, and never once from this side. There's no line. There's no captain. There are only doors, and people standing at them in their night things, who look at you, since you have a helmet. And you remember that a washerwoman once told you about a cupboard.`,
-`arms | Find your shield | It's by the door, where it always is. A neighbour has hung a wreath on it.
-street | Hold the street of the bakers | It's as wide as two carts. Four of you can shut it for a while.
-knock | Knock on the doors | Take whoever answers. Never mind whose they are.
-cistern | Bring them down to the cistern | Through the potter's yard, and keep them close to the wall. Don't let them look up the hill.
-door | Hold the low door | It is as high as your chest. They have to go one at a time, and somebody has to be last.
-reeds | Come out in the reeds | It's cold, and smells of mint. Count them.`,
-`arms | An old woman | Is it the gate? I said so. I said so about that horse.
-street | The baker | I've a shovel. I have had it forty years. Where do I stand?
-knock | A child | Can the goat come?
-cistern | Cassandra | Mind your head. I did tell you.
-door | Aeneas | Take my father's other arm. He won't be carried, he says. He will be accompanied.
-reeds | A woman | Is this everyone? Where are the rest?`,
-[C('last', 'door', `The passage is full, and slow, and they have found the yard. If the door were shut from this side, it would look like a cupboard.`,
-`stayed_at_door | Shut it, and stand in front | You pull the basket across with your foot. A cistern, a wall, a soldier who has got himself into a corner: it's all that they will see. Behind the wood you can hear small shoes going away. You have time to be pleased with your strap, which for once is tight.
-left_by_door | Go through, and bar it behind you | You go in backwards. It's dark, and there is somebody's hand, and you take it. It is about as big as a fig. Behind you they're breaking jars. They never try the cupboard. They want gold; and who would keep that in a cupboard?`)],
-{ won: `You count them in the reeds by touching their heads. Sixty-two, and a goat. Behind the wall it's like a sunrise, and some of the small ones think that it is one. They aren't crying. They are waiting, you realise, for you to say where. There is Ida, black, with the snow on it just showing; and there's a path. A girl has hold of the end of your belt, and isn't going to let go of it. She'll tell people so when she's old. "Up there," you say. "There's a spring."`,
-stayed_at_door: `Nobody saw it, so there are several ways of telling it. They found you in the morning in the corner by the cistern, sitting up, with a good many round you. They looked behind you, to see what it was that you had been keeping; and it was only a cupboard. In a town by a river, a long way to the west, there are people who put a lamp at the back door on one night of the year. They have forgotten what it's for. They say that it is for the man who was last.`,
-lost: `They came up both ends of the street. "Most of them didn't get out," says the singer. "But there are people alive who say that they come from there. So one of them must have known about the door. Let us say that it was you."` }),
+E(18, 'sack_out', 'Escape from Troy', 'trojan', 'trojan', 'night', 'battle', 'the streets of Troy', 'the last night',
+`You're a Trojan soldier. Last night the city celebrated the end of the war. Now it's burning. The Greeks were hiding in the wooden horse, and they've opened the gate from the inside. There's no army left, and nobody is giving orders. People are standing at their doors and looking at you, because you have a sword. You can't save the city. But there's a hidden door behind the cistern that leads out to the river. Get as many people to it as you can.`,
+`arms | Get your shield | It's by the door of your house. Hurry.
+street | Hold the street | Block it, so that the families behind you can get out.
+knock | Get people out of their houses | Knock on every door. Take anyone who comes.
+cistern | Take them to the cistern | Go through the potter's yard, and keep them together.
+door | Hold the hidden door | They can only go through one at a time. Protect them until everyone is out.
+reeds | Reach the river | Bring them out through the reeds, and count them.`,
+`arms | An old woman | They're inside! They're inside the city!
+street | The baker | I'll stand with you. Tell me what to do.
+knock | A child | Where's my father?
+cistern | Cassandra | This way. Keep your head down. I told you that you'd come here.
+door | Aeneas | Help me with my father. He can't walk.
+reeds | A woman | Is this everyone? Is this all of us?`,
+[C('last', 'door', `Almost everyone is in the passage. The Greeks are breaking into the yard. If someone shut the door from this side and stood in front of it, they'd never know that it was there.`,
+`stayed_at_door | Shut the door and stay behind | You shut it, and you turn round to face them. They think that you're cornered. Behind the wall sixty-two people are walking to the river. You only have to keep the Greeks busy.
+left_by_door | Go through and bar it behind you | You're the last one through. You bar the door, and a child takes your hand in the dark. Behind you the Greeks are searching the yard. They don't find it.`)],
+{ won: `You come out among the reeds by the river, and you count them. Sixty-two people. There were fifty thousand in the city yesterday. Behind you all of Troy is on fire. The children aren't crying. They're looking at you, and they're waiting to be told where to go. "To the mountains," you say. "Stay together. Don't look back." You lead them up the path in the dark.`,
+stayed_at_door: `They found your body in front of the wall by the cistern. There were eleven dead men round you. The Greeks searched the yard, and they saw nothing except a wall. By then sixty-two people had reached the river. None of them knew your name. Their grandchildren still light a lamp on one night of the year, for the soldier who stayed behind.`,
+lost: `The Greeks have cut the street at both ends, and there's no way out. The people behind you are trapped. Nobody else knows about the door by the cistern. If you don't get them there, all of them will die. Try again.` }),
 ];
 /** All eighteen, in the order they happened. */
 export const EPISODES: readonly Episode[] = [...FIRST_TWELVE, ...LATER].sort((a, b) => a.n - b.n);
@@ -262,61 +262,61 @@ export const episodeOf = (id: string): Episode | undefined => EPISODES.find((e) 
 
 /** What became of it, for each mark that a choice can leave. */
 export const AFTERMATH: Readonly<Record<string, string>> = Object.fromEntries(rows(`
-told | A quiet voice in the dark got everything that it wanted. It belonged to Odysseus. He says that the man in the wolfskin was the only man at Troy who never lied to him, and that he's sorry.
-lied | There's a saying in Ithaca, for when a man has been too clever: "He asked a wolf the way." Odysseus started it himself. He was rather proud of it.
-silent | They remember the youngest of the five sisters. She had a very long life, and always told her own children the same thing: that it's no shame if your teeth chatter.
-shouted | Nestor is a hundred now, or says so. He's still telling them. He hasn't been called an old fool for thirty years, and one can see him, now and then, listening for it.
-asked | There's a stone where Memnon fell. It's wet in the mornings, in the driest summer. The shepherds won't sit on it; they say, very politely, that it's taken.
-waved | The mare had a foal, late in life. Nestor called it after his son. "It isn't at all like him," he says. "It's a good deal slower."
-water | The cup is in Sparta. She keeps it at the back. When Menelaus asked her whose it had been she told him, "Somebody who was thirsty."
-sat | There are always swallows at that gate. They build in the arch. When the wall came down they went on coming, for years, and flew about, at about that height.
-sorry | Oenone could have cured Paris, up on the hill, and she wouldn't. He sent to tell her that he understood. It was that that she couldn't forgive.
-took | Odysseus gave the armour to Neoptolemus before the end. "I'd only won it," he said.
-walked | Odysseus met Ajax once more, he says, in a place that he doesn't care to talk about, and held out his hand again. He says that Ajax walked past it. "He was quite right," he says.
-spoke | They've cut it over the harbour, at Salamis, in letters as long as your arm: HE HELD THE SHIPS. It was all that he could think of to say, and it hasn't been bettered.
-given | There's a shoal off that beach where the nets always tear. The fishermen say that it's a sword, standing on its point. They throw it a fish, when they've got one over.
-sat_down | They call it Eurysaces' question, in Salamis, when a child asks a thing that a grown man ought to have. There's no answer to it. You are supposed to put your arm round them.
-teucer | Teucer's father wouldn't have him in the house, for coming home so late. So he went and built another Salamis, in Cyprus. It's got a very big bed in it, that's never been slept in. It's for visitors.
-lied_home | Philoctetes got home in the end. He'd stopped asking by then whether it was true. The gulls came with him: some of them; nobody knows why.
-told_him | Odysseus had got fat. It was the first thing that Philoctetes said to him; and Odysseus looked down, and said, "It's the oars. One stops rowing." They got on, after that, as well as people do.
-half_true | Neoptolemus was asked, once, what he'd learned at Troy. "That you can say a thing that's quite true," he said, "and still have to wash your hands."
-stayed | The bow's in a temple in the south. If you put your hand on it you'll find a place where it's worn; and just above that another one, smaller, from a boy who had only held it once.
-took_bow | The bow's in a temple in the south. They'd like to have it looked at. It makes a sound, now and then, at night, all by itself: like a man saying a name, to see if you're there.
-fed | Odysseus, when he had got home, and was a beggar again for a bit, was given a piece of cheese by a pig-man; and to the pig-man's great alarm he put his head down on the table, and wept.
-turned | Of that night Odysseus says only that the Trojans were very careless about their beggars. "I should have been stopped four times," he says. "One feels almost let down."
-asked_scar | Only two people ever knew him by that scar. One was his old nurse, who had washed his feet as a boy. The other blew out like a lamp, or his lamp did; and he's never found out which.
-rang | The bell from the temple's in Rhodes now. It hasn't got a good note. It was made to be rung once.
-carved | They carry her through the streets, in Italy, on her own day. The women throw flowers. Every so often somebody who knows about wood gets a good look at her, and goes home, and says nothing about it to anybody.
-kept | He'd shut that door every night until the last one, with nothing behind it. He's a door-keeper now, in Thebes. They say he's the best that they have ever had. No one can tell from his face if there's anybody in.
-horn_spared | The boy with the horn had nine more years. He used to tell it up on the wall, doing both the voices. He had you rather taller.
-horn_killed | Nobody ever did learn to blow that horn. It hangs in a house in Phylace, and the children are told not to touch it.
-gave_sword | Ajax kept Hector's sword for as long as he was at Troy. No one had told it that it was a present, he used to say. It always seemed to be looking for work.
-kept_sword | There was one man, Ajax had said, whom he could have talked to about it, on that last night; and that was a Trojan, and dead. They'd fought until dark once, and gone home to supper.
-husband_sword | Menelaus got her back. They live in Sparta, and are very civil. He still can't abide the smell of roses.
-husband_drag | Menelaus got her back. She keeps that helmet in a chest, and once a year they take it out, and one of them laughs.
-woke_rower | The old rower got home. He hung an oar over the hearth, and whenever there were guests he would say, "A Trojan woke me."
-left_rower | There's a mound on that beach with an oar on it, and no name. It has been seen that people from your street walk round it.
-kept_promise | Patroclus had turned back. Achilles was told so, afterwards; and it was worse.
-broke_promise | Three marks were found in the top of that wall, like the marks of fingers. They showed them to visitors, while there was a wall.
-pulled_enemy | The boy from the river had twins. One of them has a Trojan's name, and has been in a number of fights about it.
-let_sink | The river doesn't say whom it has got. It is low now in the summers. The girls find things in it.
-body_dragged | Achilles fell by that same gate, to an arrow, from someone who was hardly looking. They say that he seemed to have been expecting it.
-body_left | Achilles fell by that same gate. He had stopped to help a man up. It isn't in most of the songs.
-spoke_father | An old man in Phthia went out every evening to look at the road. A stranger had sent him word, it seems, that he was right to.
-kissed_hands | They never met again, the old king and the young man. Each of them had asked, that same night, not to be the one who saw the other dead; and that was granted.
-freed_dove | That dove is supposed to have come down at Dodona, and talked. The singer doesn't vouch for that one.
-shot_dove | The mast is still there. It's the only thing on that beach that anybody could say had been put up for pleasure.
-queen_unhelmed | They found, when Achilles died, that he had kept a comb which wasn't his.
-queen_fought | There's a mound by the river Thermodon with two sisters' names on it. Only one is there; but they wanted to be asked for together.
-bound_guard | Pylartes lived. He keeps a gate for some goats, up on Ida. He opens it in the morning, and shuts it at night, and not one of them has ever knocked.
-killed_guard | In the rubble by the gate there's a bench that no one will sit on. They couldn't tell you why. It's a perfectly good bench.
-door_shut | There is a woman in Thrace who spits when she hears a Greek speak; and one night in the year she lights a lamp for one. She never had his name. "The one at the door," she says.
-door_held | There is a woman in Thrace who spits when she hears a Greek speak; and she named her youngest for the word that you said at that door. It means "Not this one."
-door_passed | You don't sleep with the door shut. Your wife has given up asking.
-stayed_at_door | Sixty-two people went up the mountain that night, and none of them could say what you had looked like. They all said, tall.
-left_by_door | Sixty-two people went up the mountain that night, and some of them kept going, as far as the sea, and over it. If you should meet anyone who is very careful about doors, ask him where his people came from.
+told | Dolon told Odysseus where the Thracians were sleeping, and thirteen men were murdered in their beds. He never told anyone in Troy that it was his fault.
+lied | Dolon lied to Odysseus with a sword at his neck, and he saved the Thracians. Odysseus called him the bravest man he had met at Troy.
+silent | Dolon was captured, and he told the enemy nothing. His five sisters were proud of him for the rest of their lives.
+shouted | Nestor lived because his son shouted at him to go. He outlived the war by many years, and he never forgave himself for leaving.
+asked | Nestor fetched Achilles, but they came too late to save Antilochus. Achilles killed Memnon that same day.
+waved | Nestor went home to Pylos without his son. He told everyone who would listen that Antilochus had died to save him.
+water | Paris gave Achilles water as he was dying. He told Helen about it, and nobody else.
+sat | Paris sat with Achilles until he died. His own people called him a traitor for it. He didn't care.
+sorry | Paris was killed by a poisoned arrow a few days after Achilles. He had killed the man who killed his brother, and it gave him no peace.
+took | Ajax had shaken hands with Odysseus over the armour. Odysseus gave it to Achilles' son in the end. He said that he should never have won it.
+walked | Odysseus tried once more to make peace with Ajax. Ajax never spoke to him again.
+spoke | "I held the ships," Ajax had said. The men of Salamis carved it on a stone over their harbour.
+given | Ajax gave up his sword and lived. He paid the shepherds for every sheep, and he went home to Salamis with his wife and his son.
+sat_down | Ajax lived, because his son sat down beside him. The boy grew up to be king of Salamis.
+teucer | Ajax asked for his brother's help, and he lived. The two of them sailed home together.
+lied_home | Philoctetes was tricked into coming to Troy. He fought for the army that had abandoned him, but he never trusted Neoptolemus again.
+told_him | Neoptolemus told Philoctetes the truth, and Philoctetes came to Troy of his own free will. His wound was healed there.
+half_true | Neoptolemus never told Philoctetes the whole truth. He was ashamed of it for the rest of his life.
+stayed | Neoptolemus had the bow in his hands and he could have left. He stayed with a sick man instead. Philoctetes called him his son after that.
+took_bow | Neoptolemus stole the bow and then came back for the man. Philoctetes fought beside him, and never forgave him.
+fed | The beggar at the temple was Odysseus. He told the story himself, and he said that one Trojan guard had shared his food with him that night.
+turned | The beggar at the temple was Odysseus. The guard sent him away, and he came back an hour later and stole the goddess.
+asked_scar | The guard asked the beggar about his scar. If he had raised the alarm then, Odysseus would have been caught, and Troy might have been saved.
+rang | The people of Troy were told that their goddess had been stolen. They went back to the walls and defended them without her.
+carved | The women of Troy prayed to a copy until the last night. The guard never told them. It had given them courage.
+kept | The guard kept the secret until the city fell. People believed that the goddess was protecting them, and he let them believe it.
+horn_spared | The old man with the horn lived for nine more years. He told everyone that a Greek had once let him go.
+horn_killed | The old man with the horn was the first Trojan to be killed who wasn't a soldier. There were many more.
+gave_sword | Ajax kept Hector's sword until the end of the war. Hector was wearing Ajax's belt on the day that he died.
+kept_sword | Ajax wept when he heard that Hector was dead. He said that he had never fought a better man.
+husband_sword | Menelaus took Helen home to Sparta. He'd had Paris at his feet once, and he had let him get away. Thousands died after that day.
+husband_drag | Menelaus took Helen home to Sparta. They lived there together for many years, and they didn't speak about the war.
+woke_rower | The old rower got home to his family. He told them that a Trojan had woken him before the fire reached him.
+left_rower | They buried the old rower beside his ship. Nobody knew his name.
+kept_promise | Patroclus had kept his promise and turned back. Achilles was told, and it made his grief worse.
+broke_promise | Patroclus had broken his promise and tried to take the city alone. Achilles blamed himself for lending him the armour.
+pulled_enemy | The man from the river went home to Phthia. He told his sons that a Trojan had saved his life.
+let_sink | The man in the river was never found. His family waited for him for years.
+body_dragged | Achilles was killed by an arrow at the same gate where he had killed Hector. The Trojans wanted to drag his body too. Ajax carried it away.
+body_left | Achilles was killed by an arrow at the same gate where he had killed Hector. His own men brought his body home.
+spoke_father | Achilles' father waited in Phthia for a son who never came home. Priam sent him word of how his son had died.
+kissed_hands | Priam and Achilles never met again. Achilles kept his word, and nobody fought until Hector had been buried.
+freed_dove | The soldiers remembered the dove that was set free at the games. Many of them said that it was the only good day of the war.
+shot_dove | The winner of the archery took his prize home. He was one of the few in his company who came back.
+queen_unhelmed | Achilles never spoke about Penthesilea. His men said that he went back alone to the place where she died.
+queen_fought | News of Penthesilea's death reached the Thermodon. Her people carved her name on a stone, beside her sister's.
+bound_guard | Pylartes, the gate guard, survived the fall of the city. He never forgave himself for falling asleep.
+killed_guard | Pylartes, the gate guard, was the first man killed on the night that Troy fell.
+door_shut | A woman and four children walked out of Troy alive, because a Greek said that the room was empty.
+door_held | A woman and four children walked out of Troy alive, because one Greek stood in front of their door.
+door_passed | A woman and four children were taken prisoner on the last night. You could have stopped it.
+stayed_at_door | Sixty-two people escaped from Troy, because one soldier shut the door behind them and stayed. They never learned his name.
+left_by_door | Sixty-two people escaped from Troy. They built a new town in the hills, and the soldier who led them out lived there with them.
 `).map(([a, b]) => [a, b]));
-const FIRST = q(`That is all of it. The singer lets the last string stop by itself. It's late. The fire has fallen in, and the cook's child is asleep under the bench with her thumb in her mouth. He drinks what is left in the cup. "And what became of them?" someone always asks. So he tells you what became of them, not singing now, only talking.`);
-const LAST = q(`He wraps the lyre in its cloth. "Was it worth it?" says the child, who, it turns out, wasn't asleep. Everyone laughs; and then they look at him, since they would like to know. The old man thinks about it. "It was a very good horse," he says. And then: "No." And then: "Say me the names again. It's the only thing I ever found that you can do about it."`);
+const FIRST = q(`Troy has fallen, after ten years of war. The Greeks are loading their ships to go home. Many of them will never get there. This is what became of the people you met.`);
+const LAST = q(`Nobody knows how many people died at Troy. The city was never rebuilt as it had been. Those who lived told their children what they had seen, and their children told it to theirs. That is how the names were remembered.`);
 /** The end of the Song, made from the choices that were made in it. */
 export const epilogue = (marks: Iterable<string>): string[] => { const m = new Set(marks), l = Object.keys(AFTERMATH).filter((k) => m.has(k)).map((k) => AFTERMATH[k]); return [FIRST, ...(l.length ? l : [AFTERMATH.freed_dove]), LAST]; };

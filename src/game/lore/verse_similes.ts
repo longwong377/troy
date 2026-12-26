@@ -3,225 +3,186 @@ const L = (s: string): readonly string[] => s.trim().split('\n').map((x) => x.tr
 
 /** “acts [conditions]: text”. An act list says what the likeness may be used for. */
 export const SIMILES = L(`
-thrust impale shot throw: As a woman who’s carried the bread to the mowers all morning sets the last basket down, and then straightens, and stands there a moment, a hand to the small of her back: so {V} stood with it in {vm}, and then lay down.
-fall: As a roof-beam goes, that has carried its snow without any complaining all through the winter, and goes in the thaw, in the night, when there’s nothing on it at all but the moon: so {V} stood for a moment, and went.
-fall: Think of a jar that is lifted down full, and the handle comes off it: nobody’s fault, and the oil goes everywhere under the benches. That was how quickly {V} was out of the reach of {vs} friends.
-fall: As a swimmer who turned for the beach a bit late in the evening stops, and lets go of the shore with his eyes, and is suddenly tired: so {V} let go of the noise.
-fall: As a man coming home from the fields with the yoke on his shoulder lays it down just inside the door, with a grunt, without looking: so {ve} put down {vs} life.
-fall [far]: As when they’re felling above the town, and the echo comes after, so that you see the tree lean, and then lie there, and then you hear it: so {vs} friends on the far side saw {V} drop, and the sound of it got to them later.
-fall: As the last log in the hearth, which has looked like a log until morning, falls at a touch into nothing, and shows you it only had been the shape of itself: so {V} fell in upon {vself}.
-fall: As a net that is hung on its poles, when a boy kicks the pole out, and what had been all of it shape, and the wind, and the light coming through, is some rope on the ground: so was {V}.
-fall: As, when a child has been carried in, sleeping, from out in the cart, one arm hangs, and the head goes back, and the weight is surprising: so it was, lifting up {V}.
-fall: As a colt, that is led for the first time down to the crossing, stops with his feet in the water, and stares at it, running: so {V} stood, at the edge of it, and was gone over.
-fall: As in a house where the old man has died they go round stopping everything, covering water, and turning the stools up, and quieting children: so all that was {V} went round, and closed up after {vm}.
-thrust: As a woman will test with a straw if the loaf is done in the middle, in, and then out, and a look at it: so went the {W}, and {V} was done.
-thrust shot: As a cobbler’s awl finds, in the strap, the old hole it had made there, and goes through with no push at all: so the {W} found the one place in {V}, as if it had been there before.
-thrust: As a heron will stand for so long in the shallows the minnows forget her, and then there’s one movement, and then she is standing again, only swallowing: so {S} was with {V}.
-thrust impale: As a man, in the spring, when the ground has been softened, sets in a vine-prop, leaning on it, till he feels it go down past the stones and stand steady: so {S} leaned upon {V}.
-cut glory: As a boy with a stick, out of temper, goes home through his father’s best poppies, left side and right side, and thinks about something quite different: so {S} went through them.^
-cut: As a woman who’s jointing a kid for the feast isn’t angry about it; she knows where it opens; she’s talking to somebody over her shoulder: so {S} was with {V}.
-cut glory: As on the first day of pruning the old man goes down the whole vine-row, and what has been good wood drops left and drops right, and he doesn’t look back at it: so {S} went on.^
-cut blunt: As a trough that has frozen is broken at daybreak, one blow with the hatchet, and under the white there is water, quite black, and it’s moving: so {V} was opened.
-behead sever: As a potter will draw the wire under a jar that is finished, and lift it away, and you never would know where the one had been part of the other: so cleanly the {W} went through.
-behead: As a boy with a pole gets the last of the quinces down out of the treetop, and down it comes, knocking, through all of the branches, and no one can catch it: so came the head of {V}.
-behead: As the old man at the gate, who has nodded at everyone passing for fifty years, nods, and then doesn’t come up from it, one afternoon: so {V} bowed to {him}.
-behead: As a woman goes out for a gourd, with the pot on the boil, and she takes it off at the stalk with one stroke, and is back before ever the water has noticed: so quickly was {V} without one.
-sever: As a bough that is lopped in the spring will come into leaf on the woodpile, not having heard: so the {LIMB} of {V}, lying apart from {vm}, moved.
-sever: As a crab that is held by the claw will leave it, and go, and you stand there holding a claw that still closes: so {S} stood, with {V} gone from the end of it.
-impale: As a man drives a wheel on its axle, hard home, and he hits it, and hits it, and leans back, and sees it is true, and it will not come off: so {V} was fixed there.
-impale: As one hangs a coat on a peg in the dark, in a house where he’s lived all his lifetime, and never needs feel for the peg: so {S} did it to {V}, and went on by.
-impale: As a thrush that a shrike has hung up on a thorn for some later occasion, wings a bit open, as light as a leaf, and quite clean: so was {V}.
-gut: As a sack that a mouse has been at will stand up in the barn the whole winter, and then someone lifts it: so {V} took a step, and it left {vm}.
-gut: As wool, when the basket tips over, goes further than anyone thinks that it can, and she kneels there, and gathers it in, and it keeps on escaping: so {V}, on {vs} knees.
-gut: As when, at midwinter, the pig is hung up to be opened, and children are sent to the neighbour’s, and stand in the neighbour’s, and know: so men looked at their hands.
-shot: As a swallow goes in by the one broken tile, at full speed, without slowing, as though all the roof had been put there to be a way round it: so in went the arrow.
-shot throw: As news of a death goes all round by the neighbours, till everyone’s heard it except the one house, and they stop in the middle of talking: so {V} was the last to be told.
-shot: As a man who’s been stung claps a hand to the place, and looks round to see who would be doing a thing like that to him, laughing already: so {V} looked round.
-throw: As a kingfisher leaves, and the branch that he sat on goes on with its shaking, and that’s all you see of the bird: so the {W} was gone, and the arm was still out there.^
-throw: As a man who has tossed up a child in the yard keeps his hands out, and laughs, and is looking up still, with his arms out: so {S} was left standing.^
-blunt: As a potter who’s spoiled a jar, while it’s wet, puts his fist down on top of it, not even cross, and it’s clay again, and could be anything: so it was done to {V}.
-blunt shield: As a door in a gale, that has banged for an hour, takes one blow that is no more than the others had been, and is off, and goes over the courtyard: so {V} went over.
-hands: As a man has to wrestle a calf for the branding, an arm round the neck of it, cheek against cheek, not unkindly, and talking all through it: so {S} had {V}, until {ve} was quiet.
-hands: As a mother will hold on to a child in a fever that fights her, all night, and will not let it go, and by daylight it’s stopped: so {S} held on.^
-hands shield blunt: As one leans on the beam of the press, when the olives are in, and leans on it, patient, until there is nothing at all in the mat but the stones: so {S} leaned upon {V}.
-execute: As a shepherd who’s sat the whole night with a ewe does the last of it quickly, and not out of hatred, and wipes off the knife in the grass, and stands looking at weather: so {S} did that.^
-execute: As the last man to leave a room lifts up the latch, and then drops it behind him, not loudly, for somebody’s sleeping: so {S} did that.^
-execute: As a woman, last thing, pinches the wick between finger and thumb, and the room is the same room, and she knows the way over it: so {S} put out {V}.
-leap: As a cat goes from the wall to the shed to the ground, and you never could say when it chose to: so down among them came {H}.^
-leap: As the bucket comes over the lip of the well, when the rope has been hauled on by two men, and one lets it go, and the other one doesn’t: so {V} got the whole of the weight of it.
-leap glory: As a boy off the high rock at noon, with his friends in the water below him all shouting, has gone, and is held for a while by the shouting: so {S} was held there.^
-leap: As a dolphin comes up out of one wave and into another, a curve with a fish in its mind, and the sea hardly knows it: so {S} went over the shields.^
-leap: As a hawk shuts itself, and is only a weight that has eyes in it, falling: so {S} came down on them there, and the ground was hit twice.^
-riposte: As one in a dance who is handed a cup by the next in the circle drinks, and has passed it along, and not dropped either cup or the measure: so {S} was given that blow.^
-riposte: As a wave that has hit on a harbour-wall goes back the way it came, taller, and meets with the next, and the two of them stand there: so {V} met {vs} own one.
-riposte: As a man puts his shoulder down hard to a door just as somebody opens it, and goes in headlong, and sees all the family looking: so {V} came on, to nothing.
-duel: As two men who carry a beam up a stair must agree, and each watches the other man’s feet, not his face, and they breathe at the same time: so these two, for that while, kept step.~
-duel: As a man and his wife who’ve been thirty years married will move in a small room, and neither one looks, and they never collide: so the two of them circled.~
-duel: As two smiths will work on one blade, turn about, turn about, nobody talking, and neither may ever be late: so they were, and the thing that they made was a silence.~
-spared: As a man with his ox and his plough comes on a lark’s nest in the furrow, and lifts up the share, and sets it in again further on, and says nothing at supper: so {S} went round {V}.
-spared: As a fisherman looks at a small one, and puts it back over the gunwale, and all of that day has the smell of it there on his hand: so was {S}, after {V}.^
-spared: As a man with a wasp in the house takes a cup, and a leaf to put under it, carries it out, and is cross with himself all the time that he’s doing it: so {S} let {V} go.^
-spared: As reapers leave one sheaf standing at the end of the field, and if you ask who it is for they will shrug, and look sideways: so {V} was left standing.
-saved: As a ferryman leans out and takes by the belt, without breaking his story, a man who had stepped where there wasn’t a plank: so {S} took hold of {V}.^
-saved: As a woman who’s talking to somebody else puts an arm out, and there is the child who was just going into the fire, and she goes on with what she was saying: so {S} did that.^
-saved: As an ox who has ploughed next to one other ox, till he knows when he’s failing, takes, without being told to, a little bit more of the yoke: so {S} went over to {V}.^
-body_won: As men from one village will wade out and pull at a boat that has gone down, up to their chests in the surf, for the sake of the men, not the boat: so they brought out {V}.^
-body_won: As women at night carry children home out of the feast, and the heads loll, and nobody says anything, so as not to wake anyone: so {S} brought in {V}.^
-body_won: As ants that are bringing home something much bigger than any of them go round the stones, and go back, and go round, and they don’t put it down: so they carried {V}.^
-body_lost: As when a rope’s running out that is wet, and you give it an arm’s length, an arm’s length, and dig in your heels, and an arm’s length, and then there’s the end of it: so they lost {V}.^
-body_lost: As one who has let a ring fall in deep water looks back at the place, rowing home, and knows to a hand’s breadth just where it is: so {S} looked behind {him}.^
-stand: As a stone in a river, that never was one of the big ones, has all of the water go round it, and talk of it, all of the night: so {S} stood there.^
-stand: As an old dog in the gap of a fold goes a bit to the left, and a bit to the right, and the dark has more eyes in it than he has teeth: so was {S}.^
-stand: As a post is left standing when all of the jetty has gone in the winter, and what it was for you could not have told anyone now, and the gulls come and use it: so {S} stood.^
-stand glory: As a woman whose time is on her stops being frightened, for there is no one left over for fear, she is work, all of her, work, to the ends of her hair: so {S} was then.^
-glory: As a fire in a stubble-field, when the wind changes its mind, and the men who were burning a corner are running, all running, to get to their own barns: so {S} went through them.^
-glory: As a river in spring brings a bridge down, and trees, and a shed with the hens still inside it complaining: so {S} came on, with whatever had stood in {his} way.^
-glory: As a man who has stammered since boyhood one evening discovers he’s singing, and hears that it’s good, and is frightened to stop, and sings on: so was {S}.^
-rout: As starlings will turn, the whole sky of them, all of a sudden, and no one gave orders: so all of them turned, and the back of that army was darker than ever its face was.~
-rout: As goats at a bridge stand and stand, and then one goes, and then there’s no stopping them, over the edges and under each other: so they went.~
-gate [!v_held]: As a birth that has stuck, and the women have sent for the old one, and she has her sleeves up, and then, all at once, there’s a head, and there’s shouting: so the gate came.~
-gate wall rout: As a wall of loose stones will stand there for years, and then somebody borrows one stone for a doorstop, a little one, out of the bottom: so all of it went.~
-wall: As a boy gets out onto the roof of a house where he’s told not to go, and stands up, and can see over everything, once: so {S} stood there.^
-fire: As charcoal-men sit by the mound in the night with their heads on one side, for they know by the sound if it’s caught: so they stood, and they listened to her.~
-fire: As a bull that is led to the altar goes down on his knees there, all of that strength, to a thing in a man’s hand: so the ship settled.~
-fire_out: As, when there’s fire in the village, the buckets go hand over hand, and you find at the end that the man on your left was the neighbour you don’t speak to: so it was there.~
-wounded: As one who comes down in the dark puts a foot out for one more stair, that isn’t there, and the whole of his body is told of it: so {S} was told of it.^
-fell: As a man on a cart who has nodded all day, and the reins going slack, and the mules know the way, is brought in at his own gate, asleep: so {S} got there.^
-fell: As one who has run with a message since daybreak, and finds, when he gets there, everyone knows it already, and stands, and there’s nothing to do with his hands: so {S} stood there.^
-fell: As somebody goes round the benches, when all of the guests have gone, covering embers, and stops, and stands for a while at the door: so {his} life did.^
-fell: As a boat that was tied by one rope, in the night, and the rope has gone slowly, one strand and one strand, and at dawn there’s the post there, and water: so {S} was gone from them.^
-fell: As a child who is called in at dusk from the game says, “A moment,” and says it again; and the light goes; and somebody comes out and fetches him: so was {H} fetched.^
-pass: As an oarsman leans over and takes up the oar of the man who has slumped on it, and those at the steering don’t even feel it: so {Q} took {his} place.
-pass: As a word that is passed down a line in the dark, from the one to the next one, a hand and a mouth and an ear, and it gets there: so {H} came to {Q}.
-pass: As women at wells hand the rope to the next one still wet, and don’t say anything, somebody’s waiting, the morning is short: so it was handed to {Q}.
-pass: As one lamp is lit from another, and that one is out, and you could not have told, coming in from the yard then, that it wasn’t the same light: so after {H} there was {Q}.
-race: As a hare that has sat out the dogs, when there’s nobody after it any more, runs for a while just anyhow, round and around: so {S} was running.^
+fall: As a pine on the mountain, that shipwrights have cut at with new-sharpened axes, groans, and leans out from the slope, and comes down with a crash in the valley: so {V} fell, and lay stretched.
+fall: As an oak on a ridge, that has stood up to wind for a hundred winters, is struck by the lightning of Zeus, and comes down with its roots in the air: so {V} crashed to the ground.
+fall: As a bull at the altar, when once the axe has gone through to the sinew, leaps forward, and drops, and the blood runs dark on the stones: so {V} plunged forward, and fell.
+fall: As a tower gives way, when the stones at the foot of it loosen in winter, and all of it falls in a moment, with dust going up from the ruin: so {V} came down in {vs} armour.
+fall: As a poplar that grew by the marsh, with smooth stem and with branches above it, is cut for a chariot rail, and lies on the bank there to season: so {V} lay by the roadway.
+fall: As the barley bows down when the reapers go through it, and lies in the furrow, and in the next hour it is dry in the sun: so {V} lay, cut down.
+fall: As a young olive tree, that a man has set in a sheltered place, and has watered, is torn from its trench by a storm in one night, and laid flat: so {V} lay uprooted.
+fall: As a wild boar, that hunters have run through the thickets from dawn until evening, turns, and goes down in the end with the spears in his side: so {V} went down, fighting.
+thrust: As a hawk from the cliff drops straight on a dove, and she swerves, and he strikes her, and feathers drift down through the air on the wind: so {S} dropped upon {V}.^
+thrust: As a boar in the reeds, when the dogs are upon him, comes out with a rush, and rips upward, and white tusks are red to the root: so {S} went at {V}.^
+thrust impale: As a smith drives a spike through the red iron, one stroke, and it comes through the under side, glowing: so {S} drove the {W} through {V}.
+thrust shot: As the lightning comes down on one man in a field full of reapers, and those who are next to him look, and he lies: so suddenly {V} was killed.
+thrust cut: As a lion, that hunger has driven all night in the wind and the rain, breaks into the fold, and the shepherds’ spears do not stop him: so {S} fell upon {V}.^
+thrust cut: As a wolf in the mountains will single one sheep from the flock, and he pulls her down, tearing the throat, and the others run bleating: so {S} pulled down {V}.
+cut: As woodcutters strike at an oak in the glen, and the axes are ringing, and chips fly, and far off the shepherds can hear it: so {S} hewed at {V}.
+cut glory: As reapers begin at both ends of the field of a rich man, and drive through the wheat, and the swathes of it fall thick and fast: so men fell before {H}.^
+cut glory: As a lion gets in among cattle that graze by the marsh with a boy for their herdsman, and breaks the neck first, and then drinks up the blood: so {S} was among them.^
+cut blunt: As a boulder is torn from the cliff by the rain, and it bounds, and the forest is crashing beneath it, and nothing can stop it: so {S} came on {V}.^
+blunt: As a smith at the anvil brings down the great hammer with both of his arms, and the bronze is beaten out flat, and the sparks leap: so {S} beat down {V}.
+blunt shield: As a wave in a gale breaks over the side of a ship, and the timbers are stove in, and black water pours through the benches: so {S} broke upon {V}.
+behead: As a man with a billhook goes down through his vineyard, and one stroke is all that it takes, and the ripe cluster drops from the stem: so the head of {V} dropped.
+behead: As a gardener’s child with a stick strikes the head from a poppy in summer, and still for a moment the stalk of it stands: so the body of {V} stood.
+behead sever: As a shipwright who shapes a new keel swings the adze, and the white wood is sheared from the timber, and falls by his foot: so the {W} sheared through {V}.
+sever: As a bough on an ash is lopped off by a man who wants wood for a spear-shaft, and sap runs, and leaves on the ground go on stirring: so the {LIMB} of {V} fell.
+sever: As a storm in the night tears a branch from the oak, and the white of the wood shows, and never again will it put out a leaf: so was {V}, with the {LIMB} gone.
+impale: As a fisherman stands on a rock with his spear, and he strikes, and the great fish comes up on the prongs of it, thrashing, and drowns in the air: so {V} hung.
+impale: As men set a stake in the earth for a fence against wild beasts, and lean on it, all of them, driving it deep: so {S} leaned upon {V}.
+gut: As wine, when the skin has been slashed, rushes out on the floor of the storeroom, and no one can gather it up from the earth there again: so {Vs} life was poured out.
+gut: As a deer that the hunters have hung from a branch is laid open, and steam comes off it, and dogs wait below for their portion: so {V} was laid open.
+shot: As a hawk that has seen the wild pigeon goes slanting down out of the height, and she does not know till he strikes her: so the arrow found {V}.
+shot throw: As hail out of Thrace beats down the green corn, and one hour takes all of the work of the season: so death from the air came to {V}.
+throw: As a boulder goes out from a siege-wall, and men see it come, and they scatter, and one is too slow, and it crushes him: so the {W} came to {V}.
+hands: As a lion lies down with his weight on a stag, with the throat in his jaws, and he waits till the kicking is over: so {S} lay upon {V}.
+hands: As an eagle has hold of a snake, and it writhes, and it strikes at him under the feathers, and still he does not loose his claws from it: so {S} held {V}.
+hands shield blunt: As two rams in the spring run together, and skull cracks on skull, and the hill gives it back, and then one of them drops: so {S} broke {V}.
+execute: As a priest at the altar takes hold of the bull by the forelock, and draws back his head, and the bronze does its work, and it is over: so {S} killed {V}.
+execute: As the lion who comes on a stag that the hunters have wounded makes quick end of him, and stands over the kill, looking round him: so {S} stood over {V}.
+execute: As the farmer in autumn puts fire to the stubble, and watches it burn, and has no grief for it: so {S} looked upon {V}.
+leap: As a panther, that crouched on a rock at the side of a hill-path, springs, and the ox is borne down with her teeth in his neck: so {S} sprang on {V}.^
+leap: As an eagle stoops out of the cloud on a lamb, and the shepherd looks up, and already his shadow has covered it: so {S} came on {V}.^
+leap glory: As fire in a drought leaps across from one crown of the pines to another, and men on the road see it pass above them: so {S} went over the shields.^
+riposte: As a wave strikes a headland, and breaks, and all of the weight of it falls again back on the boats that ran in with it: so {Vs} own blow undid {vm}.
+riposte: As a boar, when the hunter has cast and has missed him, comes in under the spear-arm, and opens the thigh with one toss of the head: so {S} answered {V}.
+duel: As two lions fight on a mountain for one stag, both of them hungry, and both of them proud, and the rocks are all splashed with their blood: so {S} and {V} fought.~
+duel: As two bulls on the slopes under Ida go at one another, and blood runs from both of their necks, and the herd stands in silence to see who will lead it: so the armies stood watching.~
+duel: As two winds, the north and the south, in a glen of the mountain contend for the forest, and great trees are lashed on each other, and break: so those two came together.~
+spared: As a lion, who has eaten, will walk through the herd in the evening, and yearlings stand trembling, and he goes by down to the river to drink: so {S} passed by {V}.
+spared: As the hail, that has beaten down all of the vines on a hillside, will leave one row green at the end, and the farmer gives thanks for it: so {V} was left living.
+saved: As a mountain ewe stands with her head down in front of the lamb that has fallen, and stamps at the wolf: so {S} stood over {V}.^
+saved: As a helmsman leans out in a storm, and he catches the arm of a man who has gone overboard, and he hauls him back in with the water still on him: so {S} caught {V}.^
+body_won: As a lioness stands with her cubs in the forest, when hunters have come on them, and she draws down her brows, and she will not go back: so {S} stood over {V}.^
+body_won: As mules drag a beam for a ship down the rock-strewn path of the mountain, and strain at it, streaming with sweat, and they do not stop pulling: so they brought back {V}.^
+body_lost: As dogs hang behind when a lion has taken the ox from the herdsmen, and bay at him, loud, but have no heart to go in and fight him: so they stood, and lost {V}.^
+stand: As a headland stands out in the sea, and the storm-waves come at it from all sides, and burst on it, white, and it does not move from its place: so {S} stood.^
+stand: As a boar in the hills, who has heard all the huntsmen come up, sets his back to a boulder, his bristles on end, and his eyes full of fire, and he waits: so {S} waited.^
+stand glory: As an oak on the hill, with the roots of it deep in the mountain, stands up to the wind and the rain of all winter: so {S} stood.^
+glory: As fire, when the wind is behind it, goes roaring up into the glens of a parched mountain-side, and the deep woods are burning: so {S} raged on the plain.^
+glory: As a river in winter, that rain has made huge, bursts over the dykes that men built, and sweeps away orchards and walls: so {S} came through them.^
+rout: As deer that have come to the end of their strength on the plain stand together, and tremble, and then break apart when the lion comes at them: so all of them ran.~
+rout: As starlings go up in a cloud with a scream, when they see the hawk coming that brings them their death: so they fled with a cry.~
+gate [!v_held]: As a flood in the hills, that has piled against logs in a narrow place, breaks them, and then the whole weight of it goes through at once: so they went through the gate.~
+gate wall rout: As a dyke that has held out the sea for a lifetime is breached in one place, and the fields are all water by morning: so men poured in.~
+wall: As a wave stands up over a ship, and it hangs, and the sailors look up at it: so stood the battle above them, and {S} withstood it.^
+fire: As a mountain ablaze in the night can be seen by the sailors far out on the water, who cannot come in to the land for the wind: so that ship’s burning was seen.~
+fire_out: As men of one village run out when the barn is on fire, and all of them, masters and slaves, pass the water, and shout to each other: so they fought for the ship.~
+wounded: As a lion, when first he is grazed by the spear of a shepherd, is not stopped by it, but roused, and comes on again, stronger: so {S} was roused.^
+fell: As a great oak goes down that has sheltered the flocks and the herdsmen from heat, and the light falls on ground that it had not touched in a hundred years: so {S} went down.^
+fell: As a star from the height of the sky goes down into the sea, and the helmsman, who saw it, sees darkness: so {S} was put out.^
+fell: As a lion at last is brought down by the many, with dogs at his throat, and with spears in him, still with his teeth in the nearest: so {S} died fighting.^
+fell: As a stallion, the best of the chariot team, falls in the traces, and all of the harness is tangled, and dust rises over him: so {S} went down.^
+pass: As a wave runs behind the wave that has broken, and lifts itself up in its place on the shingle: so {Q} came up after {H}.
+pass: As one torch is lit from another before it goes out, and the fire is the same fire: so {Q} took the battle from {H}.
+pass: As leaves that the wind has thrown down in the autumn are followed in spring by the new leaves: so {Q} stood up after {H}.
+race: As a stallion, who has stood at the manger, breaks loose from his halter, and runs with his mane streaming back to the river he knows: so {S} was running.^
 `);
 
 /** What they left behind. Written about “{he}”; told of friend and enemy alike. */
 export const HOMES = L(`
-{He} had left a wall half built, with the stones for it sorted by size in the grass.
-{His} mother had cut {his} hair on the step, and kept some of it back, and had said it was wanted for birds.
-[achaean child man !late] There was a child, nine years old by this time, who had never yet seen {him}, and asked, and got different answers.
-{He} could whistle two notes at one time, and had promised to show someone how.
-{He} kept bees, and they knew {him}; {he} went in among them bare-armed.
-{He} owed a neighbour two goats, and had meant to dispute it.
-There was one good chair in that house, and they didn’t let anyone sit in it, now.
-{He} had built {his} own bed, and it leaned; {he} was proud of it.
-[far] {He} had a dog that was old when {he} left. {He} asked everyone coming from there if they’d seen it.
-{He} was afraid of the dark, and had told one man, who had never repeated it.
-[man] {He} was the third of three brothers. The others had gone on ahead.
-[achaean !late] {He} had planted an olive, the year that they sailed. They will bear in the tenth year, if somebody waters them.
-[far] {He}’d been saving the end of a jar of the honey of {HT}, for when it was over.
-[far !late] Nine winters {he} had mended the one cloak. There was more thread to it now than cloak.
-[city] {He} had eaten at home that same day, and the bowl would be still on the table.
-[city] From where {he} was then, you could see the roof of {his} house.
-{He} had worked on a ferry, and never got used to a ground that stays still.
-[single] {He} was to have been married, come harvest. It was only a question of which of the harvests.
-[!amazon] {His} father was blind, and knew {him} by {his} step on the path. They say he still turns his head.
-{He} stammered, except when {he} sang; so {he}’d sung for {his} bread, and directions, and sandals.
-[child man] {He} had twin girls, and never was sure, when {he} scolded, which one {he} was scolding.
-{He} dug wells. {He} could stand in a field, and would tell you how far down the cold was.
-{He} set bones, for the most part for sheep, and for friends when they let {him}.
-[child man] {He} had carved a small horse for {his} son; and, the legs coming out rather short, a small dog.
-[young] {He} was nineteen, and had told them all twenty.
-{He} had the loudest laugh in {HT}; they could tell from the hill if {he} was at home there.
-{He} had meant to ask someone a question, when this was all over, and had got as far as the wording.
-{His} mother had sewn a thread of blue wool in the hem of {his} tunic, against any bronze. It was a very good blue.
-{He} knew about forty songs, and of those there were ten you could sing with {his} mother there.
-[married] {He} still slept on the one side of the blanket, to leave room for somebody.
-{He} had quarrelled with {his} brother about a ditch. The ditch is still there. They had both of them been in the right.
-{He} called {his} two oxen Thunder, and Thunder’s Friend, and would talk to the second one more.
-{He} had once been told by a seer {he} would die in {his} bed; so {he}’d slept on the ground ever since, to be certain.
-{He} had once walked for two days, to give someone back a strayed mule, and been paid with an onion.
-{He} used to go down to the water of an evening, to check on things, {he} said; and stood looking at nothing.
-[near child man] {His} son had just learned how to say it, “father”, and said it of everything: bread, and the dog, and the moon.
-{He} mended things. People would bring {him} their straps, and their stools, and their quarrels.
-{He} had put by a good stone for {his} {parent}’s grave. There was room on it.
-{He} had not asked to come. It was lots, from a helmet; and out came the one with {his} mark on it.
-{He} had come in the place of {his} brother, because he had children.
-{He} was vain of {his} feet. They were beautiful feet, to be fair to {him}.
-{He} counted things: steps, gulls, spears in a rack. {He} had most of the war down in numbers.
-[far] In {HT} they would wait until autumn, and ask all the sailors; and then ask the sailors again.
-{He} had an orchard: eleven trees. {He} called it the orchard.
-{He} had left word with them not to go selling the brown cow, whatever was offered.
-{He} was teaching the man who slept next to {him} how to knot nets; they had got to the difficult corner.
-[lycian] They count through the mother in Lycia. She would be keeping {his} name for {him}, high on a cliff there.
-[thracian] In Thrace they will weep when a child is born, so {he} had told them, and laugh at a burying. {He} hadn’t yet seen the joke of it, {he} said.
-[paphlagonian] {He} came from the place where the mules run wild, and could call one from over a valley.
-[carian] {He} had fought for whoever was paying, in three or four languages, and swore in the lot of them.
-[cretan] {He} had danced, at Cnossus, the dance that goes in like a maze; if you clapped, {he} could still do the steps of it.
-[ithacan] {He} said that the island was all stones and goats, and that there wasn’t anywhere like it.
-[myrmidon] {His} grandmother told {him} that they had been ants once, and never made clear if she meant it.
-[arcadian] {He} had not seen the sea before Aulis, and hadn’t thought much of it.
-[amazon] {He} had ridden since before {he} could walk; on the ground {he} looked always as though {he} were waiting for someone.
-[amazon] {He} had left a grey mare with a foal in the long grass, and given the foal {his} own name.
-[ethiopian] {He} came from where noon has no shadow, and had not been warm since the day that they got there.
-[ethiopian] Where {he} was born, the river gets up without rain; and {he} had tried to explain it to people.
-[dardanian] {He} had summered the flocks up on Ida since childhood, and knew where the snow stays.
-[city] {He} had carried up stones for the wall as a child, and had scratched a small mark on the under-side of one.
-[city man] {He} had been a baker; {he} came to the gate with the flour still white in the creases of {his} knuckles.
-[city child man] {His} daughter was up on the wall. She was told it was somebody else there.
-[achaean !late man] {He} had sworn not to cut {his} hair till they all were at home. It was down to {his} belt.
-[boeotian] {He} missed, {he} would tell you, the eels. There was a good deal more that {he} missed, and {he} told you the eels.
-[phrygian] {He} had played on the pipes for the vintage, in good years, till nobody there could stand up.
-[pylian] {He} had heard old Nestor tell the one story eleven times, and was the only one left who still asked how it ended.
-[salaminian] {He} could pick out {his} roof from the strait; and had rowed with {his} face to it, watching it smaller.
-[athenian] {He} liked to explain things. {He} had been explaining a thing when they left for the fighting.
-[near] {He} had buried an uncle that spring, with a spade {he} had borrowed to do it, and hadn’t yet taken it back.
-[near] {He} had gone halves with someone in buying a pig, and each thought that the other was feeding it.
-[near married man] {His} wife had sat up with {his} blade and the whetstone, so that {he} could sleep.
-{He} had a way that {he} had, of looking at clouds, and saying, “It won’t,” and it didn’t.
-[near !city] {His} village was half of a morning’s walk off. They could smell, from there, how it was going.
-{He} had three good stories, and was in the middle of one of them.
-[far] {He} had given a boy {his} good fish-hook to mind. He has minded it. It is quite green now.
-{He} used to fall in with the reapers in any man’s field, and work until dark, for the talking.
+{He} had left a house half built in {HT}, with the timber stacked by it.
+{His} {parent} was old, and had no other {son} to look after the fields.
+[achaean child man !late] {He} had a child nine years old by that time, and had never once seen it.
+{His} mother had wept on the threshold, and held {him}, the day that {he} left.
+[far] {His} {parent} had walked with {him} down to the harbour, and could not speak.
+{He} had bred horses. No one in {HT} had finer.
+[achaean !late] {He} had planted an olive, the year that they sailed. It was tall now without {him}.
+[far !late] Nine winters {he} had slept on the ground, and {he} dreamed about {HT}.
+[city] {He} had eaten that morning at home, with {his} family round {him}.
+[city] {He} could see, from the field, the roof of the house {he} was born in.
+[single] {He} was to have been married that autumn. The gifts had been given.
+[!amazon] {His} father was blind, and knew {him} by {his} step on the pathway.
+[child man] {He} had two small daughters, and carried a lock of the hair of each of them.
+{He} had tended {his} {parent}’s sheep in the hills above {HT}.
+[child man] {He} had carved a small horse for {his} son on the night before leaving.
+[young] {He} was nineteen, and had never been into a battle before then.
+[young] {He} had just come to manhood. {His} mother had begged {him} to wait for a year.
+{His} mother had woven the tunic {he} wore, with a border of purple.
+[married] {His} wife had said, “Come back to me,” and had said nothing more to {him}.
+[married man] {He} had left a young wife, and the bed that {he} made for her, there in {HT}.
+{He} had quarrelled at home with {his} brother, and never had mended it.
+{He} had been told by a seer {he} would die in the war, and came in spite of it.
+[man] {He} was the last of three brothers. The others had died in the fighting.
+{He} wore on {his} finger a ring that {his} {parent} had worn in {his} own wars.
+[near child man] {His} son had just learned to say “father” the day that {he} left them.
+{He} had come in the place of {his} brother, whose children were small still.
+{He} had not asked to come. They drew lots from a helmet, and {his} was the lot drawn.
+{His} {parent} had given {him} armour, and told {him} to bring no disgrace on it.
+{He} had ploughed {his} own land out of rock on the hillside at {HT}.
+{He} had promised {his} mother that {he} would come home from the war.
+[far] In {HT} they asked every sailor who landed for news of {him}.
+{He} had been rich, and had corn-land, and cattle, and vines on the hillside.
+{He} had been poor, with one field, and had come to the war to win something.
+{He} had learned how to use the bow, hunting the deer above {HT}.
+[lycian] {He} had grown up in the high Lycian valleys, beside the swift Xanthus.
+[thracian] {He} came from the snow and the horse-herds of Thrace, from a people of fighters.
+[paphlagonian] {He} came from the land of wild mules, and had broken them, young, to the harness.
+[carian] {He} came from the Carian coast, where the boys are all taught to be soldiers.
+[cretan] {He} had been the best of the dancers at Cnossus when {he} was a young man.
+[ithacan] {He} came from a small stony island, and thought there was no place to match it.
+[myrmidon] {He} came from the plough-lands of Phthia, and mountains lay blue on the edge of them.
+[arcadian] {He} came from the mountains, and never had seen any ocean till Aulis.
+[amazon] {He} had ridden to war since {he} first could sit up on a horse’s back.
+[amazon] {He} had come from the Thermodon river, and sworn to go home with a victory.
+[ethiopian] {He} came from the ends of the earth, where the sun rises close to the people.
+[ethiopian] {He} had marched for a year to reach Troy, from the banks of the Ocean.
+[dardanian] {He} had pastured the flocks on the slopes under Ida since childhood.
+[city] {He} had carried up stones for the wall as a child, with {his} {parent}.
+[city man] {He} had been a baker. The people he fed were in sight on the ramparts.
+[city child man] {His} daughter was there on the wall with the women, and looked for him.
+[achaean !late man] {He} had sworn not to cut {his} hair till they burned down the city.
+[boeotian] {He} came from Boeotia’s rich fields, by the lake and the reed-beds.
+[phrygian] {He} came from the vineyards of Phrygia, down by the banks of Sangarius.
+[pylian] {He} had come out of sandy Pylos with Nestor, and trusted the old man.
+[salaminian] {He} had watched, from the ship, as the island of Salamis went under.
+[athenian] {He} came from the thin soil of Athens, and prayed every day to Athena.
+[near] {He} had buried a brother that spring, in the earth by the river.
+[near married man] {His} wife had sat up through the night there to sharpen {his} spearhead.
+[near !city] {His} village was half of a morning’s walk off. They had burned it already.
+{He} had a sister in {HT}, who prayed for {him} each day at the altar.
+{He} had taken no part in the quarrel of kings, and was called to the fighting.
 `);
 
 /** For the long lists: a phrase to hang on a name. */
 export const TAGS = L(`
-who cooked, and cooked badly
-who owed everyone something
-left-handed
-a singer, of sorts
+with a scar on {his} forehead
 the elder of two
-[achaean] who had never liked boats
-the one with the scar and the jokes
-who’d been told to keep back
-who could read the weather
-who snored
-whose feet hurt
-who kept {his} word
-who had just got {his} breath back
-the quiet one
-who was thinking of supper
-who’d slept well, for once
-a good hand with a mule
-who had wanted to see it
-who had turned back to look
-who never had learned to keep step
-who was somebody’s favourite
-who had three sisters
-a ropemaker
-a tanner; you knew when he came
-who was shouting for water
-who wasn’t yet twenty
-grey at both temples
-who had only just got there
+a breaker of horses
+who fought at the front
+who had never known fear
 the last of that house
-who had lent someone {his} cloak
-who had dreamed it
-whom nobody told to get down
-who was always the last to get up
-a mender of pots
-who talked to {self}
-the one with the cough
-who hummed
-who’d have made a good farmer
-who had asked to change places
-who had not said a word since the morning
-who laughed when {he} was frightened
-who was looking for somebody
-whom you’d have liked
-who had a new belt on
+a ropemaker’s child
+who was grey at the temples
+who was dragged from {his} chariot
+who had turned to look back
+who called out for water
+the swiftest of runners
+a hunter of boar
+who had three sisters
+who was loved by {his} comrades
+who had come to win glory
+whom nobody buried
+who fell on {his} shield
+who went down without speaking
+a worker in bronze
+a shepherd in peace-time
+who held out {his} hands
+who had just joined the battle
+who was wounded already
+a rich man’s child
+who stood by {his} brother
+a famous spear-fighter
+who was dead when {he} hit ground
+who had prayed to Apollo
+who cried for {his} mother
+who had promised to come home
+who ran, and was caught there
+whose shield had been broken
+who died where {he} stood
+who had dreamed of {his} death
+who was first at the wall
+[achaean] who came with the first ships
+[young] who was not yet twenty
+[married] who was married that summer
 `);

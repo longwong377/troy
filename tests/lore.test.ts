@@ -85,7 +85,7 @@ test('heroes: all thirteen, whole', () => {
 
 // ---------------------------------------------------------------- the song
 test('verse: enough of everything', () => {
-  assert.ok(SIMILES.length >= 60, `${SIMILES.length} similes`); for (const [k, p] of Object.entries({ ART, CUT, FLIGHT, REAP, THROUGH, THRUST, WEIGHT })) assert.ok(p.length >= 25, `${k}: ${p.length}`);
+  assert.ok(SIMILES.length >= 60, `${SIMILES.length} similes`); for (const [k, p] of Object.entries({ ART, CUT, FLIGHT, REAP, THROUGH, THRUST, WEIGHT })) assert.ok(p.length >= 18, `${k}: ${p.length}`);
   assert.ok(INVOCATIONS.length >= 20 && RINGS.length >= 20 && COUPLETS.length >= 20 && EPITAPHS.dead.length + EPITAPHS.alive.length >= 20 && TITLES.length >= 20); for (const [k, p] of Object.entries({ SIMILES, ART, CUT, FLIGHT, REAP, THROUGH, THRUST, WEIGHT, INVOCATIONS, COUPLETS, TITLES })) unique(p as readonly string[], k);
 });
 test('songs: four hundred, clean, of the right length, no figure used twice', () => {

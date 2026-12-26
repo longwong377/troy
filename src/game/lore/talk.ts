@@ -22,13 +22,13 @@ export type Flag = 'side' | 'day' | 'won_last' | 'lost_friends' | 'hero' | 'hour
 export interface Cond { flag: Flag; op: 'is' | 'not' | '<' | '>'; value?: string | number }
 /** What a talk can leave behind, and what the game may make of it. */
 export const TALK_TAGS = {
-  'morale+1': 'you go in with a lighter step: slower to tire', 'morale-1': 'it weighs on you: quicker to tire', whetted: 'your edge is keen for the next fight', mended: 'your armour is made good, and a little better than good', healed: 'the worst of your wounds is closed', bandaged: 'bleeding stopped, a little strength back',
-  fed: 'you have eaten: full wind at the start', linen: 'four strips of clean linen to carry', arrows: 'a bow, and twelve arrows, used', lore: 'worth remembering: in the next fight you will see their blows coming a little sooner', rumour: 'you know something they would rather you didn’t: they begin the next fight uneasy', omen: 'a sign, and it was for you: the first blow that lands on you tomorrow lands lightly',
-  'fame+1': 'the singer or the potter has your name', favour: 'a king will know you again', mercy: 'remembered of you when somebody asks for his life', careless: 'you have told a stranger too much: they will be ready for you', oath: 'you have promised to stand by someone', marked: 'you bear a mark that one people knows',
-  'blessing:ares': 'the first blow of the next fight falls harder', 'blessing:athena': 'the first blow that gets past your guard tomorrow will find somebody else’s hand in the way', 'blessing:zeus': 'the first who meets you gives ground',
-  'gift:cup': 'a king’s cup, leaking', 'gift:figs': 'a fig, saved for looking at', dice: 'sit down to a game of knucklebones', spar: 'step into the practice ring', wager: 'someone has money on you: win tomorrow, and it will be talked about', horse: 'a horse knows you now', watch: 'you keep the night watch with someone',
-  name_cut: 'a name is put on the wall for you', 'secret:tunnel': 'you know of the low door behind the cistern',
-  'errand:bronze': 'bring the smith helmets from the field', 'errand:fish': 'take a net down before light', 'errand:grain': 'find the night carts from Ida', 'errand:woman': 'ask along the ships for Clyte of Lyrnessus', 'errand:road': 'the fourth night, no moon: see someone past the sentries', 'errand:blue': 'carry a thread of blue to a weaver at the ships', 'errand:brothers': 'listen for news of Castor and Polydeuces',
+  'morale+1': 'You feel stronger. You will tire more slowly in the next fight', 'morale-1': 'You are troubled. You will tire faster in the next fight', whetted: 'Your blade is sharp. It cuts better in the next fight', mended: 'Your armour is repaired and reinforced', healed: 'Your worst wound is closed', bandaged: 'The bleeding has stopped, and some strength is back',
+  fed: 'You have eaten. You start the next fight at full strength', linen: 'You take four strips of clean linen for bandages', arrows: 'You take a used bow and twelve arrows', lore: 'You have learned something. In the next fight you will see their blows coming sooner', rumour: 'You know something about the enemy. They begin the next fight uneasy', omen: 'The sign was for you. The first blow that hits you tomorrow does less harm',
+  'fame+1': 'Your name will be remembered', favour: 'The king will remember you', mercy: 'People will know that you showed mercy', careless: 'You told a stranger too much. The enemy will be ready for you', oath: 'You have sworn to stand by someone', marked: 'You carry a mark that the Thracians will honour',
+  'blessing:ares': 'Your first blow in the next fight hits harder', 'blessing:athena': 'Athena will turn aside the first blow that gets past your guard tomorrow', 'blessing:zeus': 'The first man who faces you will give ground',
+  'gift:cup': 'You receive a gold cup from the king', 'gift:figs': 'You receive a dried fig', dice: 'You sit down to play dice', spar: 'You step into the practice ring', wager: 'Someone has bet that you will live. Win tomorrow, and people will talk about it', horse: 'A horse trusts you now', watch: 'You keep the night watch',
+  name_cut: 'The name is cut into the wall', 'secret:tunnel': 'You know about the low door behind the cistern',
+  'errand:bronze': 'Bring the smith helmets from the battlefield', 'errand:fish': 'Bring in the fishing net before dawn', 'errand:grain': 'Find the grain carts that come from Ida at night', 'errand:woman': 'Ask along the ships for Clyte of Lyrnessus', 'errand:road': 'On the fourth night, get Nesaea past the sentries', 'errand:blue': 'Find the smuggler and give him the blue thread', 'errand:brothers': 'Find out what happened to Castor and Polydeuces',
 } as const satisfies Record<string, string>;
 export type TalkTag = keyof typeof TALK_TAGS;
 export interface Reply { say: string; to: string; if: Cond[] }
@@ -38,809 +38,803 @@ export interface Talk { id: string; role: Role; if: Cond[]; nodes: Record<string
 export interface RoleLore { name: string; known: string; manner: string }
 
 const TEXT = `
-== singer | Ligeus | from Chios, he says; from Smyrna, when he has been drinking | mild; greedy for details; never takes a side
+== singer | Ligeus | a singer from Chios, paid by the kings to remember the war | tired; careful; wants the truth
 -- singer_price
-Sit, there's room on the lee side. I was offered a gold cup this week to put a man into the song of the ships, and he wasn't even on one. He came overland, with mules. What could I do? I put in the mules. People will like the mules.
-- And what would I cost? >a
-- So none of it is true. >b
-a {rumour}: You? Nothing. Do something, and tell me before you've had time to make it better. I will make it better. That's the trade.
-b: It is all true. It just didn't all happen to the people I say. A man did hold that ford. I've only given him a better name, and a father.
+I make the songs about this war. The kings pay me to put their names in. This week a man offered me gold to say he fought at the ships. He was in his tent all day. I sent him away. The dead earned that song, and he didn't.
+- What would I have to do? >a
+- Do you ever lie in them? >b
+a {rumour}: Be seen. Tomorrow both armies will be looking at the centre. The Trojans are short of men there. I heard the king say so.
+b: I leave things out. I don't sing how long they take to die. Their mothers will hear these songs.
 -- singer_kill [kills>4]
-They tell me you've been busy. I need the small things. Anyone can sing that a man fell. Did he say something? Was there a dog? When you struck the last of them, what were you looking at?
-- His sandal. It was untied. >a
-- I don't remember. >b
+I heard about you today. Men say you killed more than anyone in your line. If I'm going to sing it, I want to hear it from you, and not from someone who was behind you. What do you remember about it? Tell me what you actually saw.
+- One of them was younger than me. >a
+- I don't remember any of it. >b
 - Leave me out of it. >c
-a {fame+1}: (He is quiet.) Untied. Yes. You've been carrying that about all day. Give it to me. It will be lighter for you, and I'll see that it is kept dry.
-b: No. It will come when you're falling asleep. Don't shout. Bring it to me in the morning, and I'll put it with the others.
-c {morale+1}: I can do that. There are so many that I've left out. I could sing you the whole war with only them in it, and it would be a better song, and I'd starve.
+a {fame+1}: Then I'll say that he was young, and that he stood his ground. People should know what it cost. And I'll put your name to it.
+b: That happens to most of you. It'll come back at night. When it does, don't sit alone with it. Come and find me, and talk.
+c {morale+1}: All right. I'll sing about the man who fell next to you instead. Nobody has asked for his name yet. What was it?
 -- singer_long [day>10]
-I am in a difficulty. I thought, nine evenings, with the weddings. Now it's the tenth year, and I have a thousand lines of men getting up in the morning. A song wants to end. I look at the wall, and I look at you all, and I wonder who is going to be so kind.
-- End it with us going home. >a
-- End it with the wall coming down. >b
-a {morale+1}: That's another song. I have started it. It is mostly water, and it's about a man whom nobody recognises. (He plays a little.) That's as far as I've got. He is on a raft.
-b: I've tried. I can do the fire, and the horses. Then there's a child on a stair, and my hand goes flat on the strings. You do it. I'll come along after, with the harp.
+I thought I'd be here for one summer. This is the tenth year. I have a list of our dead, and I sing some of it every night so that they aren't forgotten. It takes four nights now to get to the end. I need this war to be over.
+- It ends when we go home. >a
+- It ends when Troy falls. >b
+a {morale+1}: Then stay alive until we do. I want to sing that one. I want to stand on a dock in Greece and read out the names of the men who came back.
+b: I know. I've seen what we do to a city. I was at Lyrnessus the morning after. I couldn't sing for a month.
 
-== smith | Damnon | a Lemnian; one shoulder bigger than the other | short sentences; likes only questions about bronze
+== smith | Damnon | a smith from Lemnos; he arms the whole camp | short sentences; practical; misses his son
 -- smith_edge
-Give it here. Who's been at this? You've been chopping at the bronze again. Bronze doesn't want chopping at. You find where it stops: the neck, the armpit, behind the knee. Armour is like a house. You don't break in through the wall.
-- Can you put an edge on it? >a
-- How do I get through a shield? >b
-a {whetted}: On that, yes. I can't put one on you. (He works. It takes no time.) There. It would take the down off a quince. Bring it before you need it, for once, and not after.
-b {lore}: You don't. You get it to move. Hit low, he drops it, there's his face. Or an axe: hook the rim, and pull. Then be quick. You've opened your own door as well.
+Give me the sword. Look at this edge. You've been hitting armour with it. You'll never cut through a breastplate, so stop trying. Go for the neck, the armpit, the back of the knee. That's where the bronze ends, and that's how you kill a man who's wearing it.
+- Can you sharpen it? >a
+- How do I get past a shield? >b
+a {whetted}: Yes. Hold the torch for me. (He works the blade along the stone.) There. That will cut. Bring it back to me after every fight.
+b {lore}: Strike low, at his legs. He'll drop the shield to cover them. Then his face is open. Be fast, because yours will be open too.
 -- smith_fish
-That's one of mine, with a fish on it. My boy liked fish. He was four when we sailed, so now he's... (He counts on the tongs.) He will be shaving. I stamp every tenth one. I used to think I'd tell him: there's a bit of you in every wall in Asia.
-- He'll be a smith himself by now. >a
-- What if he's stopped liking fish? >b
-a {morale+1}: He had the hands. He'd take hold of a thing and you couldn't get it back. (He stamps another, though it isn't a tenth.) Take that. That's from the pair of us.
-b: Then he has stopped, and I'll go on stamping them, and he will have to explain it to people. That is what a father's for. Mind the trough.
+I put a fish on every tenth blade I make. It's for my son. He was four years old when we sailed, and he used to draw them on the wall with charcoal. He'll be fourteen now. I don't know what he looks like. I'm not sure he'd know me.
+- He'll know you. >a
+- Why did you come here? >b
+a {morale+1}: I hope so. I've saved everything I've earned for him. Here, take this one. It has the mark on it. Bring it home for me.
+b: The king's men came to Lemnos and said they needed a smith for one summer. They paid in advance. That was ten years ago.
 -- smith_tin [famine]
-No tin. It's nine of copper to one of tin, and tin comes from the edge of the world in a boat, and the boat's not coming. So I melt what you bring me from the field. It's good metal. It remembers how. Some of these I have made three times.
-- What was this one before? >a
+I've run out of tin. The supply ship is a month late, and without tin I can't make bronze. All I can do is melt down what comes back from the field. Every spearhead I make now is some dead man's helmet. It's the only metal we have left.
+- Will it hold? >a
 - I'll bring you what I find. >b
-a: A greave. And before that, a basin. Feet were washed in it. Small ones. (He looks at it.) You are carrying a bath into battle. I wouldn't think about it.
-b {errand:bronze}: Helmets, by choice; there's good thickness at the brow. If there is a name inside, say it to the digger before you throw it on the heap. He likes to know.
+a: It will hold. The bronze is good. I check every piece before it leaves here. No man will die because I was careless.
+b {errand:bronze}: Bring me helmets. They have the most metal in them. If there's a name scratched inside, tell the gravedigger first, so that he knows who it was.
 
-== healer | Althaemenes | from Tricca, where they teach it | tired; exact; funny only by accident
+== healer | Althaemenes | a surgeon from Tricca | exhausted; exact; honest with the wounded
 -- healer_sit
-Sit there. No, there; that one's wet. Show me. (He looks at your face and not at the wound.) Clean, and lucky. A finger to the left, and we would not be talking. I begin to think that the whole of this war is a finger to the left.
-- Will it leave a mark? >a
-- Can you give me something for it? >b
-a {bandaged}: A very good one. Girls will ask. You may say what you like; I never contradict a patient. Keep it dry, and keep it away from people with spears.
-b {healed}: Fig sap to close it, wine to wash it, the spoon to bite. (He pours.) They think that the wine's for drinking. It's how I know who will live: he is annoyed at the waste.
+Sit down and show me. Hold still. (He presses around the wound.) It's clean, and it missed the big vessel by the width of a finger. You were lucky. I had a man in here this morning with the same cut, a little deeper. He was dead before I could tie it.
+- Will I be able to fight? >a
+- Can you do something for the pain? >b
+a {bandaged}: Yes, if you keep it bound and keep it dry. (He ties the bandage.) If it starts to smell, come to me at once. Don't wait.
+b {healed}: Bite on this. (He washes it with wine and sews it shut.) It's done. The pain will be bad tonight, and then it will ease.
 -- healer_friend [lost_friends]
-I had your friend here. You will want to know, so I'll tell you, and then you'll know. It wasn't the big wound. It was a small one, two days old, that he hadn't mentioned. He hadn't wanted to be a trouble. I could have done that one with a thumb.
+Your friend died here this afternoon. I'm sorry. I think you'd want to know how. The spear wound wouldn't have killed him. He had an older cut that had gone bad, and he hadn't told anyone. He said he didn't want to miss the fight. I found it too late.
 - Did he say anything? >a
-- You should have looked. >b
-a: He asked if it was raining. It wasn't. I said that it was, since he seemed to be hoping for it. (He washes his hands.) Now show me yours. All of them. The small ones.
-b {morale-1}: I should have looked. There were forty. I'll be looking at it for a good many years, don't be afraid of that. Now take off your shirt. I am not going to ask you if there is anything.
+- You should have checked him. >b
+a: He asked if the line had held. I told him it had. He was calm after that. (He takes a breath.) Now show me every wound you've got.
+b {morale-1}: Yes. I should have. I had forty men on the ground and I was alone. I'll think about him for a long time. Now let me look at you.
 -- healer_holes
-Do you know what they shout for? Everyone wonders, and they don't like to ask. Not glory. Not the king. Water first, and then their mothers; both sides. I had a Trojan in here last month, and I'd have sworn that he was from my own valley, until he said his name.
-- What did you do with him? >a
+I've treated thousands of men here, and they all ask for the same things. First water. Then their mothers. Last month I had a Trojan on this table, a young man with an arrow in his lung. He asked for his mother in our language. He thought it would help him.
+- What happened to him? >a
 - You treat Trojans? >b
-a: I sewed him up. Then I went out to look at the sea, for rather a long time, and when I came back he had gone, and so had my good sandals. I hope they fit.
-b {mercy}: I treat holes. A hole doesn't say where it is from. If you ever have one of theirs under your foot with his hands up, you might think of me. I've enough to do.
+a: I took out the arrow, and he lived. I let him go at night, by the river. If the king hears about it, I'll be flogged. So don't talk.
+b {mercy}: I treat whoever they carry in. Think about it when one of them puts his hands up in front of you. I've got enough work.
 
-== seer | Calchas | son of Thestor, who said ten years | speaks last; dislikes being right
+== seer | Calchas | the army's prophet; he said the war would last ten years | grave; regrets what his words have done
 -- seer_sparrows
-You want to know if it will be soon. There was a snake at Aulis, under the plane tree. It ate eight young sparrows, and then it ate the mother. I counted, and I said, nine years, and in the tenth the city. How they cheered! I was the only one thinking about the sparrows.
-- This is the tenth. >a
-- And what do you see for me? >b
-a {morale+1}: It is. I said that we would take it. I did not say who "we" would be. People never hear that part. They're usually cheering.
-b {omen}: (He looks at you for some time.) You will eat tonight. You'll hear a bird, and think that you know what it is. I stop there. I always stop there now. It is the kindest place.
+Before we sailed, a snake climbed a tree and killed nine birds. I told the army what it meant: nine years of war, and in the tenth we would take Troy. They cheered. I don't think they heard the nine years. Most of the men who cheered that day are dead.
+- This is the tenth year. >a
+- What do you see for me? >b
+a {morale+1}: It is, and I still believe it. Troy will fall this year. Hold on a little longer. The men who died deserve to be right about it.
+b {omen}: (He looks at you for a long time.) The gods are watching you. I saw an eagle over your tent this morning, on the right. You'll live through tomorrow.
 -- seer_wind [night]
-You're awake as well. It's the wind. When it goes round to the north I am at Aulis again, with the whole fleet looking at me. I said what the goddess wanted for a wind. I said it correctly. She was as high as that tent-pole, and had dressed for a wedding.
-- You only read the signs. >a
+I can't sleep when the wind is in the north. The fleet was stuck at Aulis without a wind, and the king asked me what the goddess wanted. I told him she wanted his daughter. He gave the order. Iphigenia was a girl. She thought she had come to be married.
+- You only told him the truth. >a
 - You could have said nothing. >b
-a: That's so. I say it to myself, in just that voice. (He pulls his cloak in.) All the same, when I see a bird on the left these days, I look for a moment at something else.
-b {morale-1}: I could. In ten years you are the first to tell me so. The others say that I had no choice. Good night. No, stay a while. It's better with a man who says it.
+a: That's what everyone says. The goddess took her away from the altar, and nobody ever saw her again. I still gave the king the words. I live with that.
+b {morale-1}: Yes. I could have. The fleet would have gone home, and all these men would be alive. You're the first who has had the courage to say it to me.
 -- seer_sign [omen]
-So you saw it too. They've all been in to ask. The king wants it to mean the gate, and the cook wants it to mean rain. A sign is like a tablet that has been left out in the wet. You can see that it meant something. On which hand was it?
+You saw it too. An eagle, flying low over the camp. Every captain has been to my tent to ask what it means. The men are frightened, and Agamemnon wants an answer before dawn. Tell me exactly what you saw. Which side did it pass you on, the right or the left?
 - On the right. >a
 - On the left. >b
-a {blessing:zeus}: Good. Then I needn't lower my voice. Go in early tomorrow, while he is still thinking of you. He has a great many things to look at.
-b: (He nods.) Then we'll say that it was on the right. They fight better. And you, tomorrow, stand next to a man you like.
+a {blessing:zeus}: Then it's from Zeus, and it's good. Go in first tomorrow. The man who faces you will be afraid, and he'll give ground.
+b: Then it's a warning. Tell no one. I'll say it was on the right, because frightened men die faster. Tomorrow, stay close to the men you trust.
 
-== cook | Daetor | feeds four hundred, hears everything | loud; insulted by hunger
+== cook | Daetor | feeds four hundred men, and is running out of food | loud; blunt; worried
 -- cook_beans
-Don't look into it. No man's the better for looking into it. It is beans. It was beans. There's a rumour of onion. When we landed I had a heifer every third day, and men complained of the cut. I'd like to have those men here now, and walk them round this pot.
-- I'll have some, all the same. >a
-- What's the best thing you ever cooked? >b
-a {fed}: There's a good soldier. (He fills it, and puts in one more spoon, from the bottom, where the beans are.) You didn't get that. If anyone asks, you're ill.
-b {morale+1}: A sow, stuffed with quail, stuffed with apples. My sister's wedding. Six hours, over vine cuttings. The bridegroom cried. Listen to yourself swallow! That's a bowl of beans improved, and it cost me nothing.
+It's beans again. There's no meat, so don't ask. In the first year we killed an ox every third day. Now there are four hundred of you, and I've got six sacks left. Half the men I feed are too weak to march in full armour. The king knows. I've told him twice.
+- I'll take whatever there is. >a
+- What did the king say? >b
+a {fed}: Here. (He fills the bowl to the top.) You're fighting tomorrow, so you get a full share. Eat it now, before the others see how much you've got.
+b {morale+1}: He gave me his own ox. He didn't want it known, but I'm telling you. There'll be meat tonight for the men in the front rank. That's you.
 -- cook_scoops [lost_friends]
-I still cook for the number I had this morning. You'd think I would learn. One scoop a head, and then they come home, and I've thirty scoops over, and everyone has as much as he wants. That's how you can tell. It's the good dinners here that are the bad days.
-- I can't eat it. >a
-- I'll eat his. >b
-a: You can. Pick up the spoon, that's half of it. You're not taking it from him. He'd have had yours by now, and be asking was there salt. (He stands there until you do.)
-b {fed morale+1}: Good. That's what it's for. Eat it, and tell me something stupid that he did, and I'll sit down for a minute. I don't sit down much.
+I made food for the same number as this morning. Then they came back, and there were thirty bowls left over. I knew most of those men. I know who couldn't eat onions, and who gave half of his to his brother. I don't know what to do with all this food.
+- I can't eat tonight. >a
+- Give me his share. >b
+a: You have to. You'll be fighting again tomorrow, and you'll die if you're weak. He'd tell you the same. Sit down. Eat half of it, and I'll leave you alone.
+b {fed morale+1}: (He fills the bowl.) Good. He'd want it to go to you. Sit here with me for a minute, and tell me about him. I only knew his face.
 -- cook_famine [famine]
-You'll hear that I am hiding meat. I'm not hiding meat. I'm hiding that there's no barley after the new moon. The steward told me not to tell. So now you know, and I have said nothing. Have a bit of this. Don't ask what it was called.
-- What was it called? >a
-- Is there no fish? >b
-a {fed}: Thunder. (He looks over at the horse lines.) He was a good age. I explained it to him first. Chew it slowly, and say something respectful.
-b {errand:fish}: There's a whole sea of it, and four hundred heroes who would sooner starve than be seen with a line. If you went down with a net before it's light, I'd see to it that you weren't hungry.
+Listen to me, and keep your voice down. The barley runs out at the new moon. After that there's nothing. The steward told me to keep quiet, because he's afraid that the men will take the ships and go home. I think he's right. I think some of them already want to.
+- Have you anything at all? >a
+- What about fish? >b
+a {fed}: Horse. One of the chariot team died this morning, and I got to it first. Eat it here, where nobody can see you. There isn't enough for everyone.
+b {errand:fish}: The bay's full of them, and nobody will go out, because Trojan archers watch the point. There's a net out there already. If you brought it in, you could feed fifty men.
 
-== shipwright | Harmon | from Aulis; has built the same ship four times | speaks of timber as of relatives
+== shipwright | Harmon | a shipwright from Aulis; it's his job to get the army home | steady; blunt; proud of his work
 -- shipwright_1 [day<8]
-That's her. I've built her four times. Once at Aulis, with people cheering. Then the worm had her. Then a cook's fire. Then the king wanted planks for a palisade, and gave her back to me as splinters. A ship on land dies from the bottom up. She's meant to be going somewhere.
-- Would she float? >a
-- Why go on building her? >b
-a: As well as a sieve would, if you spoke to it kindly. Give me a month, and pitch, and eleven good pines. (He pats her.) She heard that. She doesn't like it said in front of her.
-b {morale+1}: Because one day a herald's going to come running down this beach, shouting, and there will be fifty thousand men who want to sit in something. I'd like to be able to say, "Wipe your feet."
+That ship brought sixty men here. She's been out of the water for nine years, and her planks have rotted. I've replaced half of her. If the king gave the order to sail tomorrow, one ship in three would sink before we reached the islands. He doesn't like it when I tell him that.
+- How long to make them ready? >a
+- Do you think we'll go home? >b
+a: A month, if I had the pitch and the timber. I have neither. The Trojans hold the hills where the pines are. We'd have to fight for every tree.
+b {morale+1}: I have to think so. That's why I'm out here every day. When the order comes, there will be ships for you. I promise you that.
 -- shipwright_2 [day>7 day<16]
-I was thinking, last night. I've changed her ribs, and all the strakes, and the mast, and the benches. We burnt the old ones. There was only the keel, and this morning I found a soft place in the keel. So when I have done that: is she the ship that we came in?
-- She has the same name. >a
-- You burnt the ship you came in. >b
-a: That's what I mean to say to my wife, about me. I had hair, then. (A pause.) I've been changed all through, a plank at a time. She'll have to look at the eyes, and take my word for the rest.
-b {morale-1}: A bit at a time, yes. We cooked on her. (He goes back to the adze.) Don't tell the men. They think that she's waiting for them.
+Hector's men got within a hundred paces of these ships. If he burns them, nobody here goes home. We'd be trapped on this beach until they killed us or we starved. I've put water jars beside every hull. I sleep under this one, with an axe. I'm not a soldier. I'm frightened.
+- We'll hold them at the ditch. >a
+- What should we do if they come? >b
+a: I hope so. Tell the men in your line what's behind them. They fight better when they remember that these ships are the only road home.
+b {lore}: Look for the men with torches, and kill them first. Ignore the others. A spearman can't burn a ship. And hit them in the arm that's carrying the fire.
 -- shipwright_3 [day>15]
-They've had my planks. The king's man came with a list: fir, long, and none of your patches. They took the lot, down to the end there, behind the fence. I said, is it a ship? "In a manner of speaking," he said. I've a keel left, and a very good pair of eyes.
-- What are they making? >a
-- You'll build her again. >b
-a {rumour}: I've been in, to show them how to scarf a joint. It has legs. That's all I'll say. It has legs, and it's hollow, and I am to make the door so that it doesn't show. I make a good door. I wish I hadn't been asked.
-b {morale+1}: Five times. (He looks at the eyes.) I've explained to her that she is to go into the city first, and home after. She didn't like it. She would sooner have done it by water.
--- shipwright_plank
-I can tell you what a man was at home from the way he picks up a plank. That one's a farmer: he looks for the end to put in the ground. Pick that one up for me. (He watches.) No. Don't tell me.
-- Well? What was I? >a
-- I wasn't anything yet. >b
-a: An eldest son. You looked to see if there was room for the others to take hold. It's a good way to be. You will always be at the heavy end. Put it down there. Thank you.
-b {morale+1}: Then you are ahead of us. We've got to go home and be what we were, and we have forgotten how. You can just go home and start. Take the other one, while you're thinking about it.
+The king's men took all my good timber this morning. Fir, long planks, everything that I'd saved to repair the ships. They've put up a fence at the end of the beach, and there are guards on it, day and night. I asked their captain what it was for, and he told me to go away.
+- What are they building? >a
+- Can you still repair the ships? >b
+a {rumour}: They had to ask me about the joints, so I got inside. It's a horse, hollow, as high as a house. There's room in it for thirty men. Tell nobody.
+b {morale+1}: I'll take planks from the ones that are too rotten to save. It'll be enough for most of us. The captain says that we'll need them soon. I believed him.
 
-== groom | Celes | sleeps in the straw, smells of it, is proud of both | talks to you as he would to a nervous animal
+== groom | Celes | looks after the chariot horses | quiet; protective of the animals
 -- groom_hand
-Easy. Stand where he can see you. Give him the back of your hand, and let him do the deciding. He was four at the landing, and he's had three men shot out of the car behind him. He thinks it's a thing that men do. He is very patient about it, I must say.
+Slowly. Let him smell your hand first. He's been in the line for nine years, and he's had three drivers killed behind him. He's still steady. Most of the others aren't. When they smell blood now they start to shake, and I have to hold them until it passes.
 - Which is the best of them? >a
-- Can I give him something? >b
-a {lore}: The grey mare. Not for speed. But if her man goes over the rail she stops, and stands there, with the whole war going past. You can't teach that. I've tried to teach it to people.
-b {horse}: Flat hand, thumb in. (The lips go over your palm like a very thorough old lady.) There, he knows you now. If you're ever on your back out there, and it's him that's coming, lie still.
+- Can I feed him? >b
+a {lore}: The grey mare. If her driver falls, she stops and waits for him. Remember that about chariots. Kill the driver and the horses will usually stop.
+b {horse}: Yes. Keep your hand flat. (He takes it.) He'll know you now. If you ever need a horse out there, he'll let you get up on him.
 -- groom_night [night]
-Keep your voice down. They sleep standing, all but one. There's always one stays awake, and they take it in turns. I didn't teach them that. When the old lead mare died they stood round her all night. In the morning there was a new one in front, and there hadn't been a speech.
-- Kings should do it like that. >a
-- Do they know there's a war? >b
-a {morale+1}: (He laughs into his sleeve.) I'll tell him you said so. No, I won't. You could give it to the singer, though. He'd stand you a drink for that.
-b: They know there's a noise. They know that some who go out aren't on the rope at night. They look at the gap, and then they look at me. I'm the one with the barley. I think they think that I arrange it.
+Keep your voice down. They're frightened tonight. They can hear the Trojans' horses across the plain, and they know what that means. So do I. Hector has brought his chariots down from the city and camped them in the open. He's never done that before. He means to attack at first light.
+- Have you told the king? >a
+- Are ours ready? >b
+a {morale+1}: I sent a boy to him an hour ago. The whole line has been woken. You'll have warning this time. Try to sleep while you can.
+b: They're fed and watered. Whether they're ready is another matter. Half of them are thin, and I've got more horses than men who can drive them.
 -- groom_count [day>6]
-There was a stranger in the lines last night. Nothing's gone. They had only been counted: a pebble at the foot of every tenth peg. A thief would have cut them loose. This one wanted to know how many we've got left. I would sooner have been robbed.
-- How many have we got left? >a
-- I'll sit up with you tonight. >b
-a {rumour}: Enough, if anyone asks. If you're asking, I've harness for two hundred, and I've got some of it on barrels. It looks very well from the wall.
-b {watch morale+1}: Would you? There's a dry place behind the bay. He will lean on you, about the middle of the night. Let him. It's not affection, it's his hip. I've never told him that I know.
+Someone was in the horse lines last night. He didn't steal anything. He'd put a stone by every tenth peg, so he was counting them. It was a Trojan scout. By now Hector knows exactly how many chariots we can put on the field. I should have been awake. I fell asleep.
+- How many do we have? >a
+- I'll stand watch with you tonight. >b
+a {rumour}: Two hundred that can run. From the wall it looks like twice that, because I've been harnessing the sick ones as well. Now they'll know.
+b {watch morale+1}: Would you? Thank you. If he comes back, we'll take him alive. Sit over there, out of the light, and don't talk.
 
-== captive | Nesaea | of Lyrnessus; they call her something shorter, and she doesn't turn round for it | exact; angry; owes you nothing
+== captive | Nesaea | a weaver from Lyrnessus, which the Greeks burned; now a slave in the camp | angry; exact; proud
 -- captive_1 [day<6]
-You're in my light. That is the gate, since you are looking, and that's the street up from it. Eighteen steps. I am doing all of them. Your friends went up them in about the time it takes to say so. I was at the top. They asked me for a cloak. I'm making this.
-- I was not there. >a
-- It is beautiful work. >b
-- What is your name? >c
-a: No. I've asked everybody, and none of you was there. It must have been some other ten thousand men with ships. Move to the left, please. I have a door to do.
-b: It is accurate. People who say "beautiful" would like me to thank them. (The shuttle goes across.) You may go on looking. I'd rather it was looked at than worn.
-c {mercy}: Nesaea. You won't use it. But you asked, and that makes three of you. I'm keeping count of that as well.
+Your army burned my town. Lyrnessus. My husband was killed at the gate, and my brothers were killed in the street. They made me a slave because I can weave. So I'm weaving it: every house, just as it was. Somebody has to remember what was there before you came.
+- I wasn't at Lyrnessus. >a
+- I'm sorry. >b
+- What's your name? >c
+a: Every man in this camp tells me that. Two thousand people lived there, and nobody was there when they died. Get out of my light.
+b: You're sorry. And if they order you to burn the next one, you'll do it. Then you'll be sorry again. Leave me alone. I have work to do.
+c {mercy}: Nesaea. Nobody here has asked me that before. They call me "girl". (She looks at you for the first time.) Remember it. Remember where I was from.
 -- captive_2 [day>5 day<13]
-I've come to the fig tree by the baker's. I have put the woman in at her window. She was always at that window; we used to say that she'd been built in. I don't know where she is. I saw her as far as the beach. They were sorting us by height.
+I've finished the street where I lived. This woman at the window is my neighbour, Clyte. She was taken with me. On the beach they put us into two lines, and hers went to a different ship. I don't know if she's alive. She's the only person left who knew my family.
 - I could ask for her, along the ships. >a
-- Why put them all in? >b
-a {errand:woman}: (She stops, for the first time.) Clyte. She will be fifty, and complaining of the bread. If you find her, tell her that I have put her in. Tell her I've done her hair properly.
-b: Because a clerk made a list, and wrote down: one town. I can count too. I'm a weaver, it is all counting. Four hundred and six, and the dogs. When it's done they'll be able to see what they took.
+- Why do you put them all in? >b
+a {errand:woman}: (She stops working.) You'd do that? Clyte, of Lyrnessus. She's about fifty. If you find her, tell her Nesaea is alive. Please. Just tell her that.
+b: Because your king's clerk wrote it down as "one town, taken". There were people in it. When this is finished he'll have to look at every one of them.
 -- captive_3 [day>12 day<21]
-I've done the roofs. It wants a sky now, and I've sat here for three days. I know what was in it the last time I looked. I've the wool for that; I have black, and a very good red. I dyed the red myself. I pick it up, and I put it down.
-- Put in how it looked before. >a
-- Put in what they did. >b
-a {morale+1}: (She says nothing for a long time.) There were swallows. It was the most ordinary blue. I would have to beg some blue. Go away now, please. I want to think about swallows.
-b: So that you'll all remember? But none of you was there. (She takes up the red, and looks at it.) No. I'm not giving them that one. They have had it already.
+The town is finished. All that's left is the sky, and I can't decide. The last time I saw it, it was black with smoke, and you could see the fire from the sea. I have the red wool for that. I've sat here for three days, and I can't start.
+- Show it as it was before. >a
+- Show them what they did. >b
+a {morale+1}: (She's quiet for a long time.) It was blue. It was an ordinary morning, and my mother was calling us in to eat. Yes. I'd rather remember that.
+b: They know what they did. They were proud of it. (She puts the red wool down.) No. They've had everything else. They're not having this too.
 -- captive_4 [day>20]
-It's finished. That is blue. Don't ask where I got it. They came for it this morning, to hang up in the king's tent. I said it isn't done, there's still a road to put in. So there it is, do you see? Out by the upper gate, and over the hill, and off the edge.
-- Where does the road go? >a
-- I could help you to take it. >b
-a: Off the edge. I have just told you. (And then, not to you:) There's a spring, up there, where you would sit down and eat something, and look back at it. I've left room.
-b {mercy errand:road}: You'd be flogged for it. (She folds it, and it goes smaller than you'd have thought a town could.) There's no moon on the fourth night from now. I only mention it because weavers keep count of things.
+It's finished, and your high king wants it. He's going to hang it in his tent, above his table, because he thinks it's pretty. I made it so that my town would be remembered, and he's going to eat his dinner under it. He sends a man to take it tonight.
+- I could stop him. >a
+- I could help you to escape. >b
+a: You can't. He'd have you flogged, and he'd take it anyway. Let him have it. One day someone will ask him what town it is. He'll have to say.
+b {mercy errand:road}: They'd kill you for it. (She lowers her voice.) There'll be no moon on the fourth night from now. If someone got me past the sentries, I could reach the hills.
 
-== veteran | Arneus | from Thespiae; came with the first ships | has a rule for everything, and has broken most of them
+== veteran | Arneus | a spearman from Thespiae; he's been here since the landing | hard; dry; looks after the young ones
 -- veteran_rules
-Three rules. Eat when there's food. Don't stand next to anyone with a crest. And when it's going well, look to your left, because that is where it isn't. I had a fourth. It was the best of them. A man from Phocis taught me it, and then he broke it.
-- What's wrong with a crest? >a
+I've been in the front rank since the landing, and I'll tell you how to stay alive. Eat whenever there's food. Never chase a man who runs, because his friends are waiting. And watch your left. Everybody watches the enemy in front, and the spear that kills them comes from the side.
+- Who should I stand beside? >a
 - Why the left? >b
-a {lore}: He wants to be seen, and he's going to be; and there you are beside him in your nice plain helmet. They throw at the feathers. They are not good throwers.
-b {lore}: Your shield's on that arm, so you feel safe there, so you don't look. And one day the man on your left isn't there. Look left. Say something to him. It needn't be clever.
+a {lore}: Someone plain. Keep away from men with big crests and gold on them. Every archer in Troy aims at those, and half of them miss.
+b {lore}: Your shield's on that side, so you think you're covered. You depend on the man next to you. If he falls and you don't notice, you're dead.
 -- veteran_new [kills<3]
-You're new. No, it's nothing; you still have both your cheek-plates, and you said good morning. I came in the first year. We had a wager on, would it be done by the vintage. I said no. I've never been paid. They're all dead who'd have paid me. I never won anything so thoroughly.
-- How have you lived so long? >a
-- Tell me what it's like. >b
-a {lore}: I was careful, and I was lucky, and only one of them was any use. Keep the shield up when you're tired. They don't kill you when you're brave. They kill you when your arm hurts.
-b {morale+1}: Like carrying a table down a dark stair with a man you can't see, who is shouting. And then it stops, and you're so pleased with everything: grass, your feet. Stand near me, and lift when I say.
+You're new. I can always tell. You keep checking your straps. I came in the first year with fifty men from my district. There are three of us left. I'm not saying it to frighten you. I'm saying it because you need to listen to me, and most of the new ones don't.
+- How did you live so long? >a
+- What's it like, out there? >b
+a {lore}: I kept my shield up when I was tired. That's most of it. Men get killed at the end of a fight, when their arm drops. Yours will want to. Don't let it.
+b {morale+1}: Loud. You can't see much, and you'll be afraid. Everyone is. Stay close to me, keep your shield against mine, and move when I tell you to.
 -- veteran_street [lost_friends]
-There were eleven of us out of one street. At night I used to go down it in my head, house by house, who would be lighting the lamp. There are so many now that I've got to go past. I have begun to walk down it faster. Mine's the last house. It was always the noisiest.
-- Go slowly, and tell me them. >a
-- You'll be the one who tells the street. >b
-a {morale+1}: (It takes until the fire's low: the one with the goose, the one with the twins, the one who owed everybody.) There. It is better with two. One to walk, and one to hold the lamp.
-b: That's what I am afraid of. Not spears. Ten doors, and I've got to knock. I've been thinking what I'll say since the second winter, and I've only got as far as "Good evening."
+There were eleven of us from one street in Thespiae. We grew up together. I'm the last one now. I'll have to go to ten houses and tell ten families. I've been trying to work out what to say since the second winter, and I still don't know how to begin.
+- Tell me about them. >a
+- Tell them how they fought. >b
+a {morale+1}: (He tells you all ten names, and how each of them died. It takes until the fire is low.) Thank you. I haven't said them aloud for years.
+b: They won't ask that. They'll ask whether it was quick, and whether he was alone. For six of them I'll have to lie.
 
-== recruit | Elpenor | from Ithaca, twenty; sleeps on top of things | asks
+== recruit | Elpenor | twenty years old, from Ithaca; he arrived this spring | nervous at first; learns fast
 -- recruit_1 [day<6]
-Is it true that you don't feel it? They said you don't. I came with the spring boat. My mother packed me two cloaks, and the cook has had one. I'm in the second rank. They told me, just do what the man in front does. What does he do?
-- He falls, and you step up. >a
-- He holds his shield over you. >b
-a {morale-1}: Oh. (He thinks about it.) I had thought there would be more running. Could you show me the thing with the strap again? Mine is on, but I think it's on some other way.
-b {morale+1}: Does he? That's good of him. Does he know he's doing it? Then I'll hold mine over the next man. Is there anyone behind me? I never thought of that, that there'd be someone worse than me.
+I came on the spring ship. I'm in the second rank tomorrow, and I've never fought anyone. They told me that if the man in front of me goes down, I step into his place. That's all they told me. Is that really all there is to it? What if I can't move?
+- You'll move. Everybody does. >a
+- Hold your shield over the man in front. >b
+a {morale-1}: You don't sound very sure. (He tries his strap again.) My mother's alone now. My father died here in the third year. I never found out where he's buried.
+b {morale+1}: Over him, and someone's holding his over me. All right. I can do that. I can remember that. Thank you. Nobody had explained it.
 -- recruit_2 [day>5 day<12]
-I've killed someone. I am only saying it because I haven't said it yet. He ran on to it. I was just holding it, the way you do. He said "Oh," like a man who has left the door open. I keep thinking of all the things he might have left open.
+I killed someone today. He ran at me, and I had my spear up, and he couldn't stop. He was looking right at me. It took him a long time to die, and I just stood there. Everyone's been congratulating me. I went behind the tents and I was sick.
 - It was him or you. >a
-- What did you do then? >b
-a: That's what they all say. It was, too. Only it wasn't like that. It was him; and then it was me, still standing there. (He wipes his nose.) Do you want half of this? I'm not hungry.
-b: I said, "Sorry." To a Trojan! And the man beside me said, "Step," and I stepped. I've been stepping all day. I think I am still doing it. Can I sit here? I needn't talk.
+- It was the same for me. >b
+a: I know. I keep saying it to myself. It doesn't help yet. Does it later? (He looks at his hands.) I've washed them four times.
+b: Was it? You don't look like it ever was. (He moves over to make room.) Would you sit here for a while? I don't want to talk. I just don't want to be alone.
 -- recruit_3 [day>11 day<19]
-I've got it all worked out. I sleep up on the bales, since the rats can't climb, and you get the air. I've a shield with a crab. I know eleven songs, and I know which of the jars is which. The cook says that I'm a natural. He didn't say at what. Did I really ask you if it hurts?
-- Every day. >a
-- You've grown. >b
-a {morale+1}: And does it? (He grins. He has lost a tooth since the spring.) Come up and look at the stars from the bales. There's room for two, if neither turns over.
-b: Everything else has got shorter, that's how it feels. I thought about my mother last night, and I had to look down at her. I don't like that. I'll put some of it back when we're home.
+I held the line today when the man beside me ran. I didn't think about it. I just closed the gap. Afterwards the captain asked me my name. At the start of the spring I couldn't even fasten my own shield. I've seen forty men from my ship die since then.
+- You've done well. >a
+- You've changed. >b
+a {morale+1}: I had help. You talked to me when nobody else did. If it's bad tomorrow, look to your right. I'll be there, and I won't run.
+b: I know. I tried to remember my mother's voice last night, and I couldn't. I don't get frightened now. I think I'd rather be frightened.
 -- recruit_4 [day>18]
-There's a new one come. He's over there by the rack, with his helmet on back to front. He asked me if you feel it. I thought that I would laugh. I told him, no, you don't. I told him there's a man in front who holds his shield over you. He looked at me as if I was somebody.
-- You are somebody. >a
-- And who is the man in front? >b
-a {morale+1}: Don't, I'll fall off something. (He has gone red.) I'm going to turn his helmet round for him. Somebody did mine. It was you, wasn't it? I never said.
-b: I am. (He says it lightly; and then he hears it.) I am, aren't I. Well. I'd better see to this strap.
+There's a new man over there, by the spears. He came yesterday, and he's in my rank. He asked me what he should do if he can't move. I told him to hold his shield over the man in front. Then I realised that the man in front is me.
+- He's lucky to have you. >a
+- Are you afraid? >b
+a {morale+1}: I'll keep him alive if I can. That's what you did for me. I never thanked you for it, so I'm thanking you now.
+b: Yes. More than in the spring. In the spring I only had myself to look after. (He picks up his shield.) I'd better show him how the strap goes.
 
-== dicer | Tychon | has won and lost the same cloak forty times | quick; friendly; watches your hands
+== dicer | Tychon | a soldier who gambles away his pay | quick; friendly; hides his fear badly
 -- dicer_throw
-Sit, sit. Four bones, one throw. I don't cheat; I've been accused by experts. When the gods wanted to talk to us, all that they had to hand was a sheep's knee. What have you got on you? I'll take beads. I'll take a secret. I'll take your turn at digging the latrine.
+Sit down and play. It's better than lying awake and thinking about tomorrow. We're going at their wall in the morning, and everybody knows that the first men up the ladders won't come back. The captains will choose them at dawn. I'd rather lose my money than sit here counting my chances.
 - I'll play. >a
-- What do the others stake? >b
-a {dice}: Blow on them first. It isn't for luck, there's sand in them. (He has his sleeves rolled already, to show you his arms.) Say something to them. Everyone does. The king says please.
-b {rumour}: Their share in the city. I own a street in there. I've half a bath-house, and a necklace that I've only heard described. If they'd just open the gate, I could walk to dinner on my own property.
+- What are the others betting? >b
+a {dice}: Good. Four bones, one throw each. If I lose, take my cloak. I don't think I'm going to need it.
+b {rumour}: Their share of Troy. They're gambling with houses that we haven't taken. One of the king's guards bet a gold cup, and he says that the east gate's weakly held.
 -- dicer_odds [day>4]
-I'll give you threes on the big one with the tower shield to see the new moon. I won't take money on you. It isn't a compliment. I took a bet on a friend once, a bit of fun, against. I won. I've still got it. It's in the toe of that boot. I can't seem to spend it.
-- Give it to his people. >a
-- Then bet on me to live. >b
-a {morale+1}: (He looks at the boot for some time.) There's a boy from his village, with the Phocians. Take it to him. Say that it's back pay. If he asks who from, say the army; then he'll know that you are joking.
-b {wager}: To live? You'll have the shirt off me, and I shall have to look at you walking about in it. (He spits in his palm.) Done. Look to your left tomorrow. I've an interest now.
+Men bet on who'll be killed. I don't like it, but it's how they cope. In the second year I took a bet against a friend of mine. It was a joke. He laughed about it too. He died that afternoon. I've still got the money, and I can't bring myself to spend it.
+- Give it to his family. >a
+- Bet on me to live. >b
+a {morale+1}: He has a brother in the Phocian camp. I've been avoiding him for eight years. (He takes a purse out of his boot.) You're right. I'll go tonight.
+b {wager}: That one I'd be glad to win. Done. Everything I own says that you come back tomorrow. So come back.
 -- dicer_jar [won_last]
-Did you see me out there? I stepped over a root, that's all, and something went through the place where I'd been. I've worked it out. You're given so much luck, in a jar, like oil, and you can't see down into it. And here am I, who have been lighting lamps with it for nine years.
-- Then stop playing. >a
-- Perhaps losing fills it up. >b
-a: That's just what I can't do. What if it's not a jar? What if it's a spring, and playing is what keeps it open? You see my trouble. (He shakes the bones.) One throw. It is for my health.
-b {morale+1}: (He stares at you.) Then I'm the safest man in Asia. I must be owed a hundred years. Sit down. Win something off me. Win a lot.
+A spear went past my head today. It went into the man behind me. If I hadn't slipped, it would have been me. That's the fourth time this year. I keep thinking that a man only gets so much luck, and I must have used up nearly all of mine.
+- Then stop gambling with it. >a
+- You're alive. That's what counts. >b
+a: I can't. If I stop, then I have to think about the man behind me. His name was Phocus. He'd asked me to change places with him.
+b {morale+1}: Yes. You're right. We won, and I'm alive, and I'm sitting by a fire. (He pours you some wine.) Drink with me. To Phocus, who was standing behind me.
 
-== wrestler | Epeius | son of Panopeus; boxes, wrestles, planes wood; no use in a battle, and says so | gentle; enormous
+== wrestler | Epeius | a boxer and a carpenter; a poor soldier, and he admits it | gentle; ashamed of being afraid
 -- wrestler_ring
-I'm no good out there. I'd sooner tell you myself. It's all points. But in here, with a line drawn, and two people, and nobody dead at the end of it, I am very good. Do you want to learn something? Then give me your wrist. Not like that. As though you wanted it back.
-- Show me a throw. >a
-- What is the trick of it? >b
-a {spar}: Then come at me. Harder. I'll put you down where it's soft. I was out here before it was light, and raked it.
-b {lore}: He wants to stand up. That's all that anyone wants. You find out which foot he's fondest of, and take an interest in that one. It's the same with a shield, they tell me. I wouldn't know.
+I'm the best boxer in this army, and I'm no use in a battle. When the spears come out, I freeze. Everyone knows it. So I train the others. If I can teach a man to stay on his feet, then maybe I've saved him, and maybe that makes up for it.
+- Then teach me. >a
+- What's the most important thing? >b
+a {spar}: Come into the ring. Don't hold back. I won't be gentle with you, because they won't be.
+b {lore}: Balance. Watch which foot he puts his weight on, and hit him when he shifts it. A big man off balance is weaker than a boy.
 -- wrestler_wood [day>7]
-Look at those hands. That's not from hitting people. I'm a joiner. I made a chest once that you couldn't find the lid of. Now I'm to make a thing for the king, and not say what. Tell me: what's the most dangerous thing you can think of that you'd still let in by the front door?
-- A guest. >a
-- A horse. >b
-a: (He is so pleased that he forgets to let go of your arm.) That's what I told them! It should be like a guest: too big to leave out in the rain, and a little sad. You've a feeling for this.
-b {rumour}: (He goes white.) Who told you? No, you weren't told. You like horses. Everybody does, that's the... Come here and be thrown again. Then we will both forget it.
+The king sent for me last night. He wants something built, and he made me swear on my life to keep it quiet. He says it will get us inside Troy. I'm a carpenter, and I can build it. But if it goes wrong, thirty of our best men will die inside something that I made.
+- You're the right man for it. >a
+- Is it the horse? >b
+a: I hope so. I'll build it as well as I can. I've sat out ten years of fighting while my friends died. This is the one thing I can do.
+b {rumour}: (He goes pale.) Who told you that? Lower your voice. If a word of this reaches the city, they'll burn it with everyone inside. Forget that you ever heard it.
 -- wrestler_mule [lost_friends]
-We held the games for him. I won the boxing. I won a mule. You stand there and hit some man whom you like, and they all shout; and it's the one time that a man's died and you know what to do with your arms. I carried the other one home. He was crying, and so was I.
-- What did you do with the mule? >a
-- I wish I'd seen it. >b
-a {morale+1}: I gave her to the one I hit. It seemed polite. She bit him. (He begins to laugh, and can't stop, and has to sit down.) Oh, he'd have liked that. He would have made me tell it twice.
-b {spar}: Then stand in the ring a minute. I'll show you how he used to come: always with the left, and always looking surprised. Put your feet here. This is where he stood.
+We held funeral games for the dead today, and I won the boxing. I hit a man I like in the face, and everyone cheered, and I started to cry. I couldn't stop. He'd lost his brother yesterday. He put his arms round me, and we stood there in front of everybody.
+- What did you do with the prize? >a
+- I'd have liked to see it. >b
+a {morale+1}: I gave it to him. He's sending it home, to his brother's wife. It was a good mule. She can sell it, and eat this winter.
+b {spar}: Then get in the ring with me now. I don't want to sit and think about him. Hit me as hard as you can.
 
-== sentry | Nyctimus | at the ditch; ears like a hare | whispers, even at noon
+== sentry | Nyctimus | stands guard at the ditch at night | whispers; alert; short of sleep
 -- sentry_word
-Stand. What's the word? No, don't tell me, you will only say last night's. I know your walk. I know everybody's. Forty men come out this way in a night to make water, and I could draw you every one of them. It's the ones who tread quietly who want watching.
-- What is the word? >a
+Stop there. What's the password? All right, I know your face. Two nights ago a man came up to this ditch and gave the right word in a good accent. He was a Trojan. He killed the sentry at the next post. So I'm asking everybody now, friends included.
+- What's the word tonight? >a
 - Have you seen anything? >b
-a {lore}: "Bread." They let the cook choose. If you forget it, say that you're hungry, and sound annoyed, and I'll know that you are one of ours.
-b {rumour}: A fox. She looked at the city, and she looked at us, and she lay down halfway. And a light on the big tower, going to and fro. They can't sleep either.
+a {lore}: "Mycenae." It changes at midnight. If you come back later without it, stand in the open and keep your hands up. We've got orders to shoot.
+b {rumour}: Lights on the big tower, moving about. And there's been nobody on the south wall since dusk. Either they're short of men, or they want us to think so.
 -- sentry_song [night]
-Hush. Listen. No, past the frogs. There's one of theirs sings on the wall, about now, every night. He's no voice at all. It's the one about the girl and the ferryman, only in theirs she gets across. Nine years I've heard it. I'd know his cough anywhere, and I wouldn't know his face.
+Listen. There's a Trojan on the wall who sings every night at about this time. I've been hearing him for nine years. I know the song now. It's about a man who's waiting to go home. I don't know his face. I might have killed him already, except that he's still singing.
 - Sing it back to him. >a
-- He may be the one who kills you. >b
-a {morale+1}: I did, once. I gave him our verse. It went dead quiet; and then there was a noise along the whole wall, and I believe that they were clapping. I got three nights extra for it. It was cheap.
-b: I've thought of that. Then he'd have to do both parts. (He settles his spear.) You go in now. You are standing in front of the river, and I like to hear it.
+- He'd kill you if he could. >b
+a {morale+1}: I did, once. He stopped. Then he sang the next verse, and left a gap for me to answer. I got a beating for it. I'd do it again.
+b: I know he would. And I'd kill him. But tonight we're both cold, and we're both on watch. You should go in. It's late.
 -- sentry_pebbles [lost_friends]
-I count them out, and I count them in. It isn't orders. A pebble goes in this helmet when a man crosses the bridge, and I take one out when he comes home. What's left at sundown I used to throw in the ditch. Then one evening I looked, and I thought, that's a good part of a wall.
-- How many were left today? >a
-- Is there one for me? >b
-a {morale-1}: (He tilts the helmet to show you. It takes a time to stop rattling.) One man came in by the beach, though, long after dark. I've never been so happy to be wrong.
-b {morale+1}: The white one. I always do you in a white one, so that I can see it in the dark. Don't make anything of it. Just be back before I need the lamp.
+I count the men who go out in the morning, and I count them when they come back. I put a stone in this helmet for each one, and I take it out when he passes me. Today there are thirty-one stones left. I'll keep watch until dawn, in case someone's crawling in.
+- Does anyone ever come? >a
+- Was mine in there? >b
+a {morale-1}: Sometimes. Last month a man crawled for two miles with a broken leg. Usually nobody does. I sit here and listen, and I hear some of them calling. I'm not allowed to go.
+b {morale+1}: It was. You were one of the last in. I was glad to take it out. Come past me tomorrow as well.
 
-== high_king | Agamemnon | son of Atreus, lord of Mycenae | used to being waited for; more tired than he lets you see
+== high_king | Agamemnon | king of Mycenae; he commands the whole army | commanding; proud; carries more guilt than he shows
 -- king_nearly [!won_last]
-You were one of the ones in front. Don't kneel, or I shall have to talk to the top of your head. Everyone who comes in here tells me that it was nearly ours. I have paid for nine years of "nearly". You were there. Was it nearly?
-- No, my lord. >a
-- Very nearly, my lord. >b
-a {favour}: (He puts down the cup.) Thank you. My brother can't say it, and the old man tells me about his youth. Go and get something hot, and say that I said so. Come back the next time that we lose.
-b: You're kind. It costs nothing. You will go far. You'll end in here, saying it to me every evening. (He turns back to the sand table.) Shut the flap behind you. I'm told there is a draught.
+You were in the front rank today. Stand up, and tell me the truth. My captains all say that we nearly won. They've been telling me that for nine years, while I burn our dead every evening. I need someone who was there. Did we come close to breaking them, or did we not?
+- No, my lord. We were beaten. >a
+- We came very close, my lord. >b
+a {favour}: Thank you. (He sits down.) Then I'll change the plan, and fewer men will die tomorrow. Nobody else in this tent had the courage to tell me. I'll remember you.
+b: You're lying, to be kind. I don't need kindness. I send men out on the strength of what I'm told in here. Get out, and think about that.
 -- king_wind [night]
-Sit, since you're here. I don't sleep. When I do, I'm on a beach, and there isn't any wind, and a thousand ships are being very polite about it. My wife sends me word of the olives. Ten years of olives, and the roof. She has never once put in... Have you any daughters?
-- No, my lord. >a
+I don't sleep much. You'll have heard why. The fleet had no wind, and the priest said that the goddess wanted my daughter. Fifty thousand men were waiting for my answer. I gave the order. I've won twenty battles since, and I still see that beach every time I close my eyes.
+- You did it for the army, my lord. >a
 - What was her name? >b
-a: No. Well, it's cold. That is the wind. I own it. I paid a good deal for it. You'd think that they might let me have it when I wanted it, and not every night.
-b {morale-1}: (For a moment you think that he will kill you.) Iphigenia. Nobody has said it in this tent for nine years. You may go. Take the lamp. I would as soon not have it.
+a: That's what I tell myself. If we take this city, there was a reason for it. If we go home with nothing, then I did it for nothing.
+b {morale-1}: (He stands up. For a moment you think he'll strike you.) Iphigenia. Nobody in this camp dares to say it. Leave me. Leave the lamp here.
 -- king_tree [won_last]
-You'll have heard that it was I who broke their centre. I did break it. I was also hit in the arm, and sat under a tree for the rest, while people like you finished it. But it's put down to me. Fifty kingdoms came here behind one man. They wouldn't have come behind a tree.
-- I'll say that I saw you, my lord. >a
-- And the ones who are under the grass? >b
-a {gift:cup}: You did see me. It is true as far as it goes. Take that cup. No, the good one. It leaks. But you'll have had it from my hand.
-b {favour}: (A long breath.) Their sons will have a share. And I do know how many, if that's what you are asking me. The steward comes in at night when the rest have gone, and I have him say it twice.
+We won today, and they'll say that it was my victory. I broke their centre in the morning. Then I took a spear in the arm, and men like you finished it. I know that. A king needs to know who actually holds his line. I've been told that you were there at the end.
+- I was, my lord. >a
+- So were many who died. >b
+a {gift:cup}: Then take this. (He gives you a gold cup from his own table.) It belonged to my father. Let your captain see it, and tell him who gave it to you.
+b {favour}: Four hundred and twelve. I have the steward read me the names. Their sons will have their share of the city. I've sworn it. You're right to remind me.
 
-== old_king | Nestor | of Pylos; on his third generation | every answer starts sixty years ago, and gets there
+== old_king | Nestor | king of Pylos, the oldest man in the army | talks about the past to make a point; kind; shrewd
 -- nestor_cattle
-When I was your age I took fifty herds of cattle off the men of Elis in one night. Yes, yes, everyone has heard about the cattle. Do you know why I go on telling it? There were twelve of us, brothers, and I am the one who is here to.
-- What happened to the others? >a
-- How do you take cattle in the dark? >b
-a: Heracles, one afternoon. I was away, learning to ride. (He lifts the cup that it takes another man two hands to lift.) So I've had their years as well as mine. I try to talk for all twelve. You may have noticed.
-b {lore}: From behind, slowly, and smelling like a cow. Everyone goes for the bull, and then they've got one bull. It is the same with a line of men. Leave the brave one. Get round him, and make the old ones turn their heads.
+I had eleven brothers. When I was young, Heracles attacked our city, and he killed all of them in one afternoon. I was away from home, so I lived. I've fought in every war since then. The young captains think that I talk too much. I'm trying to tell them how men get killed.
+- What did you learn from it? >a
+- How do you beat a stronger army? >b
+a: That you can lose everything in one afternoon, while you feel perfectly safe. We've been here for ten years. We've stopped being careful. The Trojans haven't.
+b {lore}: Leave their best men alone. Go round the side, and hit the ones who are tired. When the back of a line starts to look over its shoulder, the front will break.
 -- nestor_dog [day>3]
-They bring me in when they have already decided, and I say what I would have done, and they look at me as you'd look at a nice old dog. I don't mind it. One time in ten they do it. That is about the same as prayer, and I'm easier to find.
-- What would you tell me? >a
-- What did you tell them today? >b
-a {lore}: Drink before, not after. Don't chase. And send word to your father. He will say he never had it. He'll have it under his pillow.
-b {rumour}: That a wall is as strong as the most foolish thing the people inside would open it for. They went off to think about supper. Odysseus stayed where he was, with his mouth a little open.
+The kings are quarrelling again, and I can't make any of them listen. One wants honour, and another wants obedience. While they argue, men die. I told them today that if Priam could hear them, he'd be laughing. None of them has spoken to me since.
+- What advice would you give me? >a
+- What did you tell the council? >b
+a {lore}: Drink before the fight, not after it. Don't chase anyone who runs. And when your captain gives a stupid order, do it slowly.
+b {rumour}: That we'll never break that wall. Someone has to open it from the inside. Most of them went off to supper. One of the captains stayed, and he asked me to say it again.
 -- nestor_son [lost_friends]
-Sit by me. You needn't say it. I've a son here, Antilochus. Every time I go out in that ridiculous chariot he puts himself in front of me, and I see his back. I've seen so many backs. When you pray for a long life, nobody tells you what you'll be looking at.
-- Order him to stay out of it. >a
+Sit down by me. I know you've lost someone. I have two sons in this army. Whenever I take my chariot out, the younger one, Antilochus, puts himself between me and the enemy. I'm eighty years old. I watch his back all day, and I think: it should be me in front.
+- Order him to stay behind. >a
 - He does it because he loves you. >b
-a: I have. I've commanded kings, and he says, "Yes, Father," and there's his back. (He drinks.) His mother does it too. "Yes, Nestor."
-b {morale+1}: I know. That's what is the matter. (He pats your arm twice, as one does a horse.) So did yours. They don't do it for Helen, you know. It is for whoever is standing next to them.
+a: I have ordered him. He says "Yes, Father," and the next day he's there again. I can command an army, and I can't command my own son.
+b {morale+1}: I know he does. That's what frightens me. (He grips your arm.) Your friend did it for you, too. Don't waste it. Stay alive.
 
-== quartermaster | Phaedimus | has the tablets | counts while you talk
+== quartermaster | Phaedimus | keeps the stores and the lists of men | brisk; strict; feels more than he says
 -- steward_issue
-Name. Town. I know you, it's for the tablet. One cloak, had. One pair of sandals, had; and that's your second, and the first pair has not been returned. "Worn out" isn't a return. What is it this time? Quickly. I've eighty behind you, and one of them wants a horse.
+Name and company. Quickly, there are eighty men behind you. We're short of everything, so I'll tell you now that there are no cloaks and no sandals. The last supply ship was taken off Tenedos, and every man on her was killed. You can have one thing. What do you need most?
 - Bandages. >a
-- Something to eat. >b
-- Arrows, or anything that flies. >c
-a {linen}: Three strips, boiled. Bring them back, and I'll boil them again. (He looks up.) Are they for you? Then four.
-b {fed}: Barley cake, one. It isn't bread, so don't tell me what is wrong with it as bread. Make your mark. No, that is a fish. The smith does the fish.
-c {arrows}: Twelve. They're ones that came over from their side. We send them back, they send them back. There's one with a blue thread that I have issued nine times.
+- Food. >b
+- Arrows. >c
+a {linen}: Four strips. They've been boiled. Use them on yourself or on the man beside you, and don't wait for the surgeons. They can't keep up.
+b {fed}: One barley cake. It's a day's ration for a man in the line. Eat it here, so that I know you were the one who had it.
+c {arrows}: Twelve, and a bow that's been used. We pulled these out of the ditch this morning. They're Trojan arrows. Send them back.
 -- steward_clay [lost_friends]
-I have to take him off the tablet. It's clay. If you do it the same day you can smooth it with a thumb, and he never drew a ration. If you leave it, it dries, and then he stays. I leave it. I've two thousand men who have eaten nothing since the third year. Don't tell the king.
-- Where do you keep them? >a
-- What does it say for him? >b
-a {morale+1}: At the back, under the good linen. Sometimes I call the roll, very low. The mice are used to it. (He gives you a clean cloth to hold, so as to have done something.)
-b: "One cloak. One belt. Asked for blue, given brown." (He reads it again.) I had blue. It was underneath. I was going to surprise him with it.
+I have to take your friend's name off the ration list. If I do it today, the clay's still soft, and I can wipe it smooth, as if he'd never been here. I don't like doing that. I've kept all the old lists. There are two thousand names on them that nobody else has.
+- Keep his as well. >a
+- What does it say about him? >b
+a {morale+1}: I was going to. When we go home, I'll take them with me, and I'll write to every family. Someone should tell them. It may as well be me.
+b: "One cloak, one belt. Asked for a new blanket." I told him that there weren't any. (He puts the tablet down.) There was one. I was keeping it for an officer.
 -- steward_famine [famine]
-You want to know how long. They all do. They come in, and talk about sandals. I have worked it four ways. It is nineteen days if we lose, and twelve if we win, because of the prisoners. If half of you were killed tomorrow, it would be forty. I have not said that to the king.
-- What can be done? >a
-- I can do with less. >b
-a {errand:grain}: Someone could find out where the Trojans get theirs. There must be carts, at night, from Ida. I'm not a soldier. But I know what a loaded axle does to a road, and I have been to look.
-b {morale-1}: Don't be noble at me, I should only have to write it down. (He pushes the cake back.) You'll eat what you are down for. If men start giving me theirs, it will never come out right.
+I've done the count four times. We have nineteen days of food. After that, the army starves on this beach, or it goes home. I told the king this morning, and he said to keep it from the men. But you're fighting on half rations, and I think you've a right to know why.
+- What can we do? >a
+- Give my share to the wounded. >b
+a {errand:grain}: Find out how the Trojans are eating. They've been shut in for ten years. Carts must be coming from Mount Ida at night. If we found that road, we could take them.
+b {morale-1}: No. You're in the front rank. If you're too weak to hold a shield, then more men get wounded. That's how I have to think now. I hate it.
 
-== digger | Charops | digs; used to dig vineyards | in no hurry; the calmest man in the camp
+== digger | Charops | buries the army's dead | calm; plain; respectful
 -- digger_vines
-It's the same tool. People don't like that. I dug vineyards for twenty years. You go down to the elbow, and put something in that looks dead, and firm it with your foot, and then you wait. It's only the waiting that is different here. They don't tell you how long.
-- Does it trouble you? >a
-- Are they deep enough? >b
-a: It did. Then one night I was late with one, and I sat with him and had my supper. He was no trouble at all. I tell them what the weather's doing. You would want to know.
-b {lore}: Deeper than they need. I don't care for dogs. And I lay a flat stone over the face, so that there's no earth in his eyes. I wasn't asked to. It's what you would do.
+I dug vineyards before the war. Now I bury the men. I do about ten a day, more after a battle. I put a flat stone over each man's face, so that the earth doesn't fall on it. Nobody ordered me to. I'd want somebody to do it for me.
+- How do you bear it? >a
+- Do you know who they are? >b
+a: I talk to them. I tell them who else is here, and which of their friends came to see them buried. It helps me. Perhaps it helps them.
+b {lore}: Most of them. And I see how they died. It's nearly always the thigh or the throat. Cover those two, and I probably won't see you here.
 -- digger_both [day>5]
-There was a truce, noon yesterday, to bring them in. I was digging at my end, and there was one of theirs digging at his, an old man with a good spade. We got closer, as you do. He had a stone that he couldn't shift. So I got down in with him, and we shifted it.
-- What did you talk about? >a
+There was a truce yesterday, so that both sides could bring in their dead. A Trojan was digging next to me, an old man. He'd come to bury his son. The ground was full of stones, and he couldn't get deep enough. So I went over and helped him. We didn't speak at first.
+- What did he say to you? >a
 - You helped a Trojan? >b
-a {morale+1}: Backs. His is bad low down, and mine's up here. He said to sleep on a board. (He straightens, to show you.) He was right. I would like to let him know.
-b {mercy}: I helped a hole. (He spits, politely, to one side.) There were eleven to go in it. He asked me did I mind if two of them were ours. I said, they look to be getting on.
+a {morale+1}: He asked if I had sons. I said two, at home. He said, "Then go home." He wasn't angry. He shook my hand before he left.
+b {mercy}: I helped a father bury his son. If I'm ever in his place, I hope that somebody helps me. You'd have done the same.
 -- digger_stone [lost_friends]
-He's at the end there, by the thistle, where it's dry. I put in his cup and his belt. He had a stone in his hand, just an ordinary brown one. I took it out. And then I thought, no, he will have had a reason; and I put it back. Would you know what it was?
-- It's from home. >a
+Your friend's at the end of the row, where the ground is dry. I washed his face, and I put his belt and his cup in with him. He had a small stone in his hand, and he was holding it tight. I left it there. Do you know what it was?
+- It was from his home. >a
 - I don't know. >b
-a {morale+1}: There. I thought that it might be. (He takes his cap off.) Then he has got it under his hand. That's more than I will have. Take your time. I'll go and lean on something over there.
-b: Well, he did. That will have to do for the two of us. Say whatever you want to. I've heard them all, and I don't repeat any. Mostly people are sorry about some money.
+a {morale+1}: Then I'm glad I left it. (He takes off his cap.) Go and sit with him. Take as long as you like. I'll keep the others away.
+b: It must have mattered to him. It's still in his hand. You can say something to him, if you want to. Most men tell them they're sorry.
 
-== gate_guard | Pylartes | opens the Scaean Gate, and shuts it | heavy; careful with words, as with the bar
+== gate_guard | Pylartes | one of the six men who open and shut the Scaean Gate | heavy; slow; carries a guilt
 -- gate_knock
-Mind your feet. Six of us to the bar, and I've had the left end since I was twenty. That's my whole war: open, shut. I have never struck anyone. But I've stood here with the bar down, and heard a man I knew knock on the other side, and known what was behind him.
-- Did you open? >a
-- No one could blame you. >b
-a: (He takes a long time.) Once I did, and once I didn't. The time that I did, we lost nine, and they tell me about it. The other was only himself. He had a very particular knock.
-b {morale+1}: No. His wife says that too. She brought me a cake. (He tries the bar with the flat of his hand, though it's down.) When you go out tomorrow, look at me, so that I'll know you. Come back early.
+Six of us work this gate. When the enemy's close, we have to shut it, even if our own men are still outside. Last year I shut it on a man I knew. He was knocking and calling my name. The Greeks were thirty paces behind him. I kept the bar down, and I listened.
+- You saved the city. >a
+- Could you have opened it? >b
+a {morale+1}: That's what his wife told me. She came here and said it to my face. (He puts his hand on the bar.) Tomorrow, come back early. Don't make me choose.
+b: I opened it once, for someone else. They got inside, and we lost nine men closing it again. So I knew what it would cost. I still hear him.
 -- gate_dust [won_last]
-I can tell by the dust. If they're running it is low and wide, and it's coming at you. This time it stood straight up, and stayed where it was, and I said, lads, get the wine out. I had the gate open before the horn went. I wanted to hear you come in singing.
-- What were we singing? >a
-- Did you keep us any wine? >b
-a: I couldn't tell you. You'd all got different words. (He is grinning.) But it came in under the arch like something being poured. They built this gate for weddings, you know. You could hear that they had.
-b {fed morale+1}: Behind the third stone, and don't shout about it. (It's thin, and sour, and has been in the shade all day.) That's from the king's own jars. I told him the hinges needed it.
+I watch the dust to see who's winning. When our men are running, it comes straight at the gate. Today it stood still, a long way out, and then it moved back towards the ships. I had the gate open before the horn sounded. I haven't seen you all come home walking since the spring.
+- We lost good men out there. >a
+- Have you got any water? >b
+a: I know. I count you as you go through. There were twenty-three fewer than this morning. But the gate's still ours, and that's because of them.
+b {fed morale+1}: Better than that. (He pulls a wineskin and a loaf from behind the bench.) The bakers sent it down for the men who held the ford. Take it. You've earned it.
 -- gate_geese [famine]
-They used to come in by themselves at this time of the evening. You'd just stand back. Sheep, from the Ida side, and a woman with geese, and you couldn't hear yourself. Now I open for forty men and an empty cart. I still stand back. I'm letting past a great many geese that aren't there.
-- They'll come again. >a
-- What do you live on? >b
-a {morale+1}: The same geese? (He thinks about it quite seriously.) No. But geese. There's something in that. A gate doesn't mind how long it is.
-b: Barley and talk, the same as you. I've a boy who has never tasted goose. I told him what it was like. He listened to the end, and then he asked me if there was a war in it.
+Before the war, the farmers brought their sheep in through here every evening. Now nothing comes in. My wife gives our son her bread, and she tells me that she's already eaten. I pretend to believe her. I stand here in armour all day, guarding a city that has nothing left to eat.
+- Food will get through. >a
+- How long can you last? >b
+a {morale+1}: From Ida, yes. The Dardanians have promised carts. If they come at night, I'll have this gate open before they reach it. We only have to hold on.
+b: A month, on what they give us. After that people will start to die, the old ones first. It's begun already, in the street behind the temple.
 
-== wall_guard | Polites | a son of Priam; the best eyes in the city | never looks at you; he is looking at the plain
+== wall_guard | Polites | a son of Priam; the city's best lookout | watchful; never takes his eyes off the plain
 -- wall_smoke
-Stand there. What do you see? Smoke. Everyone says smoke. Look under it. Thirty fires at the south end, and there were forty in the spring; and two of the ships there have grass growing up them. You don't count the men. You count what they've stopped doing.
-- And what have they stopped doing? >a
-- Don't you ever tire of it? >b
-a {rumour}: Singing, at that end. Going for water alone; it is six together now. And there's a fence by the furthest ships that wasn't there before. You don't put a fence round nothing.
-b: I dream it. I dream that there's one ship less, and I count again, and I'm so happy; and it has only gone behind another. (He still hasn't turned round.) Your strap is loose, by the way. I can hear it.
+Look down there, at the south end of their camp. There were forty fires there in the spring. Now there are thirty. They're losing men to sickness, and they're hungry too. I count them every night, and I report it to my father. He says that my eyes are worth a hundred spearmen.
+- What else have you seen? >a
+- Do you ever rest? >b
+a {rumour}: They've put a guard on the ford, and they go for water in groups of six. They're afraid of us at night. We should use that while we can.
+b: No. Two years ago I looked away for a moment, and they got ladders up against the west wall. Forty people died. I don't look away now.
 -- wall_stone [day>4]
-Two hands, lean, let go. I'm supposed to tell that to everyone who is put on the wall. What I tell them besides is, don't look after it. They all do. They look over, to see if they hit. I lost the last two like that, one to an arrow, and one to looking.
-- What did he see? >a
+If they come with ladders tomorrow, you'll be up here dropping stones. Listen to me. Lift it, lean out, let go, and get back behind the parapet. Don't look to see if you hit anyone. I've lost two men this month, because they leaned over to look, and an archer was waiting.
+- Where's the wall weakest? >a
 - I'll remember. >b
-a {morale-1}: The children paint faces on them. He saw it going down, with its eyebrows; and at the bottom there was somebody looking up. He drives the water-mules now. He's very good with them.
-b {lore}: Good. And keep off the corner by the fig tree when it's dry, for it is loose there. I've told my father. He says that his grandfather was told.
+a {lore}: By the fig tree. It's lower there, and they've tried it three times. If you hear shouting from the west side, run there first. Don't wait for orders.
+b {morale-1}: Good. The last one said that too. He was nineteen, and he was my cousin. (He looks away for the first time.) I had to tell his mother.
 -- wall_brother [won_last !hector]
-I saw Hector come in. You're all so small from up here, like spilled beans, and I can pick him out at once. He walks as if he were carrying something for someone. At the gate he takes off his helmet, and wipes his face, and puts on the other one. I don't mean helmet.
-- What is the other one? >a
-- Does he know that you watch? >b
-a: The one that says it was nothing. There's a stair inside the gate, nineteen steps, and he has until the top of it. I've never told him that you can see that from here.
-b {morale+1}: He looks up. He can't make out anyone against the light; but he looks to where I would be, and I put my hand up. Ten years we've been doing that. Neither of us has ever mentioned it.
+I watched Hector come in today. He's my brother, and I can always find him in the line. He was limping, and he hid it as soon as he got near the gate, so that people wouldn't see. He's exhausted. If we lose him, we lose the city, and everyone up here knows it.
+- He'll never rest while they're here. >a
+- Does he know that you see it? >b
+a: No, he won't. So stand near him tomorrow, and watch his left side. That's the leg that's hurt. Don't tell him I sent you.
+b {morale+1}: He always looks up at this tower before he goes through the gate. I raise my hand, and he raises his. As long as he does that, I know we'll hold.
 
-== old_man_wall | Ucalegon | sits on the left; has buried two kings and a great many opinions | talks like a cricket; falls asleep in the middle
+== old_man_wall | Ucalegon | a city elder; he has lost five sons to the war | tired; honest; speaks his mind
 -- oldman_1 [day<7]
-Sit down, you're in the way of the war. That is Clytius, and that's Thymoetes, who is asleep. We used to be generals. We talk about Helen, mostly. She came along here in the spring, in white, and each of us had got ready what he was going to say to her. We none of us said it.
-- What were you going to say? >a
-- Is she worth it? >b
-a: That she should go home. It was very well put. It had an eagle in it. And she sat down, just there, and asked Clytius about his knees. (He looks at the ships.) Nobody asks about his knees.
-b {rumour}: No. Nobody is. That's what is so annoying. You look at her, and for as long as it takes to breathe in, you understand both armies. Then you breathe out, and you've still got to live here.
+We were the generals once. Now we sit on the wall and watch. Helen walked past us in the spring. We'd all agreed to tell her that she should go home to her husband, and that she's killing our city. Then she sat down with us, and she wept. None of us said it.
+- Should she be sent back? >a
+- Is she worth a war? >b
+a: Yes. She'd go. But the king's given her his protection, and he won't take it back. So other men's sons go out through that gate every morning.
+b {rumour}: No woman is worth this. And the Greeks don't want only her now. They want the gold, and the city. Antenor has proof. He says that giving her back is no longer enough.
 -- oldman_2 [day>6 day<15]
-We've a game. Every morning each of us picks a man, down there, out of the whole lot of you, and if he is on his feet at sundown you don't have to carry the cushions. I had you, the other day. You gave me a very bad afternoon. What were you doing in that ditch?
-- Keeping my head down. >a
-- Did you win? >b
-a {morale+1}: Quite right. I said so. I said, he's no fool, he is tying his sandal. You were at it so long that Thymoetes thought you had moved in. Do it again tomorrow. I've a cushion on you.
-b: I always win. I pick the ones who look round. (He pokes the sleeper with his stick.) He picks the handsome ones. He has been carrying my cushion since the autumn, and he's eighty-one.
+I watched you fight yesterday. From up here we see everything. You were in the ditch by the ford, and there were three of them around you, and I thought you were dead. I've watched my own sons die from this same seat. It's a hard thing to do. I still come every day.
+- Why do you come? >a
+- What did you see me do wrong? >b
+a {morale+1}: Because somebody should see it. If you'd died down there, I would have known your name, and I'd have gone to your family. That's all I can do now.
+b {lore}: You let them get behind you. When there are three, keep moving sideways, so that they get in each other's way. Fight one at a time. That's how we did it.
 -- oldman_3 [day>14]
-That was Thymoetes' place. You can sit there. It was in his sleep. He always said that he'd see the end of it, and we told him he would sleep through it. There is his elbow, in the stone. Clytius won't talk. I've no one to disagree with, and I find that I don't know what I think.
-- Thymoetes was right about you. >a
-- What would he say now? >b
-a {morale+1}: He was not! (He has sat up.) He never was right in his life. He said that it would be over by the vintage. He said... (He wipes his eyes with the end of his beard.) Thank you. Come tomorrow, and say something else that's wrong.
-b: "Are they still there?" He'd wake up and ask it. And I'd say, "No, they have all gone home," and he'd say, "Good," and be off again. (He looks at the ships for a time.) Yes. They're still there.
+That was Thymoetes's place. He died in his sleep on the third night of the month. We'd sat on this wall together since we were too old to fight. He gave up eating in the winter. He told us he wasn't hungry. We found out afterwards that he'd been giving it to his neighbours.
+- He was a good man. >a
+- How many others are doing that? >b
+a {morale+1}: He was. He used to say that this city would outlast every one of them. I argued with him about it for years. I hope that he was right.
+b: Most of the old ones, I think. Nobody says it. If you see an old man giving away his bread, don't thank him. Make him eat it.
 -- oldman_stick
-I had five sons. It's no secret, they are on the wall by the widow's door, she has a nice even hand. There's one grandson. He's nine, and he comes up here with a stick to show me how he is going to do it. I say, very good, keep your elbow in. What should I say to him?
-- Say that, and walk him home. >a
-- Tell him what it's like. >b
-a {morale+1}: And give him his supper. Yes. (He takes you by the sleeve.) You come too, some evening. There's room on the bench. There is a great deal of room on it.
-b: I told the first two that. I told the third that it was glorious. They all went at about the same pace. It doesn't seem to be a thing that you do with words. I'm thinking of hiding the stick.
+I had five sons, and all of them were killed on that plain. I've got one grandson left. He's nine years old, and he wants to be a soldier like his father. He asked me yesterday how old he has to be before they'll let him on the wall. What should I tell him?
+- That it'll be over by then. >a
+- The truth about it. >b
+a {morale+1}: Then you'd better make it true. (He grips your hand.) I mean it. I can't bury another one. End it before he's grown.
+b: I told my first two the truth. They went anyway. The others went because the first two were dead. I don't think that the truth stops anyone.
 
-== cloth_seller | Mattan | of Sidon; came for a month | offers, sighs, offers again
+== cloth_seller | Mattan | a merchant from Sidon, trapped here since the siege began | polite; anxious; far from home
 -- cloth_month
-I came for a month. It was wool, and a little purple. I told my wife to leave the washing out. I was sitting at breakfast up there, and a man said, "What a lot of sails." That was nine years ago. I have learned the language. I've learned to sell cloth to people who want only the one kind.
-- Which kind? >a
-- You could have got out. >b
-a: Undyed; for wrapping. (He smooths a bolt of it with his hand.) I let it go for what it cost me. It turns out that there's a limit to what a merchant is. I'd always wondered.
-b {rumour}: I tried it. There is a way, I'm told, by the river, if you're thin. I got as far as the reeds, with a bale on my back, and I thought, who is going to give the widow credit? So I came back. The bale was soaked. I'm selling it as a new pattern.
+I'm not a Trojan. I'm from Sidon. I came here to sell cloth, and I meant to stay for a month. Then I looked out of the window at breakfast and saw a thousand ships. That was nine years ago. My wife must think that I'm dead. The only cloth I sell now is for burying people.
+- Couldn't you get out? >a
+- How do you live? >b
+a {rumour}: I tried once, by the river, at night. I got as far as the reeds. The Greeks watch the coast road now, but they've got nobody on the path to Ida.
+b: I let them pay whatever they can. A woman came this morning for her second son. I couldn't take her money. My father would've been ashamed of me. I'm not.
 -- cloth_blue [day>5]
-Look, don't touch. That's the last of the blue, the true one; there is no more this side of Egypt. The princess has been about it twice. And last week, if you please, I had a message from the ships. The enemy's ships! Some weaving woman, one of ours, from Lyrnessus. She wants it for a sky.
+This is the last blue thread in the city. A message came to me from the Greek camp. There's a slave there, a weaver from Lyrnessus. She's making a picture of her town, the way it was before they burned it, and she needs blue for the sky. I knew that town. I had friends in it.
 - Send it to her. >a
-- Sell it to the princess. >b
-a {errand:blue}: It's very bad business. (He has it wrapped already, very small.) It's three threads, a hand's breadth of sky. You would know someone who goes near the ford at night. Everyone does, and won't say so.
-b: She would look well in it. And there would be a grey place, over some roofs that I've never seen, and I'd know that it was there. It is a terrible thing for a merchant, to know where things go.
+- That's dangerous. >b
+a {errand:blue}: I want to. There's a smuggler who crosses the ford at night. He sleeps somewhere in this quarter. Find him, and give it to him. Her name is Nesaea.
+b: I know it is. A man could be killed carrying it. (He folds the thread away.) It's only wool. But I keep taking it out and looking at it.
 -- cloth_roof [famine]
-Barley, for cloth! Yesterday I had a man who wanted to give me his roof, tiles and all, for what is in that jar. I said, my friend, what will you keep the rain off with? He said, "It isn't going to be the rain." I gave him a cupful. My father would have put me out of the house.
-- Your father was never here. >a
-- Could you spare me any? >b
-a {morale+1}: (He weighs that, as he does everything, to the last duck.) No, he never was. A thing's worth what it is worth, in that place, on that day. He taught me so himself. I thought I had lost my head for prices. I have only moved.
-b {gift:figs}: I have two figs. I was keeping them to look at. Take the bigger one. (He watches you eat it with the closest attention.) Thank you. That was very nearly as good.
+A man came in today and offered me his house for one jar of barley. He has a good house, with three rooms. I gave him the barley, and I told him to keep the house. I've got enough for two weeks. After that I'll be the one who goes round knocking on doors.
+- That was a good thing to do. >a
+- Could you spare me anything? >b
+a {morale+1}: I think I'd forgotten that I could. Nine years ago I'd have taken the house. (He almost smiles.) Come back tomorrow, and tell me if the line held.
+b {gift:figs}: You're going out there to fight for us. Yes. (He takes two dried figs out of a cloth, and gives you one.) Eat it before you go to the gate.
 
-== fishwife | Halia | gets fish into a besieged city; don't ask how | loud; shrewd; unsentimental
+== fishwife | Halia | sells the fish that her family smuggles into the city | loud; tough; frightened for her family
 -- fish_how
-Fresh! Never you mind how. The king's man wants to know how. They've a whole sea, and they sit on the one beach of it looking the wrong way. My sister's boy goes out from the point in the dark, with rags on his oars. He's eleven. They stopped him once. He sold them a mullet.
-- He sold fish to the Achaeans? >a
-- Look after him. >b
-a {rumour}: For a better price than I get here. They are hungry too. He says you could play a tune on their ribs. Now that's worth more than fish, that is, and you can have it for nothing. The next one will cost you.
-b: I've told him, if you're caught, cry. He can do it to order. (She slaps a fish down.) And he comes home, and eats like a horse, and I go round behind the stall and have mine. I can't do it to order.
+Fresh fish. My brother rows out from the point at night, right past their ships. He muffles the oars with rags. If they catch him, they'll kill him, and half this street won't eat. He's done it every night for a year. I don't sleep until I hear him on the stair.
+- What does he see out there? >a
+- He should stop. >b
+a {rumour}: Their boats, rotting on the beach. And hungry men. One of the sentries bought fish from him and let him go. They're as badly off as we are.
+b: I've told him. He says there are thirty families who depend on it, and he asks me which of them I'd like him to tell. I haven't got an answer.
 -- fish_rain
-I had a husband. He's still about: he is on that wall, by the third door, between a groom and a baker's uncle. He used to say that I'd talk him into his grave, and then he goes and does it without me. Twenty years, and we never finished one single argument. What are you buying?
-- What was the last one about? >a
-- I'll take the small one. >b
-a {morale+1}: Whether it was going to rain. (She has a surprising laugh. Pigeons go up.) And it did! It poured! I ran to tell him, and they had shut the gate. He'll have had it running down his neck. I like to think he knew.
-b {fed}: That is a sprat. Take the other, you look like a broom. (It's cold and bright, and has rather her expression.) Half now, and half if you're alive. You'd be amazed how many come back to pay.
+My husband was killed in the spring. We'd had a stupid quarrel that morning, about money, and he went out without saying goodbye. That night his captain came to the door. I'd been waiting to say I was sorry. I've got two children to feed, so I open this stall every day. What do you want?
+- He knew that you loved him. >a
+- Give me whatever you have. >b
+a {morale+1}: I hope he did. (She wipes her face with her arm.) Is there someone at home waiting for you? Then say it before you go out tomorrow. Don't leave it.
+b {fed}: Take this one. It's the last good one. Don't pay me now. Pay me when you come back. Then I'll know you're alive.
 -- fish_eel [day>6]
-He was down here this morning. The king; by himself, with a basket. He wanted an eel. I said, you've people for that. He said he has, but they bring him what he ought to have. So I gutted it, and he held the head. They'd never believe me, up at that house.
-- Did you charge him? >a
-- What did he talk about? >b
-a: The price of two. He looked so pleased! I don't believe that anyone has cheated him for years. He went off up the hill with it dripping down his good robe, like a man coming home from a fair.
-b {rumour}: Fish. The queen used to like them. And then he said, what do they say about my son? I said, which? That wasn't kind. He said, "Begin with the one they like."
+The king came down here this morning, by himself. Priam. He bought a fish like anyone else, and he paid for it. Then he asked me how many people in my street had died this winter. I told him. He wrote it down. He had the names of the last street on the same tablet.
+- What did he say? >a
+- Do you blame him? >b
+a: He said, "Thank you for telling me the truth." He was shaking. He's lost most of his own sons, you know. He didn't mention it.
+b {rumour}: I did, until this morning. He told me that he'd offered them everything in the treasury to go home. They refused it. So now I know that it isn't his choice.
 
-== potter | Ceramus | paints what he's asked for, and something else in the corner | looks at your face as though it were round
+== potter | Ceramus | a potter; he paints the war on his jars | thoughtful; observant; plain
 -- potter_elbow
-Turn your head. The other way. Hold that. People think that I draw warriors. I draw elbows. If you get the elbow right, they'll see the spear. You have a good line, from there to there. I'll put you on the shoulder of a jar if you like, going left, with your mouth shut. I need the practice.
+I used to paint gods. Now families come to me and ask for a jar with their son on it, so that they'll have something to look at. They tell me what he looked like, and I do my best. I've painted sixty this year. Most of them were about your age. Let me draw your face.
 - Put my name beside it. >a
-- Why going left? >b
-a {fame+1}: They all want that. It used to be that they wanted it to look like them. (He scratches it into the wet, and blows off the crumbs.) There. That will see us both out.
-b: The ones who go left are going home. I've never told anyone. You take hold of the jar, and your thumb comes just behind him, like his wife giving him a push.
+- I'm not dead yet. >b
+a {fame+1}: I will. (He scratches it into the wet clay.) If you live, you can come and collect it. If you don't, there'll be something with your name on it.
+b: No. I'd like to paint one man who came back. Just one. I'll keep it here on the shelf until the war's over. Then you can break it.
 -- potter_under
-Most of my trade is pieces. A grandmother's jar, and a stone has come over the wall and sat in it. I peg them together. I tell them that it will never hold water, and they say never mind, there isn't any water. They only want it back on the shelf, with the crack to the wall.
-- Can a thing be made good again? >a
-- What is the oldest you've had? >b
-a {mended}: It can be made whole. It isn't the same, but you'd be surprised how long it goes on. Let me see that strap of yours. That's all it is: a hole, a peg, and don't look at it too hard.
-b: A bit that they dug up, sinking the jars, out of the city underneath. There's a city underneath. There's another under that. (He shows you: red clay, with a thumbprint in it.) He pressed just where I do. I said good morning to him.
+A stone came over the wall and hit the house next door. The family was in the back room, so they lived. The mother brought me all her broken jars in a cloth. She doesn't need them. There's nothing to put in them. She said that she wants one thing in that house to be whole.
+- Can you mend them? >a
+- Will the wall hold? >b
+a {mended}: Most of them. I drill the pieces and I tie them together. Give me that strap, too, it's nearly torn through. (He works on it for a while.) That'll hold.
+b: The wall will. It's stood for a hundred years. My father told me that no army could ever break it, only fools who open the gate. I still believe him.
 -- potter_gap [day>9]
-That one's not for sale. I had some clay over, and I thought I'd do both lots, us and them, the same size, going for one another. When I came to the middle I had run out of black. So there is a gap. It's as wide as my thumb. They've been standing there all year, just not touching.
-- Get some more black. >a
+This jar shows both armies, ours and theirs, about to fight. I've never finished it. I left a gap in the middle, where the first two men should meet. My son was one of the first two men. I know exactly what goes in that gap. I was on the wall, and I saw it.
+- You should finish it. >a
 - Leave it as it is. >b
-a: I have more. It's behind the door. I have had it since the spring. (He wipes his hands, one finger at a time.) You've found me out. Don't tell my wife. She thinks that it's to do with the glaze.
-b {morale+1}: Yes. It's the best thing I have done, and there is nothing in it. (He turns it, so that the light goes into the gap.) When it's all broken up, and some ploughman finds that piece, I hope that he wonders.
+a: I've tried. I pick up the brush, and I can't do it. If I paint it, then it's happened. (He turns the jar to the wall.) Perhaps next year.
+b {morale+1}: Yes. I think so. In this one they haven't reached each other yet. He's still standing there. I come and look at him every morning.
 
-== baker | Sito | up before everyone; her oven was her mother's | brisk; floury; keeps accounts in her head
+== baker | Sito | bakes the bread ration for her street | brisk; practical; close to breaking
 -- baker_oven
-You're up early, or else you're up late. I've stopped asking soldiers which. Hold that. It's a third barley, a third bean, and a third I'm not saying. This was my mother's oven. She used to put her arm in and count. Nine, and it was bread. Five, and it was cake. I've still no hair on this one.
-- What's the third you're not saying? >a
+I get one sack of barley a day, for forty houses. It used to be five. I mix it with beans, and with ground acorns, and I don't tell people about the acorns. It fills them up. The children have stopped growing. I see them every morning, so I notice. What can I do for you?
+- Is there anything I can do? >a
 - Let me carry the wood. >b
-a: Acorns. (She waits to see your face.) They are off the god's own oak, so you may say that you eat from his hand. Three days, I boil them. Two, and you'd know all about it.
-b {fed morale+1}: Your mother brought you up. (The oven opens on a red room, with loaves sitting round in it like a family.) Take the end one. It's burnt. Everyone wants the burnt one. It's the only one that tastes of anything.
+a: Keep the road to Ida open. That's where the barley comes from. When that road's cut, I'll have to stand at this door and tell forty houses there's nothing.
+b {fed morale+1}: Thank you. My sons used to do that. (She gives you a loaf, hot from the oven.) Take it. You need your strength more than I do.
 -- baker_thumb
-I do a loaf for each house, and I put my thumb in it for the number. Two for two, five for five. I could do our street in the dark. And then a little girl comes in and says, "It's four now, please." And I say, that's right, so it is, I'd forgotten. I have never forgotten one.
-- What number are you? >a
-- You could leave it at the old number. >b
-a: One. (She dusts the thumb off on her apron.) I still make mine the same size as the rest. That's how I come to have some over, if you should happen to be passing.
-b {morale+1}: I did, with the smith's house. I just went on with six. She sends the odd one back to me in the evening, wrapped in a cloth, and says there's been a mistake. That has been two years.
+I make one loaf for each house, and I mark it with the number of people who live there. This morning a little girl came in and told me, "It's three now, not four." Her father was killed at the ford. She'd been sent to tell me, so that we wouldn't waste any bread.
+- What did you do? >a
+- How many are there in your house? >b
+a {morale+1}: I gave her the loaf for four. I'll do it tomorrow as well. The steward can shout at me if he likes. I'll tell him why.
+b: One. It used to be five. (She turns back to the oven.) Go on. There are people waiting, and I can't talk about that and work.
 -- baker_altar [famine]
-There's no more white. And here's the king's steward come to tell me that a loaf must be kept back for the goddess, daily. I said, is she eating better? He didn't like that. She's made of wood, I said. There are children in this street who look more like her every week.
-- Give it to the children. >a
-- What did he say? >b
-a {morale+1}: I put it on the altar, and I say the words, and I turn my back for as long as it takes to say them again. The gods are so quick. There's never a crumb. (Under the table something small is trying not to breathe.)
-b {rumour}: That we must trust in her. I do, I said, I only don't think that she's hungry. He ate two while he was telling me. They haven't got any up there either. I could hear him chew.
+The king's steward wants a loaf from me every day, for Athena's altar. There are people starving in this street. I told him that the goddess has never been hungry in her life. He said that if we stop the offerings, she'll abandon us. I look round this street, and I think that she already has.
+- Feed the people first. >a
+- What did he say to that? >b
+a {morale+1}: I do. I put the loaf on the altar, and I say the prayer, and then I give it to the widow next door. The goddess hasn't complained.
+b {rumour}: He broke down. He told me there's food for five weeks in the storehouse, and that the king has cut his own table first. He's as frightened as the rest of us.
 
-== washerwoman | Myrto | had the second trough from the end | says what she thinks; sings without noticing
+== washerwoman | Myrto | washes the soldiers' clothes and the bandages | direct; kind; plans ahead
 -- wash_front
-Give it here. It's blood; it's always blood. Cold water and salt. Never hot, or it stays. I can tell you who's doing well in this war from the washing. The captains' I get once a week, and it is wine. Yours is all down the front. It's the ones with it down the back that I don't like doing.
-- Thank you for it. >a
-- Does it come out? >b
-a {morale+1}: (She looks at you as if you'd dropped a coin.) You're the third in nine years. They'd lovely manners as well, the other two. I am going to put a stitch in that collar, and I want to see it again.
-b: Out of the shirt. (She wrings it till it squeaks.) And into the tub, and out of the tub, and down to the river; and it is all the one river. They'll do their washing in it tomorrow. It never comes clean.
+Give me the cloak. It's blood. It's always blood. When they bring in the dead, I wash their clothes, so that the families don't have to see them like that. I've got a pile here from yesterday. I know some of them by the cloth, because I washed it for them last week.
+- Thank you for doing it. >a
+- Whose is that one? >b
+a {morale+1}: Nobody ever thanks me. (She stops for a moment.) I'll mend that tear for you as well. Come back and collect it yourself. Don't make me send it.
+b: A boy from the potters' street, eighteen. He asked me on market day if it would be ready by the feast. It's ready. His mother's coming for it at noon.
 -- wash_door [day>6]
-If anything should happen. I don't say that it will. But if there was shouting one night, and it came from inside, don't go to the gate. Everyone will go to the gate. Go behind the cistern, where it's wet, and mind your head. And bring any children there are. Never mind whose.
-- What is behind the cistern? >a
-- Why do you tell me? >b
-a {secret:tunnel}: A cupboard. (She folds a shirt, and folds it again.) It is a long one. It comes out in the reeds. I had it from the beggar, and he had it from the rats. I've put a lamp there, and I change the bread.
-b {secret:tunnel}: Because you've blood on your front, and you said good morning. I have to go by something. You're the twelfth. I try to pick the ones who would stop to pick up somebody else's.
+Listen to me. If the Greeks ever get inside, don't go to the main gate. Everyone will run there, and they'll be trapped. Go to the cistern behind the potter's yard. There's a low door behind it. A passage leads out to the river. Bring anyone you can, and bring the children first.
+- Does the king know about it? >a
+- Why are you telling me? >b
+a {secret:tunnel}: No. If the council knew, they'd brick it up. I've left a lamp there, and some bread. I hope that nobody ever needs it. I think we will.
+b {secret:tunnel}: Because someone has to hold that door while the rest of them get out, and you're a soldier. I've told eleven others. Not all of you will be alive.
 -- wash_song
-Was I singing? It's the work that does it. It has four beats: dip, and slap, and turn, and wring. There used to be thirty of us at it, out there in the sun, and they could hear us at the gate. You couldn't be sad, you'd no breath for it. In here I've a bucket. It only goes three, and I keep coming in wrong.
-- Sing it. I'll do the fourth. >a
-- You'll go out there again. >b
-a {morale+1}: You? (But she has begun; and you bring your hand down flat on the stone, in the gap, and she nods, and goes on. Over the street, at a window, an old woman comes in with the top part.) There. That's how it went.
-b: Someone will. It's good stone. It will be some girl who never heard of us, and she will find a worn place just the right size to stand in, and not think anything of it. That'll be me.
+There used to be thirty of us, washing at the springs outside the walls. We sang the whole day. Then the Greeks came, and two of my friends were killed on the way home. Now I do it here, in a tub, with water that we have to ration. I still sing. It stops me thinking.
+- Sing something. >a
+- You'll go back there. >b
+a {morale+1}: (She sings quietly. At a window across the street, another woman joins in, and then a third.) There. That's the first time this month that anyone has answered.
+b: Will I? I can see the springs from the wall. That's where Achilles waters his horses now. Drive him away, and I'll go back tomorrow.
 
-== weaver | Damo | in the queen's workroom, with eleven girls under her | speaks with pins in her mouth
+== weaver | Damo | runs the queen's weaving room | careful; tired; sees everything in the palace
 -- weaver_ribbon
-Mind the edge. It's for the goddess. She has a new one every year: stars, and a border. They carry it up to her, and lay it on her knees, and ask. I was a girl when I worked on my first. I asked for a ribbon. I got it, too. That's what the matter is, I think. I used mine up on a ribbon.
-- What do you ask her for now? >a
-- Does she listen? >b
-a: I've sewn it in the hem, where the priestess won't see, in white on white. It is only a name. If she doesn't know what I want done with it, she was never anybody's mother; and I believe that she never was.
-b {blessing:athena}: She is made of wood. But last year when I was pinning it on her I stuck her by mistake, and I said, "Oh, I do beg your pardon"; and the lamp went down, and came up again. Put your hand here. Quick.
+We're making a robe for Athena. Twelve of us, working day and night. The queen's going to lay it on the goddess's knees and beg her to save the city. Every girl in this room has lost a father or a brother. They're putting everything they have into it. I hope that she's listening.
+- What will you ask for? >a
+- Do you think that it'll help? >b
+a: My son. He was taken prisoner in the summer. Nobody knows if he's alive. I've sewn his name inside the hem, so that she can't say she wasn't told.
+b {blessing:athena}: She's answered me before. Put your hand on the cloth. (She lays her own hand over yours.) Now she knows you too. Go carefully tomorrow.
 -- weaver_mistake
-Whose cloak is that? I know that border. That's mine, with a mistake in it, there by your knee. I made it for a boy in the archers. No, don't tell me. They give them out again. It is good wool, and it would be wicked not to.
-- You can have it back. >a
-- What is the mistake? >b
-a {morale+1}: And have you stand on the wall in your shirt? Come to the light. (She kneels, and takes the hem up by two fingers.) He was taller. There, now it's yours. Now I have got two of you to look out for.
-b: It goes over two, under two. He came in while I was doing it, and he said something, he was always saying something, and I laughed, and went over three. I left it in. That's him, there, by your knee: what he said.
+Where did you get that cloak? I made it. I know the border. I made it for an archer called Leon, last winter. He was going to marry one of my girls. They gave it to you from the stores, didn't they? That's what they do with them, afterwards. Nobody told us that he was dead.
+- Take it back. Give it to her. >a
+- I'm sorry. I didn't know. >b
+a {morale+1}: No. You'll need it. It's good wool, and it kept him warm. (She fastens it properly at your shoulder.) Wear it. I'll be the one who tells her.
+b: How could you? (She holds the edge of it for a moment.) Was there blood on it when you got it? No. Don't tell me. I'll have to ask someone else.
 -- weaver_helen [day>4]
-She comes in of a morning, and sits down, and asks for the purple, and they all stop talking. They're good girls. They have each lost someone. She goes on threading, with a back like a post. I never saw such hands. I could hate her a great deal better if she were clumsy.
+Helen comes and works with us every morning. Nobody will sit next to her. My girls have lost brothers because of her, and she knows it. Yesterday one of them called her a murderer, to her face. Helen put down her work and said, "Yes. I think so too." Then she went on weaving.
 - Do you hate her? >a
-- What do the girls say? >b
-a: On the stairs I do. I have it all ready. Then she holds up a bit of my own work, and says, "How did you turn that corner?" and she really wants to know. I haven't been asked that in this house in thirty years.
-b {rumour}: That she cries at night, in Greek. That she doesn't cry. One of them called her something last week, out loud. She said, "Yes, I've often thought so. Would you pass me the white?"
+- What do the others say? >b
+a: I want to. I lost my brother in the third year. But I've heard her crying when she thinks that the room is empty. It's hard to hate someone after that.
+b {rumour}: That she'd go back tonight, if they'd let her. That she's asked the king to send her. He told her it was too late, and that they'd burn us anyway.
 
-== priestess | Theano | priestess of Athena, wife of Antenor | courteous; dry; unafraid
+== priestess | Theano | priestess of Athena, and wife of the counsellor Antenor | dignified; brave; losing her faith
 -- priestess_step
-You may come as far as the step. Most of them ask to come home, and I pass it on. But I have noticed that there are as many men over there asking it as there are here, and it's the same goddess. I wonder sometimes what her mornings are like.
-- I would ask her for luck. >a
-- Why does she help them? >b
-a {blessing:athena}: She isn't luck. She is the moment when you see what to do. Ask for that. (A touch of oil, cold, between the eyes.) It doesn't last. You will find that it doesn't need to.
-b {morale-1}: There were three goddesses, and a shepherd with a prize, and he didn't choose her. He was one of ours. You wouldn't think that anyone could burn a city for that. I have trimmed her lamps for thirty years. She could.
+Everyone who comes here asks me for the same thing: bring him home alive. I ask the goddess for them every night. But the Greeks pray to Athena too. I know that they do. Every time I ask her to save one of ours, someone over there is asking her to help kill him.
+- Ask her to help me tomorrow. >a
+- Why does she favour them? >b
+a {blessing:athena}: Kneel down. (She puts oil on your forehead.) Athena, see this one. Turn the spear aside. There. Go out with a clear head. She helps those who think.
+b {morale-1}: Because a prince of Troy insulted her. He judged her second to Aphrodite, and she's never forgiven the city that he came from. I've served her for thirty years. I don't think she's going to.
 -- priestess_robe [day>8]
-We took her the best robe in the house, and laid it on her knees, and all the women held up their hands, and I asked. I don't expect her to nod. But this time I would have said that she looked away. I told the women that the light was bad.
-- What does it mean? >a
-- You lied to them. >b
-a {omen}: That I've begun to notice where the children sleep. I count them, going home. A priestess is not meant to make arrangements. I have made one or two.
-b {morale+1}: I did. It was she who taught me not to. (She trims a lamp that doesn't need it.) And I felt better than I have for a year. It may be that she looked away so that I could.
+We gave Athena the finest robe in the palace. All the women of the city knelt behind me, and I begged her to spare us. I've stood in front of that statue every day of my life. Today I felt nothing at all. I told the women that she'd heard us. I lied to them.
+- What will you do now? >a
+- They needed to hear it. >b
+a {omen}: I've started finding out where the children sleep, in every street, in case we have to get them out. I'll keep praying. But I'm going to plan as well.
+b {morale+1}: They did. They went home and they slept. If the goddess won't give them courage, then I'll have to do it. Don't tell anyone what I've said.
 -- priestess_table [day>5]
-Every year my husband stands up in the council and says that we should give Helen back, and every year they call him a traitor. Then they come home with him to supper. I have brought up another woman's son at my table with my own. One gets used to sitting down with things.
-- What if it came to a vote? >a
-- Would the Achaeans leave, if we did? >b
-a: We have been voting for nine years. It's the young who'd have to stop dying, and the old who would have to say, "I was wrong." It's only three words. I've seen men lift a horse more easily.
-b {rumour}: Some would. Two of them dined with us before it began, the red-haired one and the clever one. They were tired even then. The clever one looked at my store-jars for a long time. I thought he was admiring them.
+My husband stands up in the council every year and tells them to give Helen back. They call him a traitor. Last night somebody threw a stone through our window. We have a son on the wall and another in the ground. How much more do we have to give before we're allowed to say it?
+- Will they ever listen? >a
+- Would the Greeks leave? >b
+a: Not while Priam protects her. And they've lost too many sons. If they gave her back now, they'd have to admit that those men died for nothing.
+b {rumour}: Menelaus might. Agamemnon won't. Antenor has met them both. He says that one came for his wife, and the other came for our gold.
 
-== beggar | Aethon | a Cretan, he says | too well informed; bows too low; has a rower's hands
+== beggar | Aethon | says that he's a shipwrecked sailor from Crete | humble; asks too many questions; strong hands
 -- beggar_gate
-Something for a poor man, captain? From Crete. My ship went down; they always do. I've held my hand out all round the world, and I will say this for Troy, it's well built. What would that gate be, now? Four fingers? My! And is it the same men who stand there the whole night, or do they change?
-- They change at midnight. >a
-- You ask a lot, for a beggar. >b
-- Here. Take this. >c
-a {careless}: Do they! Well, that is sense, a man gets tired. (He is studying his feet.) The gods keep you, captain. You've a kind heart. It's just what I'd look for in a city, if I were looking.
-b: (For the length of a breath he looks straight at you, and it's like finding a knife in a loaf.) Do I? It's hunger, captain. It goes to the tongue. (And he's old again.) I'll not trouble you.
-c {mercy}: (His palm is as hard as a bench, in two lines, just where an oar would go.) You are the first today. I shall remember it. I'm known for that. Which is your house? In case I am ever passing.
+Spare something for a sailor, captain? My ship went down off the point, and I've had nothing to eat for two days. This is a strong city. I feel safe behind that gate. How many men do you have guarding it at night? I only ask because I sleep near there, and I'm afraid.
+- Six, and they change at midnight. >a
+- Why do you want to know? >b
+- Here. Take this bread. >c
+a {careless}: At midnight. Thank you, captain. That's a comfort to me. (He bows, and he goes away quickly, down the street towards the gate.)
+b: (For a moment he looks at you like a man who's used to giving orders.) No reason, captain. A frightened man asks questions. (He lowers his head again.) I'll leave you alone.
+c {mercy}: (He takes it. His hands are hard and scarred, like a soldier's.) You're the only one who's stopped today. I won't forget it. Where do you live, captain? I'd like to remember the house.
 -- beggar_doors [day>6]
-I know all the doors. You do, when you've been moved on from them. There's one where they give you bread, and one where they give you the dog; and there's one that isn't there. I showed the washing woman, and she cried, and gave me a shirt. But you're a soldier. You would have to report it.
-- I would have to report it. >a
-- Report what? >b
-a {morale-1}: Then it isn't there. (He's already further off than you'd have expected.) A poor man gets confused. It was some other city. There is always a door, though, captain. Ask anyone who has built a wall.
-b {secret:tunnel}: (He looks at you with real interest.) And they told me you were all fools in here. It's behind the cistern, and it comes out at the river. If I were you I would learn it with my eyes shut. You might not have a light. Or you might have too much.
+I've slept in every corner of this city, and I've found something that your captains don't know about. There's a way out under the wall. I haven't told the guards, because they'd arrest me and call me a spy. You've got a kind face. Would you want to know where it is, captain?
+- I'd have to report it. >a
+- Show me. >b
+a {morale-1}: Then I must have been mistaken. (He steps back.) I hope for your sake that you never need it, captain. When a city falls, it falls in one night.
+b {secret:tunnel}: Behind the cistern. A low door, and then a passage to the river. If this city ever burns, take your family that way. Don't go near the gate. I mean that.
 -- beggar_dog [night]
-Sit in, captain, out of the wind. I was thinking of a dog. I left him a pup; I'd had him about a week. Argus, I called him, because he saw everything. He will have forgotten me. Ten years! That's a dog's whole life. He'll have spent it looking at a gate.
-- Dogs don't forget. >a
-- I thought you'd been shipwrecked. >b
-a {morale+1}: No? (It's dark, and you can only hear him.) Then I shall have to go back, shan't I, if only to tell him that he can stop. You're a decent man, for a Trojan. It's getting to be a nuisance.
-b: That was after. (It comes so quickly that you nearly miss what was wrong with it.) A man has a number of lives, captain, and I only ever wanted the one. Good night. Sleep light.
+I can't sleep, captain. I was thinking about my son. He was a baby when I left home. He'll be ten now. I had to choose between him and the war. They laid him on the ground in front of my plough, and I couldn't go on pretending. So here I am.
+- He'll be waiting for you. >a
+- You said that you were a sailor. >b
+a {morale+1}: I hope so. His mother's stronger than I am. (He's silent for a while.) You've been good to me. When this ends, stay away from the main gate. Promise me.
+b: I was. I've been a number of things. (He stands up, quickly, and pulls his hood over his face.) I talk nonsense when I'm tired. Good night, captain.
 
-== horse_tamer | Damasippus | broke horses for Priam's father | slow hands; talks of men as of colts
+== horse_tamer | Damasippus | trains the chariot horses, as he did for Priam's father | slow; steady; grieving for his animals
 -- tamer_bucket
-Everyone thinks that it's the rope. You see the young ones hanging on, being pulled through the thistles like washing. I go in with nothing. I sit down on a bucket, with my back to him, and eat an apple. He can stand it for an hour. Then he has got to know.
-- Is it the same with men? >a
-- What do you do when he comes? >b
-a {lore}: Worse. A man comes with a spear. But he comes. If you want one to step out of his line, don't go at him. Turn your shoulder, and look as if you had seen something better.
-b {horse}: Give him the apple, and don't make a speech. (He puts one in your hand. It's wrinkled, and smells of a whole autumn.) That's the last but two. Third stall. Walk as if you'd come about something else.
+This one's driver was killed yesterday. He came back through the gate on his own, dragging the car, with blood all down his side. It wasn't his. He won't let anyone near him now. I've been sitting here since dawn, so that he gets used to me. He has to go out again tomorrow.
+- How do you calm them? >a
+- Can I help? >b
+a {lore}: You don't rush at them. It's the same with a man who's holding a spear. If you go straight in, he'll strike. Come from the side, slowly, and he'll hesitate.
+b {horse}: Yes. Hold out your hand, and stand still. (The horse comes to you, and puts his head down.) Good. He trusts you. Take the third stall. He's yours if you need him.
 -- tamer_honey [famine]
-They want me to choose: so many a week, for the pot. I said, send someone else. Then I thought, he wouldn't know how. So I take them round the back, one at a time, and I've a bit of honeycomb, and I stand on the side that he's used to. He never knows a thing. I can't smell honey any more.
-- Somebody has to do it. >a
-- Which is next? >b
-a {morale-1}: That's a thing that people say. It has no handle on it. (He rubs the nearest nose hard with his knuckles, just where it itches.) The city of fine horses, they used to call us. That was me.
-b: Nobody, today. I told them that I'd lost count. (He isn't smiling.) I'm an old man, and there are a lot of them, and they will keep moving about. I can lose count for a week, I think. Hold his head.
+The king has ordered me to kill the horses for food, four a week. I raised every one of them. I said I'd do it myself, because I didn't want them to be frightened. They know me. They come when I call. I walk them round behind the stable, and I hold their heads, and I do it.
+- People are eating because of you. >a
+- Which one is next? >b
+a {morale-1}: I know. I tell myself that. There were three hundred here when the war began. There are sixty now. Troy was famous for its horses.
+b: I was supposed to do it today. I told them I'd lost count. (He strokes the horse's neck.) I can give him one more day. No more than that.
 -- tamer_hector [day>3 !hector]
-I put Hector up, the first time he was ever on anything. He was three. He had hold of the ears. The others all laugh; he looked down at me, very grave, and said, "Is it heavy for him?" He's the only one who ever asked me that. They have all been sitting on him ever since.
-- He carries it well. >a
-- He could put it down. >b
-a {morale+1}: The good ones do, and you have to watch them for it. That kind never goes lame. They only go quiet. (He clicks his tongue, and the horse picks up its foot for him.) See that he eats. You're near him, and I'm not.
-b: Where? It isn't the strap that holds him. It's that the cart would run away downhill with everyone in it. I saw him look behind him once, as a horse does. Then he leaned into it again.
+I taught Hector to ride. He was a serious boy, and he always saw to the horse before himself. He came in last night after the fighting, and he brushed down his own team, all four of them, with a wound in his shoulder. I told him to go home to his wife. He wouldn't.
+- Why not? >a
+- He's carrying too much. >b
+a: He said that he couldn't let her see him yet. He was shaking. He stood here with his face against the horse until it stopped. Then he went home.
+b {morale+1}: He is, and he won't put any of it down. So take some of it from him. When he goes forward tomorrow, go with him. Don't make him look round for you.
 
-== ally_lycian | Atymnius | came with Sarpedon, a month on foot | proud; homesick; polite about the food
+== ally_lycian | Atymnius | a Lycian; he marched here with Sarpedon | proud; homesick; loyal
 -- lycian_cups
-You would like to know why we are here, and you're too polite to ask. My wife wasn't taken. No Achaean ever drove off a cow of mine. But he stood up at a dinner, and said that if people always give you the best seat and the full cup, then one day it has to be paid for. And we all looked at our cups.
-- You owe us nothing. >a
-- I'm glad you came. >b
-a: That's what my wife said. She had her arms folded. (He turns a ring round.) I told her I'd be back for the grapes. I didn't say which year. I thought that was rather neat, at the time.
-b {morale+1}: So are we, on the days when we're not sorry. (He makes you a small, formal bow, and spoils it by scratching.) If you are ever in Xanthus, say my name at the gate. They'll feed you until you ask them to stop.
+We're from Lycia, a month's march to the south. The Greeks never did us any harm. Our king told us that Troy had asked for help, and that men who take the best land in peacetime have to fight when they're called. So we came. Two thousand of us. There are fewer than nine hundred now.
+- You don't owe us this. >a
+- Troy is grateful to you. >b
+a: No. I had a wife when I left, and I don't know if I still do. But I gave my king my word. I'm not going to go home without him.
+b {morale+1}: Then tell your quartermaster. We were given half rations again today. We'll still be in the line tomorrow. We said that we would be, and we will.
 -- lycian_mothers [lost_friends]
-With us you are your mother's son. I can tell you mine for eleven mothers back. Here they put the father. So when one of ours goes on the widow's wall, she has to ask me; and I give her the mother, and she looked at me, the first time, and wrote it, and said, "That's the right way round."
-- What was your friend's name? >a
-- She is right. >b
-a {morale+1}: Tlepo, child of Arina. You needn't try to remember it. (You say it.) Well, you've got it quite wrong. But she would have known that you meant him.
-b: Of course she's right. A father says, "My son is at the war." It's a thing to say. The mother knows what he weighed.
+My friend was killed today. In Lycia we name a man after his mother. There's a widow here who cuts the names of the dead into a wall, and I asked her to write his the way we do it. She did. It's the only grave he'll have. We couldn't get his body back.
+- What was his name? >a
+- We'll get him back. >b
+a {morale+1}: Tlepo, son of Arina. (You say it after him.) Yes. Like that. If I'm killed as well, somebody else has to know it. Now you do.
+b: There's to be a truce at noon, they say. I'll go out and look for him then. Come with me, if you can. He was a heavy man, and I'll need help.
 -- lycian_rain [day>7 !sarpedon]
-He's the son of Zeus. I don't mean it as you'd say that a man is lucky. He simply is, and you get used to it. But I've seen him look up, in the middle of a fight, just quickly, like a boy in a race who wants to see if his father has come. And then go on.
-- And has he? >a
-- What if he falls? >b
-a: There was rain once, out of a clear sky, two or three drops, and warm. He looked at his hand, and closed it. I told no one. They would want to know what it meant. I think that it only meant that.
-b {oath}: Then we carry him home. We've sworn it. It's a month, and uphill, and there are eleven of us who could do it. (He looks you over as one does a mule.) We could use a twelfth.
+Sarpedon is a son of Zeus. I've fought beside him for nine years, and I believe it. He's the first one over every wall. But last night he gave me his ring to take to his wife. He's never done anything like that before. I think he knows something. I think he's going to be killed.
+- Can you keep him out of the fight? >a
+- What will you do if he falls? >b
+a: Nobody could. He'd say that his men are in it, so he has to be. All we can do is stay close, and keep them off his back.
+b {oath}: Bring his body home, whatever it costs. All of us have sworn it. We need more men who'd do the same. (He holds out his hand.) Will you swear?
 
-== ally_thracian | Hippocoon | cousin of Rhesus; tattooed to the wrists | sleeps badly; drinks his wine unmixed, and apologises
+== ally_thracian | Hippocoon | a Thracian; his cousin King Rhesus was murdered in the camp at night | haunted; blames himself; drinks
 -- thracian_grass [day<12]
-White, they were, and they ran like wind over standing corn. My cousin brought them. We came late, and camped at the far end, and he said, "Never mind a watch, we fight tomorrow." I woke because it was quiet. You know that horses never are. There was only grass, with the shape of them in it.
-- Who was it? >a
-- It was not your fault. >b
-a {rumour}: Two men. I've worked it out from the feet. One killed, and the other untied. That one had pulled our dead aside first, so that the horses shouldn't shy at them. I think of him more. I would like to meet the careful one.
-b: No. I was asleep. That's what I tell people, "I was asleep," and you'd be surprised how it sounds, the oftener you say it. (He holds out the cup.) It isn't mixed. I'm sorry. I used to have a joke for that.
+My cousin Rhesus was our king. We arrived late, and we camped at the end of the line, and he said that we didn't need a guard for one night. I woke up before dawn. Thirteen men were dead in their blankets, and he was one of them. Their throats had been cut. I'd slept through it.
+- Who did it? >a
+- It wasn't your fault. >b
+a {rumour}: Two men. Diomedes did the killing, and Odysseus untied the horses. They knew exactly where to come. Someone had told them. They still use that path at night, by the tamarisks.
+b: I was the captain of his guard. (He drinks.) Whose fault was it? He asked me if I thought it was safe, and I was tired. I said yes.
 -- thracian_skin
-You're looking at my arms. Everyone does; there's no need to be shy. The deer was my first. The snake's a river, where I was nearly drowned. With us, if a man has nothing on his skin, it is as if he had told you nothing. You all look so blank! I have to ask people who they are.
-- What's that one, on the wrist? >a
-- Give me one. >b
-a: That is only a line. It's for my cousin. I've the rest of him still to do, and I can't think what he'd want. He liked horses, and being looked at. I have left room, up to the elbow.
-b {marked blessing:ares}: Truly? Sit. (He has the needle and the soot out already, and for once his hands are steady.) It will hurt. It ought to, a little; that's how you know that you were there. Hold on to the post, and tell me something true.
+You're looking at my arms. In Thrace we mark our skin, so that nobody can forget what we've done. This one's for my first battle. This one's for my brother. The new one is for my cousin Rhesus. When I find the man who killed him, I'll put a line through it. Not before.
+- Who are you looking for? >a
+- Give me one too. >b
+a: Diomedes. He drives my cousin's white horses now. I see them every day across the plain. If you get to him first, tell him why. Tell him it's for Rhesus.
+b {marked blessing:ares}: You'd carry our mark? (He takes out a needle and soot.) Then hold still. It hurts. Now you're one of us, and any Thracian in this army will fight for you.
 -- thracian_wind [night]
-That's the north wind. He's one of ours. He lives in a cave, not a day from my mother's house. Snow and dogs: I always know that smell. Your people all swear and pull up their collars, and I come out here in my shirt. It's as though they'd opened the door at home, and forgotten to call me in.
-- What would they be doing now? >a
-- Come in, you'll freeze. >b
-a {morale+1}: Now? My uncle is lying about a bear. Everybody has got a dog on his feet, and the cup's going round, and before you drink you must say something good of someone. (He thinks. He lifts it to you.) You asked.
-b {fed}: In a moment. (He breathes in as much of it as there is.) There. That will do me. Is there soup? I'll tell you about the wolf. It's very long, and the wolf gets away.
+That wind comes from the north, from my country. We lost four hundred men on the march here, and I've lost a hundred since. Tonight I have to decide whether to take the rest home. They want to go. Our king's dead, and Troy can't feed us. What would you do, if you were me?
+- Stay. We need you. >a
+- I'd take them home. >b
+a {morale+1}: I thought you'd say that. (He's silent for some time.) Priam came to our fire last night, on foot, and asked us himself. He didn't make promises. We'll stay. I'll tell them.
+b {fed}: You're honest. Nobody else here has been. Sit down and eat with us. (He cuts you some meat.) I won't go yet. I want Diomedes first. But I'll remember that you said it.
 
-== piper | Hyagnis | a Phrygian; plays them out, and plays them home | speaks in short breaths
+== piper | Hyagnis | a Phrygian; plays the army out to battle, and plays at the funerals | quiet; short sentences
 -- piper_breath
-Two pipes and one breath. You keep your cheeks full, and breathe in while you're still going out. I play them to the gate at a walk. Too quick, and they get there tired. Too slow, and they begin to think. For four hundred paces I've the whole army on the end of my breath.
-- And coming home? >a
-- What if you stopped? >b
-a: I look for the first of them, and take the time from his feet. I never go faster than that one. Sometimes it's hardly a tune. It is just so that there's something to walk on.
-b {morale-1}: I did once. I had a cough. They all stopped, four hundred of them, with the left foot out. You could hear the swallows. I thought, if I don't begin again... (He wets the reed.) The captain looked at me. So I began.
+I play the men out through the gate every morning. The tune keeps them in step, and it stops them thinking until they reach the line. I see all their faces as they go past me. Then I play for the ones who are carried back. It's the same men. I never get used to it.
+- What do you look for in them? >a
+- What if you stopped playing? >b
+a: Someone walking out of step. He's usually the one who's going to run. I play louder as he goes by. Sometimes it's enough to get him there.
+b {morale-1}: I did, once. I couldn't get my breath. Four hundred men stopped dead under the arch, and I could see that they didn't want to go on. So I started again.
 -- piper_wedding [won_last]
-They wanted something cheerful. I know six for marching, and three for the dead. I used to know forty for weddings. I stood there with the pipes up, and there was nothing in them. Then my fingers did it. I had to look the other way. Some old woman got up; and then they were all up.
-- Teach me one. >a
+They asked for something cheerful tonight, because we won. I haven't played a wedding tune for two years. I wasn't sure that I could remember one. Then I started, and people came out of their houses. There was a woman dancing who buried her husband last week. She was crying and she didn't stop.
+- They needed it. >a
 - Play it again tonight. >b
-a {morale+1}: Clap, and leave out the third. No; leave it out. (You leave it out.) That is all dancing is. There's a hole in it, and everyone falls in together. You've not been to many weddings. You will go to some.
-b: It's like a cat, it won't come if it's called. But there is a girl in the street of the bakers who's marrying an archer, on the roof, without any wine. I am going to sit there, and look the other way.
+a {morale+1}: So did I. For a little while it was like before the war. You should have seen the street. Go down there now. There's still some wine.
+b: There's a wedding on the bakers' roof at sunset. He's an archer, and he goes back to the wall at midnight. I said I'd play until he has to leave.
 -- piper_down [lost_friends]
-There's one that goes down at the end, and doesn't come up. You've heard me play it. They ask for it by the name of the last man it was played for, so it has always got a new name. They've asked me for your friend's. I said that I know it. I have known it since I was nine.
-- Play it now. >a
-- Not yet. >b
-a {morale+1}: (It is short. It goes down like a man going down to a cellar with a lamp, and stays there. After a time you notice that he has stopped.) It's his now, until the next one. I'll try to make it last.
-b: No. It keeps. (He puts first one pipe and then the other in the bag, and draws the string.) You come to me. I'll know what you want. No one has ever had to say.
+They want me to play for your friend at the burial. I need to know something about him first. I always ask. I've played for six hundred men, and I don't want it to be the same every time. So tell me. What was he like? What should people think about while they're listening?
+- He was brave. Play for that. >a
+- I can't talk about him yet. >b
+a {morale+1}: Then I'll begin with the march, and I'll play it slowly. (He plays a few bars.) Stand at the front tomorrow, where I can see you. I'll play it to you.
+b: That's all right. Come and sit here until you can. I'll wait with the burial until tonight. I'll tell them that my pipe is broken.
 
-== widow | Melite | scratches the names | plain; has stopped crying, and gets on with it
+== widow | Melite | cuts the names of the dead into a wall | plain; steady; has stopped crying
 -- widow_1 [day<7]
-It was only mine to begin with: there, by the door. I can't write. The potter showed me. I learned it for the one word. And then she came from across the way, and could I do hers? I said, I only know how to do Eucles. So I went and learned another. I've most of the letters now. There is one that I haven't needed.
-- Which one? >a
+My husband was called Eucles. He was killed in the fourth year, and he has no grave, because we never got his body. So I cut his name in the wall by our door. Then my neighbour asked me to do her husband. Now there are three hundred names. People come here because there's nowhere else to go.
+- Why do you go on with it? >a
 - Would you do one for me? >b
-a: It looks like a fork. The potter says there are hardly any names with it. (She tries the nail on her thumb.) I'm in no hurry. I would as soon stay ignorant.
-b {name_cut}: Say it slowly. (She says it after you three times, so that it can get used to her.) I'll put him at the turn, where there's sun in the evening. Did he like company? Then he can go by the twins.
+a: Because the king's clerks write down how many. They don't write down who. If this city falls, I want them to find a wall with all of us on it.
+b {name_cut}: Yes. Tell me his name, and say it slowly. (She cuts it, letter by letter.) It's done. He's next to Eucles. You can come here whenever you want to.
 -- widow_2 [day>6 day<15]
-The king's man came. It was spoiling the plaster, he said. He had a boy with him, and a bucket of white. I stood there with my nail, and I thought, now we'll see what I do. But the boy had started to read it. He got to there, and put down the bucket, and he said, "That's my brother. You've spelled him wrong."
-- What did the king's man do? >a
-- Had you? >b
-a {rumour}: He took off his cap, and then he didn't know where to put it. He read the whole of it, both sides. It was dark when he had done. He said that he would tell them the plaster was sound.
-b: One letter. I let the boy put it right. He leaned so hard that it went through to the stone. You can feel it. That's the deepest on the whole wall, and it's the one that I got wrong.
+The king's steward came to have the wall painted over. He said that it was bad for morale. He brought a man with a bucket of whitewash. The man started to read the names, and then he stopped, and he said, "That's my brother." Nobody had told him. He'd thought that his brother was still at the ford.
+- What did the steward do? >a
+- What did you do? >b
+a {rumour}: He sent the bucket away. Then he read the whole wall, and it took him until dark. He told me the true number. It's twice what they announced.
+b: I gave him the nail, and I let him deepen the letters himself. He was there until night. He comes every evening now, and he brings oil for my lamp.
 -- widow_3 [day>14]
-A man came last night with his hood up, and wanted a name done. I told him to say it slowly. It was one of theirs. He had killed him, he said; and the man had told him his name, dying, and now he was the only one who'd got it, and he couldn't sleep. What would you have done?
-- Sent him away. >a
-- Cut the name. >b
-a: I had my hand on the door. Then I thought, that's some woman's Eucles. (She lowers the lamp. It's near the ground, and very neat.) I put him in with ours. He isn't doing them any harm.
-b {mercy morale+1}: Yes. (She breathes out.) I've told no one else. It's down there, behind the grass. And then I went to bed, and I slept, and I hadn't noticed until then that I hadn't been. It had that letter in it. The fork.
+A soldier came last night and asked me to cut a name. It was a Greek's. He'd killed the man himself, at the ford, and the man had told him his name while he was dying. He said that he couldn't sleep. He said he was the only person in the world who knew.
+- I'd have sent him away. >a
+- Did you do it? >b
+a: I almost did. They killed my husband. Then I thought that some woman over there doesn't know, and she's still waiting. I waited too. So I cut it.
+b {mercy morale+1}: Yes. It's low down, where people won't see it. Afterwards I slept through the night. I haven't done that since Eucles was killed.
 -- widow_lamp
-Hold the lamp. Not so near, you'll smoke him. You put the nail in straight, and you turn it; if you scratch, it comes away. They all want me to be quick. But it's the only thing we will ever do for him that's slow. How old was he? I don't put it down. I just like to know how deep.
-- Nineteen. >a
-- Older than me. >b
-a: Then we'll go right in. (She does. The white dust runs down, and she doesn't blow it away.) There. Some child will come along here, trailing a finger, all down the wall, and it will drop into that. That's what I think about.
-b {morale+1}: And looked after you, did he? They do. (She moves over.) Then you do the last letter. Go on. They're never straight, the first one. He would know it anywhere.
+Hold the lamp closer for me, please. Three more today. I have to finish before morning, because the mothers will come. This one was my neighbour's youngest, and I'm the one who taught him to count. Tell me something, while I'm working. Is it true that they're going to attack again tomorrow?
+- Yes. At dawn. >a
+- We'll hold them. >b
+a: Then I'd better sharpen the nail tonight. (She doesn't look round.) Go and get some sleep. I don't want to cut yours.
+b {morale+1}: Good. Say it as if you believe it, when you go past the mothers. It helps them. (She moves along to the next name.) It helps me as well.
 
-== king_priam | Priam | king of Troy, father of fifty | courteous to everyone, like a host whose house is on fire
+== king_priam | Priam | king of Troy; most of his sons are dead | dignified; courteous; exhausted
 -- priam_geese [!hero]
-Forgive me. I know your father's face, and I cannot find the name that goes with it. I used to know every man in the city, and now they go past so quickly. No, don't tell me, it's good for me. There were geese in it. He laughed like a gate.
-- That was my uncle, my lord. >a
-- That is him exactly. >b
-a {favour}: So it was! And your father was the quiet one who stood behind him, and paid. You see, it is all in there. It's only that they have piled so much on top of it. Go carefully tomorrow. I've only just got you back.
-b {morale+1}: I am so glad. (He holds your hand a little longer than a king would.) One likes to get a face right. Give him my... Ah. No. It was at the ditch. Yes. I was on the tower. I believe I saw it.
+I know your face. Your father served me, and I can't find his name. Forgive me. I used to know every man who carried a spear for this city. There have been so many new ones, and they're gone before I've learned who they are. Tell me your name. I'll make sure that I remember it.
+- My father died for you, my lord. >a
+- I'm proud to serve you, my lord. >b
+a {favour}: Then I owe your house more than I can pay. (He bows his head to you.) If you ever need anything from me, come to the palace. They'll let you in.
+b {morale+1}: And I'm proud of you. All of you. I watch every fight from the tower. I want you to know that. I've never once looked away.
 -- priam_guest [!paris]
-They would like me to hate her. I have tried, in the evenings, for the sake of the others. She came in at that door with my foolish boy, and she was shaking; and I thought, she is somebody's daughter, and it's a long way. A guest is a guest. It's the whole of what we are.
-- It has cost you your sons. >a
-- You did right, my lord. >b
-a: Yes. (Nothing moves in his face.) I go through it at night, as one tries the doors. If I'd shut mine, I should have them all; and they'd be the sons of a man who shuts it. I don't say that that's an answer.
-b {morale+1}: I was very likely wrong. But I should do it again, and it's restful to know that about oneself. Will you have some of this? It's eel. I bought it myself. I believe that I was cheated!
+My council wants me to send Helen back. Some of them say it to my face now. When she came here, she was frightened and she had nowhere to go, and I gave her my protection. A king who breaks his word to a guest isn't worth much. But I've buried so many sons for it.
+- It cost you your sons, my lord. >a
+- You kept your word, my lord. >b
+a: Yes. I count them every night. If I'd turned her away at the door, they would be alive. I know that. I have to go on, knowing that.
+b {morale+1}: I did. I hope that it was right. If the city lives, people will say that it was honour. If it falls, they'll say I was an old fool.
 -- priam_doors [night !hero]
-You can't sleep either. Come along, I am doing the rounds. Fifty rooms, all down this side, and the lamps lit; my wife used to say that it was like keeping an inn. One listens at a door for breathing, you know, when they're small. And then one goes on listening. Stone is very quiet.
+You're awake as well. I walk through the palace at night. I built fifty rooms on this side, one for each of my sons, for them and their wives. There used to be so much noise here. Now I go past one empty room after another, and I still stop at every door.
 - How many are left, my lord? >a
-- Let me carry the lamp. >b
-a: Nine. (He hasn't had to think.) I was going to say, nine at home tonight. As if the rest were out somewhere. Do mind the step, it's worn just there. They would all run.
-b {favour morale+1}: Would you? One's arm gets tired. (You go the length of the passage at his pace. At each door he lifts his hand, and doesn't knock.) Thank you. That was very good company. You walk just like somebody.
+- Let me carry the lamp for you. >b
+a: Nine. This morning I had ten. (He puts his hand on the door beside him.) This was his room. I haven't been able to go in. His mother's there.
+b {favour morale+1}: Thank you. (He walks slowly beside you, and he tells you the name of each son as you pass his door.) You've been patient with an old man. I won't forget it.
 
-== helen | Helen | of Sparta; of Troy; she answers to either | precise; mocks herself; notices everything
+== helen | Helen | the wife of Menelaus, who left him for Paris; the war is being fought over her | precise; ashamed; self-critical
 -- helen_window [!paris]
-You may stare. Everyone has to get it over with, and I find that it's best near a window. There. It's usually the nose that surprises them. When I was nine a priest told me that I would be the death of a great many men. He meant it kindly. One ought to be so careful, with children.
-- You're not what I thought. >a
-- Do you blame yourself? >b
-a {morale+1}: No. I am smaller, and I've got a cold. (She blows her nose, with great distinction.) I'm so pleased. They always have me finished before they come in. Tell me, what is it like out? Not the war. Out.
-b: Every morning, while I do my hair. There's a goddess in it, and a boy with a nice voice. But I knew where the door was, and I had my sandals in my hand. I should like that remembered. They will say I was carried.
+You can stare. Everybody does. You're wondering if I was worth it, and I can tell you that I wasn't. Every morning I hear the gate open and I hear you all go out. I know that you're going because of me. Some of the women spit when I walk past them. I don't blame them.
+- Why did you leave Sparta? >a
+- The kings wanted this war, not you. >b
+a: I was unhappy, and Paris was kind to me, and I thought it would only hurt one man. I had a daughter there, and I left her. I walked out by myself. Nobody forced me.
+b {morale+1}: That's generous of you. I'd like to believe it. (She looks at you carefully.) Please come back tonight. I'd rather not have to count one more.
 -- helen_brothers [day>3]
-I go up to the tower, and the old men make room, and I do the names for them. That one's Ajax. That's Idomeneus; he used to stay with us; he is a great eater. I look for my two brothers every time. There's nobody rides like them. They haven't come. I expect that they are ashamed of me.
-- Perhaps they stayed at home. >a
+The king asks me to stand on the wall and name the Greek captains for him. I grew up with those men. I can see all of them from here, except my two brothers. Castor and Polydeuces would never have stayed at home. I've been looking for them for nine years. Nobody will tell me anything.
+- Perhaps they never came. >a
 - I could ask a prisoner. >b
-a: They never stayed at home in their lives. (She is looking west, and a little upward.) People go quiet when I speak of it. I've noticed, of course. I don't ask. I am keeping it for when I'm old.
-b {errand:brothers}: Castor, and Polydeuces, with the broken nose. They'll be together. (She stops.) No, don't ask. If you should happen to hear something, come and tell me that it's raining. I shall know.
+a: Perhaps. When I ask, people go quiet, and they change the subject. (She looks out over the plain.) I think I know what that means. I'd still like someone to say it.
+b {errand:brothers}: Would you? They're twins. Everyone in Greece knows them. If they're dead, don't be gentle with me. Just come here and tell me. I'd rather know.
 -- helen_red [day>6 !paris !menelaus]
-I saw Menelaus from the wall. He has got stout. I used to find him standing in a room with his hands out, like that, trying to think what he'd come in for. And there he was in the middle of a battle, just the same. I laughed. And then I had to sit down on the stairs.
-- Would you go back? >a
-- And Paris? >b
-a: I've not been asked that. They ask if I'd be taken. (She winds the wool round and round two fingers.) I had a daughter. She was nine. I would go back to see how tall she is, from the other side of the road.
-b: Paris is lying down. He has been very brave, and he's got a scratch. No, I'm not being fair. He makes me laugh. It's what he's for. It is a pity that it should have come so dear.
+I saw Menelaus today from the wall. He was my husband for ten years. He's older, and he's got thin. He was standing over a wounded man and keeping the others off him. He was always like that. He was never cruel to me, not once. I'd told myself that he was. It made it easier.
+- Would you go back to him? >a
+- Do you love Paris? >b
+a: He might kill me. He'd have the right. But yes. If it ended this, I'd walk out through that gate tonight. I've asked them to let me. They won't.
+b: I did. I left everything for him. Now I hear him explaining why he can't go out today, and I hear Hector going out instead. (She turns away.) I chose him. That's what I've got.
 
-== andromache | Andromache | of Thebe under Placus; Hector's wife | direct; has added it all up already
+== andromache | Andromache | Hector's wife; Achilles killed her whole family | direct; clear-eyed; terrified for her husband and son
 -- andromache_tooth [!hector]
-Is he with you? No, you'd have said. Come in out of the wind, and don't wake the boy. You're one of the ones who stand next to my husband. I wanted to see what you looked like. I can tell from his feet on the stair how many of you there are left. Sit. You'll eat something.
-- He talks about you both. >a
-- What shall I tell him? >b
-a {fed}: What does he say? He'll have said that there's a tooth. (She is cutting the bread against her chest.) There is. On the left, and none of us has slept for it. That's what I should like to be at war with. Teeth.
-b {oath}: That by the fig tree the wall is low, and they've tried it three times. He could stand there and be just as brave, forty paces from his own door. I've told him. You tell him. Say that you thought of it.
+You serve with my husband. Sit down, and tell me the truth, because he won't. Is he wounded? He came home last night and slept in his tunic, so that I wouldn't see. He told me that everything's going well. I can hear the fighting from here. It's closer than it was a month ago.
+- He took a cut on the shoulder. >a
+- He told me not to say. >b
+a {fed}: I thought so. Thank you. (She puts bread and cheese in front of you.) Eat. You look worse than he does. Is somebody looking after you?
+b {oath}: Then it's bad. (She takes hold of your arm.) Stay beside him tomorrow. If he goes too far forward, bring him back, even if he orders you not to. Swear it.
 -- andromache_shoes [day>4 !hector]
-My father had seven sons and a town, with a wood behind it. It was one man who did it, in one day. I could show you him from the wall. He burned my father in his armour, very properly, and I'm told there are elms there now. So I have done this once. I know what you do first.
-- What do you do first? >a
+My father was the king of Thebe. Achilles came there with his army, and in one day he killed my father and all seven of my brothers. My mother died afterwards. So I know what happens when a city falls. I've been through it once. Hector is all the family I have, apart from my son.
+- What should people do, if it happens? >a
 - It won't happen here. >b
-a {lore}: You find your shoes. Nobody tells you. I walked two days behind a cart, on stones. There's a pair by every door in this house now, and a small pair in a basket, somewhere else. He keeps growing out of them. I keep changing them.
-b {morale+1}: You're a good boy. (She says it just as she would to the one in the cradle.) Then stand near my husband, and see that it doesn't. Take that with you. There's an egg in it.
+a {lore}: Move at once. Don't pack anything. The ones who went back for their things were the ones who were caught. And stay off the wide streets. They come that way.
+b {morale+1}: They said that in Thebe too. (She looks at the cradle.) But I believe you mean it. Go and stand next to my husband, and make it true.
 -- andromache_water [!hector]
-I've the water on. He'll want it hot, though he never says so. I put it on at noon, and I let it go off, and I put it on again. The girls think that I'm mad. But if there's a bath hot, then he is somebody who is coming home to it. You wouldn't do it for a man who... You see. It makes sense.
-- He'll be here before it boils. >a
-- Let me bring you some wood. >b
-a: He won't. He stops on the stair. There's a stone by the turn that he sits on, to put his face right. He thinks that I don't know. I give him until I've counted forty, and then I drop something.
-b {morale+1}: The big pieces go at the back. (You kneel, and build it up; and for a while she only stands there, holding the jug.) That's nice. That's how he does it. He does it badly, too.
+I heat the water for his bath every afternoon, before he comes home. My servants say I should wait until I see him at the gate, because we're short of wood. I can't do that. If I waited, it would mean that I thought he might not come. So I light the fire at the same time every day.
+- He'll come home. >a
+- I'll bring you some wood. >b
+a: One day he won't. He knows that as well as I do. He told me so on the wall, with our son in his arms. And then he went out.
+b {morale+1}: Thank you. (She watches you stack it.) He does it for me when he can. He's done it only twice this month. Stay with him tomorrow, please.
 -- andromache_hector [hector]
-You've blood in your hair. Don't touch him with those. Wash. (She doesn't turn round until you have done it.) He stood up today. By himself, by the chest, for as long as it takes to say so. And then he sat down, and looked round to see who had done that to him.
-- Did he cry? >a
-- Come up on the wall with me. >b
-a {morale+1}: He laughed. He thinks it's a thing the floor does. (She has your hand, and is getting something out of it with a pin.) Stay in tonight. I am not asking. I'm saying it, so that it has been said.
-b: To look at them? I look at them all day. (But she puts on a shawl, and lifts the boy; and he takes hold of your beard with his whole weight, like a man going up a rope.) There. He does that for both of us.
+You're bleeding. No, don't tell me that it's someone else's. Sit down and let me see it. Your son stood up by himself today. I wanted you to be here. You go out through that gate every morning, and I go up on the tower, and I watch for your helmet. If I lose sight of it, I can't breathe.
+- I have to go out there. >a
+- Come here. Both of you. >b
+a {morale+1}: I know. If you didn't, you wouldn't be the man I married. (She ties the bandage tight.) But stay near the wall tomorrow. By the fig tree. Do that for me.
+b: (She brings the boy, and he reaches for your face.) He was frightened of the helmet last time. He isn't frightened of you. Stay with us until it gets dark. Please.
 
-== cassandra | Cassandra | daughter of Priam; tells the truth | calm; courteous; funny; without hope
+== cassandra | Cassandra | Priam's daughter; she sees the future, and nobody believes her | calm; clear; desperate underneath
 -- cassandra_dog
-You're going to ask me if you will live, and I'll tell you, and you'll think, poor thing. Everyone is so kind. He gave me the truth, you see, and then he spat in my mouth, so that nobody should believe it. You will see a brown dog tomorrow. That's how I always start. It never helps.
+I can see what's going to happen. Apollo gave me that. Then I refused him, and he made sure that nobody would ever believe me. I told them this war was coming. I told my brothers how they would die. They patted my hand. I've been right every time, and it hasn't saved anyone.
 - I believe you. >a
-- What colour was the dog? >b
-a: No, you don't. But you said it nicely. (She puts a finger on your sleeve, where there's a loose thread.) That is where it goes in. It isn't deep. You'll think, how strange, she said so; and then you'll think that I must have guessed.
-b {morale+1}: Brown. (Then she hears what you have done, and laughs, and it quite changes her.) Oh, nobody does that. They only want to argue. Tell me something. Tell me something that isn't true at all. I would like a turn.
+- What do you see for me? >b
+a: You want to. That's kind. But in an hour you'll tell yourself that I'm ill. You won't even notice yourself doing it. Everyone does. I'm used to it.
+b {morale+1}: A spear, low down, on your left side. You'll see it in time. (She touches your shield.) You'll forget that I told you. But you'll lower this, and you won't know why.
 -- cassandra_carpentry [day>9]
-I dreamed about carpentry. Shavings; a lovely smell. A big gentle man was making a stair, on the inside of something, and singing. I told my father. He said, "A ship?" I told the council, and one of the old men gave me a honey cake. Do you know what a horse has inside it?
-- Hay. >a
-- Tell me. >b
-a: That is what they said. (She's breaking up the honey cake for the birds, and putting the crumbs in a line.) Hay. Yes. Thirty or so pieces of hay with their knees up, trying not to cough.
-b {rumour}: Men. (She waits. You feel the word come in at your ear, and find that all the seats are taken.) There, it's gone. What did I say? You see? You thought it was something about the weather.
+They're going to leave. One morning the beach will be empty, and there'll be a wooden horse standing on it, as high as a house. My father will bring it into the city. There'll be singing. There are armed men inside it. I've told the council, and I've told the king. They called for a doctor.
+- Why would they leave a horse? >a
+- What happens after that? >b
+a: As an offering to Athena. That's what they'll say. Everyone will be so tired of the war that they'll want it to be true. That's why it'll work.
+b {rumour}: Fire. They'll come out at night and open the gate. (You feel yourself starting to doubt her, and you can't say why.) There. It's happened to you too. I can see it.
 -- cassandra_hills [night]
-Oh, it's you. I have just been talking to you. You were much older; you had a stick, and a girl with you who wouldn't hold your hand. You were telling her how you came out by the river, in the wet, with a stranger's child on your back. You had some of it wrong.
+I had a dream about you. The city was burning. You were in a passage under the wall, and the water was up to your knees, and there was a child on your back. She wasn't yours. You'd stopped to pick her up. I woke up crying, and I was happy. I'm never happy.
 - Then I live. >a
-- Who was the child? >b
-a {morale+1}: You needn't listen to me. Nobody does. (But she straightens your collar, as one does for a child who's setting out.) It was raining there. I was so pleased to see you that I forgot to ask what had become of me.
-b {secret:tunnel}: I don't know. She had her thumb in her mouth. You'd picked her up because she was there. (She listens.) It's a low door, behind the cistern. You'll forget that I said so. But your feet won't.
+- Where was the passage? >b
+a {morale+1}: You do. You and sixty others. It's the only good thing I've ever seen. I haven't told anyone, in case that changes it. I had to tell you.
+b {secret:tunnel}: Behind the cistern, by the potter's yard. There's a low door. You won't believe me tomorrow. But when the time comes, you'll go there. I saw you do it.
 
-== armourer | Chalcon | in the lower city; half his customers are dents | grumbles tenderly at bronze
+== armourer | Chalcon | makes and repairs armour in the lower city | gruff; careful; takes every death personally
 -- armourer_string
-Hold still, let me look at you. What's this, string? Who does up a breastplate with string? And stand a bit side-on. It's made like a bell, do you see, so that things slide off it. If you face them square you are only a door, and they're all knocking.
-- Can you mend it? >a
-- Where is it thinnest? >b
-a {mended}: I knock it out from behind. It's the same with people. (Tap, tap, with his tongue between his teeth.) It'll always remember where it was. But it will stop arguing with your ribs.
-b {lore}: Under the arm, and the throat, and the backs of the legs. The same as his. So don't look at his eyes. Look at his straps. When a strap moves, there's going to be a hole.
+Come here. Who tied this strap? It's half torn through. If that goes in the middle of a fight, the whole plate drops, and you're dead. I had a man in here yesterday with a strap like that. I told him to leave it with me. He said he'd come back after the battle.
+- Can you mend it now? >a
+- Where's the armour weakest? >b
+a {mended}: Take it off. (He works fast, and he checks every other strap while he's doing it.) It's sound. I've beaten out the dent as well. Don't go out in bad armour. Ever.
+b {lore}: Under the arm, at the throat, and behind the knee. Theirs is the same as yours. If he lifts his arm to strike, that's where you hit him.
 -- armourer_leaf [day>4]
-I put a mark inside each one, a leaf, on the left, where it would be warm. I've made eleven hundred, and I have had four hundred back. I put my hand in, and I feel for the leaf, and I say, ah, it's you, and what was the matter? And I put my finger through, and I say, oh. I see.
-- You do good work. >a
-- It wasn't the bronze that failed. >b
-a: I did good work on the seven hundred that I've never seen again. They could be hanging on a nail somewhere. (He's threading a new strap, by feel.) They could be at the bottom of the river. I say, a nail.
-b {morale+1}: No. That was a big man with an axe, and there isn't a leaf for that. (He looks at the dent almost fondly.) Put it on. Arm up. Bend. Are you in there? Good. Stay in there.
+I put my mark inside every breastplate I make. When they strip the dead, the armour comes back here to be repaired. I turn it over, and I see my mark, and I see the hole. Then I know that I made something for a man, and that it didn't save him. Four hundred so far.
+- You've saved many more than that. >a
+- Nothing would've stopped some of those. >b
+a: Perhaps. Those ones don't come back to me, so I never see them. (He picks up his hammer.) You could tell me when one of them works. I'd like that.
+b {morale+1}: No. That's true. This one was an axe. I couldn't have stopped that. (He hands you your own.) But I've doubled the plate over your heart. Just in case.
 -- armourer_plough [won_last !hector]
-Hector was in last night. He puts it down on the bench, and he says, "There's a bit of a knock." You could keep an egg in it! And he sits on my anvil and eats an onion, and asks about my knee, and I look at the thing, and I think, I have made a shirt for a man to be hit in.
-- What does he ask you for? >a
-- What would you sooner make him? >b
-a {whetted}: Lighter. They all want it lighter, so as to run. He wants it so that the boy can lift the helmet. (While he's talking he has taken your blade, and done something to it, and given it back.) There.
-b: A plough. I've done a drawing. There is a curve to it here, for stones; there's nothing like it. It's on that shelf, behind the greaves. He saw it. He never said anything, but he ran his thumb down it to the end.
+Hector brought me his helmet last night. There was a dent in it as deep as my thumb. Another blow in the same place would have killed him. I told him he needs to rest. He asked me how long the repair would take, and he sat on the floor and waited. He was asleep in a moment.
+- Did you mend it? >a
+- He never stops. >b
+a {whetted}: I made it stronger than it was. Give me your sword as well, while I've got the fire hot. (He sharpens it.) You fight next to him. You need it too.
+b: No. I let him sleep for an hour, and I told him that the work was slow. It's the only help I could give him. He thanked me and went back to the wall.
 `;
 
 const HOUR_WORDS = { night: ['night', 'dusk'], early: ['dawn', 'morning'] } as const;
