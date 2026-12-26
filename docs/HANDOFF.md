@@ -1,5 +1,8 @@
 # Where the work stands
 
+**All text follows `docs/WRITING.md`** (serious war film, clear on the first reading, no jokes). It replaces any older note on voice.
+
+
 Branch `claude/laughing-newton-qqalte`. Everything is committed there. Read `README.md`, `docs/DESIGN.md` and `docs/STEAM.md` first.
 
 ## House rules for the code

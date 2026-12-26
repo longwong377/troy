@@ -21,8 +21,7 @@ textures are baked by shaders at load, every piece of armour is modelled in code
 Bone limestone, ochre dust, sun-gold bronze, wine-blue sea, crimson cloaks, Myrmidon black, Trojan lapis, Achaean
 madder red. Low sun, long shadows, dust in the light. Interface in black glaze and terracotta with meander borders;
 serif capitals; never neon, never sci-fi. Grounded and tactile: worn edges, dents, stains, patched cloth.
-Tone of all writing: spare, concrete, Homeric in image but plain in word. No jokes about modern things, no
-pseudo-archaic "thee/thou". Nothing quoted from modern translations or from any film.
+Writing: see `docs/WRITING.md`: a serious war film, clear on the first reading, no jokes, no riddles.
 
 ## World (metres; +X east to Troy and dawn, −X west to the sea and sunset, −Z north, +Z south, +Y up)
 
