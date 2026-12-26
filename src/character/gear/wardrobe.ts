@@ -62,6 +62,7 @@ void paint;
 
 /** How far down the arm the sleeves come: 1 a short tunic, 2 to the elbow, 3 to the wrist. */
 const SLEEVE: Record<string, number> = { chiton: 1, chitonLong: 2, tunicWool: 2, robe: 3 };
+/** how much lower the tall shields hang than the round one the ranks were drilled with, m */ const TALL: Record<string, number> = { tower: 0.17, eight: 0.14, dipylon: 0.05 };
 export class Wardrobe {
   readonly fit: Fit; private far: Fit; private made = new Map<string, GearGeo>(); private hair = new Map<string, THREE.BufferGeometry>();
   constructor(gpu: BodyGPU) { this.fit = new Fit(gpu, 1); this.far = new Fit(gpu, 2); }
@@ -80,7 +81,7 @@ export class Wardrobe {
   /** Lighter cuts for the crowd: 0 near, 1 middle, 2 far. Made once per piece. */
   light(name: string, l: number): THREE.BufferGeometry { const k = `${name}${l}`; let g = this.thin.get(k); if (g) return g; const s = this.get(name).lods, a = s[Math.min(l === 0 ? 1 : 2, s.length - 1)], n = a.index!.count / 3, slim = PIECES[name].slot === 'hand'; g = simplify(a, l === 0 ? Math.min(n, 1100) : l === 1 ? Math.max(slim ? 90 : 60, n * 0.5) : Math.max(slim ? 26 : 18, n * (slim ? 0.10 : 0.16))); this.thin.set(k, g); return g; }
   suit(names: readonly string[], l: number) {
-    const plate = names.some((n) => PIECES[n].slot === 'body' && n !== 'disc'); return mergeGeos(names.map((n) => { const g = this.light(n, l); if (!plate || PIECES[n].slot !== 'under') return g;
+    const plate = names.some((n) => PIECES[n].slot === 'body' && n !== 'disc'); return mergeGeos(names.map((n) => { const g = this.light(n, l); if (TALL[n]) { /* carried low: see `hung` in the animator */ const k = `${n}${l}|hung`; let c = this.thin.get(k); if (!c) { c = g.clone(); const P = c.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, P.getY(i) - TALL[n]); this.thin.set(k, c); } return c; } if (!plate || PIECES[n].slot !== 'under') return g;
       // cloth under a cuirass is not worth drawing, and from afar it would fight with it
       const k = `${n}${l}|cut`; let c = this.thin.get(k); if (c) return c; const P = g.attributes.position, I = g.index!.array, o: number[] = []; for (let i = 0; i < I.length; i += 3) { let y = 0, x = 0; for (let q = 0; q < 3; q++) { y += P.getY(I[i + q]) / 3; x += P.getX(I[i + q]) / 3; } if (y > 1.02 && Math.abs(x) < 0.13) continue; /* the sleeve and what it hangs from stay, or his shoulder looks out through the hole */ o.push(I[i], I[i + 1], I[i + 2]); } c = new THREE.BufferGeometry(); for (const q in g.attributes) c.setAttribute(q, g.attributes[q]); c.setIndex(o); this.thin.set(k, c); return c; }));
   }

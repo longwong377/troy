@@ -4,7 +4,7 @@ import type { Clip } from '../core/assets.ts';
 import { aim, B, fk, limbIK, NB, PARENT, Pose, type Rig, rigidRow, skin, toLocal } from './skeleton.ts';
 import type { Guard } from '../combat/arms.ts';
 import { type Blow, blowPose, type Brace, bracePose, guardPose, Hold } from '../combat/path.ts';
-import { ACTS, Stance, glance } from './acts.ts';
+import { ACTS, bearing, Stance, glance } from './acts.ts';
 
 /** What the fighter asks of his body this frame. World space unless it says otherwise. */
 export class Ctl {
@@ -12,7 +12,7 @@ export class Ctl {
   /** 0 at rest .. 1 ready to fight */ guard = 0; /** warding with shield or weapon */ ward = 0; wardX = 0; wardY = 0; /** the shield has been struck aside */ loose = 0; crouch = 0; lean = 0;
   aimPitch = 0; lookX = 0; lookY = 0; lookZ = 1; /** is there something to look at */ look = 0;
   /** which way he holds it when he is waiting: 0..3 */ style = 0;
-  weapon: Guard | null = null; shield = false; bigShield = false; /** held by a bar behind the boss, out in the fist */ centre = false; left: number | undefined = undefined; hands: 1 | 2 = 1;
+  weapon: Guard | null = null; shield = false; bigShield = false; /** half as tall as this, m */ tall = 0.42; /** held by a bar behind the boss, out in the fist */ centre = false; left: number | undefined = undefined; hands: 1 | 2 = 1;
   blow: Blow | null = null; /** 0 none, 1 winding, 2 striking, 3 recovering */ phase = 0; u = 0; /** seconds a full wind-up takes */ wind = 0.3;
   kick = -1; bash = -1; draw = 0; /** arrow release */ limp = [0, 0]; armR = 1; armL = 1; tired = 0; stagger = 0;
   /** something else he is doing, see ACTS; '' for nothing */ act = ''; /** seconds into it */ actT = 0; /** how fast one act melts into the next, 1/s */ actRate = 7; /** makes one man's fidgeting unlike another's */ seed = Math.random();
@@ -64,7 +64,8 @@ export class Animator {
   }
 
   update(dt: number, c: Ctl, ground: Ground) {
-    this.slide += ((c.phase > 0 && c.blow?.choke ? c.blow.choke : 0) - this.slide) * damp(c.phase === 2 ? 26 : 7, dt);
+    this.dt_ = dt;
+    this.slide += ((c.phase > 0 && c.blow?.choke ? c.blow.choke : c.act && c.weapon !== 'bow' && c.guard < 0.5 ? this.actNow.v[45] * this.actW : 0) - this.slide) * damp(c.phase === 2 ? 26 : 7, dt);
     const { rig, pose, G, P, k } = this, cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), sc = c.scale, S = k * sc; this.stepped = 0;
     // ---- where the legs are going
     const lx = c.vx * cs - c.vz * sn, lz = c.vx * sn + c.vz * cs, v = Math.hypot(lx, lz) / S; this.sp0 += (v - this.sp0) * damp(14, dt); const sp = this.sp0, attack = c.phase === 1 || c.phase === 2;
@@ -115,13 +116,13 @@ export class Animator {
     qMul(G, B.handR * 4, G, B.farmR * 4, pose.rot, B.handR * 4); qRot(v1, 0, G, B.farmR * 4, rig.off[B.handR * 3], rig.off[B.handR * 3 + 1], rig.off[B.handR * 3 + 2]); for (let i = 0; i < 3; i++) P[B.handR * 3 + i] = P[B.farmR * 3 + i] + v1[i];
     // ---- weapon and shield
     { const t = Math.cos((this.phase - 0.03) * TAU), run = sat((sp - 1.4) / 3); this.swingA = (this.back ? 0.4 : 1) * mv * (1 - aw) * (0.055 + 0.13 * run) * (1 - 0.62 * c.guard * (1 - run * 0.5)) * (1 - c.ward) * (c.phase || c.draw > 0 || c.bash >= 0 ? 0 : 1); this.swing += (t * this.swingA - this.swing) * damp(18, dt); }
-    this.arms(dt, c); if (aw > 0.01) for (const s of [0, 1] as const) { const w = aw * act[9 + s], o = 27 + s * 9; if (w < 0.01) continue; this.hand(s, act[o] * k, (act[o + 1] - 0.967 * 0) * k * 1 + 0, act[o + 2] * k, act[o + 3], act[o + 4], act[o + 5], act[o + 6], act[o + 7], act[o + 8], w); if (s) this.regripR(c, w); else this.regripL(c, w); }
+    this.arms(dt, c); if (aw > 0.01) for (const s of [0, 1] as const) { const w = aw * act[9 + s], o = 27 + s * 9; if (w < 0.01) continue; let hx = act[o] * k, hy_ = act[o + 1] * k, hz_ = act[o + 2] * k; if (c.act === 'carry') { /* what he carries rides on his chest and leans when he leans: the hand goes where it is */ const wide = (rig.off[B.clavL * 3] + rig.off[B.uarmL * 3]) / (0.185 * k); qRot(v1, 0, G, B.spine3 * 4, hx - (1 - Math.min(1, wide)) * 0.19 * k, hy_ - 1.182 * k, hz_ + 0.02 * k); hx = P[9] + v1[0]; hy_ = P[10] + v1[1]; hz_ = P[11] + v1[2]; } this.hand(s, hx, hy_, hz_, act[o + 3], act[o + 4], act[o + 5], act[o + 6], act[o + 7], act[o + 8], w); if (s) this.regripR(c, w); else this.regripL(c, w); }
     // ---- feet
     this.legs(dt, c, ground, mv, st, act, lw);
     for (const b of [B.uarmL, B.uarmR, B.handL, B.handR, B.farmL, B.farmR]) toLocal(pose.rot, G, b); this.ease(dt, c, false); this.finish(c);
   }
   private actNow = new Stance(); private actTo = new Stance(); private actW = 0; /** how far he has let himself stand easy */ private slack = 0;
-  private actStep(dt: number, c: Ctl): Float32Array { const f = c.act ? ACTS[c.act !== 'stand' || !c.weapon || c.weapon === 'fist' || c.weapon === 'bow' ? c.act : c.weapon === 'spear' || c.weapon === 'pole' ? 'post' : 'low'] : undefined; if (f) { this.actTo.reset(); f(c.actT, this.actTo, c.seed); if (this.actW < 0.01) this.actNow.v.set(this.actTo.v); else this.actNow.toward(this.actTo, damp(c.actRate * 1.6, dt)); } this.actW += ((f ? 1 : 0) - this.actW) * damp(c.actRate, dt); if (!f && this.actW < 0.005) this.actW = 0; else if (f && this.actW > 0.995) this.actW = 1; return this.actNow.v; }
+  private actStep(dt: number, c: Ctl): Float32Array { const f = c.act ? ACTS[c.act !== 'stand' || !c.weapon || c.weapon === 'fist' || c.weapon === 'bow' ? c.act : c.weapon === 'spear' || c.weapon === 'pole' ? 'post' : 'low'] : undefined; if (f) { this.actTo.reset(); f(c.actT, this.actTo, c.seed); if (c.weapon && c.weapon !== 'fist') bearing(this.actTo, c.act, c.seed, c.weapon === 'spear' || c.weapon === 'pole', c.weapon === 'bow', c.shield); if (this.actW < 0.01) this.actNow.v.set(this.actTo.v); else this.actNow.toward(this.actTo, damp(c.actRate * 1.6, dt)); } this.actW += ((f ? 1 : 0) - this.actW) * damp(c.actRate, dt); if (!f && this.actW < 0.005) this.actW = 0; else if (f && this.actW > 0.995) this.actW = 1; return this.actNow.v; }
   /** Springs that carry the weapon between poses; blows are followed exactly. */
   private holdStep(dt: number, c: Ctl) {
     const h = H1, g = c.weapon ?? 'fist'; let w = 11; if (c.phase === 1 && c.blow) { blowPose(c.blow, 1, 0, h); w = clamp(3.6 / Math.max(0.08, c.wind), 8, 24); } else if (c.phase === 2 && c.blow) blowPose(c.blow, 2, c.u, h); else { guardPose(g, c.guard, c.ward, c.shield, c.aimPitch, c.wardX, c.wardY, c.left, h, c.style); if (c.phase === 3) w = 9.5; else if (c.ward > 0.5) w = 19; const br = Math.sin(this.idleT * 1.9) * (0.004 + 0.012 * c.tired); h.py += br; h.pz += br * 0.4; if (c.bash >= 0) { h.pz -= 0.05; h.yaw = -0.7 * Math.sin(sat(c.bash) * 3.14); h.pitch += 0.2; } }
@@ -159,12 +160,12 @@ export class Animator {
     } else if (c.weapon === null) { this.gripR = 0.42; this.hang(1, c); }
     const L = B.uarmL * 3;
     if (c.shield) {
-      const op = c.phase === 2 ? smooth(c.u * 1.5) * (c.bigShield ? 0.62 : 0.85) : c.phase === 3 ? (1 - c.u) * 0.6 : 0; const ope = Math.max(op, c.loose * 0.95); const at = c.act === 'charge' || c.act === 'bear' ? this.actW : 0; /* running at them, the shield goes first */ bracePose(Math.max(c.guard, at), Math.max(c.ward, at * (c.act === 'bear' ? 0.5 : 0.12)), c.bigShield, c.aimPitch, c.wardX, ope * (1 - c.ward), BR); const b = this.br, r = damp(c.ward > 0.5 || c.loose > 0.5 ? 20 : c.phase === 2 ? 16 : 11, dt); for (const n of KEYS) b[n] += (BR[n] - b[n]) * r;
+      const op = c.phase === 2 ? smooth(c.u * 1.5) * (c.bigShield ? 0.62 : 0.85) : c.phase === 3 ? (1 - c.u) * 0.6 : 0; const ope = Math.max(op, c.loose * 0.95); const at = c.act === 'charge' || c.act === 'bear' ? this.actW : this.actNow.v[46] * this.actW; /* running at them, the shield goes first */ bracePose(Math.max(c.guard, at), Math.max(c.ward, c.act === 'charge' ? at * 0.12 : c.act === 'bear' ? at * 0.5 : 0), c.bigShield, c.aimPitch, c.wardX, ope * (1 - c.ward), BR); const b = this.br, r = damp(c.ward > 0.5 || c.loose > 0.5 ? 20 : c.phase === 2 ? 16 : 11, dt); for (const n of KEYS) b[n] += (BR[n] - b[n]) * r;
       let ex = b.ex, ey = b.ey, ez = b.ez, l = 1 / Math.hypot(ex, ey, ez); const ba = c.bash >= 0 ? Math.sin(sat(c.bash) * 3.1416) : 0; this.sag += (sy - this.sag) * damp(c.bigShield ? 9 : 13, dt); const late = clamp((this.sag - sy) * (c.bigShield ? 5 : 3.4), -0.3, 0.3); /* it is heavy: the shoulder drops and it comes after */ for (let i = 0, m = Math.max(1, Math.ceil(dt * 90)), d = dt / m; i < m; i++) for (let j = 0; j < 3; j++) { this.buckV[j] += (-520 * this.buck[j] - 19 * this.buckV[j]) * d; this.buck[j] = clamp(this.buck[j] + this.buckV[j] * d, -0.6, 0.6); } const bk = this.buck; ez = ez * l + ba * 0.7 - this.swing * 1.7 - bk[0] * 2.1; ex *= l; ey = ey * l + ba * 0.35 + late; l = 1 / Math.hypot(ex, ey, ez); ex *= l; ey *= l; ez *= l; const yw = this.tyaw.x * 0.35, cw = Math.cos(yw), sw = Math.sin(yw);
       const u = rig.uarm, tx = P[L] + (ex * cw + ez * sw) * u, ty = P[L + 1] + ey * u, tz = P[L + 2] + (-ex * sw + ez * cw) * u; let nx = b.nx * cw + b.nz * sw, ny = b.ny, nz = -b.nx * sw + b.nz * cw; nx -= bk[1] * 1.6; ny += bk[2] * 1.5; l = 1 / Math.hypot(nx, ny, nz); nx *= l; ny *= l; nz *= l; let fx = b.fx * cw + b.fz * sw, fy = b.fy, fz = -b.fx * sw + b.fz * cw; const d = fx * nx + fy * ny + fz * nz; fx -= nx * d; fy -= ny * d; fz -= nz * d; l = 1 / Math.hypot(fx, fy, fz); fx *= l; fy *= l; fz *= l;
       aim(rig, G, P, B.uarmL, B.farmL, tx, ty, tz, ex * 0.3 + 0.5, -1, -0.4); P[B.farmL * 3] = tx; P[B.farmL * 3 + 1] = ty; P[B.farmL * 3 + 2] = tz; const F = rig.farm, hx = tx + fx * F, hyy = ty + fy * F, hz = tz + fz * F; aim(rig, G, P, B.farmL, B.handL, hx, hyy, hz, -nx, -ny, -nz); P[B.handL * 3] = hx; P[B.handL * 3 + 1] = hyy; P[B.handL * 3 + 2] = hz;
       // X = -f, Y = N x X
-      const X = -fx, Y = -fy, Z = -fz, ux = ny * Z - nz * Y, uy = nz * X - nx * Z, uz = nx * Y - ny * X; qFromBasis(this.sq, 0, X, Y, Z, ux, uy, uz, nx, ny, nz); const o = (c.centre ? 0.268 : 0.09) * k, w = 0.055 * k; this.sp[0] = tx + fx * o + nx * w; this.sp[1] = ty + fy * o + ny * w; this.sp[2] = tz + fz * o + nz * w;
+      /* the forearm slants in the straps; the shield itself hangs nearly plumb until it is needed */ const pl = 0.65 * (1 - c.ward); let X = -fx, Y = -fy * (1 - pl), Z = -fz; { const e = X * nx + Y * ny + Z * nz; X -= nx * e; Y -= ny * e; Z -= nz * e; const m = 1 / Math.hypot(X, Y, Z); X *= m; Y *= m; Z *= m; } const ux = ny * Z - nz * Y, uy = nz * X - nx * Z, uz = nx * Y - ny * X; qFromBasis(this.sq, 0, X, Y, Z, ux, uy, uz, nx, ny, nz); const o = (c.centre ? 0.268 : 0.09) * k, w = 0.055 * k; this.sp[0] = tx + fx * o + nx * w; this.sp[1] = ty + fy * o + ny * w; this.sp[2] = tz + fz * o + nz * w;
       // fist round the grip at the rim
       const ax = uy * fz - uz * fy, ay = uz * fx - ux * fz, azz = ux * fy - uy * fx; qFromBasis(q1, 0, ax, ay, azz, ux, uy, uz, fx, fy, fz); qMulConjB(G, B.handL * 4, q1, 0, this.basis(0), 0); this.gripL = 1; this.hl[0] = hx; this.hl[1] = hyy; this.hl[2] = hz;
     } else if (bow) {
@@ -257,15 +258,17 @@ export class Animator {
     const { G, P, rig, shown: o, snap } = this; if (whole !== this.wasWhole) { this.wasWhole = whole; snap.copy(o); this.snapT = 0; this.snapLen = whole ? 0.12 : 0.26; }
     o.rot.set(G.subarray(0, 4), 0); for (let b = 1; b < NB; b++) toLocal(o.rot, G, b); o.pos[0] = P[0]; o.pos[1] = P[1]; o.pos[2] = P[2]; if (this.snapT >= this.snapLen) return; if (this.snapGo) this.snapGo = 0; else this.snapT += dt; const w = 1 - smooth(this.snapT / this.snapLen); if (w <= 0) return; mixPose(o, snap, w, o); fk(rig, o.rot, o.pos, G, P); this.pose.rot.set(o.rot); this.regripR(c, w); this.regripL(c, w);
   }
+  private hung = 0; private dt_ = 0;
   /** To the world. */
   private finish(c: Ctl) {
     const { G, P, wG, wP } = this, S = c.scale; for (const b of [B.uarmL, B.uarmR, B.farmL, B.farmR]) { for (let i = 0; i < 3; i++) P[b * 3 + 3 + i] = P[b * 3 + i]; for (let i = 0; i < 4; i++) G[b * 4 + 4 + i] = G[b * 4 + i]; } /* the turning half of a limb goes wherever the limb was sent */ qAxis(q1, 0, 0, 1, 0, c.yaw);
+    /* a tall shield hangs from the strap over his shoulder and is carried low, so that he can see over it; he only heaves it up to meet something */ if (c.shield) { const to = c.tall > 0.44 ? (c.tall - 0.42) * (1 - 0.85 * c.ward) : 0; this.hung += (to - this.hung) * damp(9, this.dt_); if (this.hung > 0.002) { qRot(v1, 0, this.sq, 0, 0, -this.hung * this.k, 0); for (let i = 0; i < 3; i++) this.sp[i] += v1[i]; } }
     const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), pt = (o: Float32Array, i: number, a: Float32Array, j: number) => { const x = a[j] * S, y = a[j + 1] * S, z = a[j + 2] * S; o[i] = c.x + x * cs + z * sn; o[i + 1] = c.y + y; o[i + 2] = c.z - x * sn + z * cs; };
     for (let b = 0; b < NB; b++) { qMul(wG, b * 4, q1, 0, G, b * 4); pt(wP, b * 3, P, b * 3); } v1.set(this.wp); pt(this.wp, 0, v1, 0); v1.set(this.sp); pt(this.sp, 0, v1, 0); q2.set(this.wq); qMul(this.wq, 0, q1, 0, q2, 0); q2.set(this.sq); qMul(this.sq, 0, q1, 0, q2, 0);
   }
   /** Write skin matrices for the character shader. `scale` as given in Ctl. */
   write(out: Float32Array, o: number, scale: number) {
-    skin(this.rig, this.pose.rot, this.wG, this.wP, out, o, scale); rigidRow(out, o + 78 * 4, this.wq, 0, this.wp[0], this.wp[1], this.wp[2], this.k * scale); if (this.slide > 0.01) { qRot(v1, 0, this.wq, 0, 0, -this.slide * this.k * scale, 0); for (let i = 0; i < 3; i++) out[o + 78 * 4 + i * 4 + 3] += v1[i]; } rigidRow(out, o + 81 * 4, this.sq, 0, this.sp[0], this.sp[1], this.sp[2], this.k * scale);
+    skin(this.rig, this.pose.rot, this.wG, this.wP, out, o, scale); rigidRow(out, o + 78 * 4, this.wq, 0, this.wp[0], this.wp[1], this.wp[2], this.k * scale); if (Math.abs(this.slide) > 0.01) { qRot(v1, 0, this.wq, 0, 0, -this.slide * this.k * scale, 0); for (let i = 0; i < 3; i++) out[o + 78 * 4 + i * 4 + 3] += v1[i]; } rigidRow(out, o + 81 * 4, this.sq, 0, this.sp[0], this.sp[1], this.sp[2], this.k * scale);
     this.writeExtras(out, o, false);
   }
   gazeX = 0; gazeY = 0; /** nobody goes about with his eyes wide open, unless he is afraid */ lid = 0.17;

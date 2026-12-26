@@ -26,6 +26,17 @@ ivec2 vt(int id){ return ivec2(id & ${TW - 1}, id >> 8); }
 vec4 body(int layer, int id){ return texelFetch(uBody, ivec3(vt(id), layer), 0); }
 vec3 unpackN(float w){ float a = floor(w / 4096.); return octDecode(vec2(a, w - a * 4096.) / 2047.5 - 1.); }
 mat4x3 skinM;
+/* no two men out of one mould: each is as tall and as broad as he is, and holds his weapon his own way. For the crowd it comes packed with the heading (see crowd.ts), for those near by with the look. */
+#ifdef BANK
+float code(float a, float n){ return mod(floor(aX.w / a), n); }
+float heading(){ return mod(aX.w, 8.) - 3.14159265; }
+float tall(){ return 1. + (code(8., 16.) / 15. - .5) * .09; }
+float girth(int bd){ return bd == 0 ? -.5 + code(128., 8.) / 7. * 1.35 : 0.; }
+#else
+float girth(int bd){ return bd == 0 ? L(24).x : 0.; }
+#endif
+/* toward the big man's body or away from it, sideways only, so that the joints stay where the bones are; hands and head are left alone */
+vec3 broader(vec3 d, vec3 p, float k){ float ax = abs(p.x); d.x *= smoothstep(.60, .30, ax); d.y = 0.; d.z = d.z * smoothstep(.62, .46, ax) + (k > 0. ? .022 * smoothstep(.13, .0, ax) * smoothstep(1.22, 1.08, p.y) * smoothstep(.92, 1.02, p.y) * step(0., p.z) : 0.); return d * k * smoothstep(1.52, 1.42, p.y) * smoothstep(.10, .24, p.y); }
 #ifdef MV
 uniform highp sampler2D uPoseWas; out vec3 vMv; mat4x3 skinW; vec4 poseW(int i, int r){ return texelFetch(uPoseWas, ivec2(i, r), 0); }
 #define MOVED(p) vMv = skinW * vec4(p, 1.) - skinM * vec4(p, 1.); if(dot(vMv, vMv) > 2.2) vMv = vec3(0.); /* he was put somewhere else; he did not fly there */
@@ -48,14 +59,14 @@ void bones(uvec4 ix, vec4 w){
 }
 vec3 toWorld(vec3 p, float s){
   #ifdef BANK
-  float c = cos(aX.w), n = sin(aX.w); p *= s; return vec3(p.x * c + p.z * n, p.y, -p.x * n + p.z * c) + aX.xyz;
+  float c = cos(heading()), n = sin(heading()); p *= s * tall(); return vec3(p.x * c + p.z * n, p.y, -p.x * n + p.z * c) + aX.xyz;
   #else
   return p;
   #endif
 }
 vec3 dirWorld(vec3 p){
   #ifdef BANK
-  float c = cos(aX.w), n = sin(aX.w); return vec3(p.x * c + p.z * n, p.y, -p.x * n + p.z * c);
+  float c = cos(heading()), n = sin(heading()); return vec3(p.x * c + p.z * n, p.y, -p.x * n + p.z * c);
   #else
   return p;
   #endif
@@ -79,10 +90,10 @@ void main(){
   } else if(seg == 4 || seg == 6){
     float g = seg == 4 ? ex.x : ex.y; if(g > 0.){ vec4 q = body(int(uGripL) + bd, id); p = mix(p, q.xyz, g); n = normalize(mix(n, unpackN(q.w), g)); }
   }
-  vB = p;
+  vB = p; { float gb = girth(bd); if(seg != 2 && kind == 0 && abs(gb) > .02) p += broader(body(int(uL.y) + 2, id).xyz, body(0, id).xyz, gb); }
   if((seg == 8 || seg == 10) && kind == 0 && (int(l5.z + .5) >> 23 & 1) == 1) p.y = min(p.y, .41);
   if((seg == 7 || seg == 9) && kind == 0 && (int(l5.z + .5) >> 23 & 1) == 1){ float t = clamp((p.y - .50) / .40, 0., 1.); p = vec3(sign(p.x) * mix(.105, .09, t), mix(.45, .86, t), -.045 * sin(t * 3.14) - .02) + n * .003; } // nobody sees a thigh under a robe: it's drawn in to the bone. (Never throw it away: it shares triangles with the knee.)
-  if(kind == 0){ int hz = int(l5.z + .5); float sink = (hz >> zone & 1) == 1 ? float(ident.z >> 3u) / 31. : 0.; if(seg == 2 && (hz >> 1 & 1) == 1) sink = max(sink, smoothstep(1.690, 1.712, body(0, id).y)); p -= n * (zone == 5 ? .030 : .020) * sink; if(seg >= 7 && (hz >> 21 & 1) == 1){ float y = body(0, id).y, h = (hz >> 23 & 1) == 1 ? .15 : (hz >> 22 & 1) == 1 ? .53 : .635; p -= n * mix(1., .30, L(7).w) /* a man on his back can be seen up the skirt of */ * (seg == 7 || seg == 9 ? .052 + .022 * smoothstep(max(h + .09, .70), max(h + .16, .78), y) : .022) * smoothstep(h, h + .09, y); } if((hz >> 21 & 1) == 1 && seg != 2){ vec3 q = body(0, id).xyz; float ax = abs(q.x); p -= n * .016 * smoothstep(.095, .135, ax) * smoothstep(.34, .27, ax) * (bd == 2 ? 1.8 : 1.) * smoothstep(1.10, 1.22, q.y) * (1. - sink); } if((hz >> 21 & 1) == 1 && bd > 3 && seg < 2){ vec3 q = body(0, id).xyz; vec2 c = vec2(clamp(p.x, -.05, .05), .02), e = p.xz - c; p.xz -= e * .30 * smoothstep(1.02, 1.09, q.y) * smoothstep(1.41, 1.34, q.y); } // a woman's ribs are drawn in toward the spine: along the normals they'd turn inside out
+  if(kind == 0){ int hz = int(l5.z + .5); if(seg == 0 && (hz >> 20 & 3) != 0){ vec3 q = body(0, id).xyz; p -= n * .014 * smoothstep(1.36, 1.40, q.y) * smoothstep(1.492, 1.470, q.y) * smoothstep(.012, -.02, q.z) * smoothstep(.20, .15, abs(q.x)); } /* the ridge of the shoulder blade, which would come through whatever he wears */ float sink = (hz >> zone & 1) == 1 ? float(ident.z >> 3u) / 31. : 0.; if(seg == 2 && (hz >> 1 & 1) == 1) sink = max(sink, smoothstep(1.690, 1.712, body(0, id).y)); p -= n * (zone == 5 ? .030 : .020) * sink; if(seg >= 7 && (hz >> 21 & 1) == 1){ float y = body(0, id).y, h = (hz >> 23 & 1) == 1 ? .15 : (hz >> 22 & 1) == 1 ? .53 : .635; p -= n * mix(1., .30, L(7).w) /* a man on his back can be seen up the skirt of */ * (seg == 7 || seg == 9 ? .052 + .022 * smoothstep(max(h + .09, .70), max(h + .16, .78), y) : .022) * smoothstep(h, h + .09, y); } if((hz >> 21 & 1) == 1 && seg != 2){ vec3 q = body(0, id).xyz; float ax = abs(q.x); p -= n * .016 * smoothstep(.095, .135, ax) * smoothstep(.34, .27, ax) * (bd == 2 ? 1.8 : 1.) * smoothstep(1.10, 1.22, q.y) * (1. - sink); } if((hz >> 21 & 1) == 1 && bd > 3 && seg < 2){ vec3 q = body(0, id).xyz; vec2 c = vec2(clamp(p.x, -.05, .05), .02), e = p.xz - c; p.xz -= e * .30 * smoothstep(1.02, 1.09, q.y) * smoothstep(1.41, 1.34, q.y); } // a woman's ribs are drawn in toward the spine: along the normals they'd turn inside out
       if((seg == 3 || seg == 5) && (hz >> 18 & 3) != 0){ // the arm inside a sleeve
       int sl = hz >> 18 & 3; vec3 q = body(0, id).xyz; q.x = abs(q.x); vec3 a = vec3(.210, 1.430, .006), d = vec3(.180, -.195, .004); float t = dot(q - a, d) / dot(d, d), e = sl == 1 ? .30 : sl == 2 ? .46 : .84; p -= n * (bd == 2 ? .036 : .021) * smoothstep(e, e - .10, t); }
     if(seg == 1 && (hz >> 21 & 1) == 1) p -= n * max(0., .076 - (zone == 5 ? .030 : 0.) * sink) * (1. - smoothstep(.98, 1.05, body(0, id).y)); }
@@ -103,6 +114,10 @@ void main(){
   if(seg < 32 && (mask >> seg & 1) == 0){ gl_Position = GONE; return; }
   vec3 p = position;
   if(bd > 0 && gid.x < 60000u){ if((fl & 49) != 0){ vec3 u = clamp((p - vec3(${FO.map((v) => v.toFixed(3)).join(',')})) / ${FS}, vec3(0.), vec3(${FN.map((v) => `${v - 1}.`).join(',')})) + .5; u.z += float(bd) * ${FN[2]}.; p += texture(uFit, u / vec3(uFitN)).xyz; } else p += body(int(uL.y) + bd, int(gid.x)).xyz; }
+  float gb = girth(bd); if(seg != 2 && gid.x < 60000u && abs(gb) > .02){ vec3 q = position; if((fl & 49) != 0){ vec3 u = clamp((q - vec3(${FO.map((v) => v.toFixed(3)).join(',')})) / ${FS}, vec3(0.), vec3(${FN.map((v) => `${v - 1}.`).join(',')})) + .5; u.z += 2. * ${FN[2]}.; q = texture(uFit, u / vec3(uFitN)).xyz; } else q = body(int(uL.y) + 2, int(gid.x)).xyz; p += broader(q, position, gb); }
+  #ifdef BANK
+  if(gid.x >= 60000u && skinWeight.x > .99){ if(skinIndex.x == 26u) p.xz += p.y * vec2(code(1024., 4.) - 1.5, code(4096., 4.) - 1.5) * .075; else if(skinIndex.x == 27u){ float t = (code(1024., 4.) - 1.5) * .16, c = cos(t), n = sin(t); p.xy = vec2(p.x * c - p.y * n, p.x * n + p.y * c); p.z += p.y * (code(4096., 4.) - 1.5) * .09; } }
+  #endif
   int hz = int(L(5).z + .5); if((fl & 16) == 16 && (hz >> 20 & 1) == 1 && seg < 2) p -= mix(normal, vec3(normalize(p.xz + vec2(1e-4, .012)), 0.).xzy, smoothstep(1.27, 1.17, p.y)) /* straight in, low down: along the normals of a gathered cloth half of it went out, and stuck through the bronze like thorns */ * (.0065 + .0175 * smoothstep(1.32, 1.14, p.y) + .034 * smoothstep(1.028, 1.055, p.y) * smoothstep(1.27, 1.17, p.y)); // the tunic is pressed flat under armour
   if((fl & 32) == 32 && (hz & 1) == 1){ vec2 c = p.xz; float l = length(c); p.xz -= c / max(l, 1e-3) * min(.030, l * .2) * smoothstep(1.06, .98, p.y); } // and hangs close under the strips
   vB = p;
@@ -131,7 +146,7 @@ void main(){
     #endif
     if((fl & 1) == 1){ // skirts: hang, lag, and never pass through a thigh
       float sl = length(off.xz), lim = .20 * s + .001; /* it swings about the waist: it does not grow */ off.xz *= lim * tanh(sl / lim) / max(sl, 1e-4); sl = length(off.xz); q += off * vec3(1., .25, 1.); q.y += sl * sl * 1.15 / max(s, .2);
-      vec3 h = uJoints[bd].xyz, k = uJoints[6 + bd].xyz, an = uJoints[12 + bd].xyz; float up = float((fl >> 1) & 1) * .012 + (bd == 2 ? .036 : bd == 1 ? .024 : .004);
+      vec3 h = uJoints[bd].xyz, k = uJoints[6 + bd].xyz, an = uJoints[12 + bd].xyz; float up = float((fl >> 1) & 1) * .012 + (bd == 2 ? .036 : bd == 1 ? .024 : .004 + .026 * max(gb, 0.));
       vec3 hl = boneAt(18, h), kl = boneAt(18, k), hr = boneAt(22, h * vec3(-1,1,1)), kr = boneAt(22, k * vec3(-1,1,1));
       vec3 q0 = q; float below = smoothstep(1.0, .84, position.y); /* at the hip itself the cloth lies on the bone */ capsule(q, hl, kl, .098 + up, .076 + up); capsule(q, hr, kr, .098 + up, .076 + up); q = mix(q0, q, below);
       if((fl & 4) == 4){ capsule(q, kl, boneAt(19, an), .070, .054); capsule(q, kr, boneAt(23, an * vec3(-1,1,1)), .070, .054); }

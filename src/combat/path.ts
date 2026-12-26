@@ -80,8 +80,8 @@ export function blend(a: Hold, b: Hold, t: number, o: Hold): Hold {
 export interface Brace { ex: number; ey: number; ez: number; nx: number; ny: number; nz: number; fx: number; fy: number; fz: number }
 export function bracePose(armed: number, ward: number, big: boolean, pitch: number, wx: number, open: number, o: Brace): Brace {
   const m = (a: number, b: number, c: number) => lerp(lerp(a, b, armed), c, ward), h = clamp(-pitch, -0.5, 0.7);
-  o.ex = m(0.36, 0.34, 0.16 + wx * 0.25); o.ey = m(-0.93, big ? -0.66 : -0.72, (big ? -0.40 : -0.26) + h * 0.55); o.ez = m(0.05, 0.62, 0.92);
-  o.nx = m(0.97, 0.50, 0.10 + wx * 0.45); o.ny = m(0.08, 0.05, h * 0.75); o.nz = m(0.22, 0.86, 1); o.fx = m(-0.10, -0.80, -0.97); o.fy = m(-0.62, 0.06, 0.12); o.fz = m(0.78, 0.55, 0.10);
+  /* on guard and not yet warding, the rim stands no higher than his chin: he has to see over it, and so do you */ o.ex = m(0.36, 0.37, 0.16 + wx * 0.25); o.ey = m(-0.93, big ? -0.98 : -1.02, (big ? -0.40 : -0.26) + h * 0.55); o.ez = m(0.05, 0.40, 0.92);
+  o.nx = m(0.97, 0.50, 0.10 + wx * 0.45); o.ny = m(0.08, 0.05, h * 0.75); o.nz = m(0.22, 0.86, 1); o.fx = m(-0.10, -0.80, -0.97); o.fy = m(-0.62, -0.06, 0.12); o.fz = m(0.78, 0.55, 0.10);
   // a man who strikes throws his shield side back
   if (open > 0) { const l = (a: number, b: number) => lerp(a, b, open); o.ex = l(o.ex, 0.80); o.ey = l(o.ey, -0.52); o.ez = l(o.ez, 0.02); o.nx = l(o.nx, 0.90); o.ny = l(o.ny, 0.10); o.nz = l(o.nz, 0.34); o.fx = l(o.fx, -0.28); o.fy = l(o.fy, 0.12); o.fz = l(o.fz, 0.92); }
   return o;

@@ -143,6 +143,7 @@ export interface Look {
   gloss: number;
   /** ax ay az halfwidth bx by bz kind+age */
   wounds: number[][]; /** a body lying anyhow: his legs are drawn whole under the cloth */ fallen?: boolean;
+  /** -0.5 a rake .. 0.85 a barrel; when it is left out, told from the seed. Only for bodies of the common sort */ build?: number;
   /** 0 smooth .. 1 very old; when it is left out, told from the body and the colour of the hair */ age?: number;
 }
 const yearsOf = (k: Look) => { if (k.age !== undefined) return k.age; const [r, g, b] = k.hair, grey = Math.min(r, g, b) > 0.36 ? 1 : 0, q = (k.seed * 7.31) % 1; return k.body === 3 ? 0.72 + 0.28 * q : grey ? 0.62 + 0.3 * q : k.body === 4 ? 0.05 + 0.12 * q : 0.12 + 0.38 * q * q; };
@@ -150,6 +151,7 @@ export const newLook = (o: Partial<Look> = {}): Look => ({ body: 0, face: 0, sca
 export function writeLook(c: Cast, row: number, k: Look) {
   const d = c.look, o = row * LOOK_W * 4;
   d.set([k.body, k.face, k.scale, k.vis, ...k.skin, k.sweat, ...k.hair, k.beard, ...k.dyeA, k.emblem, ...k.dyeB, k.pattern, k.blood, k.dirt, k.hidden, k.seed, k.polish, k.burn, k.ember, k.team ?? 0, Math.min(MAX_WOUNDS, k.wounds.length), k.gloss, yearsOf(k), k.fallen ? 1 : 0], o);
+  d[o + 96] = k.body === 0 ? k.build ?? -0.45 + 1.1 * ((k.seed * 13.7) % 1) : 0;
   for (let i = 0; i < Math.min(MAX_WOUNDS, k.wounds.length); i++) d.set(k.wounds[i], o + 32 + i * 8);
   c.touchLook(row);
 }
